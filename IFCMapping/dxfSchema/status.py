@@ -6,7 +6,7 @@ in the tables, the canvas and the report.
 
 from __future__ import annotations
 
-from dxfSchema.model import ROLE_FEED, Schema, Sector, Separator, Switch
+from dxfSchema.model import ROLE_FEED, ROLE_OUT, Schema, Sector, Separator, Switch, role_word
 from dxfSchema.modelcheck import model_mismatch, names_in_use
 
 OPEN_LEVELS = ("missing", "error", "model")
@@ -21,11 +21,12 @@ def switch_status(schema: Schema, sw: Switch) -> tuple[str, str]:
     if mismatch := model_mismatch(schema, schema.switch_name(sw),
                                   names_in_use(schema) - {schema.switch_name(sw)}):
         return "model", mismatch
-    if role == ROLE_FEED:
+    if role in (ROLE_FEED, ROLE_OUT):
         if sw.role.edited:
-            return "edit", "Einspeisung, von Hand gesetzt"
-        return ("assumed", "Einspeisung vermutet") if sw.role.assumed \
-            else ("ok", "Einspeisung")
+            return "edit", f"{role_word(role)}, von Hand gesetzt"
+        if sw.role.assumed:
+            return "assumed", f"{role_word(role)} vermutet"
+        return "ok", role_word(role)
     if schema.switch_feeds(sw) is None:
         return "missing", "speist keinen Sektor"
     if sw.feeds.edited or sw.role.edited:
@@ -51,18 +52,21 @@ def separator_status(schema: Schema, sep: Separator) -> tuple[str, str]:
 
 
 def sector_status(schema: Schema, sec: Sector) -> tuple[str, str]:
+    """A sector fed from two frames (one bay per busbar) is in order; two
+    bays of the same busbar on one sector point at a slip in the drawing."""
     feeders = schema.fed_by(sec)
     if not feeders:
         return "missing", "keine Speisung"
-    if len(feeders) > 1:
-        return "error", "mehrfach gespeist: " + ", ".join(
-            schema.switch_name(s) for s in feeders)
+    names = ", ".join(schema.switch_name(s) for s in feeders)
+    busbars = {schema.busbar_name(s) for s in feeders}
+    if len(feeders) > len(busbars):
+        return "error", "mehrfach von derselben Sammelschiene gespeist: " + names
     member = schema.conv.wire(schema.sector_key(sec))
     if mismatch := model_mismatch(schema, member, names_in_use(schema) - {member}):
         return "model", mismatch
     if sec.key.edited or sec.label.edited:
-        return "edit", "gespeist von " + schema.switch_name(feeders[0])
-    return "ok", "gespeist von " + schema.switch_name(feeders[0])
+        return "edit", "gespeist von " + names
+    return "ok", "gespeist von " + names
 
 
 def open_items(schema: Schema) -> list[str]:

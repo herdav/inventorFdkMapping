@@ -16,6 +16,7 @@ from __future__ import annotations
 from collections import defaultdict, deque
 
 from common.report import Report
+from fdkMapping.config import of_sector
 from fdkMapping.conventions import Conventions
 
 
@@ -85,15 +86,26 @@ def run_checks(f, rows, plant: dict, ports, ports_per_component, port_system,
                    f"({row.get('ifc_class')}/{row.get('predefined_type') or 'NOTDEFINED'}); "
                    f"die Stellung wird nicht ins Modell übernommen")
 
-    # B3
+    # B3  A live-type element without ports of its own is in order when it
+    #     is a piece of a sector whose source port is reached (FD_A:2 next
+    #     to FD_A); it takes the state of its sector.
     reached = reachable_ports(plant, ports_per_component, ports, port_system, power)
+    sectors = plant.get("sectors") or {}
+    reached_keys = {key for key, cfg in sectors.items()
+                    if (cfg or {}).get("source") in reached}
+
+    def piece_of_reached_sector(name: str) -> bool:
+        return any(of_sector(name, key) or name in ((sectors.get(key) or {}).get("members") or [])
+                   for key in reached_keys)
+
     islands = []
     for name, row in rows.items():
         if row["fdk_id"] not in conv.fdk_live:
             continue
         own = power_ports_of(name, ports, port_system, power)
         if not own:
-            islands.append(f"{name} (keine Ports)")
+            if not piece_of_reached_sector(name):
+                islands.append(f"{name} (keine Ports)")
         elif not (own & reached):
             islands.append(name)
     if islands:

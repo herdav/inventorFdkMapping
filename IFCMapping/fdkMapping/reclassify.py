@@ -6,6 +6,7 @@ the spatial zones out of the element containment.
 from __future__ import annotations
 
 from common.report import Report
+from fdkMapping.config import base_type, lookup_type, split_counter
 from fdkMapping.conventions import Conventions
 from fdkMapping.ifc import (attach_fdk_psets, designation_of, drop_from_spatial_containment,
                             drop_proxy_psets, reclassify, type_name_of, type_of)
@@ -19,6 +20,7 @@ def reclassify_occurrences(f, mapping: dict[str, dict], conv: Conventions, r: Re
     by_designation: dict[str, object] = {}
     rows: dict[str, dict] = {}
     unmapped: set[str] = set()
+    counted: set[str] = set()
     degraded: list[str] = []
     converted = 0
 
@@ -28,7 +30,14 @@ def reclassify_occurrences(f, mapping: dict[str, dict], conv: Conventions, r: Re
                       or type_name_of(proxy.Name))
         designation = designation_of(proxy.Name)
 
-        if ":" in designation or designation == revit_type:
+        # 'FD_A:2' is Inventor counting a further occurrence of FD_A; it is
+        # a piece of the same thing and belongs where FD_A belongs.
+        base, counter = split_counter(designation)
+        if counter and base != revit_type and "_" in base:
+            r.note(f"'{designation}' ist ein weiteres Vorkommnis von {base} "
+                   f"(Zähler aus Inventor); es zählt als Teil von {base}. "
+                   f"Sauberer wäre {base}_{counter}")
+        elif ":" in designation or designation == revit_type:
             r.warn(f"Vorkommnis ohne eigene Bezeichnung: '{proxy.Name}'. "
                    f"In Inventor umbenennen, sonst hängt die Anlagenlogik an "
                    f"einer Zählnummer")
@@ -44,7 +53,9 @@ def reclassify_occurrences(f, mapping: dict[str, dict], conv: Conventions, r: Re
             r.warn(f"Bezeichnung '{designation}' kommt mehrfach vor, das "
                    f"weitere Vorkommnis läuft als '{key}'")
 
-        row = mapping.get(revit_type)
+        row, via_base = lookup_type(mapping, revit_type)
+        if via_base:
+            counted.add(revit_type)
         if not row:
             unmapped.add(revit_type)
             by_designation[key] = proxy
@@ -75,6 +86,9 @@ def reclassify_occurrences(f, mapping: dict[str, dict], conv: Conventions, r: Re
     if stale:
         r.step(f"{stale} nicht mehr zutreffende Pset_BuildingElementProxyCommon "
                f"entfernt")
+    for name in sorted(counted):
+        r.note(f"Typ '{name}' als '{base_type(name)}' gelesen: das Zählsuffix "
+               f"stammt von einer Kopie in Inventor")
     for name in sorted(unmapped):
         r.warn(f"Typ '{name}' steht nicht in mapping.csv, bleibt "
                f"IfcBuildingElementProxy")
@@ -93,7 +107,7 @@ def reclassify_types(f, mapping: dict[str, dict], r: Report) -> int:
     converted = 0
     for proxy_type in list(f.by_type("IfcBuildingElementProxyType")):
         revit_type = type_name_of(proxy_type.Name)
-        row = mapping.get(revit_type)
+        row, _ = lookup_type(mapping, revit_type)
         if not row or not row.get("ifc_type_class"):
             continue
         try:

@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 from typing import Callable
 
 from railbim.conventions import Conventions
+from railbim.graph import POWER
 from railbim.simulate import DEAD, LIVE
 
 GREY = "#8c8f93"
@@ -58,16 +59,41 @@ class Context:
 
     def sector_of(self, gid: str) -> dict | None:
         """The sector an element belongs to: as a member, as the zone it
-        serves, or as the device that feeds it (the owner of the sector's
-        originPort)."""
+        serves, as the device that feeds it (the owner of the sector's
+        originPort), or as a device whose port is wired to a part of exactly
+        one sector.  The last rule paints the second feeder of a sector (a
+        bay on the other busbar) like the first; a busbar, which is wired to
+        bays of several sectors, and an insulator between two sectors keep
+        the plain live colour."""
         if self.sectors_of is None:
-            self.sectors_of = {}
+            found: dict[str, dict] = {}
+            parts: dict[str, dict] = {}                 # members and zones only
             for s in self.index.sectors:
                 for member in (s.get("members") or []) + (s.get("serves") or []):
-                    self.sectors_of.setdefault(member, s)
+                    parts.setdefault(member, s)
                 origin = self.index.ports.get(s.get("originPort") or "")
                 if origin and origin.get("el"):
-                    self.sectors_of.setdefault(origin["el"], s)
+                    found.setdefault(origin["el"], s)
+            found = {**parts, **found}
+            neighbours: dict[str, set[str]] = {}
+            for c in self.index.model.get("connections", []):
+                if (c.get("systemType") or POWER) != POWER:
+                    continue
+                neighbours.setdefault(c["a"], set()).add(c["b"])
+                neighbours.setdefault(c["b"], set()).add(c["a"])
+            for el_gid, ports in self.index.ports_of.items():
+                if el_gid in found:
+                    continue
+                touched: dict[str, dict] = {}
+                for p in ports:
+                    for other in neighbours.get(p["id"], ()):
+                        owner = (self.index.ports.get(other) or {}).get("el")
+                        sector = parts.get(owner) if owner else None
+                        if sector:
+                            touched[sector["gid"]] = sector
+                if len(touched) == 1:
+                    found[el_gid] = next(iter(touched.values()))
+            self.sectors_of = found
         return self.sectors_of.get(gid)
 
     def types(self) -> list[str]:

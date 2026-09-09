@@ -187,25 +187,28 @@ class SwitchList(QtWidgets.QWidget):
             if len(types) > 1:
                 self.column.addWidget(muted(type_name))
             for d in [x for x in devices if (x.get("type") or "") == type_name]:
-                row = QtWidgets.QHBoxLayout()
-                row.setSpacing(8)
-                switch = ToggleSwitch(d["name"])
-                switch.toggled.connect(lambda on, gid=d["gid"]: self.toggled.emit(gid, on))
-                row.addWidget(switch, 1)
-                dot = StateDot()
-                row.addWidget(dot)
-                word = QtWidgets.QLabel("")
-                word.setObjectName("muted")
-                word.setFixedWidth(78)
-                row.addWidget(word)
-                self.column.addLayout(row)
-                self.rows[d["gid"]] = (switch, dot, word)
+                self._row(d)
         reset = QtWidgets.QPushButton("Grundstellung")
         reset.setObjectName("small")
         reset.setToolTip("Jedes Schaltgerät zurück in die Stellung, die das Modell vorgibt")
         reset.clicked.connect(self.reset.emit)
         self.column.addSpacing(4)
         self.column.addWidget(reset, 0, QtCore.Qt.AlignmentFlag.AlignLeft)
+
+    def _row(self, d: dict) -> None:
+        row = QtWidgets.QHBoxLayout()
+        row.setSpacing(8)
+        switch = ToggleSwitch(d["name"])
+        switch.toggled.connect(lambda on, gid=d["gid"]: self.toggled.emit(gid, on))
+        row.addWidget(switch, 1)
+        dot = StateDot()
+        row.addWidget(dot)
+        word = QtWidgets.QLabel("")
+        word.setObjectName("muted")
+        word.setFixedWidth(78)
+        row.addWidget(word)
+        self.column.addLayout(row)
+        self.rows[d["gid"]] = (switch, dot, word)
 
 
 class SectorList(QtWidgets.QWidget):

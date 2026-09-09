@@ -13,6 +13,7 @@ import json
 import re
 from pathlib import Path
 
+from common.names import known_as
 from common.report import Report
 from dxfSchema.model import Schema
 
@@ -61,9 +62,10 @@ def attach_model(schema: Schema, path: Path | None, r: Report | None = None) -> 
 
 
 def model_mismatch(schema: Schema, name: str, taken: set[str] = frozenset()) -> str | None:
-    """None when the model knows the name, else a short German finding with
-    the closest designation of the same kind that nobody else uses."""
-    if not schema.model or name in schema.model["designations"]:
+    """None when the model knows the name (or a counted piece of it, such as
+    FD_Blau:1 for FD_Blau), else a short German finding with the closest
+    designation of the same kind that nobody else uses."""
+    if not schema.model or known_as(name, schema.model["designations"]):
         return None
     pool = sorted(schema.model["designations"] - set(taken))
     prefix = name.split("_", 1)[0] + "_"

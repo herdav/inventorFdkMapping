@@ -42,6 +42,14 @@ class Workspace:
         self.settings.setValue("recent", [str(p) for p in self.recent()
                                           if p.resolve() != folder])
 
+    @staticmethod
+    def is_scanned(folder: Path) -> bool:
+        """True for a project the scan of projects/ finds by itself."""
+        try:
+            return Path(folder).resolve().parent == PROJECTS_DIR.resolve()
+        except OSError:
+            return False
+
     def known_projects(self) -> list[Path]:
         """projects/ first, then the remembered ones from elsewhere."""
         out = list(find_projects(PROJECTS_DIR))

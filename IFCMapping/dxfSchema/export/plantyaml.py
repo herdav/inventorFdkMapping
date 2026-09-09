@@ -68,6 +68,12 @@ def plant_yaml(schema: Schema, kept: dict | None = None,
             L.append("  - %-30s # %s" % ("[%s, %s]" % (a, b), note))
     if not w.groups:
         L.append("  []")
+    if w.loose:
+        L.append("")
+        L.append("# ── Ports ohne Gegenstueck: die Leitung eines Abgangs verlaesst das Blatt ──")
+        L.append("ports:")
+        for port, note in w.loose:
+            L.append("  - %-14s # %s" % (port, note))
     L.append("")
     L.append("# ── Grundstellung der Schaltgeraete, alles Ungenannte gilt als geschlossen ──")
     L.append("default_states:")
@@ -83,7 +89,10 @@ def plant_yaml(schema: Schema, kept: dict | None = None,
                               else "   # Schluessel %s" % s["key_source"]))
         L.append("    long_name: %s" % yaml_str(s["long_name"]))
         L.append("    colour:    %-12s # %s" % (yaml_str(s["colour"]), s["colour_note"]))
-        if s["source"]:
+        if s["source"] and s.get("also_fed_by"):
+            L.append("    source:    %-14s # ausserdem gespeist von %s"
+                     % (s["source"], ", ".join(s["also_fed_by"])))
+        elif s["source"]:
             L.append("    source:    %s" % s["source"])
         else:
             L.append("    # source: offen, kein Schalter speist diesen Sektor")
@@ -187,6 +196,20 @@ def read_kept_sections(template: Path, sections: tuple[str, ...]) -> tuple[dict,
     return {k: data[k] for k in sections if k in data}, None
 
 
+def prune_drives(schema: Schema, kept: dict) -> list[str]:
+    """A drive carried over from the template must still belong to a switch
+    of this schema; a renamed or vanished switch takes its entry with it.
+    Returns the names dropped."""
+    drives = kept.get("drives")
+    if not isinstance(drives, dict):
+        return []
+    names = {schema.switch_name(sw) for sw in schema.switches}
+    gone = [name for name in drives if name not in names]
+    for name in gone:
+        del drives[name]
+    return gone
+
+
 def template_candidates(config_dir: Path) -> list[Path]:
     """plant.yaml first when it exists, then every other YAML in the folder,
     newest first: a plant-0.yaml kept aside is the common case."""
@@ -215,6 +238,10 @@ def export_plant_yaml(schema: Schema, target: Path, r: Report,
         if problem:
             r.warn(f"{problem}: die Abschnitte {', '.join(sections)} "
                    f"werden abgeleitet statt uebernommen")
+        gone = prune_drives(schema, kept)
+        if gone:
+            r.note(f"drives aus {Path(keep_from).name} ohne Schalter im Schema, "
+                   f"weggelassen: {', '.join(gone)}")
     if target.exists():
         backup = target.with_suffix(".yaml.bak")
         backup.write_bytes(target.read_bytes())

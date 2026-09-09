@@ -2,10 +2,12 @@
 Derivation: from geometry to a named, checkable schema.
 
 The component above a switch names the sector it feeds, via its layer.  A
-component that lies on no sector layer and leaves the sheet is probably the
-feed; an arrow symbol on it makes that a fact.  A separator bridges the two
-components on either side of its gap.  Every value records where it came
-from.
+component that lies on no sector layer and leaves the sheet is a supply
+bay; whether the line comes in (feed) or goes out is not in the drawing, so
+it is assumed incoming until somebody says otherwise.  An arrow symbol on
+it makes the feed a fact.  A separator bridges the two components on either
+side of its gap, each named by its layer.  Every value records where it
+came from.
 """
 
 from __future__ import annotations
@@ -19,7 +21,10 @@ from dxfSchema.model import (OPEN, ROLE_BAY, ROLE_FEED, Plant, Schema, Sector,
 
 
 def derive(raw: dict, source: str, conv: Conventions) -> Schema:
-    comp_sector = {v["component"]: k for k, v in raw["sectors"].items()}
+    # The layer says which sector a conductor belongs to, whether or not it
+    # is joined to the sector's main run; a loose stub is reported apart.
+    comp_sector = {root: lay for root, lay in raw["sector_of_component"].items()
+                   if lay in raw["sectors"]}
 
     sectors: list[Sector] = []
     for lay, info in sorted(raw["sectors"].items(),
@@ -58,17 +63,18 @@ def derive(raw: dict, source: str, conv: Conventions) -> Schema:
             feeds = Field(None, note="kein Leiter oberhalb")
         elif s["comp_upper"] in raw["arrow_comps"]:
             role = Field(ROLE_FEED, note="ein Pfeilsymbol markiert die Einspeisung")
-            feeds = Field(None, note="Speisefeld")
+            feeds = Field(None, note="Speisung")
         else:
             role = Field(ROLE_FEED, assumed=True,
                          note="der Leiter oberhalb liegt auf keinem Sektorlayer "
-                              "und endet am Blattrand, vermutlich die Einspeisung")
-            feeds = Field(None, note="Speisefeld")
+                              "und verlaesst das Blatt: eine Speisung, als Zugang "
+                              "angenommen; ein Abgang muss gesetzt werden")
+            feeds = Field(None, note="Speisung")
         switches.append(Switch(
             id=sid, at=s["at"], block=s["block"], label=s["label"],
             lower=s["lower"], upper=s["upper"],
             comp_lower=s["comp_lower"], comp_upper=s["comp_upper"],
-            name=name, role=role, feeds=feeds))
+            name=name, role=role, feeds=feeds, busbar=s.get("busbar")))
 
     separators: list[Separator] = []
     for i, p in enumerate(raw["separators"], 1):
@@ -78,10 +84,10 @@ def derive(raw: dict, source: str, conv: Conventions) -> Schema:
         separators.append(Separator(
             id=sid, at=p["at"], block=p["block"],
             ends=(p["a"], p["b"]), comps=(p["comp_a"], p["comp_b"]),
-            a=Field(a, note="Leiterende links der Luecke" if a else
-                    "links der Luecke endet kein Sektorleiter"),
-            b=Field(b, note="Leiterende rechts der Luecke" if b else
-                    "rechts der Luecke endet kein Sektorleiter"),
+            a=Field(a, note='Leiterende vor der Luecke auf Layer "%s"' % a if a else
+                    "vor der Luecke endet kein Sektorleiter"),
+            b=Field(b, note='Leiterende hinter der Luecke auf Layer "%s"' % b if b else
+                    "hinter der Luecke endet kein Sektorleiter"),
             name=Field(sid, note="aus den beiden Sektorschluesseln"),
             default_state=Field(OPEN, assumed=True,
                                 note="die Zeichnung kennt keine Grundstellung; "
@@ -99,12 +105,13 @@ def derive(raw: dict, source: str, conv: Conventions) -> Schema:
     )
 
     return Schema(
-        source=source, plant=plant, busbar=raw["busbar"],
+        source=source, plant=plant, busbars=list(raw["busbars"]),
         switches=switches, separators=separators, sectors=sectors,
         raw={"conductors": raw["conductors"], "dots": raw["dots"],
              "texts": raw["texts"], "symbols": raw["symbols"],
              "layers": raw["layers"], "comp_extent": raw["comp_extent"],
              "comp_layers": raw["comp_layers"],
+             "sector_of_component": raw["sector_of_component"],
              "sector_split": {k: v.get("split", 1) for k, v in raw["sectors"].items()}},
         conv=conv,
     )

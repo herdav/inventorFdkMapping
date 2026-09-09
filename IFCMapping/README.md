@@ -37,7 +37,10 @@ classes with the FDK property sets, creates ports and connections, builds
 sectors, drive systems and the assembly, and checks three graph rules.
 First as a dry run, then written: `out/mapping/<name>_fdk.ifc`,
 `model.json` and `bericht.md`.  `plant.yaml` can be edited in the tab next
-to the report.
+to the report, and the `Modell` tab shows the IFC as it arrives: every
+type with its mapping row, every occurrence with its designation and GUID,
+what is wrong with a name, and what `plant.yaml` names that the model
+lacks, so a finding of the report can be traced to a part.
 
 **3  Simulation und Prüfung.** The enriched model in 3D: a click on a
 switching device, and its sector goes dead.  Two views: the switching
@@ -184,7 +187,8 @@ is on the machine.
 ifcmapping.py        starts the application
 app/                 window, start page, project view, project model, snapshots;
                      steps/ the three step pages, config/ the configuration page
-common/              report, variant reader, text editor, colour theme, generic
+common/              report, variant reader, text editor, colour theme, designation
+                     helpers (names.py: FD_Blau stands for FD_Blau:1), generic
                      widgets (shared)
 dxfSchema/           step 1: read the drawing (dxf/), derive the topology,
                      write plant.yaml (export/)

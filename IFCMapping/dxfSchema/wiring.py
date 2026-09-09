@@ -2,6 +2,12 @@
 Wiring: the port graph, shared by the simulation and plant.yaml.  The port
 names are exactly those fdkMapping writes into the IFC, so the schema window
 checks the very network that ends up in the model.
+
+Every switch hangs on its busbar: a feed delivers onto it (S_1.out ->
+SS_1.in), a bay and an outgoing supply are served by it (SS_1.out2 ->
+S_2.in).  The outgoing supply's far terminal has no partner in the
+drawing; it is listed as a loose port so the model still gets a switch
+with two terminals.
 """
 
 from __future__ import annotations
@@ -10,13 +16,14 @@ from collections import defaultdict
 from dataclasses import dataclass
 
 from dxfSchema.fields import Field
-from dxfSchema.model import ROLE_BAY, ROLE_FEED, Schema, Switch
+from dxfSchema.model import ROLE_BAY, ROLE_FEED, ROLE_OUT, Schema, Switch, role_word
 
 
 @dataclass
 class Wiring:
     feeds: list[tuple[str, str]]                      # (port, comment)
     groups: list[tuple[str, list[tuple[str, str, str]]]]   # (title, [(a, b, comment)])
+    loose: list[tuple[str, str]]                      # ports without a partner
     default_states: list[tuple[str, str, str]]        # (element, state, comment)
     sectors: list[dict]
     ports_of: dict[str, list[str]]
@@ -28,17 +35,21 @@ def source_word(f: Field) -> str:
             "org": "org", "missing": "offen"}[f.source]
 
 
-def busbar_port(schema: Schema, sw: Switch, feeds_count: int, org_only=False) -> str:
+def busbar_port(schema: Schema, sw: Switch, org_only=False) -> str:
+    """The port of the switch's own busbar: `in` for its feed (`in_s_8` when
+    that busbar has several), `out<n>` for a bay or an outgoing supply."""
     conv = schema.conv
     name = schema.switch_name(sw, org_only)
+    bus = schema.busbar_name(sw)
     if schema.switch_role(sw, org_only) == ROLE_FEED:
-        port = conv.port_busbar_in if feeds_count == 1 \
+        feeds_here = [s for s in schema.feed_switches(org_only) if schema.busbar_name(s) == bus]
+        port = conv.port_busbar_in if len(feeds_here) == 1 \
             else f"{conv.port_busbar_in}_{name.lower()}"
-        return f"{conv.busbar}.{port}"
+        return f"{bus}.{port}"
     digits = name.rsplit("_", 1)[-1]
     port = conv.port_busbar_out.format(n=digits if digits.isdigit()
                                        else "_" + name.lower())
-    return f"{conv.busbar}.{port}"
+    return f"{bus}.{port}"
 
 
 def wiring(schema: Schema, org_only: bool = False) -> Wiring:
@@ -65,7 +76,7 @@ def wiring(schema: Schema, org_only: bool = False) -> Wiring:
     for sw in feed_switches:
         name = schema.switch_name(sw, org_only)
         onto_bus.append((port(f"{name}.{conv.port_switch_out}"),
-                         port(busbar_port(schema, sw, len(feed_switches), org_only)),
+                         port(busbar_port(schema, sw, org_only)),
                          source_word(sw.role)))
     if onto_bus:
         groups.append(("Speisefeld auf die Sammelschiene", onto_bus))
@@ -75,10 +86,23 @@ def wiring(schema: Schema, org_only: bool = False) -> Wiring:
     for sw in bays:
         name = schema.switch_name(sw, org_only)
         switchable[name] = sw.state
-        from_bus.append((port(busbar_port(schema, sw, len(feed_switches), org_only)),
+        from_bus.append((port(busbar_port(schema, sw, org_only)),
                          port(f"{name}.{conv.port_switch_in}"), source_word(sw.role)))
     if from_bus:
         groups.append(("Sammelschiene auf die Abgangsfelder", from_bus))
+
+    outgoing = []
+    loose = []
+    for sw in schema.outgoing_switches(org_only):
+        name = schema.switch_name(sw, org_only)
+        switchable[name] = sw.state
+        outgoing.append((port(busbar_port(schema, sw, org_only)),
+                         port(f"{name}.{conv.port_switch_in}"), source_word(sw.role)))
+        loose.append((port(f"{name}.{conv.port_switch_out}"),
+                      source_word(sw.role) + ": " + role_word(ROLE_OUT)
+                      + ", die Leitung verlaesst das Blatt"))
+    if outgoing:
+        groups.append(("Sammelschiene auf die Speisung, Abgang", outgoing))
 
     to_wire = []
     for sw in bays:
@@ -126,9 +150,11 @@ def wiring(schema: Schema, org_only: bool = False) -> Wiring:
             "colour_note": sec.colour.note if not sec.colour.edited else "edit",
             "source": (schema.switch_name(feeders[0], org_only) + "." + conv.port_switch_out
                        if feeders else None),
+            "also_fed_by": [f"{schema.switch_name(sw, org_only)} ({schema.busbar_name(sw)})"
+                            for sw in feeders[1:]],
             "key_source": source_word(sec.key),
             "layer": sec.layer,
         })
         port(f"{conv.wire(key)}.{conv.port_wire_feed}")
 
-    return Wiring(feeds, groups, default_states, sectors, dict(ports_of), switchable)
+    return Wiring(feeds, groups, loose, default_states, sectors, dict(ports_of), switchable)

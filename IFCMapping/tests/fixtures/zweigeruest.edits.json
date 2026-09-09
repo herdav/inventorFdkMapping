@@ -1,0 +1,31 @@
+{
+  "source": "zweigeruest.dxf",
+  "plant": {},
+  "sectors": {
+    "Sektor -Cyan": {
+      "label": "C",
+      "key": "C"
+    },
+    "Sektor -Magenta": {
+      "label": "A",
+      "key": "A"
+    },
+    "Sektor-Blau": {
+      "label": "D",
+      "key": "D"
+    },
+    "Sektor -Grün": {
+      "label": "B",
+      "key": "B"
+    }
+  },
+  "switches": {
+    "S_8": {
+      "role": "outgoing"
+    },
+    "S_2_2": {
+      "name": "S_6"
+    }
+  },
+  "separators": {}
+}

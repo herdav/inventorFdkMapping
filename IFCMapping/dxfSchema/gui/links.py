@@ -9,7 +9,7 @@ from PySide6 import QtCore, QtGui, QtWidgets
 
 from common.theme import COLOURS, OPEN_LEVELS, SOURCE_WORDS, STATUS_COLOURS, STATUS_WORDS
 from dxfSchema.fields import Field
-from dxfSchema.model import CLOSED, OPEN, ROLE_BAY, ROLE_FEED, Schema, Sector
+from dxfSchema.model import CLOSED, OPEN, ROLE_BAY, ROLE_FEED, ROLE_OUT, SUPPLY_ROLES, Schema, Sector, role_word
 from dxfSchema.status import open_counts, sector_status, separator_status, switch_status
 
 TAB_TITLES = ("Schalter", "Trenner", "Sektoren", "Anlage")
@@ -23,8 +23,8 @@ class LinkPanel(QtWidgets.QTabWidget):
         super().__init__()
         self.schema: Schema | None = None
         self.org_only = False
-        self.switch_table = self._table(["Feld", "Rolle", "speist Sektor", "Status"])
-        self.separator_table = self._table(["Trenner", "links", "rechts", "Grundstellung", "Status"])
+        self.switch_table = self._table(["Feld", "Schiene", "Rolle", "speist Sektor", "Status"])
+        self.separator_table = self._table(["Trenner", "Seite 1", "Seite 2", "Grundstellung", "Status"])
         self.sector_table = self._table(["Layer", "Schlüssel", "Bezeichnung", "Farbe", "gespeist von", "Status"])
         self.plant_widget = self._plant_form()
         self.addTab(self.switch_table, TAB_TITLES[0])
@@ -179,25 +179,32 @@ class LinkPanel(QtWidgets.QTabWidget):
         if not self.schema:
             return
         s = self.schema
-        roles = [("Abgang", ROLE_BAY), ("Einspeisung", ROLE_FEED), ("offen", None)]
+        roles = [(role_word(ROLE_BAY) + " auf Sektor", ROLE_BAY),
+                 (role_word(ROLE_FEED), ROLE_FEED),
+                 (role_word(ROLE_OUT), ROLE_OUT), ("offen", None)]
         for row, sw in enumerate(s.switches):
             t.insertRow(row)
             level, text = switch_status(s, sw)
             t.setCellWidget(row, 0, self._line(
                 sw.name.edit if sw.name.edited else "", sw.name.org or sw.id,
                 lambda e, f=sw.name: self._set_text(f, e), sw.name))
+            bus = QtWidgets.QTableWidgetItem(s.busbar_name(sw))
+            bus.setForeground(QtGui.QColor(COLOURS["muted"]))
+            bus.setToolTip("Die Sammelschiene, an der das Feld haengt; "
+                           "die Nummer folgt der Reihenfolge von links")
+            t.setItem(row, 1, bus)
             role = s.switch_role(sw, self.org_only)
-            t.setCellWidget(row, 1, self._combo(
+            t.setCellWidget(row, 2, self._combo(
                 roles, role, lambda v, f=sw.role: self._set(f, v), sw.role))
             feeds = self._combo(self._sector_choices(), sw.feeds.get(self.org_only),
                                 lambda v, f=sw.feeds: self._set(f, v), sw.feeds)
-            if role == ROLE_FEED:
+            if role in SUPPLY_ROLES:
                 feeds.setEnabled(False)
                 feeds.setStyleSheet("")
-            t.setCellWidget(row, 2, feeds)
-            t.setItem(row, 3, self._status_item(level, text))
+            t.setCellWidget(row, 3, feeds)
+            t.setItem(row, 4, self._status_item(level, text))
             t.setRowHeight(row, 34)
-        self._widths(t, [70, 112, 200])
+        self._widths(t, [70, 56, 150, 190])
 
     def _fill_separators(self) -> None:
         t = self.separator_table

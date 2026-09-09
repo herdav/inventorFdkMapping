@@ -1,5 +1,5 @@
 """
-Step 1 on the example drawing: the extraction and the derivation must keep
+Step 1 on the example drawings: the extraction and the derivation must keep
 producing the plant.yaml that fdkMapping was built against.
 
 tests/fixtures/testanlage.dxf is the drawing of the example switching post
@@ -8,6 +8,11 @@ testanlage.edits.json next to it holds the manual settings of that project
 (the sector keys A, B, C).  tests/fixtures/plant.yaml is what dxfSchema
 derived from them.  When a change in dxfSchema shifts the result, this is
 where it shows.
+
+tests/fixtures/zweigeruest.dxf is a post with two frames: two busbars, a
+sector fed from both, a diagonal section insulator between two stubs, a
+switch label used twice, and a supply bay on the second frame that the
+settings declare an outgoing line.
 """
 
 from __future__ import annotations
@@ -22,15 +27,19 @@ import yaml
 from common.report import Report, silent_sink
 from dxfSchema.conventions import Conventions
 from dxfSchema.export.outputs import write_outputs
-from dxfSchema.export.plantyaml import plant_yaml
+from dxfSchema.export.plantyaml import export_plant_yaml, plant_yaml
+from dxfSchema.model import OPEN, ROLE_FEED, ROLE_OUT
 from dxfSchema.pipeline import load_schema
-from dxfSchema.status import open_items
+from dxfSchema.simulate import reset_states, simulate
+from dxfSchema.status import OPEN_LEVELS, open_items, sector_status
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 DXF = FIXTURES / "testanlage.dxf"
 EDITS = FIXTURES / "testanlage.edits.json"
 EXPECTED = FIXTURES / "plant.yaml"
 DRAWN = ("feeds", "connections", "default_states", "sectors")   # what the drawing decides
+TWO_FRAMES = FIXTURES / "zweigeruest.dxf"
+TWO_FRAMES_EDITS = FIXTURES / "zweigeruest.edits.json"
 
 
 class DrawingRegression(unittest.TestCase):
@@ -46,6 +55,7 @@ class DrawingRegression(unittest.TestCase):
         self.assertEqual(len(self.schema.switches), 4)
         self.assertEqual(len(self.schema.separators), 1)
         self.assertEqual(len(self.schema.sectors), 3)
+        self.assertEqual(self.schema.busbar_names(), ["SS_1"])
         self.assertEqual(open_items(self.schema), [], "every link is set")
         self.assertFalse(self.report.errors, self.report.errors)
 
@@ -54,6 +64,7 @@ class DrawingRegression(unittest.TestCase):
             self.assertEqual(self.derived[section], self.expected[section], section)
         self.assertEqual(self.derived["plant"]["name"], self.expected["plant"]["name"])
         self.assertEqual(self.derived["plant"].get("chainage"), self.expected["plant"].get("chainage"))
+        self.assertNotIn("ports", self.derived, "no loose port in a one-frame post")
 
     def test_edits_decide_the_sector_keys(self) -> None:
         """The layer names say Cyan, Magenta, Grün; the keys A, B, C are a
@@ -71,6 +82,97 @@ class DrawingRegression(unittest.TestCase):
             data = json.loads((Path(tmp) / "schema.json").read_text(encoding="utf-8"))
             self.assertIn("switches", data)
             self.assertIn("<svg", (Path(tmp) / "schema.svg").read_text(encoding="utf-8")[:200])
+
+
+class TwoFrames(unittest.TestCase):
+    """A post with two frames.  Every fact below is one the single-frame
+    drawing cannot show; the fixture was reduced from a real drawing, so the
+    sloppiness in it (loose stubs, a label used twice) is real too."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.messages: list[tuple[str, str]] = []
+        cls.report = Report(sink=lambda level, text: cls.messages.append((level, text)))
+        cls.schema = load_schema(TWO_FRAMES, TWO_FRAMES_EDITS, cls.report, None, Conventions())
+        cls.plant = yaml.safe_load(plant_yaml(cls.schema, {}, None, TWO_FRAMES_EDITS.name))
+        cls.pairs = {tuple(c) for c in cls.plant["connections"]}
+
+    def names(self) -> list[str]:
+        return [self.schema.switch_name(sw) for sw in self.schema.switches]
+
+    def test_two_busbars_counted_from_the_left(self) -> None:
+        s = self.schema
+        self.assertEqual(s.busbar_names(), ["SS_1", "SS_2"])
+        self.assertLess(s.busbars[0]["a"][0], s.busbars[1]["a"][0])
+        self.assertEqual([s.switch_name(sw) for sw in s.switches_on(0)], ["S_1", "S_2", "S_3", "S_4"])
+        self.assertEqual([s.switch_name(sw) for sw in s.switches_on(1)], ["S_5", "S_6", "S_7", "S_8"])
+
+    def test_every_switch_hangs_on_its_own_busbar(self) -> None:
+        self.assertIn(("SS_1.out2", "S_2.in"), self.pairs)
+        self.assertIn(("SS_2.out5", "S_5.in"), self.pairs)
+        self.assertIn(("SS_2.out7", "S_7.in"), self.pairs)
+        second = {"S_5.in", "S_6.in", "S_7.in", "S_8.in"}
+        self.assertFalse([c for c in self.pairs if c[0].startswith("SS_1.") and c[1] in second])
+        # the offset notes compare with the switch's own busbar, not the first
+        beside = [t for _, t in self.messages if "neben der Sammelschiene" in t]
+        self.assertTrue(beside, "the drawing is a little off, the notes say so")
+        self.assertFalse([t for t in beside if "0.5" in t],
+                         "the second frame sits on its own busbar, not half a unit off SS_1")
+
+    def test_a_sector_may_be_fed_from_both_frames(self) -> None:
+        s = self.schema
+        sector_c = next(sec for sec in s.sectors if s.sector_key(sec) == "C")
+        self.assertEqual([s.switch_name(sw) for sw in s.fed_by(sector_c)], ["S_3", "S_7"])
+        level, text = sector_status(s, sector_c)
+        self.assertNotIn(level, OPEN_LEVELS, text)
+        self.assertEqual(self.plant["sectors"]["C"]["source"], "S_3.out")
+        self.assertIn(("S_7.out", "FD_C.feed"), self.pairs)
+
+    def test_the_diagonal_insulator_is_read_along_its_axis(self) -> None:
+        s = self.schema
+        names = {s.separator_name(sep): sep for sep in s.separators}
+        self.assertEqual(set(names), {"ST_A-B", "ST_C-B"}, "keys joined by a hyphen")
+        diagonal = names["ST_C-B"]
+        self.assertEqual(diagonal.a.source, "org", "both sides come from the drawing")
+        self.assertEqual((s.sector_key(s.sector(diagonal.a.org)),
+                          s.sector_key(s.sector(diagonal.b.org))), ("C", "B"))
+        self.assertEqual(self.plant["default_states"], {"ST_A-B": "open", "ST_C-B": "open"})
+
+    def test_an_outgoing_supply_is_no_feed(self) -> None:
+        s = self.schema
+        s8 = s.switch("S_8")
+        self.assertEqual(s.switch_role(s8), ROLE_OUT)
+        self.assertEqual(s8.role.org, ROLE_FEED, "the drawing alone would call it a feed")
+        self.assertEqual(self.plant["feeds"], ["S_1.in"])
+        self.assertEqual(self.plant["ports"], ["S_8.out"], "the far terminal keeps its port")
+        self.assertIn(("SS_2.out8", "S_8.in"), self.pairs)
+        self.assertTrue(simulate(s).switches["S_8"], "closed and fed backwards through sector C")
+        for ident in ("S_5", "S_2_2", "S_7"):        # ids are the drawing's names
+            s.switch(ident).state = OPEN
+        try:
+            self.assertFalse(simulate(s).switches["S_8"], "nothing reaches the second busbar")
+        finally:
+            reset_states(s)
+
+    def test_a_template_drive_of_a_vanished_switch_is_dropped(self) -> None:
+        """The previous plant.yaml still listed the drive of S_2_2; after
+        the rename to S_6 that entry has no switch and must not come back."""
+        with tempfile.TemporaryDirectory() as tmp:
+            template = Path(tmp) / "plant-0.yaml"
+            template.write_text("drives:\n  S_1:\n  S_2_2:\n  S_6:\n", encoding="utf-8")
+            target = Path(tmp) / "config" / "plant.yaml"
+            export_plant_yaml(self.schema, target, Report(sink=silent_sink), template,
+                              TWO_FRAMES_EDITS.name)
+            plant = yaml.safe_load(target.read_text(encoding="utf-8"))
+        self.assertEqual(list(plant["drives"]), ["S_1", "S_6"])
+
+    def test_a_duplicated_label_is_reported_and_renamed(self) -> None:
+        self.assertEqual(self.names(), ["S_1", "S_2", "S_3", "S_4", "S_5", "S_6", "S_7", "S_8"])
+        self.assertEqual(self.schema.switch("S_2_2").name.org, "S_2_2", "the drawing labels it 2 as well")
+        warnings = [t for level, t in self.messages if level == "warn"]
+        self.assertTrue(any("kommt 2-mal vor" in t for t in warnings), warnings)
+        self.assertEqual(open_items(self.schema), [])
+        self.assertFalse(self.report.errors, self.report.errors)
 
 
 if __name__ == "__main__":

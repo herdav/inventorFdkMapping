@@ -10,8 +10,8 @@ import math
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from common.theme import COLOURS, OPEN_LEVELS, SOURCE_WORDS, STATUS_COLOURS, STATUS_WORDS
-from dxfSchema.model import CLOSED, ROLE_BAY, ROLE_FEED, Schema
-from dxfSchema.export.outputs import STATE_WORD
+from dxfSchema.model import CLOSED, ROLE_BAY, ROLE_FEED, SUPPLY_ROLES, Schema, role_word
+from dxfSchema.export.outputs import STATE_WORD, line_end
 from dxfSchema.simulate import simulate
 from dxfSchema.status import sector_status, separator_status, switch_status
 
@@ -58,37 +58,48 @@ class SchemaView(QtWidgets.QGraphicsView):
         scene.clear()
         if schema is None:
             return
-        conv = schema.conv
         sim = simulate(schema, org_only)
-        sector_by_comp = {sec.component: sec for sec in schema.sectors}
-        feed_comps = {sw.comp_upper for sw in schema.feed_switches(org_only)
-                      if sw.comp_upper is not None}
-        bus_live = any(p.startswith(conv.busbar + ".") for p in sim.live_ports)
+        sector_of_comp = schema.raw.get("sector_of_component", {})
+        supply = {sw.comp_upper: sw for sw in schema.switches
+                  if schema.switch_role(sw, org_only) in SUPPLY_ROLES
+                  and sw.comp_upper is not None}
+        bus_live = {i: any(p.startswith(name + ".") for p in sim.live_ports)
+                    for i, name in enumerate(schema.busbar_names())}
+        live_by_comp = {bus["comp"]: bus_live[i] for i, bus in enumerate(schema.busbars)}
+        any_live = any(bus_live.values())
+
+        def supply_on(sw) -> bool:
+            """A feed is always under tension; an outgoing line only when its
+            switch is closed and the busbar live."""
+            return schema.switch_role(sw, org_only) == ROLE_FEED or sim.switches[sw.id]
 
         if show_raw:
             for c in schema.raw["conductors"]:
-                sec = sector_by_comp.get(c.get("comp"))
+                comp = c.get("comp")
+                sec = schema.sector(sector_of_comp.get(comp))
                 if sec is not None:
                     live = sim.sectors[sec.id]
                     colour = schema.sector_colour(sec, org_only) if live else COLOURS["dead"]
                     width = 3.0
-                elif c.get("comp") in feed_comps:
-                    colour, width = COLOURS["feed"], 2.5
+                elif comp in supply:
+                    colour = COLOURS["feed"] if supply_on(supply[comp]) else COLOURS["dead"]
+                    width = 2.5
                 else:
-                    colour = COLOURS["text"] if bus_live else COLOURS["dead"]
+                    on = live_by_comp.get(comp, any_live)
+                    colour = COLOURS["text"] if on else COLOURS["dead"]
                     width = 2.0
                 line = scene.addLine(QtCore.QLineF(P(*c["a"]), P(*c["b"])),
                                      pen(colour, width))
                 line.setZValue(1)
                 line.setOpacity(0.9)
 
-        if schema.busbar:
-            a, b = schema.busbar["a"], schema.busbar["b"]
-            colour = COLOURS["text"] if bus_live else COLOURS["dead"]
+        for i, (bus, name) in enumerate(zip(schema.busbars, schema.busbar_names())):
+            a, b = bus["a"], bus["b"]
+            colour = COLOURS["text"] if bus_live[i] else COLOURS["dead"]
             bar = scene.addLine(QtCore.QLineF(P(*a), P(*b)), pen(colour, 5))
             bar.setZValue(2)
             self._label(scene, P(min(a[0], b[0]), a[1]),
-                        f"{conv.busbar} Sammelschiene", COLOURS["muted"], 10, dy=12)
+                        f"{name} Sammelschiene", COLOURS["muted"], 10, dy=12)
 
         for sec in schema.sectors:
             e = sec.extent
@@ -127,9 +138,8 @@ class SchemaView(QtWidgets.QGraphicsView):
             hit.setToolTip(self._sector_tip(schema, sec, org_only))
             hit.setZValue(5)
 
-        bus_y = schema.busbar["a"][1] if schema.busbar else None
         for sw in schema.switches:
-            self._switch(scene, schema, sim, sw, bus_y, org_only, show_raw)
+            self._switch(scene, schema, sim, sw, bus_live, org_only, show_raw)
         for sep in schema.separators:
             self._separator(scene, schema, sim, sep, org_only)
 
@@ -138,15 +148,16 @@ class SchemaView(QtWidgets.QGraphicsView):
         if not self._user_zoomed:
             self.fitInView(rect, QtCore.Qt.AspectRatioMode.KeepAspectRatio)
 
-    def _switch(self, scene, schema, sim, sw, bus_y, org_only, show_raw) -> None:
-        conv = schema.conv
+    def _switch(self, scene, schema, sim, sw, bus_live, org_only, show_raw) -> None:
         x, y = sw.at
         top = sw.upper[1] if sw.upper else y + 7.5
         level, text = switch_status(schema, sw)
         role = schema.switch_role(sw, org_only)
         sec = schema.switch_feeds(sw, org_only)
         name = schema.switch_name(sw, org_only)
-        in_live = any(p.startswith(conv.busbar + ".") for p in sim.live_ports)
+        bus = schema.busbar_of(sw)
+        bus_y = bus["a"][1] if bus else None
+        in_live = bus_live.get(sw.busbar or 0, False)
         body = COLOURS["text"]
 
         if bus_y is not None and not show_raw:
@@ -168,6 +179,11 @@ class SchemaView(QtWidgets.QGraphicsView):
                                   P(x + length * math.sin(angle), y + 0.75 + length * math.cos(angle)))
         scene.addLine(blade, pen(body, 3)).setZValue(4)
 
+        supply_colour = None
+        if role in SUPPLY_ROLES:
+            on = role == ROLE_FEED or sim.switches[sw.id]
+            supply_colour = COLOURS["feed"] if on else COLOURS["dead"]
+
         if not show_raw or level in ("edit", "missing", "error"):
             if role == ROLE_BAY and sec is not None:
                 colour = (schema.sector_colour(sec, org_only)
@@ -184,30 +200,32 @@ class SchemaView(QtWidgets.QGraphicsView):
                     path.lineTo(P(tx, target_y))
                 link = scene.addPath(path, pen(colour, 2.5 if dashed else 2, dashed))
                 link.setZValue(3 if dashed else 1)
-            elif role == ROLE_FEED and not show_raw:
-                ext = schema.raw["comp_extent"].get(sw.comp_upper, {})
-                ty = ext.get("ymax", top + 10)
-                tx = ext.get("xmin", x - 15)
+            elif role in SUPPLY_ROLES and not show_raw:
+                fx, fy, _ = line_end(schema, sw)
                 path = QtGui.QPainterPath(P(x, top))
-                path.lineTo(P(x, ty))
-                path.lineTo(P(tx, ty))
-                scene.addPath(path, pen(COLOURS["feed"], 2.5)).setZValue(1)
-            elif role != ROLE_FEED and (sec is None or level == "error"):
+                path.lineTo(P(x, fy))
+                path.lineTo(P(fx, fy))
+                scene.addPath(path, pen(supply_colour, 2.5)).setZValue(1)
+            elif role not in SUPPLY_ROLES and (sec is None or level == "error"):
                 colour = STATUS_COLOURS.get(level, COLOURS["missing"])
                 stub = scene.addLine(QtCore.QLineF(P(x, top), P(x, top + 6)),
                                      pen(colour, 2, dashed=True))
                 stub.setZValue(3)
                 self._marker(scene, P(x, top + 6), "?", colour)
-        if role == ROLE_FEED:
-            ext = schema.raw["comp_extent"].get(sw.comp_upper, {})
-            fx, fy = ext.get("xmin", x - 15), ext.get("ymax", top + 10)
-            arrow = QtGui.QPolygonF([P(fx, fy), P(fx + 1.6, fy + 0.7), P(fx + 1.6, fy - 0.7)])
-            scene.addPolygon(arrow, pen(COLOURS["feed"], 1),
-                             QtGui.QBrush(QtGui.QColor(COLOURS["feed"]))).setZValue(3)
+        if role in SUPPLY_ROLES:
+            # An arrow at the sheet edge: pointing in for a feed, out for an
+            # outgoing line.
+            fx, fy, side = line_end(schema, sw)
+            inward = role == ROLE_FEED
+            tip, base = ((fx - side * 1.6, fx) if inward else (fx, fx - side * 1.6))
+            arrow = QtGui.QPolygonF([P(tip, fy), P(base, fy + 0.7), P(base, fy - 0.7)])
+            scene.addPolygon(arrow, pen(supply_colour, 1),
+                             QtGui.QBrush(QtGui.QColor(supply_colour))).setZValue(3)
             self._label(scene, P(fx, fy),
-                        "Einspeisung" + (" (vermutet)" if level == "assumed" else ""),
-                        COLOURS["feed"] if level != "assumed" else COLOURS["warn"], 10,
-                        dx=8, dy=-14)
+                        role_word(role) + (" (vermutet)" if level == "assumed" else ""),
+                        COLOURS["warn"] if level == "assumed" else supply_colour, 10,
+                        dx=8 if side < 0 else -8, dy=-14,
+                        align="left" if side < 0 else "right")
 
         self._label(scene, P(x, top), name, body, 12, bold=True, dx=11, dy=-8)
         if not org_only and level != "ok":
@@ -312,9 +330,9 @@ class SchemaView(QtWidgets.QGraphicsView):
     def _switch_tip(schema, sw, level, text, org_only) -> str:
         sec = schema.switch_feeds(sw, org_only)
         role = schema.switch_role(sw, org_only)
-        lines = [f"<b>{schema.switch_name(sw, org_only)}</b>, Block {sw.block}",
-                 "Rolle: " + {ROLE_FEED: "Einspeisung", ROLE_BAY: "Abgang"}.get(role, "offen")
-                 + f" ({SOURCE_WORDS[sw.role.source]})",
+        lines = [f"<b>{schema.switch_name(sw, org_only)}</b>, Block {sw.block}, "
+                 f"an {schema.busbar_name(sw)}",
+                 f"Rolle: {role_word(role)} ({SOURCE_WORDS[sw.role.source]})",
                  "speist: " + (schema.sector_long_name(sec, org_only) if sec else "keinen Sektor")
                  + f" ({SOURCE_WORDS[sw.feeds.source]})",
                  f"Zeichnung: {sw.role.note}",
@@ -326,9 +344,9 @@ class SchemaView(QtWidgets.QGraphicsView):
     def _separator_tip(schema, sep, level, text, org_only) -> str:
         a, b = schema.separator_sides(sep, org_only)
         lines = [f"<b>{schema.separator_name(sep, org_only)}</b>, Block {sep.block}",
-                 "links: " + (schema.sector_long_name(a, org_only) if a else "offen")
+                 "Seite 1: " + (schema.sector_long_name(a, org_only) if a else "offen")
                  + f" ({SOURCE_WORDS[sep.a.source]})",
-                 "rechts: " + (schema.sector_long_name(b, org_only) if b else "offen")
+                 "Seite 2: " + (schema.sector_long_name(b, org_only) if b else "offen")
                  + f" ({SOURCE_WORDS[sep.b.source]})",
                  f"Grundstellung: {STATE_WORD[schema.separator_default(sep, org_only)]}"
                  f" ({SOURCE_WORDS[sep.default_state.source]})",

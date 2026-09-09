@@ -20,12 +20,13 @@ description: >
 
 # ── Bezeichnungen: Inventor-Vorkommnisnamen, die als Bezeichnung ins IFC gelangen ──
 naming:
-  busbar: SS_1                   # die eine Sammelschiene
+  busbar: SS_1                   # die erste Sammelschiene; ein zweites Geruest zaehlt weiter: SS_2
   switchboard: SA_1              # der eine Schalterschrank
   switch_prefix: S_              # Leistungsschalter  S_1 … S_n
   contact_wire_prefix: FD_       # Fahrdraht eines Sektors     FD_<Schluessel>
-  perimeter_prefix: FS_          # Perimeterkoerper eines Sektors  FS_<Schluessel>
-  separator_prefix: ST_          # Streckentrenner  ST_<a><b>
+  perimeter_prefix: FS_          # Perimeterkoerper eines Sektors  FS_<Schluessel>; heisst er im Modell Sektor_<Schluessel>, hier Sektor_ eintragen
+  separator_prefix: ST_          # Streckentrenner, Kennung im Schema ST_1, ST_2
+  separator_name: "ST_{a}-{b}"   # Bezeichnung aus den Sektorschluesseln: ST_Cyan-Gruen; {A}{B} waeren die Anfangsbuchstaben
   drive_prefix: MA_              # Motorantrieb  MA_<n>  (zum Schalter S_<n>)
   rod_prefix: G_                 # Gestaenge     G_<n>
   sector_long_name: "Sektor {key}"
@@ -37,7 +38,7 @@ naming:
     busbar_out: "out{n}"         # SS_1.out2 zum Abgang S_2
     wire_feed: feed              # FD_A.feed
     wire_end: end                # FD_A.end  zum Streckentrenner
-    separator: [p1, p2]          # ST_AB.p1, ST_AB.p2
+    separator: [p1, p2]          # ST_Cyan-Gruen.p1, ST_Cyan-Gruen.p2
     control_out: "ctrl{n}"       # SA_1.ctrl3
     control_in: ctrl             # MA_3.ctrl
 

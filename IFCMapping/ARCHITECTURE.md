@@ -15,7 +15,7 @@ ifcmapping.py ── app/ ───┬──▶ dxfSchema/  ──┐
 
 | Package | Role | Depends on |
 |---|---|---|
-| `common/` | report, variant reader, colour theme, generic widgets | PySide6, pyyaml |
+| `common/` | report, variant reader, colour theme, generic widgets, designation helpers (`names.py`) | PySide6, pyyaml |
 | `dxfSchema/` | step 1: drawing (DXF) → topology → `plant.yaml` | `common` |
 | `fdkMapping/` | step 2: Revit IFC + `plant.yaml` → enriched IFC, `model.json` | `common`, ifcopenshell |
 | `railbim/` | step 3: enriched IFC → port graph, simulation, 3D, IDS check | `common`, ifcopenshell, numpy |
@@ -71,16 +71,18 @@ writes is its own business.
 
 ## 3. Contract A: `plant.yaml` (dxfSchema → fdkMapping)
 
-One YAML document, eight top-level sections.  dxfSchema writes the first
-five from the drawing and its manual settings and carries the last three
-over from a template (usually the previous `plant.yaml`) or derives them.
-fdkMapping reads with `fdkMapping.config.load_plant` and uses:
+One YAML document, nine top-level sections, one of them optional.
+dxfSchema writes the first six from the drawing and its manual settings and
+carries the last three over from a template (usually the previous
+`plant.yaml`) or derives them.  fdkMapping reads with
+`fdkMapping.config.load_plant` and uses:
 
 | Section | Shape | Used by |
 |---|---|---|
 | `plant` | `{name, chainage?, source}` | assembly name, model name |
 | `feeds` | `[port id, …]` | roots of the reachability, `model.json` |
 | `connections` | `[[a, b], …]` port ids, first feeds second | power network, `SystemType ELECTRICAL` |
+| `ports` (optional) | `[port id, …]` terminals without a partner: the line of an outgoing supply bay leaves the drawing | power ports, `FlowDirection SINK`, so the switch keeps two terminals |
 | `default_states` | `{designation: open}` | `model.json defaultState` |
 | `sectors` | `{key: {long_name, colour, source}}` | one `IfcSystem` per key, `source` becomes `IfcRelAssignsToProduct` |
 | `control` | `[[a, b], …]` | control network, `SystemType CONTROL` |
@@ -92,6 +94,10 @@ Rules:
 * A port id is `<designation>.<port>`, for example `S_2.out`.  The
   designation must equal `SBB-CFF-FFS_LO.Bezeichnung` of an element in the
   IFC, the port names follow `variant.yaml → naming.ports`.
+* Busbars are numbered from the left, `SS_1`, `SS_2`; a switch hangs on
+  the busbar its lower terminal reaches (`SS_2.out7 → S_7.in`).  A sector
+  fed from two frames names the first bay as `source`; the second bay
+  reaches the same contact wire through its own connection.
 * The comments dxfSchema writes carry provenance (`org`, `edit`, `vermutet`)
   and are dropped by every YAML reader.  Nothing may depend on them.
 * The section names live in `dxfSchema.conventions.Conventions.kept_sections`
@@ -141,7 +147,7 @@ check.  It relies on exactly this:
 | `switchable` | the class `IfcSwitchingDevice` |
 | `ports[]` | `IfcRelNests` element → `IfcDistributionPort`, with `FlowDirection`, `SystemType` |
 | `connections[]` | `IfcRelConnectsPorts` |
-| `feeds[]` | every ELECTRICAL port no `IfcRelConnectsPorts` touches |
+| `feeds[]` | every ELECTRICAL port no `IfcRelConnectsPorts` touches and that is a `SOURCE`; when none is, every untouched one (an outgoing line ends in an untouched `SINK`) |
 | sector | `IfcSystem` whose `IfcRelAssignsToProduct` points at a **port** (that port is `originPort`) |
 | drive | `IfcSystem` whose `IfcRelAssignsToProduct` points at an **element** (`drives`) |
 | `members` | `IfcRelAssignsToGroup` |
@@ -153,6 +159,13 @@ check.  It relies on exactly this:
 Simulation rules on top: two networks that never touch (an internal edge
 joins only ports of the same `SystemType`), a sector is live exactly when
 its `originPort` is reachable, `PredefinedType INSULATOR` never conducts.
+Names: the sector key is a word (`Cyan`, `A`, `1`); the insulator between
+two sectors is `ST_<a>-<b>` (`variant.yaml → naming.separator_name`); a
+designation `FD_A_2` or Inventor's counted occurrence `FD_A:2` is a further
+piece of `FD_A` and a member of the same sector, and when the model has
+only pieces, the plant name stands for the first one (`FD_Blau` →
+`FD_Blau:1`, the ports go there, see `common.names`); a type name with a
+copy counter (`Fahrdraht-2`) is read as its base type.
 The pset and network names come from `variant.yaml → mapping.psets` and
 `mapping.power`, read by both `fdkMapping.conventions` and
 `railbim.conventions`.

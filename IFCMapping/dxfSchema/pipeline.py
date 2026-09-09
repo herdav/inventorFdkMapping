@@ -41,6 +41,11 @@ def load_schema(input_path: Path, edits_path: Path | None = None,
     edits_path = edits_path_for(input_path) if edits_path is None else Path(edits_path)
     edits = load_edits(edits_path)
     if edits:
+        origin = edits.get("source")
+        if origin and origin != input_path.name:
+            r.note(f"Die Setzungen in {edits_path.name} stammen von {origin}, die "
+                   f"Zeichnung heisst {input_path.name}; sie gelten, soweit die "
+                   f"Namen noch passen")
         n = apply_edits(schema, edits, r)
         r.step(f"{n} manuelle Setzungen aus {edits_path.name} uebernommen")
     if model is not None:

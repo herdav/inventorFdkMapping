@@ -1,7 +1,8 @@
 """
-MappingPanel: the run controls, the report pane and the plant.yaml editor.
-It knows files only through configure(); the standalone window and the
-IFCMapping app put their own file rows around it.
+MappingPanel: the run controls, the report pane, the plant.yaml editor and
+the model tree (the input IFC as it arrives, for tracing a finding to a
+part).  It knows files only through configure(); the standalone window and
+the IFCMapping app put their own file rows around it.
 """
 
 from __future__ import annotations
@@ -12,6 +13,7 @@ from PySide6 import QtCore, QtWidgets
 
 from common.theme import COLOURS, append_log, make_log_pane
 from fdkMapping.conventions import Conventions
+from fdkMapping.gui.modeltree import ModelTree
 from fdkMapping.gui.worker import MappingWorker, WorkerHandle
 from fdkMapping.gui.yamledit import PlantYamlEditor
 from fdkMapping.pipeline import MappingResult
@@ -66,6 +68,10 @@ class MappingPanel(QtWidgets.QWidget):
         self.tabs.addTab(self.log, "Bericht")
         self.yaml_editor = PlantYamlEditor()
         self.tabs.addTab(self.yaml_editor, "plant.yaml")
+        self.model_tree = ModelTree()
+        self.tabs.addTab(self.model_tree, "Modell")
+        self.tabs.setTabToolTip(2, "Das IFC, wie es ankommt: Typen, Vorkommnisse, Bezeichnungen, "
+                                   "und was plant.yaml nennt, das es im Modell nicht gibt")
         layout.addWidget(self.tabs, 1)
 
     # ── configuration ──────────────────────────────────────────────────────
@@ -80,6 +86,7 @@ class MappingPanel(QtWidgets.QWidget):
         self.conv = conv or self.conv
         if self.yaml_editor.path != self.plant_path or not self.yaml_editor.dirty:
             self.yaml_editor.load(self.plant_path)
+        self.model_tree.set_sources(self.input_path, self.mapping_path, self.plant_path, self.conv)
         self.update_buttons()
 
     def missing(self) -> list[str]:

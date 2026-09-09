@@ -6,6 +6,7 @@ through the menu, or named on the command line.
 
 from __future__ import annotations
 
+import shutil
 from pathlib import Path
 
 from PySide6 import QtGui, QtWidgets
@@ -40,6 +41,7 @@ class MainWindow(QtWidgets.QMainWindow):
 
         self.start = StartPage(workspace)
         self.start.open_requested.connect(self.open_project)
+        self.start.delete_requested.connect(self.delete_project)
         self.start.new_requested.connect(self.new_project)
         self.start.browse_requested.connect(self.browse_project)
         self.tabs.addTab(self.start, "Start")
@@ -132,13 +134,48 @@ class MainWindow(QtWidgets.QMainWindow):
             return
         self.open_project(Path(folder))
 
-    def close_view(self, view: ProjectView) -> None:
+    def close_view(self, view: ProjectView) -> bool:
+        """Closes the tab; False when the view refused (unsaved work)."""
         index = self.tabs.indexOf(view)
-        if index <= 0 or not view.can_close():
-            return
+        if index <= 0:
+            return True
+        if not view.can_close():
+            return False
         self.tabs.removeTab(index)
         view.deleteLater()
         self.start.refresh()
+        return True
+
+    def delete_project(self, folder: Path) -> bool:
+        """Removes a project folder from disk, after closing its tab and
+        asking once.  Returns True when it is gone."""
+        folder = Path(folder)
+        for view in self.views():
+            if view.project.folder.resolve() == folder.resolve():
+                if not self.close_view(view):
+                    return False
+        if not Project.is_project(folder):
+            QtWidgets.QMessageBox.warning(self, "Kein Projekt",
+                                          f"Im Ordner gibt es keine project.json:\n{folder}")
+            return False
+        answer = QtWidgets.QMessageBox.warning(
+            self, "Projekt löschen",
+            f"Den Ordner mit allem darin endgültig löschen?\n\n{folder}\n\n"
+            "Zeichnung, Modell, Setzungen, plant.yaml, Ausgaben und Arbeitsstände gehen verloren.",
+            QtWidgets.QMessageBox.StandardButton.Yes | QtWidgets.QMessageBox.StandardButton.Cancel,
+            QtWidgets.QMessageBox.StandardButton.Cancel)
+        if answer != QtWidgets.QMessageBox.StandardButton.Yes:
+            return False
+        try:
+            shutil.rmtree(folder)
+        except OSError as exc:
+            QtWidgets.QMessageBox.warning(self, "Nicht gelöscht",
+                                          f"Der Ordner liess sich nicht löschen:\n{exc}")
+            self.start.refresh()
+            return False
+        self.workspace.forget(folder)
+        self.start.refresh()
+        return True
 
     def close_current(self) -> None:
         view = self.tabs.currentWidget()

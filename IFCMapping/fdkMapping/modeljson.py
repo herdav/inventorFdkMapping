@@ -17,6 +17,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from common.names import known_as
 from fdkMapping.conventions import Conventions
 
 SCHEMA = "railbim-model/1"
@@ -53,6 +54,21 @@ def location_of(element) -> list[float] | None:
     return [round(value, 1) for value in offset]
 
 
+def default_positions(plant: dict, rows: dict, gid_of: dict, conv: Conventions) -> dict[str, str]:
+    """defaultState from plant.yaml: a switching device that starts open,
+    nothing else.  plant.yaml may name other things (the drawing tool lets
+    an insulator be opened and closed for a what-if); those have no
+    position in the model, run_checks says so."""
+    out: dict[str, str] = {}
+    for name, state in (plant.get("default_states") or {}).items():
+        gid = gid_of.get(name)
+        if gid is None or str(state).lower() != "open":
+            continue
+        if conv.is_true(rows.get(name, {}).get("switchable")):
+            out[gid] = "open"
+    return out
+
+
 def members_of(f, system) -> list[str]:
     """GlobalIds grouped into a system by IfcRelAssignsToGroup."""
     for relation in f.by_type("IfcRelAssignsToGroup"):
@@ -81,8 +97,12 @@ def build_model_json(f, by_designation, rows, plant: dict, ports, port_system,
             "pos": location_of(element),
         })
 
+    def element_gid(name: str) -> str | None:
+        actual = known_as(name, gid_of)              # FD_Blau -> FD_Blau:1
+        return gid_of.get(actual) if actual else None
+
     port_list = [{"id": key, "gid": port.GlobalId, "name": key,
-                  "el": gid_of.get(key.split(".")[0]),
+                  "el": element_gid(key.split(".")[0]),
                   "flow": port.FlowDirection,
                   "systemType": port_system.get(key, conv.power)}
                  for key, port in ports.items()]
@@ -92,14 +112,7 @@ def build_model_json(f, by_designation, rows, plant: dict, ports, port_system,
         for a, b in (plant.get(section) or []):
             connections.append({"a": a, "b": b, "systemType": system})
 
-    # A position belongs to a switching device.  plant.yaml may name other
-    # things (the drawing tool lets an insulator be opened for a what-if);
-    # those have no position in the model, run_checks says so.
-    default_state = {}
-    for name, state in (plant.get("default_states") or {}).items():
-        if (name in gid_of and str(state).lower() == "open"
-                and conv.is_true(rows.get(name, {}).get("switchable"))):
-            default_state[gid_of[name]] = "open"
+    default_state = default_positions(plant, rows, gid_of, conv)
 
     groups = []
     for key, system in systems.items():

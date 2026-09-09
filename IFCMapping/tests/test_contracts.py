@@ -28,7 +28,8 @@ import yaml
 from common.report import Report, silent_sink
 from common.variant import find_variants
 from dxfSchema.conventions import Conventions as DrawingConventions
-from fdkMapping.config import MAPPING_COLUMNS, load_mapping, load_plant
+from fdkMapping.config import (MAPPING_COLUMNS, load_mapping, load_plant, lookup_type,
+                               of_sector, split_counter)
 from fdkMapping.conventions import Conventions as MappingConventions
 from fdkMapping import modeljson as writer
 from railbim import modeljson as reader
@@ -45,12 +46,14 @@ ROOT = HERE.parent
 FIXTURES = HERE / "fixtures"
 EXAMPLE = ROOT / "projects" / "Testanlage-1"
 
-# The top-level sections of plant.yaml.  dxfSchema writes the first five
-# from the drawing and carries the last three over (or derives them);
+# The top-level sections of plant.yaml.  dxfSchema writes the first six
+# from the drawing (ports only when a supply bay leaves the sheet as an
+# outgoing line) and carries the last three over (or derives them);
 # fdkMapping reads what it needs from them and nothing else.
-PLANT_SECTIONS = {"plant", "feeds", "connections", "default_states", "sectors",
+PLANT_SECTIONS = {"plant", "feeds", "connections", "ports", "default_states", "sectors",
                   "control", "drives", "assembly"}
-PORT_ID = re.compile(r"^[A-Za-z0-9_]+\.[A-Za-z0-9_]+$")
+PLANT_REQUIRED = PLANT_SECTIONS - {"ports"}
+PORT_ID = re.compile(r"^[A-Za-z0-9_\-]+\.[A-Za-z0-9_]+$")      # ST_Cyan-Gruen.p1
 
 
 def variant():
@@ -66,7 +69,8 @@ class PlantYamlContract(unittest.TestCase):
         self.plant = load_plant(FIXTURES / "plant.yaml")
 
     def test_sections_are_the_agreed_ones(self) -> None:
-        self.assertEqual(set(self.plant), PLANT_SECTIONS)
+        self.assertLessEqual(PLANT_REQUIRED, set(self.plant))
+        self.assertLessEqual(set(self.plant), PLANT_SECTIONS)
 
     def test_fdkmapping_reads_only_agreed_sections(self) -> None:
         """Every plant.get("x") / plant["x"] in fdkMapping names a section
@@ -102,6 +106,240 @@ class PlantYamlContract(unittest.TestCase):
     def test_default_states_name_open_devices(self) -> None:
         for name, state in self.plant["default_states"].items():
             self.assertEqual(str(state).lower(), "open", name)
+
+
+class LoosePortsContract(unittest.TestCase):
+    """Contract A `ports` and Contract C `feeds`: a terminal without a
+    partner (the outgoing line of a supply bay) becomes a SINK port, and
+    railbim does not mistake it for a feed-in."""
+
+    def test_a_loose_port_is_a_sink_and_no_feed(self) -> None:
+        import ifcopenshell
+        import ifcopenshell.guid
+        from fdkMapping.ports import build_ports
+
+        f = ifcopenshell.file(schema="IFC4X3")
+
+        def entity(cls, **kw):
+            return f.create_entity(cls, GlobalId=ifcopenshell.guid.new(), **kw)
+
+        project = entity("IfcProject", Name="Test")
+        site = entity("IfcSite", Name="Gelaende")
+        entity("IfcRelAggregates", RelatingObject=project, RelatedObjects=[site])
+        switch = entity("IfcSwitchingDevice", Name="S_8", PredefinedType="SWITCHDISCONNECTOR")
+        busbar = entity("IfcCableSegment", Name="SS_2", PredefinedType="BUSBARSEGMENT")
+        entity("IfcRelContainedInSpatialStructure", RelatingStructure=site,
+               RelatedElements=[switch, busbar])
+        plant = {"feeds": ["SS_2.in"], "connections": [["SS_2.out8", "S_8.in"]],
+                 "ports": ["S_8.out"]}
+        ports, per_component, port_system = build_ports(
+            f, {"S_8": switch, "SS_2": busbar}, plant, MappingConventions(),
+            Report(sink=silent_sink))
+        self.assertEqual(set(ports), {"SS_2.in", "SS_2.out8", "S_8.in", "S_8.out"})
+        self.assertEqual(ports["S_8.out"].FlowDirection, "SINK")
+        self.assertEqual(ports["SS_2.in"].FlowDirection, "SOURCE")
+        self.assertEqual(len(per_component["S_8"]), 2, "the switch keeps two terminals")
+        self.assertEqual(port_system["S_8.out"], MappingConventions().power)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "loose.ifc"
+            f.write(str(path))
+            loaded = read_ifc(path, SimConventions(), with_geometry=False)
+        self.assertEqual(loaded.model["feeds"], ["SS_2.in"],
+                         "the untouched SINK is a dead end, not a feed")
+        index = Index(loaded.model)
+        sim = simulate(index, {})
+        self.assertIn("S_8.out", sim.live, "closed, so the loose terminal is live")
+        sim = simulate(index, {index.by_name["S_8"]["gid"]: "open"})
+        self.assertNotIn("S_8.out", sim.live)
+
+
+class NamingTolerance(unittest.TestCase):
+    """What fdkMapping forgives in the names Inventor hands over, and what
+    a position in plant.yaml becomes in model.json."""
+
+    def test_a_counted_type_name_reads_as_its_base_type(self) -> None:
+        mapping = {"Fahrdraht": {"fdk_id": "OBJ_FS_23"}, "Mast-2": {"fdk_id": "X"}}
+        self.assertEqual(lookup_type(mapping, "Fahrdraht"), (mapping["Fahrdraht"], False))
+        self.assertEqual(lookup_type(mapping, "Fahrdraht-3"), (mapping["Fahrdraht"], True))
+        self.assertEqual(lookup_type(mapping, "Mast-2"), (mapping["Mast-2"], False), "exact wins")
+        self.assertEqual(lookup_type(mapping, "Gestaenge"), (None, False))
+
+    def test_a_further_piece_belongs_to_its_sector(self) -> None:
+        for name, key in (("FD_A", "A"), ("FD_A_2", "A"), ("FD_A:2", "A"),
+                          ("FD_1", "1"), ("FD_1:2", "1")):
+            self.assertTrue(of_sector(name, key), name)
+        for name, key in (("FD_AB", "A"), ("FD_11", "1"), ("FD_B", "A"), ("FD_A2", "A")):
+            self.assertFalse(of_sector(name, key), name)
+        self.assertEqual(split_counter("FD_A:2"), ("FD_A", 2))
+        self.assertEqual(split_counter("FD_A"), ("FD_A", None))
+
+    def test_a_plant_name_stands_for_its_first_piece(self) -> None:
+        """The model may carry only counted pieces (FD_Blau:1, FD_Blau:2);
+        plant.yaml speaks of FD_Blau, and that is the first piece."""
+        from common.names import known_as, piece_names
+        from fdkMapping.config import resolve_designation
+        names = ["FD_Blau:2", "FD_Blau:1", "FD_Cyan:1", "FS_Blau", "S_1"]
+        self.assertEqual(piece_names("FD_Blau", names), ["FD_Blau:1", "FD_Blau:2"])
+        self.assertEqual(known_as("FD_Blau", names), "FD_Blau:1")
+        self.assertEqual(known_as("FS_Blau", names), "FS_Blau", "the exact name wins")
+        self.assertIsNone(known_as("FD_Gruen", names))
+        self.assertIsNone(known_as("FD_Bla", names), "no prefix matching")
+        model = {n: object() for n in names}
+        element, actual = resolve_designation(model, "FD_Blau")
+        self.assertIs(element, model["FD_Blau:1"])
+        self.assertEqual(actual, "FD_Blau:1")
+        self.assertEqual(resolve_designation(model, "FD_Gruen"), (None, "FD_Gruen"))
+
+    def test_default_positions_belong_to_switching_devices_only(self) -> None:
+        rows = {"S_1": {"switchable": "yes", "predefined_type": "SWITCHDISCONNECTOR"},
+                "ST_AB": {"switchable": "no", "predefined_type": "INSULATOR"},
+                "SS_1": {"switchable": "no", "predefined_type": "BUSBARSEGMENT"}}
+        gids = {"S_1": "g1", "ST_AB": "g2", "SS_1": "g3"}
+        conv = MappingConventions()
+        plant = {"default_states": {"S_1": "open", "ST_AB": "closed", "SS_1": "open", "S_9": "open"}}
+        self.assertEqual(writer.default_positions(plant, rows, gids, conv), {"g1": "open"},
+                         "an insulator has no position, an unknown name none either")
+        plant = {"default_states": {"S_1": "closed", "ST_AB": "open"}}
+        self.assertEqual(writer.default_positions(plant, rows, gids, conv), {},
+                         "closed is the norm and is not written")
+
+
+def build_proxy_ifc(path: Path) -> None:
+    """An export the way Inventor and Revit hand it over: proxies typed
+    '<assembly>:<type>' and named '<assembly>:<designation>:<id>', with a
+    copied type (Fahrdraht-2), a counted occurrence (FD_A:2), an occurrence
+    nobody renamed (Gestaenge:4) and a designation used twice (S_1)."""
+    import ifcopenshell
+    import ifcopenshell.guid
+
+    f = ifcopenshell.file(schema="IFC4X3")
+
+    def entity(cls, **kw):
+        return f.create_entity(cls, GlobalId=ifcopenshell.guid.new(), **kw)
+
+    project = entity("IfcProject", Name="Test")
+    site = entity("IfcSite", Name="Gelaende")
+    entity("IfcRelAggregates", RelatingObject=project, RelatedObjects=[site])
+    types = {name: entity("IfcBuildingElementProxyType", Name=f"SP:{name}")
+             for name in ("Fahrdraht", "Fahrdraht-2", "Gestaenge", "Leistungsschalter")}
+    made = []
+    for type_name, full_name in (("Fahrdraht", "SP:FD_A:101"), ("Fahrdraht-2", "SP:FD_A:2:102"),
+                                 ("Gestaenge", "SP:Gestaenge:4:103"),
+                                 ("Leistungsschalter", "SP:S_1:104"),
+                                 ("Leistungsschalter", "SP:S_1:105")):
+        element = entity("IfcBuildingElementProxy", Name=full_name)
+        entity("IfcRelDefinesByType", RelatedObjects=[element], RelatingType=types[type_name])
+        made.append(element)
+    entity("IfcRelContainedInSpatialStructure", RelatingStructure=site, RelatedElements=made)
+    f.write(str(path))
+
+
+class InventoryContract(unittest.TestCase):
+    """What the Modell tab of step 2 shows: the export before the mapping,
+    typed and named the way Inventor hands it over."""
+
+    def test_inventory_groups_types_and_judges_names(self) -> None:
+        from fdkMapping.inventory import ERROR, NOTE, OK, WARN, read_inventory
+        mapping = {"Fahrdraht": {"fdk_id": "OBJ_FS_23", "fdk_name": "Fahrdraht",
+                                 "ifc_class": "IfcCableSegment", "predefined_type": "CONTACTWIRESEGMENT"},
+                   "Leistungsschalter": {"fdk_id": "OBJ_FS_158", "fdk_name": "Leistungsschalter",
+                                         "ifc_class": "IfcSwitchingDevice",
+                                         "predefined_type": "SWITCHDISCONNECTOR"}}
+        plant = {"feeds": ["S_1.in"], "connections": [["S_1.out", "FD_A.feed"], ["SS_9.out1", "S_1.in"]],
+                 "sectors": {"A": {"source": "S_1.out"}}}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "export.ifc"
+            build_proxy_ifc(path)
+            inv = read_inventory(path, mapping, plant, MappingConventions())
+        groups = {g.revit_type: g for g in inv.groups}
+        self.assertEqual(set(groups), {"Fahrdraht", "Fahrdraht-2", "Gestaenge", "Leistungsschalter"})
+        self.assertEqual((groups["Fahrdraht"].status, groups["Fahrdraht"].via_base), (OK, False))
+        self.assertEqual((groups["Fahrdraht-2"].status, groups["Fahrdraht-2"].via_base), (NOTE, True))
+        self.assertEqual(groups["Gestaenge"].status, WARN, "not in mapping.csv")
+        self.assertIn("OBJ_FS_23", groups["Fahrdraht-2"].target)
+        by_name = {o.designation: o for g in inv.groups for o in g.occurrences}
+        self.assertEqual(by_name["FD_A"].status, OK)
+        self.assertEqual(by_name["FD_A"].wired, ["connections"])
+        self.assertEqual(by_name["FD_A:2"].status, NOTE, "a further piece of FD_A")
+        self.assertEqual(by_name["Gestaenge:4"].status, WARN, "never renamed in Inventor")
+        self.assertEqual(by_name["S_1"].status, ERROR, "two occurrences share the designation")
+        self.assertEqual(by_name["S_1"].wired, ["connections", "feeds", "sectors"])
+        self.assertEqual(inv.missing, [("SS_9", "connections")])
+        counts = inv.counts()
+        self.assertEqual((counts["types"], counts["occurrences"], counts["unmapped"],
+                          counts["via_base"], counts["duplicates"], counts["missing"]),
+                         (4, 5, 1, 1, 2, 1))
+
+
+class SecondFeederColour(unittest.TestCase):
+    """A sector fed from two busbars names only the first bay as its
+    originPort; the state lens still paints the second bay in the sector's
+    colour, because its port is wired to the sector's contact wire.  The
+    busbar between bays of several sectors stays plain."""
+
+    def test_the_second_feeder_takes_the_sector_colour(self) -> None:
+        import ifcopenshell
+        import ifcopenshell.guid
+        from railbim.lenses import Context, state_colour
+
+        f = ifcopenshell.file(schema="IFC4X3")
+
+        def entity(cls, **kw):
+            return f.create_entity(cls, GlobalId=ifcopenshell.guid.new(), **kw)
+
+        def ports(owner, *specs):
+            made = [entity("IfcDistributionPort", Name=n, FlowDirection=flow, SystemType="ELECTRICAL")
+                    for n, flow in specs]
+            entity("IfcRelNests", RelatingObject=owner, RelatedObjects=made)
+            return made
+
+        project = entity("IfcProject", Name="Test")
+        site = entity("IfcSite", Name="Gelaende")
+        entity("IfcRelAggregates", RelatingObject=project, RelatedObjects=[site])
+        bus = entity("IfcCableSegment", Name="SS_1", PredefinedType="BUSBARSEGMENT")
+        s3 = entity("IfcSwitchingDevice", Name="S_3", PredefinedType="SWITCHDISCONNECTOR")
+        s7 = entity("IfcSwitchingDevice", Name="S_7", PredefinedType="SWITCHDISCONNECTOR")
+        s9 = entity("IfcSwitchingDevice", Name="S_9", PredefinedType="SWITCHDISCONNECTOR")
+        wire = entity("IfcCableSegment", Name="FD_C", PredefinedType="CONTACTWIRESEGMENT")
+        wire_d = entity("IfcCableSegment", Name="FD_D", PredefinedType="CONTACTWIRESEGMENT")
+        entity("IfcRelContainedInSpatialStructure", RelatingStructure=site,
+               RelatedElements=[bus, s3, s7, s9, wire, wire_d])
+        bus_in, out3, out7, out9 = ports(bus, ("in", "SINK"), ("out3", "SOURCE"),
+                                         ("out7", "SOURCE"), ("out9", "SOURCE"))
+        in3, s3_out = ports(s3, ("in", "SINK"), ("out", "SOURCE"))
+        in7, s7_out = ports(s7, ("in", "SINK"), ("out", "SOURCE"))
+        in9, s9_out = ports(s9, ("in", "SINK"), ("out", "SOURCE"))
+        (feed,) = ports(wire, ("feed", "SINK"))
+        (feed_d,) = ports(wire_d, ("feed", "SINK"))
+        for a, b in ((out3, in3), (out7, in7), (out9, in9), (s3_out, feed), (s7_out, feed), (s9_out, feed_d)):
+            entity("IfcRelConnectsPorts", RelatingPort=a, RelatedPort=b)
+        for name, member, origin, colour in (("Sektor C", wire, s3_out, "#1f96a8"),
+                                             ("Sektor D", wire_d, s9_out, "#2f5fbf")):
+            sector = entity("IfcSystem", Name=name)
+            entity("IfcRelAssignsToGroup", RelatingGroup=sector, RelatedObjects=[member])
+            entity("IfcRelAssignsToProduct", RelatingProduct=origin, RelatedObjects=[sector])
+            value = f.create_entity("IfcPropertySingleValue", Name="Darstellungsfarbe Sektor",
+                                    NominalValue=f.create_entity("IfcLabel", colour))
+            entity("IfcRelDefinesByProperties", RelatedObjects=[sector],
+                   RelatingPropertyDefinition=entity("IfcPropertySet", Name="OBJ_FS_86_SPEZ",
+                                                     HasProperties=[value]))
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "two_feeders.ifc"
+            f.write(str(path))
+            loaded = read_ifc(path, SimConventions(), with_geometry=False)
+        index = Index(loaded.model)
+        state: dict = {}
+        ctx = Context(index, state, simulate(index, state), SimConventions())
+        sector_c = next(s for s in index.sectors if s["name"] == "Sektor C")
+        self.assertEqual(sector_c["originPort"], "S_3.out", "the first bay is the origin")
+        self.assertIs(ctx.sector_of(index.by_name["S_3"]["gid"]), sector_c)
+        self.assertIs(ctx.sector_of(index.by_name["S_7"]["gid"]), sector_c,
+                      "the second bay is wired to the same contact wire")
+        self.assertIsNone(ctx.sector_of(index.by_name["SS_1"]["gid"]),
+                          "the busbar serves bays of two sectors")
+        self.assertEqual(state_colour(index.by_name["S_7"], ctx)[0], "#1f96a8", "painted like S_3")
+        self.assertEqual(state_colour(index.by_name["SS_1"], ctx)[0], SimConventions().colour_live)
 
 
 # ── model.json ───────────────────────────────────────────────────────────
@@ -397,7 +635,8 @@ class EndToEnd(unittest.TestCase):
         kept, _ = read_kept_sections(EXAMPLE / "config" / "plant.yaml", drawing.kept_sections)
         text = plant_yaml(schema, kept, "plant.yaml", "edits.json")
         plant = yaml.safe_load(text)
-        self.assertEqual(set(plant), PLANT_SECTIONS)
+        self.assertLessEqual(PLANT_REQUIRED, set(plant))
+        self.assertLessEqual(set(plant), PLANT_SECTIONS)
 
         with tempfile.TemporaryDirectory() as tmp:
             plant_path = Path(tmp) / "plant.yaml"

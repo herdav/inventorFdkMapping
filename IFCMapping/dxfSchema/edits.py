@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 
 from common.report import Report, silent_sink
-from dxfSchema.model import Schema
+from dxfSchema.model import ROLES, Schema
 
 EDIT_FIELDS = {
     "plant": ("name", "chainage"),
@@ -54,6 +54,10 @@ def apply_edits(schema: Schema, edits: dict, report: Report | None = None) -> in
             if n not in names:
                 r.warn(f"{what}: unbekanntes Feld '{n}' in den Bearbeitungen, "
                        f"uebergangen")
+                continue
+            if n == "role" and v is not None and v not in ROLES:
+                r.warn(f"{what}: Rolle '{v}' aus den Bearbeitungen ist unbekannt "
+                       f"(bekannt: {', '.join(ROLES)}), uebergangen")
                 continue
             if n in ("feeds", "a", "b") and v is not None and not schema.sector(v):
                 r.warn(f"{what}: Sektor '{v}' aus den Bearbeitungen gibt es in "

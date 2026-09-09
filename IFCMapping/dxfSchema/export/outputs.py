@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 
 from common.report import Report
-from dxfSchema.model import CLOSED, OPEN, ROLE_BAY, ROLE_FEED, Schema
+from dxfSchema.model import CLOSED, OPEN, ROLE_FEED, SUPPLY_ROLES, Schema, Switch, role_word
 from dxfSchema.modelcheck import names_in_use
 from dxfSchema.export.plantyaml import plant_yaml
 from dxfSchema.simulate import simulate
@@ -20,6 +20,19 @@ from dxfSchema.wiring import wiring
 SOURCE_WORD = {"org": "Zeichnung", "assumed": "vermutet", "edit": "manuell",
                "missing": "offen"}
 STATE_WORD = {OPEN: "offen", CLOSED: "geschlossen"}
+
+
+def line_end(schema: Schema, sw: Switch) -> tuple[float, float, int]:
+    """Where the feeder line of a supply bay leaves the sheet: (x, y, side),
+    side -1 when it runs off to the left, +1 to the right."""
+    ext = schema.raw["comp_extent"].get(sw.comp_upper, {})
+    x = sw.at[0]
+    top = sw.upper[1] if sw.upper else sw.at[1] + 7.5
+    xmin, xmax = ext.get("xmin", x - 15), ext.get("xmax", x)
+    fy = ext.get("ymax", top + 10)
+    if xmax - x > x - xmin:
+        return xmax, fy, 1
+    return xmin, fy, -1
 
 
 def schema_json(schema: Schema) -> dict:
@@ -32,6 +45,7 @@ def schema_json(schema: Schema) -> dict:
         "switches": [{
             "id": sw.id, "name": sw.name.as_json(), "role": sw.role.as_json(),
             "feeds": sw.feeds.as_json(), "label": sw.label, "block": sw.block,
+            "busbar": schema.busbar_name(sw),
             "at": list(sw.at), "status": switch_status(schema, sw)[0],
         } for sw in schema.switches],
         "separators": [{
@@ -51,11 +65,14 @@ def schema_json(schema: Schema) -> dict:
             "live_in_default_state": sim.sectors[sec.id],
         } for sec in schema.sectors],
         "busbar": schema.busbar,
+        "busbars": [{**bus, "name": name}
+                    for bus, name in zip(schema.busbars, schema.busbar_names())],
         "model": ({"source": schema.model["source"],
                    "designations": sorted(schema.model["designations"])}
                   if schema.model else None),
         "feeds": [p for p, _ in w.feeds],
         "connections": [[a, b] for _, pairs in w.groups for a, b, _ in pairs],
+        "ports": [p for p, _ in w.loose],
         "default_states": {e: s for e, s, _ in w.default_states},
         "open_items": open_items(schema),
         "findings": schema.findings,
@@ -65,18 +82,25 @@ def schema_json(schema: Schema) -> dict:
 def schema_svg(schema: Schema) -> str:
     """The schema redrawn from the extraction, not from the input geometry:
     whatever is wrong here was read wrong."""
-    conv = schema.conv
     sw, sep, sectors = schema.switches, schema.separators, schema.sectors
-    bus_y = schema.busbar["a"][1] if schema.busbar else (
-        min((s.at[1] for s in sw), default=0) - 5)
+    fallback_y = min((s.at[1] for s in sw), default=0) - 5
+
+    def bus_y_of(s: Switch) -> float:
+        bus = schema.busbar_of(s)
+        return bus["a"][1] if bus else fallback_y
+
     xs = [s.at[0] for s in sw] + [e for sec in sectors
                                   for e in (sec.extent["xmin"], sec.extent["xmax"])]
-    ys = [bus_y] + [sec.extent["ymax"] for sec in sectors] + [s.at[1] + 10 for s in sw]
-    for s in sw:                                      # the feed leaves the sheet
-        if schema.switch_role(s) == ROLE_FEED:
-            ext = schema.raw["comp_extent"].get(s.comp_upper, {})
-            xs += [v for v in (ext.get("xmin"), ext.get("xmax")) if v is not None]
-            ys += [v for v in (ext.get("ymax"),) if v is not None]
+    ys = [bus_y_of(s) for s in sw] + [sec.extent["ymax"] for sec in sectors] \
+        + [s.at[1] + 10 for s in sw]
+    for bus in schema.busbars:
+        xs += [bus["a"][0], bus["b"][0]]
+        ys.append(bus["a"][1])
+    for s in sw:                                      # the supply line leaves the sheet
+        if schema.switch_role(s) in SUPPLY_ROLES:
+            fx, fy, _ = line_end(schema, s)
+            xs.append(fx)
+            ys.append(fy)
     if not xs:
         return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"/>'
     pad = 8
@@ -121,16 +145,18 @@ def schema_svg(schema: Schema) -> str:
                    % (X(x), Y(y) + 22, col, schema.separator_name(p),
                       " ?" if level in ("missing", "error") else ""))
 
-    if schema.busbar:
-        bx = [schema.busbar["a"][0], schema.busbar["b"][0]]
+    for bus, name in zip(schema.busbars, schema.busbar_names()):
+        bx, by = [bus["a"][0], bus["b"][0]], bus["a"][1]
         svg.append('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="#16181c" '
-                   'stroke-width="5"/>' % (X(min(bx)), Y(bus_y), X(max(bx)), Y(bus_y)))
+                   'stroke-width="5"/>' % (X(min(bx)), Y(by), X(max(bx)), Y(by)))
         svg.append('<text x="%.1f" y="%.1f" font-size="11" fill="#16181c">%s '
-                   'Sammelschiene</text>' % (X(min(bx)), Y(bus_y) + 18, conv.busbar))
+                   'Sammelschiene</text>' % (X(min(bx)), Y(by) + 18, name))
 
     for s in sw:
         x = s.at[0]
+        bus_y = bus_y_of(s)
         level, text = switch_status(schema, s)
+        role = schema.switch_role(s)
         sec = schema.switch_feeds(s)
         ext = schema.raw["comp_extent"].get(s.comp_upper, {})
         if sec:
@@ -138,18 +164,20 @@ def schema_svg(schema: Schema) -> str:
             svg.append('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="%s" '
                        'stroke-width="2"%s/>' % (X(x), Y(bus_y), X(x), Y(top), col,
                                                  ' stroke-dasharray="6 4"' if level == "edit" else ''))
-        elif schema.switch_role(s) == ROLE_FEED:
-            top, col = ext.get("ymax", s.at[1] + 15), "#b0341f"
-            xleft = ext.get("xmin", x - 20)
+        elif role in SUPPLY_ROLES:
+            fx, top, side = line_end(schema, s)
+            on = role == ROLE_FEED or sim.switches[s.id]
+            col = "#b0341f" if on else "#8a8e96"
             svg.append('<polyline points="%.1f,%.1f %.1f,%.1f %.1f,%.1f" fill="none" '
                        'stroke="%s" stroke-width="2"/>'
-                       % (X(x), Y(bus_y), X(x), Y(top), X(xleft), Y(top), col))
+                       % (X(x), Y(bus_y), X(x), Y(top), X(fx), Y(top), col))
+            tip, base = ((fx - side * 1.5, fx) if role == ROLE_FEED else (fx, fx - side * 1.5))
             svg.append('<polygon points="%.1f,%.1f %.1f,%.1f %.1f,%.1f" fill="%s"/>'
-                       % (X(xleft), Y(top), X(xleft) + 9, Y(top) - 4.5,
-                          X(xleft) + 9, Y(top) + 4.5, col))
-            svg.append('<text x="%.1f" y="%.1f" font-size="11" fill="%s">Einspeisung%s'
-                       '</text>' % (X(xleft) + 2, Y(top) - 7, col,
-                                    " (vermutet)" if level == "assumed" else ""))
+                       % (X(tip), Y(top), X(base), Y(top) - 4.5, X(base), Y(top) + 4.5, col))
+            svg.append('<text x="%.1f" y="%.1f" font-size="11" fill="%s"%s>%s%s</text>'
+                       % (X(fx) + (2 if side < 0 else -2), Y(top) - 7, col,
+                          '' if side < 0 else ' text-anchor="end"', role_word(role),
+                          " (vermutet)" if level == "assumed" else ""))
         else:
             top, col = ext.get("ymax", s.at[1] + 15), "#e0a020"
             svg.append('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="%s" '
@@ -186,18 +214,18 @@ def report_markdown(schema: Schema) -> str:
     if schema.plant.chainage.value:
         B.append("- Kilometrierung: %s (%s)" % (schema.plant.chainage.value,
                                                 SOURCE_WORD[schema.plant.chainage.source]))
+    B.append("- Sammelschienen: %s" % (", ".join(schema.busbar_names()) or "**keine**"))
     B.append("")
     B.append("## Erkannte Topologie")
     B.append("")
-    B.append("| Feld | Rolle | speist | Herkunft | Position x |")
-    B.append("|---|---|---|---|---|")
+    B.append("| Feld | Schiene | Rolle | speist | Herkunft | Position x |")
+    B.append("|---|---|---|---|---|---|")
     for sw in schema.switches:
         level, text = switch_status(schema, sw)
-        role = schema.switch_role(sw)
         sec = schema.switch_feeds(sw)
-        B.append("| %s | %s | %s | %s | %.3f |" % (
-            schema.switch_name(sw),
-            {ROLE_FEED: "Einspeisung", ROLE_BAY: "Abgang"}.get(role, "offen"),
+        B.append("| %s | %s | %s | %s | %s | %.3f |" % (
+            schema.switch_name(sw), schema.busbar_name(sw),
+            role_word(schema.switch_role(sw)),
             schema.sector_long_name(sec) if sec else "keiner",
             ("**%s**" if level in ("missing", "error") else "%s") % text,
             sw.at[0]))
@@ -226,7 +254,7 @@ def report_markdown(schema: Schema) -> str:
     if schema.model:
         B.append("## Modellabgleich")
         B.append("")
-        missing = [n for n in sorted(names_in_use(schema))
+        missing = [n for n in sorted(names_in_use(schema) | set(schema.busbar_names()))
                    if n not in schema.model["designations"]]
         B.append("Bezeichnungen gegen `%s` (%d Bauteile): %s"
                  % (schema.model["source"], len(schema.model["designations"]),

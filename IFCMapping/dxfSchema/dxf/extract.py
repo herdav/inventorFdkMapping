@@ -7,7 +7,10 @@ Extraction: pure geometry, no interpretation yet.
      a bay taps the busbar mid-span, not at its end
   3. a switch body and a separator gap break the network by construction
   4. for each switch: its lower and upper terminal in its own column
-  5. for each separator: the conductor ends left and right of its gap
+  5. for each separator: the conductor ends on either side of its gap, along
+     the axis the symbol is rotated to (a cross-connection runs diagonally)
+  6. a busbar is the component the lower terminals of switches share; a
+     drawing with two frames has two of them, counted from the left
 """
 
 from __future__ import annotations
@@ -19,6 +22,8 @@ from pathlib import Path
 from dxfSchema.conventions import Conventions
 from dxfSchema.dxf.reader import many, one, read_entities
 from dxfSchema.dxf.geometry import Nodes, point_on_segment
+
+ACROSS = 1.0        # how far a conductor end may sit beside the separator axis
 
 
 def extract(path: Path, conv: Conventions) -> dict:
@@ -114,23 +119,31 @@ def extract(path: Path, conv: Conventions) -> dict:
             "block": sym["block"], "at": sym["at"], "label": label,
             "lower": lower, "upper": upper,
             "comp_lower": component_at(lower), "comp_upper": component_at(upper),
+            "busbar": None,
         })
     switches.sort(key=lambda s: s["at"][0])
 
-    # ── separators ──
+    # ── separators: the nearest conductor end on either side of the gap ──
     separators = []
     for sym in symbols:
         if sym["layer"] != conv.layer_separator:
             continue
         x, y = sym["at"]
-        ends = [p for s in conductors for p in (s["a"], s["b"])
-                if math.dist(p, (x, y)) <= conv.gap and abs(p[1] - y) <= 1.0]
-        left = [p for p in ends if p[0] < x]
-        right = [p for p in ends if p[0] > x]
-        a = max(left, key=lambda p: p[0]) if left else None
-        b = min(right, key=lambda p: p[0]) if right else None
+        rad = math.radians(sym["rot"])
+        dx, dy = math.cos(rad), math.sin(rad)
+        before, after = [], []
+        for s in conductors:
+            for p in (s["a"], s["b"]):
+                px, py = p[0] - x, p[1] - y
+                along = px * dx + py * dy              # signed, on the symbol axis
+                across = abs(px * dy - py * dx)        # off the axis
+                if along == 0 or abs(along) > conv.gap or across > ACROSS:
+                    continue
+                (before if along < 0 else after).append((abs(along), p))
+        a = min(before)[1] if before else None
+        b = min(after)[1] if after else None
         separators.append({
-            "block": sym["block"], "at": sym["at"], "a": a, "b": b,
+            "block": sym["block"], "at": sym["at"], "rot": sym["rot"], "a": a, "b": b,
             "comp_a": component_at(a), "comp_b": component_at(b),
         })
     separators.sort(key=lambda s: s["at"][0])
@@ -143,10 +156,27 @@ def extract(path: Path, conv: Conventions) -> dict:
             if root is not None:
                 arrow_comps.add(root)
 
-    # ── busbar: the longest horizontal conductor on the post layer ──
-    horiz = [s for s in conductors
-             if s["layer"] == conv.layer_post and abs(s["a"][1] - s["b"][1]) < tol]
-    busbar = max(horiz, key=lambda s: abs(s["a"][0] - s["b"][0])) if horiz else None
+    # ── busbars: what the lower terminals of the switches hang on ──
+    def longest_horizontal(pool) -> dict | None:
+        flat = [s for s in pool if abs(s["a"][1] - s["b"][1]) < tol]
+        post = [s for s in flat if s["layer"] == conv.layer_post]
+        flat = post or flat
+        return max(flat, key=lambda s: abs(s["a"][0] - s["b"][0])) if flat else None
+
+    busbars = []
+    for root in dict.fromkeys(s["comp_lower"] for s in switches if s["comp_lower"] is not None):
+        seg = longest_horizontal([s for s in conductors if s["comp"] == root])
+        if seg is not None:
+            busbars.append({"layer": seg["layer"], "a": seg["a"], "b": seg["b"], "comp": root})
+    if not busbars:                                   # no switch reaches one: take the
+        seg = longest_horizontal([s for s in conductors if s["layer"] == conv.layer_post])
+        if seg is not None:                           # longest post-layer conductor
+            busbars.append({"layer": seg["layer"], "a": seg["a"], "b": seg["b"],
+                            "comp": seg["comp"]})
+    busbars.sort(key=lambda bus: min(bus["a"][0], bus["b"][0]))
+    index_of = {bus["comp"]: i for i, bus in enumerate(busbars)}
+    for s in switches:
+        s["busbar"] = index_of.get(s["comp_lower"])
 
     # ── sectors: one per component that carries a sector layer ──
     sectors = {}
@@ -172,7 +202,8 @@ def extract(path: Path, conv: Conventions) -> dict:
         "layers": layers, "texts": texts, "post_texts": post_texts,
         "conductors": conductors, "dots": dots, "symbols": symbols,
         "switches": switches, "separators": separators, "sectors": sectors,
-        "busbar": busbar, "arrow_comps": arrow_comps,
+        "busbars": busbars, "busbar": busbars[0] if busbars else None,
+        "arrow_comps": arrow_comps,
         "comp_layers": {k: dict(v) for k, v in comp_layers.items()},
         "comp_extent": {k: extent(v) for k, v in comp_pts.items()},
         "sector_of_component": {root: sector_layer(root) for root in comp_layers},

@@ -28,13 +28,13 @@ connections:
   - [S_2.out, FD_A.feed]           # org: Layer "Sektor -Magenta", Schluessel A edit
   - [S_3.out, FD_C.feed]           # org: Layer "Sektor -Cyan", Schluessel C edit
   - [S_4.out, FD_B.feed]           # org: Layer "Sektor -Grün", Schluessel B edit
-  # Streckentrenner ST_AB zwischen Sektor A und Sektor B
-  - [FD_A.end, ST_AB.p1]           # org / org
-  - [ST_AB.p2, FD_B.end]           # org / org
+  # Streckentrenner ST_A-B zwischen Sektor A und Sektor B
+  - [FD_A.end, ST_A-B.p1]           # org / org
+  - [ST_A-B.p2, FD_B.end]           # org / org
 
 # ── Grundstellung der Schaltgeraete, alles Ungenannte gilt als geschlossen ──
 default_states:
-  ST_AB: open    # org, vermutet: die Zeichnung kennt keine Grundstellung; offen, sonst waeren beide Sektoren einer
+  ST_A-B: open    # org, vermutet: die Zeichnung kennt keine Grundstellung; offen, sonst waeren beide Sektoren einer
 
 # ── Sektoren: FDK OBJ_FS_86, ein IfcSystem je Sektor ──
 sectors:

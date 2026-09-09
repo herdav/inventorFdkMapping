@@ -27,6 +27,7 @@ def short_path(folder: Path) -> str:
 class StartPage(QtWidgets.QWidget):
 
     open_requested = QtCore.Signal(object)     # Path
+    delete_requested = QtCore.Signal(object)   # Path, the window closes and deletes
     new_requested = QtCore.Signal()
     browse_requested = QtCore.Signal()
 
@@ -71,6 +72,11 @@ class StartPage(QtWidgets.QWidget):
         self.forget_button.setObjectName("small")
         self.forget_button.clicked.connect(self._forget)
         row.addWidget(self.forget_button)
+        self.delete_button = QtWidgets.QPushButton("Projekt löschen …")
+        self.delete_button.setObjectName("small")
+        self.delete_button.setToolTip("Den Projektordner mit allem darin löschen")
+        self.delete_button.clicked.connect(self._delete)
+        row.addWidget(self.delete_button)
         self.open_button = QtWidgets.QPushButton("Öffnen")
         self.open_button.setObjectName("run")
         self.open_button.clicked.connect(lambda: self._open(self.list.currentItem()))
@@ -103,10 +109,23 @@ class StartPage(QtWidgets.QWidget):
             self.list.addItem(item)
         self._update_buttons()
 
+    def current_folder(self) -> Path | None:
+        item = self.list.currentItem()
+        return Path(item.data(QtCore.Qt.ItemDataRole.UserRole)) if item else None
+
     def _update_buttons(self) -> None:
-        has = self.list.currentItem() is not None
+        """A project under projects/ is found by the scan every time, so it
+        can only be deleted, not forgotten; one opened from elsewhere can be
+        taken off the list."""
+        folder = self.current_folder()
+        has = folder is not None
         self.open_button.setEnabled(has)
-        self.forget_button.setEnabled(has)
+        self.delete_button.setEnabled(has)
+        scanned = has and self.workspace.is_scanned(folder)
+        self.forget_button.setEnabled(has and not scanned)
+        self.forget_button.setToolTip(
+            "Liegt unter projects/ und erscheint darum immer; zum Entfernen löschen"
+            if scanned else "Nur aus der Liste nehmen, der Ordner bleibt")
 
     def _open(self, item: QtWidgets.QListWidgetItem | None) -> None:
         if item is None:
@@ -114,8 +133,13 @@ class StartPage(QtWidgets.QWidget):
         self.open_requested.emit(Path(item.data(QtCore.Qt.ItemDataRole.UserRole)))
 
     def _forget(self) -> None:
-        item = self.list.currentItem()
-        if item is None:
+        folder = self.current_folder()
+        if folder is None:
             return
-        self.workspace.forget(Path(item.data(QtCore.Qt.ItemDataRole.UserRole)))
+        self.workspace.forget(folder)
         self.refresh()
+
+    def _delete(self) -> None:
+        folder = self.current_folder()
+        if folder is not None:
+            self.delete_requested.emit(folder)

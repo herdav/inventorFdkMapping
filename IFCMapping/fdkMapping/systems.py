@@ -12,6 +12,7 @@ at the switch it moves, deliberately without a port.
 from __future__ import annotations
 
 from common.report import Report
+from fdkMapping.config import of_sector
 from fdkMapping.conventions import Conventions
 from fdkMapping.ifc import attach_fdk_psets, attach_pset, new_entity
 
@@ -36,7 +37,7 @@ def build_sectors(f, by_designation, rows, plant: dict, ports, conv: Conventions
         if not member_names:
             member_names = [name for name, row in rows.items()
                             if row["fdk_id"] == conv.fdk_contact_wire
-                            and name.endswith(f"_{key}")]
+                            and of_sector(name, key)]
             if member_names:
                 r.note(f"Sektor {key}: Mitglieder aus dem Namen abgeleitet "
                        f"({', '.join(member_names)})")
@@ -58,7 +59,7 @@ def build_sectors(f, by_designation, rows, plant: dict, ports, conv: Conventions
         if not perimeter_name:
             candidates = [name for name, row in rows.items()
                           if row["ifc_class"] == "IfcSpatialZone"
-                          and name.endswith(f"_{key}")]
+                          and of_sector(name, key)]
             perimeter_name = candidates[0] if candidates else None
         perimeter = (by_designation.get(perimeter_name)
                      if perimeter_name else None)

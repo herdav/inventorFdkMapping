@@ -28,10 +28,11 @@ LAYERS = {
         "und die IDS einer Variante dieselben Klassen nennen. Bricht hier etwas, passt ein "
         "Schritt nicht mehr zum nächsten."),
     "tests.test_drawing": (
-        "Schritt 1 an der Beispielzeichnung",
-        "Liest die Testzeichnung aus tests/fixtures und vergleicht die abgeleitete plant.yaml "
-        "mit dem erwarteten Stand: Einspeisung, Verbindungen, Sektoren, Schaltgeräte. Eine "
-        "Änderung an der Extraktion, die das Ergebnis verschiebt, fällt hier auf."),
+        "Schritt 1 an den Beispielzeichnungen",
+        "Liest die Testzeichnungen aus tests/fixtures und vergleicht die abgeleitete plant.yaml "
+        "mit dem erwarteten Stand: Einspeisung, Verbindungen, Sektoren, Schaltgeräte. Die zweite "
+        "Zeichnung hat zwei Gerüste (zwei Sammelschienen, schräger Streckentrenner, Speisung "
+        "als Abgang). Eine Änderung an der Extraktion, die das Ergebnis verschiebt, fällt hier auf."),
     "tests.test_interfaces": (
         "Schnittstellen der Panels",
         "Signale, Methoden und Parameter, über die die App die drei Panels anspricht, dazu die "

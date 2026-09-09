@@ -18,6 +18,15 @@ from dxfSchema.export.outputs import write_outputs
 from dxfSchema.export.plantyaml import export_plant_yaml
 
 
+def same_file(a: Path | None, b: Path | None) -> bool:
+    if a is None or b is None:
+        return a is b
+    try:
+        return a.resolve() == b.resolve()
+    except OSError:
+        return False
+
+
 class SchemaStep(StepPage):
 
     step = "schema"
@@ -85,13 +94,24 @@ class SchemaStep(StepPage):
         return self.panel.confirm_discard()
 
     def _set_input(self, kind: str, path: Path | None) -> None:
+        """A new file for the project.  The row also reports when the focus
+        merely left the field, so an unchanged path is no change; a new
+        drawing asks about unsaved settings before it replaces the schema."""
+        row = self.dxf_row if kind == "dxf" else self.ifc_row
+        current = self.project.input_path(kind)
         if path is not None and not path.is_file():
             QtWidgets.QMessageBox.warning(self, "Datei fehlt", f"Nicht gefunden:\n{path}")
-            (self.dxf_row if kind == "dxf" else self.ifc_row).set_path(self.project.input_path(kind))
+            row.set_path(current)
+            return
+        if same_file(path, current):
+            row.set_path(current)
+            return
+        if kind == "dxf" and not self.panel.confirm_discard():
+            row.set_path(current)
             return
         target = self.project.set_input(kind, path)
         self.project.save()
-        (self.dxf_row if kind == "dxf" else self.ifc_row).set_path(target)
+        row.set_path(target)
         if kind == "dxf":
             self.panel.dirty = False
             self.panel.clear()

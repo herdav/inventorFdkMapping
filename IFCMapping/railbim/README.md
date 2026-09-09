@@ -37,7 +37,7 @@ the structure tree.  `railbim.modeljson.load_model_json()` reads a finished
 | `switchable` | `IfcSwitchingDevice` |
 | `ports[]` | `IfcRelNests`: element → `IfcDistributionPort` |
 | `connections[]` | `IfcRelConnectsPorts` |
-| `feeds[]` | every ELECTRICAL port no `IfcRelConnectsPorts` touches |
+| `feeds[]` | every ELECTRICAL port no `IfcRelConnectsPorts` touches and that is a `SOURCE` (every untouched one when none is) |
 | sector | `IfcSystem` whose `IfcRelAssignsToProduct` points at a port; that port is `originPort` |
 | drive system | `IfcSystem` whose `IfcRelAssignsToProduct` points at an element; that element is `drives` |
 | `members` | `IfcRelAssignsToGroup` |
@@ -71,7 +71,10 @@ from the `model.json` fdkMapping writes next to the IFC
   colour and opacity; the 3D view knows neither sectors nor states.  Two
   lenses: the switching state, which paints a live part in the colour of
   its sector (the busbar and the feeder bay, which belong to no sector, in
-  the plain live colour) and a dead part grey, and the object type.  The
+  the plain live colour) and a dead part grey, and the object type.  A
+  bay belongs to the sector of the contact wire its port is wired to, so
+  the second feeder of a sector, on the other busbar, is painted like the
+  first; an insulator between two sectors belongs to neither.  The
   same rule, `state_colour`, gives the lists and the inspector their dots.
   On screen a lens is called "Ansicht".
 

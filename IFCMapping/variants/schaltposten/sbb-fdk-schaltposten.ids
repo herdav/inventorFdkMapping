@@ -153,7 +153,7 @@
       </requirements>
     </specification>
     <specification name="Streckentrenner (OBJ_FS_27)" identifier="SBB-FDK-OBJ_FS_27" ifcVersion="IFC4X3_ADD2"
-        description="Streckentrenner wird als IFCDISCRETEACCESSORY, INSULATOR abgebildet, die Bezeichnung folgt dem Muster ST_[A-Z]{2}. Ein Streckentrenner ist eine Isolierstrecke, kein Schaltgerät: er hat keine Stellung und leitet nie.">
+        description="Streckentrenner wird als IFCDISCRETEACCESSORY, INSULATOR abgebildet, die Bezeichnung folgt dem Muster ST_&lt;Schlüssel a&gt;-&lt;Schlüssel b&gt; der beiden Sektoren. Ein Streckentrenner ist eine Isolierstrecke, kein Schaltgerät: er hat keine Stellung und leitet nie.">
       <applicability minOccurs="0" maxOccurs="unbounded">
         <property dataType="IFCLABEL">
           <propertySet>
@@ -185,7 +185,7 @@
           </baseName>
           <value>
             <xs:restriction base="xs:string">
-              <xs:pattern value="ST_[A-Z]{2}"/>
+              <xs:pattern value="ST_[A-Za-z0-9]+(-[A-Za-z0-9]+)?"/>
             </xs:restriction>
           </value>
         </property>
@@ -420,7 +420,7 @@
       </requirements>
     </specification>
     <specification name="Fahrdraht (OBJ_FS_23)" identifier="SBB-FDK-OBJ_FS_23" ifcVersion="IFC4X3_ADD2"
-        description="Fahrdraht wird als IFCCABLESEGMENT, CONTACTWIRESEGMENT abgebildet, die Bezeichnung folgt dem Muster FD_[A-Z]+.">
+        description="Fahrdraht wird als IFCCABLESEGMENT, CONTACTWIRESEGMENT abgebildet, die Bezeichnung folgt dem Muster FD_&lt;Schlüssel&gt;; ein weiteres Stück desselben Sektors heisst FD_&lt;Schlüssel&gt;_2.">
       <applicability minOccurs="0" maxOccurs="unbounded">
         <property dataType="IFCLABEL">
           <propertySet>
@@ -452,7 +452,7 @@
           </baseName>
           <value>
             <xs:restriction base="xs:string">
-              <xs:pattern value="FD_[A-Z]+"/>
+              <xs:pattern value="FD_[A-Za-z0-9]+([_:][0-9]+)?"/>
             </xs:restriction>
           </value>
         </property>
@@ -498,7 +498,7 @@
       </requirements>
     </specification>
     <specification name="Fahrleitungszone (OBJ_FS_116)" identifier="SBB-FDK-OBJ_FS_116" ifcVersion="IFC4X3_ADD2"
-        description="Fahrleitungszone wird als IFCSPATIALZONE abgebildet, die Bezeichnung folgt dem Muster FS_[A-Z]+.">
+        description="Fahrleitungszone wird als IFCSPATIALZONE abgebildet, die Bezeichnung folgt dem Muster FS_&lt;Schlüssel&gt; oder Sektor_&lt;Schlüssel&gt;.">
       <applicability minOccurs="0" maxOccurs="unbounded">
         <property dataType="IFCLABEL">
           <propertySet>
@@ -527,14 +527,14 @@
           </baseName>
           <value>
             <xs:restriction base="xs:string">
-              <xs:pattern value="FS_[A-Z]+"/>
+              <xs:pattern value="(FS|Sektor)_[A-Za-z0-9]+"/>
             </xs:restriction>
           </value>
         </property>
       </requirements>
     </specification>
     <specification name="Sektor (OBJ_FS_86)" identifier="SBB-FDK-OBJ_FS_86" ifcVersion="IFC4X3_ADD2"
-        description="Sektor wird als IFCSYSTEM abgebildet, die Bezeichnung folgt dem Muster Sektor [A-Z]+.">
+        description="Sektor wird als IFCSYSTEM abgebildet, die Bezeichnung folgt dem Muster Sektor &lt;Schlüssel&gt;.">
       <applicability minOccurs="0" maxOccurs="unbounded">
         <property dataType="IFCLABEL">
           <propertySet>
@@ -563,7 +563,7 @@
           </baseName>
           <value>
             <xs:restriction base="xs:string">
-              <xs:pattern value="Sektor [A-Z]+"/>
+              <xs:pattern value="Sektor[ _][A-Za-z0-9]+"/>
             </xs:restriction>
           </value>
         </property>

@@ -128,6 +128,8 @@ class MappingStep(StepPage):
         self.project.save()
         self.project_changed.emit()
         self._update_next()
+        if self.panel.model_tree.isVisible():
+            self.panel.model_tree.refresh()
 
     def _update_next(self) -> None:
         enriched = self.project.enriched_ifc

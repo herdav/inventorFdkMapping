@@ -39,10 +39,21 @@ on `Schaltposten`.  What the layers do not say, the geometry says.
 3. A switching device and the gap of an insulator interrupt the network by
    themselves, so the components split exactly where they should.
 4. The component above a switch names the sector through its layer.  If it
-   lies on no sector layer and leaves the sheet, the switch is presumably
-   the feed-in.  An arrow symbol on the conductor turns the presumption
-   into a fact.
-5. An insulator bridges the two components left and right of its gap.
+   lies on no sector layer and leaves the sheet, the switch is a supply
+   bay: presumably the feed-in, but the drawing cannot tell an incoming
+   line from an outgoing one, so the window offers both (`Speisung,
+   Zugang` / `Speisung, Abgang`).  An arrow symbol on the conductor turns
+   the presumption into a fact.
+5. An insulator bridges the two components on either side of its gap,
+   searched along the axis its block is rotated to, so a diagonal
+   cross-connection works like a horizontal one.  Each side is named by
+   the layer of the conductor end, whether or not that stub is joined to
+   the sector's main run (a loose stub is reported).
+6. A busbar is what the lower terminals of switches share.  A drawing with
+   two frames yields two busbars, `SS_1` and `SS_2` from the left, and
+   every switch hangs on its own.  A sector fed from both frames is in
+   order: the first bay is its `source`, the second reaches the same
+   contact wire through its own connection.
 
 The simulation is the same reachability search as in railbim: ports as
 nodes, a closed switching device as an internal edge, breadth-first search
@@ -66,7 +77,7 @@ Every name in `plant.yaml` must hit an element in the IFC, otherwise
 fdkMapping cannot find it.  With `--model` (or the IFC field in the window)
 the designations are read straight from the IFC file, without ifcopenshell.
 Names the model does not know appear as findings with a suggestion:
-*"ST_AB gibt es im Modell nicht, das Modell kennt ST_AD"*.  Then either
+*"ST_A-B gibt es im Modell nicht, das Modell kennt ST_A-D"*.  Then either
 name the part in Inventor according to the convention or set the model
 name here.
 
@@ -78,19 +89,23 @@ The names follow the variant (`variants/<name>/variant.yaml`, sections
 | What | Rule | Source |
 |---|---|---|
 | switch | `S_<label>` | text next to the block on layer `Schalter` |
-| busbar | `SS_1`, ports `in` and `out<n>` per feeder `S_<n>` | variant |
+| busbar | `SS_1`, a second frame `SS_2`; ports `in` and `out<n>` per bay `S_<n>` | variant, counted from the left |
 | contact wire | `FD_<key>`, ports `feed` and `end` | sector key |
-| section insulator | `ST_<a><b>` from the two sector keys, ports `p1`, `p2` | derived, can be overridden |
+| section insulator | `ST_<a>-<b>` from the two sector keys (`naming.separator_name` in the variant), ports `p1`, `p2`; the drawing decides the order, unless the model knows only the other | derived, can be overridden |
 | sector | key `<key>`, `long_name` `Sektor <key>`, colour from the layer ACI | key by hand, colour org |
-| feed-in | `feeds: [S_1.in]` | assumed when the conductor leaves the sheet |
+| supply bay, incoming | `feeds: [S_1.in]`, `[S_1.out, SS_1.in]` | assumed when the conductor leaves the sheet |
+| supply bay, outgoing | `[SS_2.out8, S_8.in]`, `ports: [S_8.out]` | set by hand; the far terminal has no partner in the drawing |
 | default position | `default_states: {ST_xy: open}` | assumed |
 | `control`, `drives`, `assembly` | from the previous `plant.yaml` or derived from the model | template or model |
 
-The sector keys come from the layer name (`Sektor -Grün` becomes `Gruen`).
-The 3D model uses `A`, `B`, `C` (`FD_A`, `FS_A`), and the drawing says
-nothing about which colour is which letter.  That is the one link that
-always comes by hand: set the key in the `Sektoren` tab, then the contact
-wire is called `FD_A`, the sector `Sektor A` and the insulator `ST_AB`.
+The sector keys come from the layer name (`Sektor -Grün` becomes `Gruen`),
+and the model is expected to use the same word: `FD_Gruen`, `FS_Gruen`,
+`Sektor Gruen`, the insulator `ST_Cyan-Gruen` from the two keys.  A model
+that uses other keys (letters, numbers) gets them in the `Sektoren` tab;
+the setting is stored with the project.  The model check shows which names
+the model does not have; a name the model has only in counted pieces
+(`FD_Gruen:1`, `FD_Gruen:2`) counts as present, the pieces are one
+contact wire.
 
 ## The window
 
@@ -140,5 +155,10 @@ about files, `export/` only writes.  A module imports downwards, never up.
 
 The script guesses nothing silently: what does not follow from the drawing
 stands as a finding in the report, as provenance in `plant.yaml` and as an
-open link in the window.  Other layer or block names, bus couplers or
-several busbars need a variant of their own.
+open link in the window.  Other layer or block names or bus couplers need
+a variant of their own.
+
+Fixtures: `tests/fixtures/testanlage.dxf` (one frame) and
+`tests/fixtures/zweigeruest.dxf` (two frames, a diagonal insulator, a
+duplicated switch label); `tests/test_drawing.py` keeps their derivation
+stable.

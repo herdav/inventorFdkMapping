@@ -41,12 +41,13 @@ class Conventions:
     default_colour: str = "#3a3a3a"
 
     # ── the names the model uses ──
-    busbar: str = "SS_1"
+    busbar: str = "SS_1"      # the first busbar; a second frame counts on: SS_2
     switchboard: str = "SA_1"
     switch_prefix: str = "S_"
     wire_prefix: str = "FD_"
     perimeter_prefix: str = "FS_"
     separator_prefix: str = "ST_"
+    separator_pattern: str = "ST_{a}-{b}"   # {a} {b}: the sector keys, {A} {B}: their first letters
     drive_prefix: str = "MA_"
     rod_prefix: str = "G_"
     sector_long_name: str = "Sektor {key}"
@@ -79,6 +80,12 @@ class Conventions:
                 if self.is_sector_layer(layer) else layer)
         return rest.strip(" -_:") or layer
 
+    def busbar_name(self, n: int) -> str:
+        """SS_1 for the first busbar, SS_2 for the second frame, and so on."""
+        if n <= 1:
+            return self.busbar
+        return self.busbar.rstrip("0123456789") + str(n)
+
     def wire(self, key: str) -> str:
         return f"{self.wire_prefix}{key}"
 
@@ -89,7 +96,10 @@ class Conventions:
         return self.sector_long_name.format(key=key)
 
     def separator_name(self, key_a: str, key_b: str) -> str:
-        return "%s%s%s" % (self.separator_prefix, key_a[:1].upper(), key_b[:1].upper())
+        """ST_Cyan-Gruen from the two sector keys, following the pattern of
+        the variant (naming.separator_name)."""
+        return self.separator_pattern.format(a=key_a, b=key_b,
+                                             A=key_a[:1].upper(), B=key_b[:1].upper())
 
     def colour_of_aci(self, aci: int) -> str:
         return self.aci.get(aci, self.default_colour)
@@ -125,6 +135,7 @@ class Conventions:
             wire_prefix=n.get("contact_wire_prefix", base.wire_prefix),
             perimeter_prefix=n.get("perimeter_prefix", base.perimeter_prefix),
             separator_prefix=n.get("separator_prefix", base.separator_prefix),
+            separator_pattern=str(n.get("separator_name", base.separator_pattern)),
             drive_prefix=n.get("drive_prefix", base.drive_prefix),
             rod_prefix=n.get("rod_prefix", base.rod_prefix),
             sector_long_name=n.get("sector_long_name", base.sector_long_name),

@@ -46,6 +46,7 @@ connections:                        # power network, the first port feeds
   - [S_1.out, SS_1.in]
   - [SS_1.out2, S_2.in]
   - [S_2.out, FD_A.feed]
+ports: [S_8.out]                    # optional: terminals without a partner (an outgoing line)
 control:                            # control network, switch cabinet to motor drive
   - [SA_1.ctrl2, MA_2.ctrl]
 default_states: {ST_AB: open}       # default positions, anything unnamed closed
@@ -157,7 +158,14 @@ app read it:
 
 Choose IFC, `plant.yaml` and `mapping.csv`, dry run or run; the report
 appears in colour while it runs.  In the `plant.yaml` tab the configuration
-can be edited and saved with a syntax check.
+can be edited and saved with a syntax check.  The `Modell` tab shows the
+IFC as it arrives, before any mapping: every Revit type with the mapping
+row it resolves to, every occurrence with its designation and GUID, what
+is wrong with a name (a counted occurrence, one nobody renamed, one used
+twice), which sections of `plant.yaml` name it, and the names `plant.yaml`
+uses that no part carries.  A filter, a switch for "only what needs
+attention" and a detail line for the selected row make a finding of the
+report traceable to a part.
 
 ## Layout
 
@@ -173,8 +181,10 @@ checks.py        step 8
 modeljson.py     model.json
 pipeline.py      run_mapping()
 cli.py           command line
+inventory.py     the input IFC as types and occurrences with their status, for the window
 gui/             worker.py (run in a thread), yamledit.py (plant.yaml editor),
-                 panel.py (report and editor), window.py (own window)
+                 modeltree.py (the Modell tab), panel.py (report, editor, model tree),
+                 window.py (own window)
 ```
 
 ## Known open points in the test plant
@@ -185,6 +195,10 @@ gui/             worker.py (run in a thread), yamledit.py (plant.yaml editor),
   insulator be opened and closed for a what-if and may write a position
   for it into `default_states`; the mapping leaves that position out of
   the model and says so in the report.
+* Inventor counts a further occurrence of a part as `FD_A:2` and a copied
+  part as type `Fahrdraht-2`.  The mapping reads both as what they are (a
+  piece of `FD_A`, the type `Fahrdraht`) and notes it; cleaner names are
+  `FD_A_2` and one type per object type.
 * The feed-in is not an object.  `S_1.in` is the root of the reachability.
   Once substation or feeder line are modelled, a part comes before it.
 * The switching state is only in `model.json`.  The FDK has no state

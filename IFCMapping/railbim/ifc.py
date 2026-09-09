@@ -14,7 +14,8 @@ Where every field comes from:
     switchable   IfcSwitchingDevice
     ports        IfcRelNests, element -> IfcDistributionPort
     connections  IfcRelConnectsPorts
-    feeds        every ELECTRICAL port that no IfcRelConnectsPorts touches.
+    feeds        every ELECTRICAL port that no IfcRelConnectsPorts touches and
+                 that is a SOURCE (all of them when none is).
                  The feed-in is not an object; a port that hangs on nothing
                  inside the model is fed from outside it.
     groups       IfcSystem, sorted by what its IfcRelAssignsToProduct points
@@ -135,8 +136,12 @@ def read_ifc(path: Path, conv: Conventions | None = None,
             warnings.append(f"{a['name']} und {b['name']} sind verbunden, führen aber "
                             f"verschiedene Netze ({sa} / {sb})")
         connections.append({"a": a["id"], "b": b["id"], "systemType": sa or sb or conv.power})
-    feeds = [p["id"] for p in ports
+    # The feed-in is a power port nothing connects to and that is marked
+    # SOURCE; an outgoing line ends in an unconnected SINK.  A model without
+    # any SOURCE falls back to every unconnected power port.
+    loose = [p for p in ports
              if (p["systemType"] or conv.power) == conv.power and p["id"] not in wired]
+    feeds = [p["id"] for p in loose if p.get("flow") == "SOURCE"] or [p["id"] for p in loose]
     if not feeds:
         warnings.append("Kein offener Leistungsport, ohne Einspeisung bleibt die Anlage spannungsfrei")
 
