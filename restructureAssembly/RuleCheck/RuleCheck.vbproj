@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    RuleCheck - compiles the flatten rule outside Inventor and runs it headless.
+
+    iLogic compiles a rule only when it is started inside Inventor, so a typo shows
+    up late and in a small window.  This project takes the same rule text
+    (restructureAssembly.vb, wrapped by check-rule.ps1 into generated\RuleWrapped.vb),
+    compiles it with the same compiler options iLogic uses (Strict Off, Infer On)
+    and runs the naming helpers against known inputs.  With -Run it also flattens
+    an assembly in a hidden Inventor and lists the result.
+
+    Started through check-rule.ps1 / check-rule.cmd, not directly.
+  -->
+
+  <PropertyGroup>
+    <InventorVersion>2027</InventorVersion>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>RuleCheck</RootNamespace>
+    <AssemblyName>RuleCheck</AssemblyName>
+    <StartupObject>RuleCheck.Program</StartupObject>
+    <OptionStrict>Off</OptionStrict>
+    <OptionExplicit>On</OptionExplicit>
+    <OptionInfer>On</OptionInfer>
+    <CodePage>65001</CodePage>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+    <!-- Option Strict Off produces informational warnings (late binding, implicit
+         conversions) for every line of the rule text that iLogic accepts as it is.
+         They are switched off so that real problems stay visible. -->
+    <NoWarn>42016;42017;42018;42019;42020;42021;42022;42024;42025;42099;42104;42105</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Copied next to the exe: it drives Inventor out of process. -->
+    <Reference Include="Autodesk.Inventor.Interop">
+      <HintPath>C:\Program Files\Autodesk\Inventor $(InventorVersion)\Bin\Public Assemblies\Autodesk.Inventor.Interop.dll</HintPath>
+      <EmbedInteropTypes>false</EmbedInteropTypes>
+      <Private>true</Private>
+    </Reference>
+  </ItemGroup>
+
+</Project>

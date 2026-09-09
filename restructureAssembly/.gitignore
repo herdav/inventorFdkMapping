@@ -24,3 +24,7 @@ Rules/
 *.lck
 *.bak
 OldVersions/
+
+# --- RuleCheck ---
+# The wrapped copy of the rule that check-rule.ps1 generates for the compile check.
+RuleCheck/generated/

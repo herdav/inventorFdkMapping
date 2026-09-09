@@ -13,13 +13,19 @@ Imports WF = System.Windows.Forms
 '
 ' Flow:
 '   1. Validate the active document and derive the target path.
-'   2. Options dialog: folder mode, and - if the target already exists - overwrite vs.
-'      write a new indexed file.
-'   3. Phase 1  Walk the source tree, insert components at their absolute position and
-'               collect the intended structure as an in-memory tree (GNode).
+'   2. Options dialog: folder mode, component naming, and - if the target already
+'      exists - overwrite vs. write a new indexed file.
+'   3. Phase 1  Walk the source tree, insert components at their absolute position,
+'               name them after the sub-assembly they came from (see "Names of
+'               dissolved components" in the configuration) and collect the intended
+'               structure as an in-memory tree (GNode).
 '   4. Update.
 '   5. Phase 2  Build browser folders according to the chosen folder mode.
 '   6. Save, close, re-open with a live UI, log, report.
+'
+' Entry points:
+'   Main            the iLogic rule: dialog, work, message box.
+'   RunWithOptions  the same work without any UI, for the test harness (RuleCheck).
 '
 ' Position accuracy: occurrences reached through SubOccurrences are proxies in the
 ' context of the top-level assembly, so occ.Transformation is already the ABSOLUTE
@@ -37,14 +43,15 @@ Class RVT_Flatten_Macro
 	' =================================================================================
 	' FlattenOptions - result of the start dialog
 	' =================================================================================
-	Private Class FlattenOptions
+	Friend Class FlattenOptions
 		Public Const ModeNone As Integer = 0        ' flat list, no folders
 		Public Const ModeStructure As Integer = 1   ' dissolved sub-assemblies become folders
 		Public Const ModeByPart As Integer = 2      ' one folder per part FILE, holding all its instances
 
 		Public Accepted As Boolean = False
-		Public FolderMode As Integer = ModeStructure
+		Public FolderMode As Integer = ModeByPart
 		Public PreserveSourceFolders As Boolean = True
+		Public NameFromParent As Boolean = True     ' <prefix>_<designation of the dissolved sub-assembly>
 		Public TargetPath As String = ""
 
 		Public Shared Function ModeName(ByVal mode As Integer) As String
@@ -65,9 +72,13 @@ Class RVT_Flatten_Macro
 		Private sink As Action(Of String)
 
 		Public Inserted As Integer = 0
+		Public Renamed As Integer = 0          ' components named after their sub-assembly
+		Public NameConflicts As Integer = 0    ' wanted name already taken -> suffix added
+		Public NameFails As Integer = 0        ' Inventor refused the name
 		Public Folders As Integer = 0
 		Public FolderFails As Integer = 0
 		Public SkippedNoFile As Integer = 0
+		Public SkippedInvisible As Integer = 0
 		Public FlexReposed As Integer = 0
 		Public FlexWarnings As Integer = 0
 
@@ -100,8 +111,9 @@ Class RVT_Flatten_Macro
 	' =================================================================================
 	' OptionsDialog - single start window, built without a designer
 	' -------------------------------------------------------------------------------
-	' Combines both decisions:
+	' Combines three decisions:
 	'   * the folder mode (none / assembly structure / one folder per part file),
+	'   * whether dissolved components are named after their sub-assembly,
 	'   * and - only if the target file already exists - overwrite vs. new index.
 	'
 	' Layout note: every position/size is set through the plain Integer members
@@ -117,12 +129,14 @@ Class RVT_Flatten_Macro
 
 		Private rbStructure As WF.RadioButton
 		Private chkPreserve As WF.CheckBox
+		Private chkNames As WF.CheckBox
 		Private dpiScale As Double = 1.0
 
 		Public Function Show(ByVal srcFileName As String, _
 							 ByVal targetPath As String, _
 							 ByVal defaultMode As Integer, _
-							 ByVal defaultPreserve As Boolean) As FlattenOptions
+							 ByVal defaultPreserve As Boolean, _
+							 ByVal defaultNameFromParent As Boolean) As FlattenOptions
 
 			Dim result As New FlattenOptions
 			result.TargetPath = targetPath
@@ -203,8 +217,24 @@ Class RVT_Flatten_Macro
 
 			AddHandler rbStructure.CheckedChanged, AddressOf OnFolderModeChanged
 
+			' --- component names ---
+			Dim grpNTop As Integer = grpSTop + grpSHeight + M
+			Dim grpNHeight As Integer = S(76)
+			Dim grpN As New WF.GroupBox()
+			grpN.Text = "Component names"
+			grpN.SetBounds(M, grpNTop, IW, grpNHeight)
+			frm.Controls.Add(grpN)
+
+			chkNames = New WF.CheckBox()
+			chkNames.AutoSize = False
+			chkNames.Text = "Name dissolved components after their sub-assembly:  <prefix>_<designation>" & _
+				"   (Motorantrieb inside S_3 becomes MA_3, Fundament inside Mast_Fundament:2 becomes F_2)"
+			chkNames.Checked = defaultNameFromParent
+			chkNames.SetBounds(S(16), S(22), CW, S(44))
+			grpN.Controls.Add(chkNames)
+
 			' --- target file / conflict handling ---
-			Dim grpTTop As Integer = grpSTop + grpSHeight + M
+			Dim grpTTop As Integer = grpNTop + grpNHeight + M
 			Dim grpTHeight As Integer = S(70)
 			If targetExists Then grpTHeight = S(142)   ' extra room for the two radio buttons
 
@@ -273,6 +303,7 @@ Class RVT_Flatten_Macro
 				End If
 				' Sub-option can never be active on its own.
 				result.PreserveSourceFolders = rbStructure.Checked AndAlso chkPreserve.Checked
+				result.NameFromParent = chkNames.Checked
 				If rbIndex IsNot Nothing AndAlso rbIndex.Checked Then result.TargetPath = indexedPath
 			End If
 
@@ -343,8 +374,28 @@ Class RVT_Flatten_Macro
 	' Configuration
 	' =================================================================================
 	' Pre-selection in the options dialog
-	Private Const DefaultFolderMode As Integer = FlattenOptions.ModeStructure
+	Private Const DefaultFolderMode As Integer = FlattenOptions.ModeByPart
 	Private Const DefaultPreserveSourceFolders As Boolean = True
+	Private Const DefaultNameFromParent As Boolean = True
+
+	' ---- Names of dissolved components ----
+	' A component that comes out of a dissolved sub-assembly is renamed to
+	'     <prefix>_<designation>
+	' <designation> is the trailing part of the enclosing sub-assembly's name, after
+	' its last "_" or ":"  ("S_3" -> 3, "Mast_Fundament:2" -> 2, "Geruest:1" -> 1).
+	' With nested sub-assemblies the nearest dissolved one counts, so Fundament:1
+	' inside Mast_Fundament:2 inside Geruest:1 becomes F_2. A sub-assembly whose name
+	' has no such suffix passes the designation of its own parent down.
+	' <prefix> is looked up in PrefixByFile by the component's FILE name without
+	' extension. Files that are not listed use the component's own name without its
+	' instance suffix ("Querstreben:1" -> "Querstreben_1").
+	' Components at the top level of the source assembly keep their names (SA_1, FD_A ...).
+	' A name that is already taken gets an instance suffix ("F_1", "F_1:2", ...) and a
+	' warning in the log. The pre-selection can be changed in the dialog for every run.
+	'
+	' Entries "<file name>=<prefix>", separated by ";".
+	Private Const PrefixByFile As String = _
+		"Motorantrieb=MA; Leistungsschalter=S; Gestaenge=G; Fundament=F; Mast=M; Querstreben=QS"
 
 	Private Const TargetSuffix As String = "_no_phantoms"
 	Private Const OnlyDissolvePhantoms As Boolean = True   ' True  = dissolve phantom sub-assemblies only, keep real sub-assemblies
@@ -385,8 +436,11 @@ Class RVT_Flatten_Macro
 	' =================================================================================
 	' State
 	' =================================================================================
-	Private opt As New FlattenOptions          ' set by the dialog
+	Private opt As New FlattenOptions          ' set by the dialog (or by RunWithOptions)
 	Private log As RunLog                      ' created in Main (needs the Logger callback)
+	Private interactive As Boolean = True      ' False in the test harness: no message boxes
+	Private prefixTable As Dictionary(Of String, String)   ' parsed from PrefixByFile
+	Private usedOccNames As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
 
 	Private app As Inventor.Application
 	Private newDef As AssemblyComponentDefinition
@@ -405,15 +459,14 @@ Class RVT_Flatten_Macro
 	Public Sub Main()
 		app = ThisApplication
 		log = New RunLog(AddressOf WriteToILogicLog)
-		Dim sw As System.Diagnostics.Stopwatch = System.Diagnostics.Stopwatch.StartNew()
 
 		Dim srcDoc As AssemblyDocument = TryCast(app.ActiveDocument, AssemblyDocument)
 		If srcDoc Is Nothing Then
-			WF.MessageBox.Show("Please activate an assembly first.", "Flatten")
+			Notify("Please activate an assembly first.")
 			Return
 		End If
 		If String.IsNullOrEmpty(srcDoc.FullFileName) Then
-			WF.MessageBox.Show("Please save the assembly first.", "Flatten")
+			Notify("Please save the assembly first.")
 			Return
 		End If
 
@@ -427,21 +480,47 @@ Class RVT_Flatten_Macro
 		' either keeps the path (overwrite) or returns the next free "_NNN" name.
 		Dim dlg As New OptionsDialog()
 		opt = dlg.Show(System.IO.Path.GetFileName(srcDoc.FullFileName), targetPath, _
-					   DefaultFolderMode, DefaultPreserveSourceFolders)
+					   DefaultFolderMode, DefaultPreserveSourceFolders, DefaultNameFromParent)
 		If Not opt.Accepted Then Return
-		targetPath = opt.TargetPath
+
+		Notify(Execute(srcDoc))
+	End Sub
+
+	' Entry point without any UI, used by the test harness (RuleCheck): no dialog, no
+	' message boxes, everything goes to the log sink. Returns the summary text.
+	' An empty TargetPath means "next to the source", like the rule does it.
+	Friend Function RunWithOptions(ByVal inventorApp As Inventor.Application, _
+								   ByVal srcDoc As AssemblyDocument, _
+								   ByVal options As FlattenOptions, _
+								   ByVal logSink As Action(Of String)) As String
+		app = inventorApp
+		log = New RunLog(logSink)
+		interactive = False
+		opt = options
+		If String.IsNullOrEmpty(opt.TargetPath) Then opt.TargetPath = BuildTargetPath(srcDoc.FullFileName)
+		CloseIfOpen(opt.TargetPath, srcDoc)
+		Return Execute(srcDoc)
+	End Function
+
+	' The work itself: build the copy, save it, show it. Returns the text for the final
+	' message - the summary, or the error.
+	Private Function Execute(ByVal srcDoc As AssemblyDocument) As String
+		Dim sw As System.Diagnostics.Stopwatch = System.Diagnostics.Stopwatch.StartNew()
+		Dim targetPath As String = opt.TargetPath
+		Dim failure As String = Nothing
 
 		' Still present => the user chose "overwrite". Remove it before building.
 		If System.IO.File.Exists(targetPath) Then
 			Try
 				System.IO.File.Delete(targetPath)
 			Catch ex As Exception
-				WF.MessageBox.Show("Cannot overwrite the target file:" & vbCrLf & ex.Message, "Flatten")
-				Return
+				Return "Cannot overwrite the target file:" & vbCrLf & ex.Message
 			End Try
 		End If
 
 		Dim logPath As String = System.IO.Path.ChangeExtension(targetPath, ".log")
+		prefixTable = ParsePrefixTable(PrefixByFile)
+		usedOccNames.Clear()
 
 		log.Write("===== RVT_Flatten " & DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") & " =====")
 		log.Write("Source : " & srcDoc.FullFileName)
@@ -449,8 +528,10 @@ Class RVT_Flatten_Macro
 		log.Write("Options: FolderMode=" & FlattenOptions.ModeName(opt.FolderMode) & _
 			"  OnlyDissolvePhantoms=" & OnlyDissolvePhantoms & _
 			"  PreserveSourceFolders=" & opt.PreserveSourceFolders & _
+			"  NameFromParent=" & opt.NameFromParent & _
 			"  IncludeInvisible=" & IncludeInvisible & _
 			"  IncludeReference=" & IncludeReference)
+		If opt.NameFromParent Then log.Write("Prefixes: " & PrefixByFile)
 
 		' The source browser pane is only needed when existing folders are mirrored.
 		If MirrorSourceFolders() Then
@@ -538,7 +619,7 @@ Class RVT_Flatten_Macro
 			End If
 		Catch ex As Exception
 			log.Write("ABORTED: " & ex.ToString())
-			WF.MessageBox.Show("Error: " & ex.Message & vbCrLf & "Log: " & logPath, "Flatten")
+			failure = "Error: " & ex.Message & vbCrLf & "Log: " & logPath
 		Finally
 			If Not uiRestored Then
 				app.ScreenUpdating = prevScreen
@@ -550,8 +631,9 @@ Class RVT_Flatten_Macro
 			log.SaveTo(logPath)
 		End Try
 
-		WF.MessageBox.Show(BuildSummary(sw.Elapsed, targetPath, logPath), "Flatten")
-	End Sub
+		If failure IsNot Nothing Then Return failure
+		Return BuildSummary(sw.Elapsed, targetPath, logPath)
+	End Function
 
 	Private Function BuildSummary(ByVal elapsed As TimeSpan, _
 								  ByVal targetPath As String, _
@@ -562,7 +644,13 @@ Class RVT_Flatten_Macro
 			msg &= vbCrLf & log.FlexReposed & " flexible sub-assemblies repositioned"
 			If log.FlexWarnings > 0 Then msg &= " (" & log.FlexWarnings & " with warnings, see log)"
 		End If
+		If log.Renamed > 0 OrElse log.NameConflicts > 0 OrElse log.NameFails > 0 Then
+			msg &= vbCrLf & log.Renamed & " components named after their sub-assembly"
+			If log.NameConflicts > 0 Then msg &= ", " & log.NameConflicts & " with an added instance suffix"
+			If log.NameFails > 0 Then msg &= ", " & log.NameFails & " names refused (see log)"
+		End If
 		If log.SkippedNoFile > 0 Then msg &= vbCrLf & log.SkippedNoFile & " skipped (no file / virtual)"
+		If log.SkippedInvisible > 0 Then msg &= vbCrLf & log.SkippedInvisible & " invisible components skipped (see log)"
 		msg &= vbCrLf & "Duration: " & FormatElapsed(elapsed)
 		msg &= vbCrLf & targetPath & vbCrLf & "Log: " & logPath
 		Return msg
@@ -575,6 +663,16 @@ Class RVT_Flatten_Macro
 			Logger.Info(msg)
 		Catch
 		End Try
+	End Sub
+
+	' Final message: a message box in the rule, a log line in the headless harness.
+	Private Sub Notify(ByVal msg As String)
+		If String.IsNullOrEmpty(msg) Then Return
+		If interactive Then
+			WF.MessageBox.Show(msg, "Flatten")
+		Else
+			log.Write(msg)
+		End If
 	End Sub
 
 	' True while the source browser folders have to be mirrored into the result.
@@ -631,8 +729,12 @@ Class RVT_Flatten_Macro
 	' Phantom/Reference BOM structure - so the recursion reaches the actual leaf
 	' parts (tubes, pipes, fittings) instead of stopping at an intermediate
 	' segment sub-assembly or being skipped as "Reference".
+	'
+	' parentDesignation: designation of the dissolved sub-assembly this level sits
+	' in ("3" for S_3), "" at the top level. Drives the naming, see TargetName.
 	Private Function CollectTree(ByVal occurrences As ComponentOccurrences, _
-								 Optional ByVal forceDissolve As Boolean = False) As List(Of GNode)
+								 Optional ByVal forceDissolve As Boolean = False, _
+								 Optional ByVal parentDesignation As String = "") As List(Of GNode)
 		Dim raw As New List(Of GNode)
 		Dim mirrorFolders As Boolean = MirrorSourceFolders()
 
@@ -642,7 +744,8 @@ Class RVT_Flatten_Macro
 				Continue For
 			End If
 			If (Not occ.Visible) AndAlso (Not IncludeInvisible) Then
-				If VerboseLog Then log.Write("  skip (invisible): " & occ.Name)
+				log.SkippedInvisible += 1
+				log.Write("  skip (invisible): " & occ.Name)
 				Continue For
 			End If
 
@@ -666,7 +769,11 @@ Class RVT_Flatten_Macro
 
 			If isAssembly AndAlso (IsPhantom(occ) OrElse Not OnlyDissolvePhantoms OrElse zoneForceDissolve) Then
 				' Dissolve: do not insert this assembly, recurse into its content instead.
-				Dim children As List(Of GNode) = CollectTree(occ.SubOccurrences, zoneForceDissolve)
+				' Its content is named after this assembly's designation ("S_3" -> 3);
+				' without one, the designation of the enclosing level is passed on.
+				Dim designation As String = DesignationSuffix(occ.Name)
+				If String.IsNullOrEmpty(designation) Then designation = parentDesignation
+				Dim children As List(Of GNode) = CollectTree(occ.SubOccurrences, zoneForceDissolve, designation)
 				log.Write("  Dissolved sub-assembly: " & occ.Name & "  (" & children.Count & " direct items)")
 				If children.Count > 0 Then
 					node = New GNode
@@ -676,7 +783,7 @@ Class RVT_Flatten_Macro
 				End If
 			Else
 				' Keep: insert the part / sub-assembly at its absolute position.
-				Dim newOcc As ComponentOccurrence = InsertFlat(occ)
+				Dim newOcc As ComponentOccurrence = InsertFlat(occ, parentDesignation)
 				If newOcc IsNot Nothing Then
 					' Kept (non-dissolved) but flexible sub-assembly: its internal pose is
 					' per-instance and is not carried over automatically -> reapply it.
@@ -688,7 +795,7 @@ Class RVT_Flatten_Macro
 
 					node = New GNode
 					node.IsGroup = False
-					node.Name = occ.Name
+					node.Name = newOcc.Name
 					node.Occ = newOcc
 				End If
 			End If
@@ -706,7 +813,8 @@ Class RVT_Flatten_Macro
 		End If
 	End Function
 
-	Private Function InsertFlat(ByVal occ As ComponentOccurrence) As ComponentOccurrence
+	Private Function InsertFlat(ByVal occ As ComponentOccurrence, _
+								ByVal parentDesignation As String) As ComponentOccurrence
 		If TypeOf occ.Definition Is VirtualComponentDefinition Then
 			If VerboseLog Then log.Write("  skip (virtual): " & occ.Name)
 			log.SkippedNoFile += 1
@@ -744,10 +852,9 @@ Class RVT_Flatten_Macro
 
 		' Grounding first would block a later Transformation change, so it comes last.
 		If GroundComponents Then newOcc.Grounded = True
-		Try
-			newOcc.Name = occ.Name
-		Catch
-		End Try
+
+		Dim wanted As String = TargetName(occ, parentDesignation)
+		ApplyName(newOcc, wanted, occ.Name, Not String.Equals(wanted, occ.Name))
 
 		' Bookkeeping for ModeByPart: the FILE decides the group, not the occurrence
 		' name shown in the browser.
@@ -1025,6 +1132,95 @@ Class RVT_Flatten_Macro
 		Dim path As String = SourceFilePath(occ)
 		If String.IsNullOrEmpty(path) Then Return occ.Name
 		Return System.IO.Path.GetFileNameWithoutExtension(path)
+	End Function
+
+	' ---------- Names ----------
+	' Name for the inserted copy of occ, see "Names of dissolved components" above.
+	' Returns the source name unchanged when the naming is off or occ sits at the
+	' top level (no enclosing dissolved sub-assembly).
+	Private Function TargetName(ByVal occ As ComponentOccurrence, ByVal parentDesignation As String) As String
+		If Not opt.NameFromParent OrElse String.IsNullOrEmpty(parentDesignation) Then Return occ.Name
+		Dim prefix As String = Nothing
+		If prefixTable Is Nothing OrElse Not prefixTable.TryGetValue(SourceFileName(occ), prefix) Then
+			prefix = StripInstanceSuffix(occ.Name)
+		End If
+		Return prefix & "_" & parentDesignation
+	End Function
+
+	' Sets the browser name of a new occurrence and keeps the names unique.
+	'   generated = True   the name was derived (<prefix>_<designation>): a duplicate
+	'                      gets an instance suffix ("F_1:2") and a warning.
+	'   generated = False  the source name is kept: if another component already
+	'                      carries it, Inventor's own instance name stays - it is
+	'                      unique by construction, no warning needed.
+	' A name Inventor refuses is never fatal, the automatic name stays.
+	Private Sub ApplyName(ByVal newOcc As ComponentOccurrence, ByVal wanted As String, _
+						  ByVal srcName As String, ByVal generated As Boolean)
+		Dim name As String = wanted
+		If usedOccNames.Contains(name) Then
+			If Not generated Then
+				If VerboseLog Then log.Write("  name '" & wanted & "' already taken, Inventor's stays: " & newOcc.Name)
+				usedOccNames.Add(newOcc.Name)
+				Return
+			End If
+			Dim k As Integer = 1
+			While usedOccNames.Contains(name)
+				k += 1
+				name = wanted & ":" & k
+			End While
+			log.NameConflicts += 1
+			log.Write("  WARN: name '" & wanted & "' already taken -> '" & name & "'  (source: " & srcName & ")")
+		End If
+
+		Try
+			If Not String.Equals(newOcc.Name, name) Then newOcc.Name = name
+			usedOccNames.Add(name)
+			If generated Then
+				log.Renamed += 1
+				If VerboseLog Then log.Write("  named: " & srcName & " -> " & name)
+			End If
+		Catch ex As Exception
+			If generated Then
+				log.NameFails += 1
+				log.Write("  WARN: name '" & name & "' refused for " & srcName & ": " & ex.Message)
+			ElseIf VerboseLog Then
+				log.Write("  name '" & name & "' refused, Inventor's stays: " & newOcc.Name)
+			End If
+			Try : usedOccNames.Add(newOcc.Name) : Catch : End Try
+		End Try
+	End Sub
+
+	' Trailing designation of a sub-assembly name: the text after the last "_" or ":".
+	' "S_3" -> "3", "Mast_Fundament:2" -> "2", "Geruest:1" -> "1", "Frame" -> "".
+	Friend Shared Function DesignationSuffix(ByVal name As String) As String
+		If String.IsNullOrEmpty(name) Then Return ""
+		Dim i As Integer = System.Math.Max(name.LastIndexOf("_"c), name.LastIndexOf(":"c))
+		If i < 0 Then Return ""
+		Return name.Substring(i + 1).Trim()
+	End Function
+
+	' "Motorantrieb:1" -> "Motorantrieb". A name without Inventor's ":n" suffix stays as it is.
+	Friend Shared Function StripInstanceSuffix(ByVal name As String) As String
+		If String.IsNullOrEmpty(name) Then Return ""
+		Dim m As System.Text.RegularExpressions.Match = _
+			System.Text.RegularExpressions.Regex.Match(name, "^(.*?):\d+$")
+		If m.Success Then Return m.Groups(1).Value
+		Return name
+	End Function
+
+	' "Motorantrieb=MA; Gestaenge=G" -> file name -> prefix, keys case-insensitive.
+	' Malformed entries are ignored.
+	Friend Shared Function ParsePrefixTable(ByVal table As String) As Dictionary(Of String, String)
+		Dim result As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase)
+		If String.IsNullOrEmpty(table) Then Return result
+		For Each entry As String In table.Split(";"c)
+			Dim eq As Integer = entry.IndexOf("="c)
+			If eq <= 0 Then Continue For
+			Dim key As String = entry.Substring(0, eq).Trim()
+			Dim value As String = entry.Substring(eq + 1).Trim()
+			If key.Length > 0 AndAlso value.Length > 0 Then result(key) = value
+		Next
+		Return result
 	End Function
 
 	Private Function IsForceDissolveTarget(ByVal occ As ComponentOccurrence) As Boolean
