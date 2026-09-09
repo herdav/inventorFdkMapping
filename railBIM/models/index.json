@@ -1,0 +1,10 @@
+{
+  "_": "Was die Seite im Modell-Menü anbietet. .ifc wird im Browser konvertiert, .json direkt gelesen. Ein Eintrag ist über ?model=<id> direkt erreichbar.",
+  "models": [
+    {
+      "id": "schaltposten-sp-test-1",
+      "name": "Schaltposten SP-TEST-1 · IFC4X3_ADD2",
+      "file": "Schaltposten_IFC4X3_ADD2_fdk/Schaltposten_IFC4X3_ADD2_fdk.ifc"
+    }
+  ]
+}

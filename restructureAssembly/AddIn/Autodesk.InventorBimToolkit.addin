@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Manifestdatei des Add-Ins.
+
+  Diese Datei wird NICHT direkt benutzt. install.ps1 schreibt eine Kopie mit
+  absolutem Assembly-Pfad nach
+    %APPDATA%\Autodesk\Inventor 2027\Addins\
+  Diese Fassung hier ist die Vorlage und dient der Nachvollziehbarkeit im Projekt.
+
+  ClassId  muss der Guid-Angabe an StandardAddInServer entsprechen.
+  ClientId muss der Konstante StandardAddInServer.ClientId entsprechen.
+  Beide GUIDs sind fest und dürfen sich nicht mehr ändern: Inventor merkt sich
+  darüber die Position der Registerkarte und den Aktivierungszustand.
+-->
+<Addin Type="Standard">
+  <ClassId>{2E07AD6A-73D6-436C-A580-4AEDAD27F450}</ClassId>
+  <ClientId>{541F8B01-31C6-4D29-B854-9C00F531B5BE}</ClientId>
+  <DisplayName>Inventor BIM Toolkit</DisplayName>
+  <Description>Aufbereitung von Baugruppen für den RVT-Export</Description>
+  <Assembly>InventorBimToolkit.dll</Assembly>
+  <LoadOnStartUp>1</LoadOnStartUp>
+  <UserUnloadable>1</UserUnloadable>
+  <Hidden>0</Hidden>
+  <DataVersion>1</DataVersion>
+</Addin>

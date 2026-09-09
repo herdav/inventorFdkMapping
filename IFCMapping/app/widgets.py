@@ -1,0 +1,328 @@
+"""
+The widgets every page of the app shares: a header, a path row, the step
+cards on the left, the history panel, a status label, the bottom navigation
+bar.  The generic ones (labels, chips, the toggle switch) are in
+common.widgets.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from PySide6 import QtCore, QtGui, QtWidgets
+
+from app.history import Snapshot
+from app.project import STATUS_WORDS, STEP_SUBTITLES, STEP_TITLES, STEPS
+from common.theme import COLOURS, STATUS_COLOURS
+
+
+class Header(QtWidgets.QWidget):
+
+    def __init__(self, title: str, subtitle: str = "") -> None:
+        super().__init__()
+        column = QtWidgets.QVBoxLayout(self)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(2)
+        self.title = QtWidgets.QLabel(title)
+        self.title.setObjectName("title")
+        column.addWidget(self.title)
+        self.subtitle = QtWidgets.QLabel(subtitle)
+        self.subtitle.setObjectName("subtitle")
+        self.subtitle.setWordWrap(True)
+        column.addWidget(self.subtitle)
+
+
+class StatusLabel(QtWidgets.QLabel):
+
+    def __init__(self, text: str = "Bereit") -> None:
+        super().__init__(text)
+        self.setWordWrap(True)
+        self.setSizePolicy(QtWidgets.QSizePolicy.Policy.Ignored,
+                           QtWidgets.QSizePolicy.Policy.Preferred)
+        self.set(text, "muted")
+
+    def set(self, text: str, level: str = "muted") -> None:
+        self.setText(text)
+        self.setStyleSheet(f"color: {COLOURS.get(level, STATUS_COLOURS.get(level, COLOURS['muted']))};")
+
+
+class PathRow(QtWidgets.QWidget):
+    """Label, line edit and a chooser button; emits changed(Path or None)."""
+
+    changed = QtCore.Signal(object)
+
+    def __init__(self, label: str, placeholder: str = "", mode: str = "file",
+                 filter_: str = "Alle Dateien (*)", title: str = "", read_only: bool = False) -> None:
+        super().__init__()
+        self.mode = mode
+        self.filter = filter_
+        self.title = title or label
+        row = QtWidgets.QHBoxLayout(self)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(10)
+        self.label = QtWidgets.QLabel(label)
+        self.label.setMinimumWidth(110)
+        row.addWidget(self.label)
+        self.field = QtWidgets.QLineEdit()
+        self.field.setPlaceholderText(placeholder)
+        self.field.setReadOnly(read_only)
+        self.field.setMinimumWidth(120)
+        self.field.setSizePolicy(QtWidgets.QSizePolicy.Policy.Ignored,
+                                 QtWidgets.QSizePolicy.Policy.Fixed)
+        self.field.editingFinished.connect(self._emit)
+        row.addWidget(self.field, 1)
+        self.button = QtWidgets.QPushButton("Wählen …")
+        self.button.clicked.connect(self.choose)
+        row.addWidget(self.button)
+
+    def path(self) -> Path | None:
+        text = self.field.text().strip()
+        return Path(text) if text else None
+
+    def set_path(self, path: Path | None) -> None:
+        self.field.blockSignals(True)
+        self.field.setText(str(path) if path else "")
+        self.field.blockSignals(False)
+
+    def choose(self) -> None:
+        start = self.field.text() or ""
+        if self.mode == "dir":
+            chosen = QtWidgets.QFileDialog.getExistingDirectory(self, self.title, start)
+        else:
+            chosen, _ = QtWidgets.QFileDialog.getOpenFileName(self, self.title, start, self.filter)
+        if chosen:
+            self.field.setText(chosen)
+            self._emit()
+
+    def _emit(self) -> None:
+        self.changed.emit(self.path())
+
+
+class StepCard(QtWidgets.QFrame):
+    """One step in the left column: number, title, status."""
+
+    clicked = QtCore.Signal(str)
+
+    def __init__(self, step: str, number: int) -> None:
+        super().__init__()
+        self.step = step
+        self.setObjectName("card")
+        self.setCursor(QtCore.Qt.CursorShape.PointingHandCursor)
+        row = QtWidgets.QHBoxLayout(self)
+        row.setContentsMargins(12, 10, 12, 10)
+        row.setSpacing(12)
+        self.number = QtWidgets.QLabel(str(number))
+        self.number.setFixedSize(28, 28)
+        self.number.setAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
+        row.addWidget(self.number)
+        column = QtWidgets.QVBoxLayout()
+        column.setSpacing(2)
+        self.title = QtWidgets.QLabel(STEP_TITLES[step])
+        self.title.setStyleSheet("font-weight: 600;")
+        column.addWidget(self.title)
+        self.status = QtWidgets.QLabel("offen")
+        self.status.setWordWrap(True)
+        column.addWidget(self.status)
+        row.addLayout(column, 1)
+        self.set_status("open", "")
+        self.set_active(False)
+
+    def set_status(self, status: str, summary: str = "") -> None:
+        colour = STATUS_COLOURS.get(status, COLOURS["muted"])
+        word = STATUS_WORDS.get(status, status)
+        self.status.setText(word + (f": {summary}" if summary else ""))
+        self.status.setStyleSheet(f"color: {colour}; font-size: 12px;")
+        self.number.setStyleSheet(
+            f"border-radius: 14px; font-weight: 600; color: {COLOURS['window']}; "
+            f"background: {colour};")
+
+    def set_active(self, active: bool) -> None:
+        self.setProperty("active", "true" if active else "false")
+        self.style().unpolish(self)
+        self.style().polish(self)
+
+    def mousePressEvent(self, event: QtGui.QMouseEvent) -> None:
+        if event.button() == QtCore.Qt.MouseButton.LeftButton:
+            self.clicked.emit(self.step)
+        super().mousePressEvent(event)
+
+
+class Stepper(QtWidgets.QWidget):
+
+    selected = QtCore.Signal(str)
+
+    def __init__(self) -> None:
+        super().__init__()
+        column = QtWidgets.QVBoxLayout(self)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(8)
+        self.cards: dict[str, StepCard] = {}
+        for i, step in enumerate(STEPS, 1):
+            card = StepCard(step, i)
+            card.setToolTip(STEP_SUBTITLES[step])
+            card.clicked.connect(self.selected.emit)
+            column.addWidget(card)
+            self.cards[step] = card
+
+    def set_active(self, step: str) -> None:
+        for key, card in self.cards.items():
+            card.set_active(key == step)
+
+    def set_status(self, step: str, status: str, summary: str = "") -> None:
+        self.cards[step].set_status(status, summary)
+
+
+class ConfigCard(QtWidgets.QFrame):
+    """The configuration in the left column: which one is in force, and a
+    click to the page that shows it."""
+
+    clicked = QtCore.Signal()
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.setObjectName("card")
+        self.setCursor(QtCore.Qt.CursorShape.PointingHandCursor)
+        self.setToolTip("Variante, mapping.csv, IDS und die Projektdateien ansehen und anpassen")
+        column = QtWidgets.QVBoxLayout(self)
+        column.setContentsMargins(12, 10, 12, 10)
+        column.setSpacing(2)
+        self.title = QtWidgets.QLabel("Konfiguration")
+        self.title.setStyleSheet("font-weight: 600;")
+        column.addWidget(self.title)
+        self.status = QtWidgets.QLabel("")
+        self.status.setWordWrap(True)
+        column.addWidget(self.status)
+        self.set_active(False)
+
+    def set_text(self, text: str, own: bool) -> None:
+        colour = COLOURS["accent"] if own else COLOURS["muted"]
+        self.status.setText(text)
+        self.status.setStyleSheet(f"color: {colour}; font-size: 12px;")
+
+    def set_active(self, active: bool) -> None:
+        self.setProperty("active", "true" if active else "false")
+        self.style().unpolish(self)
+        self.style().polish(self)
+
+    def mousePressEvent(self, event: QtGui.QMouseEvent) -> None:
+        if event.button() == QtCore.Qt.MouseButton.LeftButton:
+            self.clicked.emit()
+        super().mousePressEvent(event)
+
+
+class HistoryPanel(QtWidgets.QWidget):
+    """The snapshots of a project, newest first, with restore and delete."""
+
+    save_requested = QtCore.Signal()
+    restore_requested = QtCore.Signal(object)     # Snapshot
+    delete_requested = QtCore.Signal(object)      # Snapshot
+
+    def __init__(self) -> None:
+        super().__init__()
+        column = QtWidgets.QVBoxLayout(self)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(6)
+        head = QtWidgets.QHBoxLayout()
+        title = QtWidgets.QLabel("ARBEITSSTÄNDE")
+        title.setObjectName("heading")
+        head.addWidget(title, 1)
+        self.save_button = QtWidgets.QPushButton("Sichern …")
+        self.save_button.setObjectName("small")
+        self.save_button.setToolTip("Den jetzigen Stand mit einem Namen ablegen")
+        self.save_button.clicked.connect(self.save_requested.emit)
+        head.addWidget(self.save_button)
+        column.addLayout(head)
+        self.list = QtWidgets.QListWidget()
+        self.list.setAlternatingRowColors(True)
+        self.list.setWordWrap(True)
+        self.list.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.list.itemSelectionChanged.connect(self._update_buttons)
+        self.list.itemDoubleClicked.connect(lambda _: self._restore())
+        column.addWidget(self.list, 1)
+        row = QtWidgets.QHBoxLayout()
+        self.restore_button = QtWidgets.QPushButton("Zurück zu diesem Stand")
+        self.restore_button.setObjectName("small")
+        self.restore_button.clicked.connect(self._restore)
+        row.addWidget(self.restore_button)
+        self.delete_button = QtWidgets.QPushButton("Löschen")
+        self.delete_button.setObjectName("small")
+        self.delete_button.clicked.connect(self._delete)
+        row.addWidget(self.delete_button)
+        column.addLayout(row)
+        self.hint = QtWidgets.QLabel("Jeder abgeschlossene Schritt legt einen Stand ab. "
+                                     "Zurückgehen sichert vorher den jetzigen Stand.")
+        self.hint.setObjectName("muted")
+        self.hint.setWordWrap(True)
+        column.addWidget(self.hint)
+        self._update_buttons()
+
+    def show_snapshots(self, snapshots: list[Snapshot]) -> None:
+        self.list.clear()
+        for snap in snapshots:
+            done = [s for s in STEPS if snap.steps.get(s) == "done"]
+            text = f"{snap.when}\n{snap.label}"
+            if done:
+                text += "\nSchritt " + ", ".join(str(STEPS.index(s) + 1) for s in done) + " erledigt"
+            item = QtWidgets.QListWidgetItem(text)
+            item.setData(QtCore.Qt.ItemDataRole.UserRole, snap)
+            if snap.automatic:
+                item.setForeground(QtGui.QColor(COLOURS["muted"]))
+            self.list.addItem(item)
+        self._update_buttons()
+
+    def current(self) -> Snapshot | None:
+        items = self.list.selectedItems()
+        return items[0].data(QtCore.Qt.ItemDataRole.UserRole) if items else None
+
+    def _update_buttons(self) -> None:
+        has = self.current() is not None
+        self.restore_button.setEnabled(has)
+        self.delete_button.setEnabled(has)
+
+    def _restore(self) -> None:
+        snap = self.current()
+        if snap is not None:
+            self.restore_requested.emit(snap)
+
+    def _delete(self) -> None:
+        snap = self.current()
+        if snap is not None:
+            self.delete_requested.emit(snap)
+
+
+class NavBar(QtWidgets.QWidget):
+    """Status on the left, the page's own buttons and back/next on the right."""
+
+    back = QtCore.Signal()
+    next = QtCore.Signal()
+
+    def __init__(self, back_text: str | None, next_text: str | None) -> None:
+        super().__init__()
+        row = QtWidgets.QHBoxLayout(self)
+        row.setContentsMargins(0, 0, 0, 0)
+        self.status = StatusLabel()
+        row.addWidget(self.status, 1)
+        self.extra = QtWidgets.QHBoxLayout()
+        self.extra.setSpacing(8)
+        row.addLayout(self.extra)
+        self.back_button = QtWidgets.QPushButton(back_text or "")
+        self.back_button.clicked.connect(self.back.emit)
+        self.back_button.setVisible(bool(back_text))
+        row.addWidget(self.back_button)
+        self.next_button = QtWidgets.QPushButton(next_text or "")
+        self.next_button.setObjectName("run")
+        self.next_button.clicked.connect(self.next.emit)
+        self.next_button.setVisible(bool(next_text))
+        row.addWidget(self.next_button)
+
+    def add_button(self, text: str, handler, tooltip: str = "",
+                   primary: bool = False) -> QtWidgets.QPushButton:
+        button = QtWidgets.QPushButton(text)
+        if primary:
+            button.setObjectName("run")
+        if tooltip:
+            button.setToolTip(tooltip)
+        button.clicked.connect(handler)
+        self.extra.addWidget(button)
+        return button
+

@@ -1,0 +1,154 @@
+"""
+TextFileEditor — one text file in a plain editor with reload and save, a
+check before saving (YAML must parse, an IDS must read) and a line that
+says whether the text differs from the file.  The packages and the app
+put it around their configuration files; the file itself stays the
+interface.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Callable
+
+from PySide6 import QtCore, QtGui, QtWidgets
+
+from common.theme import COLOURS
+
+Validator = Callable[[str], None]        # raises with a German message when the text is bad
+
+
+class TextFileEditor(QtWidgets.QWidget):
+
+    saved = QtCore.Signal(Path)
+
+    def __init__(self, validator: Validator | None = None, placeholder: str = "",
+                 save_text: str = "Speichern") -> None:
+        super().__init__()
+        self.path: Path | None = None
+        self.validator = validator
+        self._loaded_text = ""
+        self._read_only = False
+        self._why = ""
+        layout = QtWidgets.QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(6)
+        self.editor = QtWidgets.QPlainTextEdit()
+        self.editor.setFont(QtGui.QFontDatabase.systemFont(
+            QtGui.QFontDatabase.SystemFont.FixedFont))
+        self.editor.setPlaceholderText(placeholder)
+        self.editor.setLineWrapMode(QtWidgets.QPlainTextEdit.LineWrapMode.NoWrap)
+        self.editor.textChanged.connect(self._update_buttons)
+        layout.addWidget(self.editor, 1)
+        row = QtWidgets.QHBoxLayout()
+        self.state = QtWidgets.QLabel("")
+        self.state.setObjectName("muted")
+        self.state.setSizePolicy(QtWidgets.QSizePolicy.Policy.Ignored,
+                                 QtWidgets.QSizePolicy.Policy.Preferred)
+        row.addWidget(self.state, 1)
+        self.reload_button = QtWidgets.QPushButton("Neu laden")
+        self.reload_button.setObjectName("small")
+        self.reload_button.clicked.connect(self.reload)
+        row.addWidget(self.reload_button)
+        self.save_button = QtWidgets.QPushButton(save_text)
+        self.save_button.setObjectName("small")
+        self.save_button.clicked.connect(self.save)
+        row.addWidget(self.save_button)
+        layout.addLayout(row)
+        self._update_buttons()
+
+    # ── state ──────────────────────────────────────────────────────────────
+
+    @property
+    def dirty(self) -> bool:
+        return self.editor.toPlainText() != self._loaded_text
+
+    @property
+    def read_only(self) -> bool:
+        return self._read_only
+
+    def text(self) -> str:
+        return self.editor.toPlainText()
+
+    def set_read_only(self, read_only: bool, why: str = "") -> None:
+        """A file that must not be written here: the text can be read and
+        copied, the save button is gone, the state line says why."""
+        self._read_only = read_only
+        self._why = why
+        self.editor.setReadOnly(read_only)
+        self.save_button.setVisible(not read_only)
+        self._update_buttons()
+
+    # ── files ──────────────────────────────────────────────────────────────
+
+    def load(self, path: Path | None) -> None:
+        self.path = Path(path) if path else None
+        text = ""
+        if self.path is not None and self.path.exists():
+            text = self.path.read_text(encoding="utf-8")
+        self._loaded_text = text
+        self.editor.blockSignals(True)
+        self.editor.setPlainText(text)
+        self.editor.blockSignals(False)
+        self._update_buttons()
+
+    def reload(self) -> None:
+        self.load(self.path)
+
+    def save(self) -> bool:
+        if self.path is None or self._read_only:
+            return False
+        text = self.editor.toPlainText()
+        if self.validator is not None:
+            try:
+                self.validator(text)
+            except Exception as exc:                      # noqa: BLE001
+                QtWidgets.QMessageBox.warning(self, "Nicht gespeichert", str(exc))
+                return False
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.path.write_text(text, encoding="utf-8")
+        self._loaded_text = text
+        self._update_buttons()
+        self.saved.emit(self.path)
+        return True
+
+    def _update_buttons(self) -> None:
+        has = self.path is not None
+        self.save_button.setEnabled(has and self.dirty and not self._read_only)
+        self.reload_button.setEnabled(has and self.path.exists())
+        if not has:
+            self.state.setText("")
+            self.state.setToolTip("")
+            return
+        self.state.setToolTip(str(self.path))
+        if self._read_only:
+            self.state.setText(self._why or f"{self.path.name}, schreibgeschützt")
+            self.state.setStyleSheet(f"color: {COLOURS['muted']};")
+        elif self.dirty:
+            self.state.setText("Geändert, noch nicht gespeichert")
+            self.state.setStyleSheet(f"color: {COLOURS['warn']};")
+        else:
+            self.state.setText(self.path.name if self.path.exists()
+                               else f"{self.path.name} gibt es noch nicht")
+            self.state.setStyleSheet(f"color: {COLOURS['muted']};")
+
+
+def yaml_validator(text: str) -> None:
+    """Raises when the text is not YAML."""
+    try:
+        import yaml
+    except ImportError:                                  # pragma: no cover
+        return
+    try:
+        yaml.safe_load(text)
+    except yaml.YAMLError as exc:
+        raise ValueError(f"Kein gültiges YAML:\n{exc}") from exc
+
+
+def json_validator(text: str) -> None:
+    """Raises when the text is not JSON."""
+    import json
+    try:
+        json.loads(text)
+    except ValueError as exc:
+        raise ValueError(f"Kein gültiges JSON:\n{exc}") from exc

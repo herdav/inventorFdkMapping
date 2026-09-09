@@ -1,0 +1,232 @@
+"""
+The controls of the left column: the lens buttons, the switches as toggle
+switches, the sectors with their feeders, and the check card.  Each one
+renders from (index, state, sim) and reports what the user did through
+signals; none of them changes the model itself.
+"""
+
+from __future__ import annotations
+
+from PySide6 import QtCore, QtWidgets
+
+from common.theme import COLOURS
+from common.widgets import ToggleSwitch, clear_layout, muted
+from railbim.graph import is_open
+from railbim.ids import Ids, IdsResult
+from railbim.lenses import GREY, Lens
+from railbim.model import Index, natural_key
+from railbim.simulate import LIVE, Simulation, switches_feeding
+
+BOLT = "⚡"
+
+
+def bolt(on: bool) -> QtWidgets.QLabel:
+    label = QtWidgets.QLabel(BOLT if on else "")
+    label.setFixedWidth(16)
+    label.setStyleSheet(f"color: {COLOURS['live']}; font-size: 14px;")
+    label.setToolTip("unter Spannung" if on else "")
+    return label
+
+
+class LensBar(QtWidgets.QWidget):
+    """One checkable button per lens."""
+
+    chosen = QtCore.Signal(str)
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.row = QtWidgets.QHBoxLayout(self)
+        self.row.setContentsMargins(0, 0, 0, 0)
+        self.row.setSpacing(4)
+        self.group = QtWidgets.QButtonGroup(self)
+        self.buttons: dict[str, QtWidgets.QPushButton] = {}
+
+    def set_lenses(self, lenses: list[Lens], current: str) -> None:
+        clear_layout(self.row)
+        for button in list(self.buttons.values()):
+            self.group.removeButton(button)
+        self.buttons = {}
+        for lens in lenses:
+            button = QtWidgets.QPushButton(lens.label)
+            button.setObjectName("small")
+            button.setCheckable(True)
+            button.setChecked(lens.id == current)
+            button.clicked.connect(lambda _=False, lid=lens.id: self.chosen.emit(lid))
+            self.group.addButton(button)
+            self.row.addWidget(button)
+            self.buttons[lens.id] = button
+        self.row.addStretch(1)
+
+    def set_current(self, lens_id: str) -> None:
+        button = self.buttons.get(lens_id)
+        if button is not None:
+            button.setChecked(True)
+
+
+class SwitchList(QtWidgets.QWidget):
+    """The switching devices, one toggle switch each: on means closed."""
+
+    toggled = QtCore.Signal(str, bool)         # gid, closed
+    reset = QtCore.Signal()
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.column = QtWidgets.QVBoxLayout(self)
+        self.column.setContentsMargins(0, 0, 0, 0)
+        self.column.setSpacing(2)
+        self.rows: dict[str, tuple[ToggleSwitch, QtWidgets.QLabel, QtWidgets.QLabel]] = {}
+        self._order: list[str] = []
+
+    def render(self, index: Index | None, state: dict, sim: Simulation | None) -> None:
+        devices = sorted(index.switchable(), key=lambda d: natural_key(d["name"])) if index else []
+        order = [d["gid"] for d in devices]
+        if order != self._order:
+            self._rebuild(devices)
+        for d in devices:
+            switch, flash, word = self.rows[d["gid"]]
+            closed = not is_open(state, d["gid"])
+            switch.blockSignals(True)
+            switch.setChecked(closed)
+            switch.blockSignals(False)
+            switch.setToolTip("geschlossen, Klick öffnet" if closed else "offen, Klick schliesst")
+            live = sim is not None and sim.element_state.get(d["gid"]) == LIVE
+            flash.setText(BOLT if live else "")
+            flash.setToolTip("unter Spannung" if live else "")
+            word.setText("geschlossen" if closed else "offen")
+
+    def _rebuild(self, devices: list[dict]) -> None:
+        clear_layout(self.column)
+        self.rows = {}
+        self._order = [d["gid"] for d in devices]
+        if not devices:
+            self.column.addWidget(muted("Keine Schaltgeräte."))
+            return
+        types = sorted({d.get("type") or "" for d in devices})
+        for type_name in types:
+            if len(types) > 1:
+                self.column.addWidget(muted(type_name))
+            for d in [x for x in devices if (x.get("type") or "") == type_name]:
+                row = QtWidgets.QHBoxLayout()
+                row.setSpacing(8)
+                switch = ToggleSwitch(d["name"])
+                switch.toggled.connect(lambda on, gid=d["gid"]: self.toggled.emit(gid, on))
+                row.addWidget(switch, 1)
+                flash = bolt(False)
+                row.addWidget(flash)
+                word = QtWidgets.QLabel("")
+                word.setObjectName("muted")
+                word.setFixedWidth(78)
+                row.addWidget(word)
+                self.column.addLayout(row)
+                self.rows[d["gid"]] = (switch, flash, word)
+        reset = QtWidgets.QPushButton("Grundstellung")
+        reset.setObjectName("small")
+        reset.setToolTip("Jedes Schaltgerät zurück in die Stellung, die das Modell vorgibt")
+        reset.clicked.connect(self.reset.emit)
+        self.column.addSpacing(4)
+        self.column.addWidget(reset, 0, QtCore.Qt.AlignmentFlag.AlignLeft)
+
+
+class SectorList(QtWidgets.QWidget):
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.column = QtWidgets.QVBoxLayout(self)
+        self.column.setContentsMargins(0, 0, 0, 0)
+        self.column.setSpacing(2)
+
+    def render(self, index: Index | None, state: dict, sim: Simulation | None) -> None:
+        clear_layout(self.column)
+        if index is None or sim is None:
+            self.column.addWidget(muted("Kein Modell geladen."))
+            return
+        if not index.sectors:
+            self.column.addWidget(muted("Keine Sektoren."))
+            return
+        for s in sorted(index.sectors, key=lambda g: natural_key(g["name"])):
+            on = sim.sector_state.get(s["gid"]) == LIVE
+            feeders = sorted(index.element_name(g)
+                             for g in switches_feeding(index, state, s["gid"]))
+            row = QtWidgets.QHBoxLayout()
+            row.setSpacing(8)
+            dot = QtWidgets.QLabel("")
+            dot.setFixedSize(10, 10)
+            dot.setStyleSheet(f"background: {s.get('colour') or GREY}; border-radius: 5px;")
+            row.addWidget(dot)
+            text = s["name"] + (f", hängt an {', '.join(feeders)}" if on and feeders else "")
+            label = QtWidgets.QLabel(text)
+            label.setWordWrap(True)
+            row.addWidget(label, 1)
+            row.addWidget(bolt(on))
+            self.column.addLayout(row)
+
+
+class CheckCard(QtWidgets.QFrame):
+    """The IDS: its title, the result bar when there is one, the buttons."""
+
+    run = QtCore.Signal()
+    rules = QtCore.Signal()
+    report = QtCore.Signal()
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.setObjectName("card")
+        self.column = QtWidgets.QVBoxLayout(self)
+        self.column.setContentsMargins(12, 10, 12, 10)
+        self.column.setSpacing(6)
+
+    def render(self, ids: Ids | None, result: IdsResult | None, can_run: bool,
+               problem: str | None) -> None:
+        clear_layout(self.column)
+        if ids is None:
+            self.column.addWidget(muted(problem or "Keine IDS geladen."))
+            return
+        title = QtWidgets.QLabel(ids.title)
+        title.setStyleSheet("font-weight: 600;")
+        title.setWordWrap(True)
+        self.column.addWidget(title)
+        self.column.addWidget(muted(f"{len(ids.specs)} Regeln"))
+        if result is not None:
+            bar = QtWidgets.QHBoxLayout()
+            bar.setSpacing(1)
+            for colour, n in ((COLOURS["step"], result.passed),
+                              (COLOURS["error"], result.failed),
+                              (COLOURS["warn"], result.untested)):
+                if not n:
+                    continue
+                part = QtWidgets.QLabel("")
+                part.setFixedHeight(6)
+                part.setStyleSheet(f"background: {colour}; border-radius: 3px;")
+                bar.addWidget(part, n)
+            self.column.addLayout(bar)
+            self.column.addWidget(QtWidgets.QLabel(
+                f"{result.passed} von {result.total} Regeln erfüllt"
+                + (f", {result.failed} verletzt" if result.failed else "")
+                + (f", {result.untested} ungeprüft" if result.untested else "")))
+        buttons = QtWidgets.QHBoxLayout()
+        buttons.setSpacing(6)
+        if result is None:
+            run = QtWidgets.QPushButton("Prüfung starten")
+            run.setObjectName("run")
+            run.setEnabled(can_run)
+            run.clicked.connect(self.run.emit)
+            buttons.addWidget(run)
+        else:
+            report = QtWidgets.QPushButton("Bericht")
+            report.setObjectName("run")
+            report.clicked.connect(self.report.emit)
+            buttons.addWidget(report)
+        rules = QtWidgets.QPushButton("Regeln")
+        rules.setObjectName("small")
+        rules.clicked.connect(self.rules.emit)
+        buttons.addWidget(rules)
+        if result is not None:
+            again = QtWidgets.QPushButton("Erneut prüfen")
+            again.setObjectName("small")
+            again.setEnabled(can_run)
+            again.clicked.connect(self.run.emit)
+            buttons.addWidget(again)
+        buttons.addStretch(1)
+        self.column.addLayout(buttons)
+        if problem:
+            self.column.addWidget(muted(problem))

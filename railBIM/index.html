@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>railbim.net — Schaltsimulation</title>
+<link rel="stylesheet" href="app/style.css">
+
+<!-- three.js und web-ifc ueber Import Map.
+     Standard: CDN (braucht beim ersten Laden Internet, danach Browser-Cache).
+     web-ifc wird erst geholt, wenn wirklich ein IFC geoeffnet wird.
+     Offline: `npm install three web-ifc`, dann die beiden Bloecke tauschen. -->
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/",
+    "web-ifc": "https://cdn.jsdelivr.net/npm/web-ifc@0.0.77/web-ifc-api.js"
+  }
+}
+</script>
+<!--
+<script type="importmap">
+{
+  "imports": {
+    "three": "./node_modules/three/build/three.module.js",
+    "three/addons/": "./node_modules/three/examples/jsm/",
+    "web-ifc": "./node_modules/web-ifc/web-ifc-api.js"
+  }
+}
+</script>
+-->
+</head>
+<body>
+
+<header id="kopf">
+  <div class="marke">
+    <strong>railbim.net</strong>
+    <span id="kopf-modell">…</span>
+  </div>
+  <div id="kopf-quelle">
+    <select id="modellwahl" aria-label="Modell" hidden></select>
+    <button id="ifc-oeffnen" type="button">IFC öffnen</button>
+    <button id="ids-laden" type="button">IDS laden</button>
+    <input id="ifc-datei" type="file" accept=".ifc" hidden>
+    <input id="ids-datei" type="file" accept=".ids,.xml" hidden>
+  </div>
+</header>
+
+<main>
+  <aside id="links">
+    <div class="inhalt">
+    <section>
+      <h2>Ansicht</h2>
+      <div id="ansichten" class="segment"></div>
+    </section>
+    <section>
+      <h2>Schaltgeräte</h2>
+      <div id="schalter"></div>
+      <button id="reset" type="button" class="leise">Grundstellung</button>
+    </section>
+    <section>
+      <h2>Sektoren</h2>
+      <div id="sektoren"></div>
+    </section>
+    <section id="pruefung" hidden>
+      <h2>Prüfung</h2>
+      <div id="pruefung-inhalt"></div>
+    </section>
+    </div>
+    <footer>2026 David Herren</footer>
+  </aside>
+  <div id="griff-links" class="griff" title="Spaltenbreite ändern"></div>
+
+  <div id="buehne">
+    <canvas id="leinwand"></canvas>
+    <div id="hinweis"></div>
+  </div>
+
+  <div id="griff-rechts" class="griff" title="Spaltenbreite ändern"></div>
+  <aside id="rechts">
+    <h2>Auswahl</h2>
+    <div id="inspektor" class="leer">Nichts ausgewählt.</div>
+  </aside>
+</main>
+
+<dialog id="ids-dialog" class="fenster"></dialog>
+<dialog id="bericht-dialog" class="fenster"></dialog>
+
+<script type="module" src="app/main.js"></script>
+</body>
+</html>

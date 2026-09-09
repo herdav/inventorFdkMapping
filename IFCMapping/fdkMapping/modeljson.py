@@ -1,0 +1,150 @@
+"""
+model.json: the port graph in the railbim contract ("railbim-model/1"), the
+same structure the railbim reader derives from the enriched IFC.  The web
+app and the simulation step of IFCMapping read it as they read the IFC.
+
+    model         name, units, geometry ("ifc": the meshes come from the IFC)
+    elements[]    gid, name, type, fdk, class, predefined, switchable, pos
+    ports[]       id ("S_1.in"), gid, name, el (element gid), flow, systemType
+    connections[] a, b (port ids), systemType
+    feeds[]       port ids, roots of the reachability
+    defaultState  switching device gid -> "open"; anything unnamed is closed
+    groups[]      sectors (kind "sector": originPort, members, serves, colour)
+                  and drive systems (kind "drive": drives, members)
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from fdkMapping.conventions import Conventions
+
+SCHEMA = "railbim-model/1"
+
+
+def placement_offset(placement) -> list[float]:
+    """Sums the local placement chain up to the spatial structure."""
+    offset = [0.0, 0.0, 0.0]
+    while placement is not None and placement.is_a("IfcLocalPlacement"):
+        location = placement.RelativePlacement.Location.Coordinates
+        for i, value in enumerate(location):
+            offset[i] += float(value)
+        placement = placement.PlacementRelTo
+    return offset
+
+
+def location_of(element) -> list[float] | None:
+    """
+    Best effort position of a component in project coordinates.  Revit
+    leaves the object placement at the origin here and carries the real
+    coordinates in the swept solid, so the representation is added on top.
+    """
+    try:
+        offset = placement_offset(element.ObjectPlacement)
+    except Exception:                                # noqa: BLE001
+        return None
+    try:
+        item = element.Representation.Representations[0].Items[0]
+        location = item.Position.Location.Coordinates
+        for i, value in enumerate(location):
+            offset[i] += float(value)
+    except Exception:                                # noqa: BLE001
+        pass
+    return [round(value, 1) for value in offset]
+
+
+def members_of(f, system) -> list[str]:
+    """GlobalIds grouped into a system by IfcRelAssignsToGroup."""
+    for relation in f.by_type("IfcRelAssignsToGroup"):
+        if relation.RelatingGroup == system:
+            return [o.GlobalId for o in relation.RelatedObjects]
+    return []
+
+
+def build_model_json(f, by_designation, rows, plant: dict, ports, port_system,
+                     systems, perimeters, drives, source: str,
+                     conv: Conventions) -> dict:
+    gid_of = {name: element.GlobalId for name, element in by_designation.items()}
+
+    elements = []
+    for name, element in by_designation.items():
+        row = rows.get(name, {})
+        elements.append({
+            "gid": element.GlobalId,
+            "name": name,
+            "type": row.get("revit_type") or element.is_a(),
+            "fdk": row.get("fdk_id") or None,
+            "class": element.is_a(),
+            "predefined": row.get("predefined_type") or None,
+            "role": row.get("role") or None,
+            "switchable": conv.is_true(row.get("switchable")),
+            "pos": location_of(element),
+        })
+
+    port_list = [{"id": key, "gid": port.GlobalId, "name": key,
+                  "el": gid_of.get(key.split(".")[0]),
+                  "flow": port.FlowDirection,
+                  "systemType": port_system.get(key, conv.power)}
+                 for key, port in ports.items()]
+
+    connections = []
+    for section, system in conv.network_map.items():
+        for a, b in (plant.get(section) or []):
+            connections.append({"a": a, "b": b, "systemType": system})
+
+    # A position belongs to a switching device.  plant.yaml may name other
+    # things (the drawing tool lets an insulator be opened for a what-if);
+    # those have no position in the model, run_checks says so.
+    default_state = {}
+    for name, state in (plant.get("default_states") or {}).items():
+        if (name in gid_of and str(state).lower() == "open"
+                and conv.is_true(rows.get(name, {}).get("switchable"))):
+            default_state[gid_of[name]] = "open"
+
+    groups = []
+    for key, system in systems.items():
+        config = (plant.get("sectors") or {}).get(key) or {}
+        perimeter = perimeters.get(key)
+        groups.append({
+            "gid": system.GlobalId,
+            "name": config.get("long_name") or conv.long_name(key),
+            "kind": "sector",
+            "class": "IfcSystem",
+            "fdk": conv.fdk_sector[0],
+            "colour": config.get("colour"),
+            "originPort": config.get("source"),
+            "members": members_of(f, system),
+            "serves": [perimeter.GlobalId] if perimeter is not None else [],
+        })
+
+    for switch_name, system in drives.items():
+        switch = by_designation.get(switch_name)
+        groups.append({
+            "gid": system.GlobalId,
+            "name": system.Name,
+            "kind": "drive",
+            "class": "IfcSystem",
+            "fdk": conv.fdk_drive[0],
+            "colour": None,
+            "drives": switch.GlobalId if switch is not None else None,
+            "members": members_of(f, system),
+        })
+
+    return {
+        "schema": SCHEMA,
+        "model": {
+            "id": Path(source).stem.lower().replace(" ", "-"),
+            "name": (plant.get("plant") or {}).get("name", Path(source).stem),
+            "units": "mm",
+            "geometry": "ifc",
+            "ifcSchema": f.schema,
+            "sourceFile": Path(source).name,
+            "source": "fdkMapping",
+        },
+        "elements": elements,
+        "ports": port_list,
+        "connections": connections,
+        "feeds": plant.get("feeds") or [],
+        "defaultState": default_state,
+        "groups": groups,
+    }

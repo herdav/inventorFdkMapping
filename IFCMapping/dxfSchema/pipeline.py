@@ -1,0 +1,75 @@
+"""
+The entry points shared by the command line, the standalone window and the
+IFCMapping app: read a drawing into a Schema, and run the whole thing.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from common.report import Report, silent_sink
+from dxfSchema.checks import check
+from dxfSchema.conventions import Conventions
+from dxfSchema.derive import derive
+from dxfSchema.edits import apply_edits, edits_path_for, load_edits
+from dxfSchema.dxf.extract import extract
+from dxfSchema.model import Schema
+from dxfSchema.modelcheck import attach_model
+from dxfSchema.export.outputs import write_outputs
+from dxfSchema.export.plantyaml import export_plant_yaml
+from dxfSchema.simulate import reset_states
+from dxfSchema.status import open_items
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+DEFAULT_INPUT = ROOT / "projects"          # newest_dxf() looks here recursively
+DEFAULT_OUT = HERE / "out"
+
+
+def load_schema(input_path: Path, edits_path: Path | None = None,
+                r: Report | None = None, model: Path | None = None,
+                conv: Conventions | None = None) -> Schema:
+    """Reads the drawing, derives the schema, applies the stored edits,
+    attaches the model designations and runs the checks.  edits_path None
+    means "next to the drawing"."""
+    r = r or Report(sink=silent_sink)
+    conv = conv or Conventions()
+    input_path = Path(input_path)
+    r.info(f"Lese {input_path.name}")
+    schema = derive(extract(input_path, conv), input_path.name, conv)
+    reset_states(schema)
+    edits_path = edits_path_for(input_path) if edits_path is None else Path(edits_path)
+    edits = load_edits(edits_path)
+    if edits:
+        n = apply_edits(schema, edits, r)
+        r.step(f"{n} manuelle Setzungen aus {edits_path.name} uebernommen")
+    if model is not None:
+        attach_model(schema, model, r)
+    check(schema, r)
+    return schema
+
+
+def newest_dxf(folder: Path = DEFAULT_INPUT) -> Path | None:
+    candidates = sorted(Path(folder).rglob("*.dxf"),
+                        key=lambda p: p.stat().st_mtime, reverse=True)
+    return candidates[0] if candidates else None
+
+
+def run(input_path: Path, out_dir: Path = DEFAULT_OUT,
+        export_to: Path | None = None, keep_from: Path | None = None,
+        model: Path | None = None, report: Report | None = None,
+        edits_path: Path | None = None, conv: Conventions | None = None) -> dict:
+    r = report or Report()
+    schema = load_schema(input_path, edits_path, r, model, conv)
+    edits_name = (Path(edits_path) if edits_path else edits_path_for(input_path)).name
+    r.info("")
+    written = write_outputs(schema, out_dir, r, edits_name)
+    if export_to is not None:
+        r.info("")
+        written.append(export_plant_yaml(schema, export_to, r, keep_from, edits_name))
+    r.info("")
+    pending = open_items(schema)
+    if pending:
+        r.warn(f"{len(pending)} offene Verknuepfungen, in der Oberflaeche setzen")
+    r.info(f"{len(r.warnings)} Warnungen, {len(r.errors)} Fehler")
+    return {"schema": schema, "report": r, "written": written}

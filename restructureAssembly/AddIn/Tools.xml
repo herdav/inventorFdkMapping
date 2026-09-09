@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Werkzeugkatalog des Inventor BIM Toolkit.
+
+  Ein neues Werkzeug hinzufügen:
+    1. Regeldatei <rule>.iLogicVb in den Ordner "Rules" legen
+    2. hier eine <Tool>-Zeile ergänzen
+    3. Inventor neu starten
+  Ein Neubau des Add-Ins ist dafür nicht nötig.
+
+  Attribute:
+    rule         Dateiname der externen iLogic-Regel, ohne Endung. Pflicht.
+    name         Beschriftung der Schaltfläche
+    tooltip      Kurztext beim Überfahren
+    description  Langtext in der erweiterten Quickinfo
+    ribbon       In welchem Menüband die Registerkarte erscheint:
+                 Assembly, Part, Drawing, Presentation, ZeroDoc
+    panel        Name der Gruppe innerhalb der Registerkarte
+    appliesTo    Für welchen Dokumenttyp die Regel gilt: Assembly, Part, Drawing, Any
+                 Passt der Typ nicht, erscheint ein Hinweis statt eines Fehlers.
+-->
+<BimToolkit>
+
+  <Settings>
+    <!-- Beschriftung der Registerkarte im Menüband -->
+    <TabName>BIM</TabName>
+    <!-- Leer = Ordner "Rules" neben der DLL. Relativ oder absolut möglich. -->
+    <RulesFolder></RulesFolder>
+  </Settings>
+
+  <Tools>
+
+    <Tool rule="BIM_Flatten"
+          name="Phantome auflösen"
+          panel="Aufbereitung"
+          ribbon="Assembly"
+          appliesTo="Assembly"
+          tooltip="Phantom-Baugruppen auflösen"
+          description="Erzeugt eine Kopie der aktiven Baugruppe, in der Phantom-Unterbaugruppen aufgelöst sind. Alle Teile behalten ihre Lage aus dem Original. Ordnerstruktur wählbar." />
+
+    <!--
+      Geplante Werkzeuge. Zeile einkommentieren, sobald die Regeldatei vorliegt.
+
+    <Tool rule="BIM_Attributes"
+          name="Attribute setzen"
+          panel="Aufbereitung"
+          ribbon="Assembly"
+          appliesTo="Assembly"
+          tooltip="iProperties und Klassifikation setzen"
+          description="Schreibt die für den Revit-Import benötigten Eigenschaften auf alle Bauteile." />
+
+    <Tool rule="BIM_Export"
+          name="RVT schreiben"
+          panel="Export"
+          ribbon="Assembly"
+          appliesTo="Assembly"
+          tooltip="Baugruppe als RVT exportieren"
+          description="Exportiert Geometrie und Daten der aufbereiteten Baugruppe als RVT-Datei." />
+
+    <Tool rule="BIM_Check"
+          name="Prüfen"
+          panel="Export"
+          ribbon="Assembly"
+          appliesTo="Assembly"
+          tooltip="Vollständigkeit vor dem Export prüfen"
+          description="Meldet fehlende Attribute, Phantome und ungültige Strukturen vor dem Export." />
+    -->
+
+  </Tools>
+
+</BimToolkit>

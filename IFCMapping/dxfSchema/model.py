@@ -1,0 +1,151 @@
+"""
+The schema: switches, separators, sectors and the plant, every derived
+value as a Field with its provenance.  Schema also answers the effective
+values (drawing plus edits, or the drawing alone with org_only=True).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+from dxfSchema.conventions import Conventions, slug
+from dxfSchema.fields import Field
+
+ROLE_FEED, ROLE_BAY = "feed", "bay"
+OPEN, CLOSED = "open", "closed"
+
+
+@dataclass
+class Switch:
+    id: str                       # stable: org name, used as key in the edits
+    at: tuple[float, float]
+    block: str
+    label: str | None
+    lower: tuple[float, float] | None
+    upper: tuple[float, float] | None
+    comp_lower: int | None
+    comp_upper: int | None
+    name: Field
+    role: Field                   # ROLE_FEED | ROLE_BAY
+    feeds: Field                  # sector id, only meaningful for a bay
+    state: str = CLOSED           # simulation only, never stored
+
+
+@dataclass
+class Separator:
+    id: str
+    at: tuple[float, float]
+    block: str
+    ends: tuple[tuple | None, tuple | None]
+    comps: tuple[int | None, int | None]
+    a: Field                      # sector id left
+    b: Field                      # sector id right
+    name: Field
+    default_state: Field
+    state: str = OPEN
+
+
+@dataclass
+class Sector:
+    id: str                       # the layer name, stable across reads
+    layer: str
+    aci: int
+    component: int
+    extent: dict
+    segments: int
+    label: Field
+    key: Field
+    colour: Field
+
+
+@dataclass
+class Plant:
+    name: Field
+    chainage: Field
+
+
+@dataclass
+class Schema:
+    source: str
+    plant: Plant
+    busbar: dict | None
+    switches: list[Switch]
+    separators: list[Separator]
+    sectors: list[Sector]
+    raw: dict                     # conductors, dots, texts, symbols, extents
+    conv: Conventions = field(default_factory=Conventions)
+    findings: list[str] = field(default_factory=list)
+    model: dict | None = None     # {"source": name, "designations": set}
+
+    # ── lookups ──
+    def sector(self, sector_id: str | None) -> Sector | None:
+        for sec in self.sectors:
+            if sec.id == sector_id:
+                return sec
+        return None
+
+    def switch(self, switch_id: str) -> Switch | None:
+        return next((s for s in self.switches if s.id == switch_id), None)
+
+    def separator(self, sep_id: str) -> Separator | None:
+        return next((s for s in self.separators if s.id == sep_id), None)
+
+    # ── effective values, org_only switches the view to the drawing alone ──
+    def switch_name(self, sw: Switch, org_only: bool = False) -> str:
+        return sw.name.get(org_only) or sw.id
+
+    def switch_role(self, sw: Switch, org_only: bool = False) -> str | None:
+        return sw.role.get(org_only)
+
+    def switch_feeds(self, sw: Switch, org_only: bool = False) -> Sector | None:
+        if self.switch_role(sw, org_only) != ROLE_BAY:
+            return None
+        return self.sector(sw.feeds.get(org_only))
+
+    def sector_key(self, sec: Sector, org_only: bool = False) -> str:
+        return sec.key.get(org_only) or slug(sec.layer)
+
+    def sector_label(self, sec: Sector, org_only: bool = False) -> str:
+        return sec.label.get(org_only) or sec.layer
+
+    def sector_colour(self, sec: Sector, org_only: bool = False) -> str:
+        return sec.colour.get(org_only) or self.conv.default_colour
+
+    def sector_long_name(self, sec: Sector, org_only: bool = False) -> str:
+        """Follows the key, so that key A yields "Sektor A" like FD_A and
+        FS_A in the model, unless somebody typed a label by hand."""
+        if sec.label.edited and not org_only:
+            return self.conv.long_name(sec.label.edit)
+        return self.conv.long_name(self.sector_key(sec, org_only))
+
+    def fed_by(self, sec: Sector, org_only: bool = False) -> list[Switch]:
+        return [sw for sw in self.switches
+                if self.switch_feeds(sw, org_only) is sec]
+
+    def feed_switches(self, org_only: bool = False) -> list[Switch]:
+        return [sw for sw in self.switches
+                if self.switch_role(sw, org_only) == ROLE_FEED]
+
+    def separator_sides(self, sep: Separator, org_only: bool = False):
+        return self.sector(sep.a.get(org_only)), self.sector(sep.b.get(org_only))
+
+    def separator_name(self, sep: Separator, org_only: bool = False) -> str:
+        """ST_<a><b> from the two sector keys, unless set by hand."""
+        if sep.name.edited and not org_only:
+            return sep.name.edit
+        a, b = self.separator_sides(sep, org_only)
+        if a and b:
+            return self.conv.separator_name(self.sector_key(a, org_only),
+                                            self.sector_key(b, org_only))
+        return sep.name.org or sep.id
+
+    def separator_default(self, sep: Separator, org_only: bool = False) -> str:
+        return sep.default_state.get(org_only) or OPEN
+
+    def plant_name(self, org_only: bool = False) -> str:
+        return self.plant.name.get(org_only) or self.conv.default_plant_name
+
+    def has_edits(self) -> bool:
+        from dxfSchema.edits import collect_edits
+        edits = collect_edits(self)
+        return any(edits[k] for k in ("plant", "sectors", "switches", "separators"))

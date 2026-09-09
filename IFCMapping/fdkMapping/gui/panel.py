@@ -1,0 +1,168 @@
+"""
+MappingPanel: the run controls, the report pane and the plant.yaml editor.
+It knows files only through configure(); the standalone window and the
+IFCMapping app put their own file rows around it.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from PySide6 import QtCore, QtWidgets
+
+from common.theme import COLOURS, append_log, make_log_pane
+from fdkMapping.conventions import Conventions
+from fdkMapping.gui.worker import MappingWorker, WorkerHandle
+from fdkMapping.gui.yamledit import PlantYamlEditor
+from fdkMapping.pipeline import MappingResult
+
+
+class MappingPanel(QtWidgets.QWidget):
+
+    finished = QtCore.Signal(object)     # MappingResult
+    failed = QtCore.Signal(str)
+    status = QtCore.Signal(str, str)     # text, level
+    busy_changed = QtCore.Signal(bool)
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.input_path: Path | None = None
+        self.mapping_path: Path | None = None
+        self.plant_path: Path | None = None
+        self.out_dir: Path | None = None
+        self.conv = Conventions()
+        self.handle: WorkerHandle | None = None
+        self.last_result: MappingResult | None = None
+        self._build()
+
+    def _build(self) -> None:
+        layout = QtWidgets.QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(8)
+
+        row = QtWidgets.QHBoxLayout()
+        self.dry_run_box = QtWidgets.QCheckBox("Probelauf, nichts schreiben")
+        self.dry_run_box.setChecked(True)
+        self.dry_run_box.setToolTip(
+            "Rechnet alles durch und prüft die Konfiguration gegen das "
+            "Modell, schreibt aber keine Datei")
+        row.addWidget(self.dry_run_box)
+        row.addStretch(1)
+        self.progress = QtWidgets.QProgressBar()
+        self.progress.setRange(0, 0)
+        self.progress.setTextVisible(False)
+        self.progress.setFixedWidth(150)
+        self.progress.hide()
+        row.addWidget(self.progress)
+        self.run_button = QtWidgets.QPushButton("Ausführen")
+        self.run_button.setObjectName("run")
+        self.run_button.setDefault(True)
+        self.run_button.clicked.connect(lambda: self.start())
+        row.addWidget(self.run_button)
+        layout.addLayout(row)
+
+        self.tabs = QtWidgets.QTabWidget()
+        self.log = make_log_pane("Noch nichts gelaufen. IFC wählen und auf Ausführen klicken.")
+        self.tabs.addTab(self.log, "Bericht")
+        self.yaml_editor = PlantYamlEditor()
+        self.tabs.addTab(self.yaml_editor, "plant.yaml")
+        layout.addWidget(self.tabs, 1)
+
+    # ── configuration ──────────────────────────────────────────────────────
+
+    def configure(self, input_path: Path | None, mapping_path: Path | None,
+                  plant_path: Path | None, out_dir: Path | None,
+                  conv: Conventions | None = None) -> None:
+        self.input_path = Path(input_path) if input_path else None
+        self.mapping_path = Path(mapping_path) if mapping_path else None
+        self.plant_path = Path(plant_path) if plant_path else None
+        self.out_dir = Path(out_dir) if out_dir else None
+        self.conv = conv or self.conv
+        if self.yaml_editor.path != self.plant_path or not self.yaml_editor.dirty:
+            self.yaml_editor.load(self.plant_path)
+        self.update_buttons()
+
+    def missing(self) -> list[str]:
+        """What has to exist before a run, as German lines."""
+        out = []
+        for path, what in ((self.input_path, "IFC-Modell"),
+                           (self.mapping_path, "mapping.csv"),
+                           (self.plant_path, "plant.yaml")):
+            if path is None or not path.exists():
+                out.append(f"{what} fehlt" + (f": {path}" if path else ""))
+        return out
+
+    def update_buttons(self) -> None:
+        self.run_button.setEnabled(not self.missing() and self.handle is None)
+
+    # ── running ────────────────────────────────────────────────────────────
+
+    def start(self, dry_run: bool | None = None) -> None:
+        problems = self.missing()
+        if problems:
+            QtWidgets.QMessageBox.warning(self, "Datei fehlt", "\n".join(problems))
+            return
+        if self.yaml_editor.dirty:
+            answer = QtWidgets.QMessageBox.question(
+                self, "plant.yaml geändert",
+                "Die plant.yaml im Editor ist nicht gespeichert. Vor dem Lauf speichern?")
+            if answer == QtWidgets.QMessageBox.StandardButton.Yes and not self.yaml_editor.save():
+                return
+        if dry_run is None:
+            dry_run = self.dry_run_box.isChecked()
+        self.log.clear()
+        self.tabs.setCurrentIndex(0)
+        self._set_busy(True)
+        self.status.emit("Läuft …", "muted")
+        worker = MappingWorker(self.input_path, self.mapping_path, self.plant_path,
+                               self.out_dir or self.input_path.parent / "out",
+                               dry_run, self.conv)
+        worker.message.connect(self.append)
+        worker.finished.connect(self._on_finished)
+        worker.failed.connect(self._on_failed)
+        self.handle = WorkerHandle(self, worker)
+        self.handle.start()
+
+    def _set_busy(self, busy: bool) -> None:
+        self.run_button.setEnabled(not busy)
+        self.progress.setVisible(busy)
+        self.dry_run_box.setEnabled(not busy)
+        self.busy_changed.emit(busy)
+
+    def _stop(self) -> None:
+        if self.handle is not None:
+            self.handle.stop()
+            self.handle = None
+
+    @QtCore.Slot(str, str)
+    def append(self, level: str, text: str) -> None:
+        append_log(self.log, level, text)
+
+    @QtCore.Slot(object)
+    def _on_finished(self, result: MappingResult) -> None:
+        self._stop()
+        self._set_busy(False)
+        self.last_result = result
+        r = result.report
+        level = "error" if r.errors else "warn" if r.warnings else "step"
+        text = r.summary() + (" (Probelauf)" if result.dry_run else "")
+        self.status.emit(text, level)
+        self.update_buttons()
+        self.finished.emit(result)
+
+    @QtCore.Slot(str)
+    def _on_failed(self, trace: str) -> None:
+        self._stop()
+        self._set_busy(False)
+        self.append("error", "Der Lauf ist abgebrochen:")
+        self.append("error", trace.rstrip())
+        self.status.emit("Abgebrochen", "error")
+        self.update_buttons()
+        self.failed.emit(trace)
+
+    def shutdown(self) -> None:
+        self._stop()
+
+    @staticmethod
+    def colour(level: str) -> str:
+        return COLOURS.get(level, COLOURS["muted"])

@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Inventor BIM Toolkit - schlankes Add-In (Integrationsvariante C).
+    Das Add-In liefert nur Registerkarte und Befehle. Die fachliche Arbeit bleibt
+    in externen iLogic-Regeln, die als Textdateien im Ordner "Rules" liegen.
+
+    Inventor 2027 laeuft auf .NET 10, deshalb net10.0-windows.
+    Fuer eine andere Inventor-Version nur InventorVersion unten anpassen.
+  -->
+
+  <PropertyGroup>
+    <InventorVersion>2027</InventorVersion>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>InventorBimToolkit</RootNamespace>
+    <AssemblyName>InventorBimToolkit</AssemblyName>
+    <OptionStrict>On</OptionStrict>
+    <OptionExplicit>On</OptionExplicit>
+    <OptionInfer>On</OptionInfer>
+    <CodePage>65001</CodePage>
+    <Version>0.1.0</Version>
+    <Product>Inventor BIM Toolkit</Product>
+    <Description>Registerkarte und Befehle fuer die Aufbereitung von Baugruppen Richtung Revit/IFC.</Description>
+    <EnableComHosting>false</EnableComHosting>
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!--
+      Private=false: die Interop-DLL wird NICHT mitkopiert. Inventor laedt seine
+      eigene Fassung, eine Kopie daneben fuehrt zu Typkonflikten.
+    -->
+    <Reference Include="Autodesk.Inventor.Interop">
+      <HintPath>C:\Program Files\Autodesk\Inventor $(InventorVersion)\Bin\Public Assemblies\Autodesk.Inventor.Interop.dll</HintPath>
+      <EmbedInteropTypes>false</EmbedInteropTypes>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="Tools.xml">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+</Project>

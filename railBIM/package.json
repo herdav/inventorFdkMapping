@@ -1,0 +1,11 @@
+{
+  "name": "railbim-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Schaltsimulation Bahnstrom-Schaltposten — statische WebApp, three.js",
+  "scripts": {
+    "start": "python serve.py",
+    "test": "node --test"
+  }
+}

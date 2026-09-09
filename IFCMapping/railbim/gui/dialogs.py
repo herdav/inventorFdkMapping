@@ -1,0 +1,156 @@
+"""
+The dialogs of the simulation: the rules of an IDS before anything is
+checked, the report afterwards, and saving the view as an image.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from PySide6 import QtCore, QtGui, QtWidgets
+
+from common.theme import COLOURS
+from common.widgets import ScrollDialog, chip, chips_row, muted
+from railbim.ids import Ids, IdsResult, describe_facet
+
+CARDINALITY = {"required": "erforderlich", "prohibited": "verboten", "optional": "optional"}
+MARK = {"pass": "✓", "fail": "✗", "untested": "?"}
+MARK_COLOUR = {"pass": COLOURS["step"], "fail": COLOURS["error"], "untested": COLOURS["warn"]}
+
+
+class IdsRulesDialog(ScrollDialog):
+    """What the IDS asks, rule by rule, before anything is checked."""
+
+    def __init__(self, parent, ids: Ids, on_run) -> None:
+        super().__init__(parent, ids.title, ids.description or "")
+        meta = [("Version", ids.version), ("Datum", ids.date), ("Autor", ids.author),
+                ("Zweck", ids.purpose), ("Meilenstein", ids.milestone),
+                ("IFC", ", ".join(ids.ifc_versions) if ids.ifc_versions else None),
+                ("Regeln", str(len(ids.specs)))]
+        line = "   ".join(f"{k}: {v}" for k, v in meta if v)
+        self.body_layout.addWidget(muted(line))
+        for i, spec in enumerate(ids.specs, 1):
+            self.body_layout.addWidget(self._rule_card(i, spec))
+        self.finish_body()
+        self.add_footer_button("Schliessen", self.reject)
+        if on_run is not None:
+            self.add_footer_button("Prüfung starten", lambda: (self.accept(), on_run()), primary=True)
+
+    def _rule_card(self, number: int, spec) -> QtWidgets.QFrame:
+        card = QtWidgets.QFrame()
+        card.setObjectName("card")
+        column = QtWidgets.QVBoxLayout(card)
+        column.setContentsMargins(14, 12, 14, 12)
+        column.setSpacing(6)
+        title = QtWidgets.QLabel(f"<span style='color:{COLOURS['muted']}'>{number}</span>"
+                                 f"&nbsp;&nbsp;<b>{spec.name}</b>")
+        column.addWidget(title)
+        if spec.description:
+            column.addWidget(muted(spec.description))
+        grid = QtWidgets.QGridLayout()
+        grid.setHorizontalSpacing(20)
+        top = QtCore.Qt.AlignmentFlag.AlignTop
+        grid.addWidget(self._facet_column("Gilt für", spec.applicability, False,
+                                          self._occurrence(spec)), 0, 0, top)
+        grid.addWidget(self._facet_column("Verlangt", spec.requirements, True, None), 0, 1, top)
+        grid.setColumnStretch(0, 1)
+        grid.setColumnStretch(1, 1)
+        column.addLayout(grid)
+        if spec.instructions:
+            column.addWidget(muted(spec.instructions))
+        return card
+
+    @staticmethod
+    def _occurrence(spec) -> str | None:
+        parts = []
+        if spec.min_occurs > 0:
+            parts.append(f"mindestens {spec.min_occurs}")
+        if spec.max_occurs != "unbounded":
+            parts.append(f"höchstens {spec.max_occurs}")
+        return "Anzahl: " + ", ".join(parts) if parts else None
+
+    def _facet_column(self, heading_text: str, entries, with_cardinality: bool,
+                      note: str | None) -> QtWidgets.QWidget:
+        box = QtWidgets.QWidget()
+        column = QtWidgets.QVBoxLayout(box)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(4)
+        head = QtWidgets.QLabel(heading_text.upper())
+        head.setObjectName("heading")
+        column.addWidget(head)
+        if not entries:
+            column.addWidget(muted("alle Objekte"))
+        for entry in entries:
+            d = describe_facet(entry.facet)
+            subject = QtWidgets.QLabel(d["subject"])
+            subject.setStyleSheet("font-weight: 500;"
+                                  + (f" color: {COLOURS['warn']};" if d["type"] == "broken" else ""))
+            row = QtWidgets.QHBoxLayout()
+            row.setContentsMargins(0, 0, 0, 0)
+            row.addWidget(subject, 1)
+            if with_cardinality and entry.cardinality:
+                colour = {"required": COLOURS["step"],
+                          "prohibited": COLOURS["error"]}.get(entry.cardinality, COLOURS["muted"])
+                row.addWidget(chip(CARDINALITY[entry.cardinality], colour))
+            column.addLayout(row)
+            if d["constraint"]:
+                column.addWidget(muted(d["constraint"]))
+            if d["values"]:
+                column.addWidget(chips_row([chip(v, mono=d["type"] == "pattern") for v in d["values"]]))
+            if entry.instructions:
+                column.addWidget(muted(entry.instructions))
+        if note:
+            column.addWidget(muted(note))
+        return box
+
+
+class IdsReportDialog(ScrollDialog):
+    """The result, rule by rule.  A click on a name selects the object."""
+
+    def __init__(self, parent, result: IdsResult, model_name: str, on_select) -> None:
+        super().__init__(parent, "Prüfbericht", f"{result.title}, geprüft an {model_name}")
+        summary = [chip(f"{result.passed} erfüllt", COLOURS["step"])]
+        if result.failed:
+            summary.append(chip(f"{result.failed} verletzt", COLOURS["error"]))
+        if result.untested:
+            summary.append(chip(f"{result.untested} ungeprüft", COLOURS["warn"]))
+        summary.append(chip(f"{result.total} Regeln, {result.entities} Objekte", COLOURS["muted"]))
+        self.body_layout.addWidget(chips_row(summary))
+        tree = QtWidgets.QTreeWidget()
+        tree.setHeaderLabels(["Regel", "Ergebnis"])
+        tree.setColumnWidth(0, 560)
+        tree.setRootIsDecorated(True)
+        tree.setAlternatingRowColors(True)
+        for spec in result.specs:
+            counts = "ungeprüft" if spec.status == "untested" else f"{spec.passed} von {spec.applicable}"
+            item = QtWidgets.QTreeWidgetItem([f"{MARK[spec.status]}  {spec.name}", counts])
+            item.setForeground(0, QtGui.QColor(MARK_COLOUR[spec.status]))
+            if spec.note:
+                note = QtWidgets.QTreeWidgetItem([spec.note, ""])
+                note.setForeground(0, QtGui.QColor(COLOURS["muted"]))
+                item.addChild(note)
+            for bad in spec.failures:
+                child = QtWidgets.QTreeWidgetItem([f"{bad['name']}: {bad['reason']}", ""])
+                child.setData(0, QtCore.Qt.ItemDataRole.UserRole, bad["gid"])
+                child.setForeground(0, QtGui.QColor(COLOURS["text"]))
+                item.addChild(child)
+            tree.addTopLevelItem(item)
+            item.setExpanded(spec.status != "pass")
+
+        def clicked(item: QtWidgets.QTreeWidgetItem, _column: int) -> None:
+            gid = item.data(0, QtCore.Qt.ItemDataRole.UserRole)
+            if gid and on_select is not None:
+                on_select(gid)
+                self.accept()
+        tree.itemClicked.connect(clicked)
+        self.body_layout.addWidget(tree, 1)
+        self.add_footer_button("Schliessen", self.accept, primary=True)
+
+
+def save_image_dialog(parent, image: QtGui.QImage, suggested: Path) -> Path | None:
+    path, _ = QtWidgets.QFileDialog.getSaveFileName(
+        parent, "Ansicht speichern", str(suggested), "PNG-Bild (*.png)")
+    if not path:
+        return None
+    image.save(path)
+    return Path(path)

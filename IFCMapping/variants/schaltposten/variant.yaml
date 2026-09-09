@@ -1,0 +1,96 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Variante "Schaltposten" — alle Konventionen dieses Anlagentyps an einem Ort.
+#
+# Die drei Schritte lesen hier, was sie ueber den Anlagentyp wissen muessen:
+#   drawing     wie die Zeichnung (DXF) aufgebaut ist          -> dxfSchema
+#   naming      wie Bauteile und Ports heissen                 -> alle Schritte
+#   mapping     was das FDK-Mapping anlegt                     -> fdkMapping
+#   simulation  womit geprueft und gefaerbt wird               -> railbim
+#
+# Eine weitere Variante ist ein weiterer Ordner unter variants/ mit einer
+# eigenen variant.yaml, mapping.csv und IDS.  Was hier nicht steht, nimmt
+# die eingebaute Vorgabe des jeweiligen Pakets (identisch mit dieser Datei).
+# ─────────────────────────────────────────────────────────────────────────────
+
+name: Schaltposten
+description: >
+  Bahnstrom-Schaltposten SBB (15 kV 16.7 Hz) nach Fachdatenkatalog FDK R17.0.0,
+  Fachbereich 03 Fahrstrom. Ein Speisefeld, Abgangsfelder auf
+  Fahrleitungssektoren, Streckentrenner zwischen den Sektoren.
+
+# ── Bezeichnungen: Inventor-Vorkommnisnamen, die als Bezeichnung ins IFC gelangen ──
+naming:
+  busbar: SS_1                   # die eine Sammelschiene
+  switchboard: SA_1              # der eine Schalterschrank
+  switch_prefix: S_              # Leistungsschalter  S_1 … S_n
+  contact_wire_prefix: FD_       # Fahrdraht eines Sektors     FD_<Schluessel>
+  perimeter_prefix: FS_          # Perimeterkoerper eines Sektors  FS_<Schluessel>
+  separator_prefix: ST_          # Streckentrenner  ST_<a><b>
+  drive_prefix: MA_              # Motorantrieb  MA_<n>  (zum Schalter S_<n>)
+  rod_prefix: G_                 # Gestaenge     G_<n>
+  sector_long_name: "Sektor {key}"
+  assembly_name: "Schaltposten {plant}"
+  ports:
+    switch_in: in                # S_n.in   von der Sammelschiene
+    switch_out: out              # S_n.out  zum Fahrdraht, Ursprung des Sektors
+    busbar_in: in                # SS_1.in  vom Speisefeld
+    busbar_out: "out{n}"         # SS_1.out2 zum Abgang S_2
+    wire_feed: feed              # FD_A.feed
+    wire_end: end                # FD_A.end  zum Streckentrenner
+    separator: [p1, p2]          # ST_AB.p1, ST_AB.p2
+    control_out: "ctrl{n}"       # SA_1.ctrl3
+    control_in: ctrl             # MA_3.ctrl
+
+# ── Zeichnung: was dxfSchema im DXF erwartet ──
+drawing:
+  layers:
+    switch: Schalter             # Blockreferenzen der Schaltgeraete
+    separator: Streckentrenner   # Blockreferenzen der Streckentrenner
+    post: Schaltposten           # Sammelschiene, Stichleitungen, Anlagentexte
+    sector_prefix: sektor        # "Sektor -Gruen" usw., Gross-/Kleinschreibung egal
+  feed_block_hints: [pfeil, arrow]   # ein Pfeilsymbol markiert die Einspeisung
+  tolerance: 0.05                # Zeichnungseinheiten: naehere Endpunkte sind ein Knoten
+  separator_gap: 6.0             # maximale Luecke, die ein Streckentrenner ueberbrueckt
+  dot_length: 1.5                # kuerzere Segmente sind Anschlusspunkte, keine Leiter
+  column: 0.5                    # x-Toleranz fuer "in derselben Spalte wie der Schalter"
+  aci_colours:                   # AutoCAD-Farbindex -> Darstellungsfarbe des Sektors
+    1: "#c8342a"
+    2: "#b8a017"
+    3: "#2f9e4f"
+    4: "#1f96a8"
+    5: "#2f5fbf"
+    6: "#b0479f"
+    7: "#3a3a3a"
+  default_colour: "#3a3a3a"
+
+# ── Mapping: was fdkMapping ins IFC schreibt ──
+mapping:
+  table: mapping.csv             # Revit-Typname -> FDK-Objekttyp -> IFC-Klasse
+  catalogue: fdk-specification-17.0.0-de-DE.xlsx   # der Katalog als Beleg
+  fdk:
+    sector: [OBJ_FS_86, Sektor]
+    post: [OBJ_FS_90, "Schaltposten (FS)"]
+    drive: [OBJ_FS_175, Schalterantriebssystem]
+    live_types: [OBJ_FS_23, OBJ_FS_89, OBJ_FS_158, OBJ_FS_27]   # fuehren Strom, Inselsuche
+    contact_wire: OBJ_FS_23      # Sektormitglieder werden ueber diesen Typ abgeleitet
+  psets:
+    catalogue: SBB-CFF-FFS       # ObjectTypeID, ObjectTypeName
+    designation: SBB-CFF-FFS_LO  # Bezeichnung
+    designation_key: Bezeichnung
+    colour_suffix: _SPEZ         # OBJ_FS_86_SPEZ
+    colour_key: "Darstellungsfarbe Sektor"
+  networks:                      # plant.yaml-Abschnitt -> IfcDistributionSystemEnum
+    connections: ELECTRICAL
+    control: CONTROL
+  power: ELECTRICAL
+  port_predefined_type: CABLE
+  assembly_exclude: [Fahrdraht, Fahrleitungssektor, Streckentrenner]  # die Fahrleitung bleibt draussen
+  kept_sections: [control, drives, assembly]   # stehen nicht in der Zeichnung, bleiben beim Export erhalten
+
+# ── Simulation und Pruefung ──
+simulation:
+  ids: sbb-fdk-schaltposten.ids  # FDK-Konformitaet, 19 Regeln
+  colours:
+    live: "#c8442a"
+    dead: "#7e8388"
+    outside: "#b9bcc0"

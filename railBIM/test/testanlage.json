@@ -1,0 +1,868 @@
+{
+  "schema": "railbim-model/1",
+  "model": {
+    "id": "sp-test-1",
+    "name": "Schaltposten Testanlage",
+    "units": "mm",
+    "geometry": "placeholder",
+    "source": "Demo — von Hand aus der Testanlage, ersetzt durch fdkMapping.py"
+  },
+  "elements": [
+    {
+      "gid": "demo-F_1",
+      "name": "F_1",
+      "type": "Fundament",
+      "fdk": "OBJ_FS_2",
+      "class": "IfcFooting",
+      "predefined": "PAD_FOOTING",
+      "switchable": false,
+      "pos": [
+        500,
+        0,
+        -250
+      ],
+      "size": [
+        1200,
+        1200,
+        500
+      ],
+      "note": ""
+    },
+    {
+      "gid": "demo-F_2",
+      "name": "F_2",
+      "type": "Fundament",
+      "fdk": "OBJ_FS_2",
+      "class": "IfcFooting",
+      "predefined": "PAD_FOOTING",
+      "switchable": false,
+      "pos": [
+        4300,
+        0,
+        -250
+      ],
+      "size": [
+        1200,
+        1200,
+        500
+      ],
+      "note": ""
+    },
+    {
+      "gid": "demo-M_1",
+      "name": "M_1",
+      "type": "Mast",
+      "fdk": "OBJ_FS_144",
+      "class": "IfcColumn",
+      "predefined": null,
+      "switchable": false,
+      "pos": [
+        500,
+        0,
+        3000
+      ],
+      "size": [
+        300,
+        300,
+        6000
+      ],
+      "note": ""
+    },
+    {
+      "gid": "demo-M_2",
+      "name": "M_2",
+      "type": "Mast",
+      "fdk": "OBJ_FS_144",
+      "class": "IfcColumn",
+      "predefined": null,
+      "switchable": false,
+      "pos": [
+        4300,
+        0,
+        3000
+      ],
+      "size": [
+        300,
+        300,
+        6000
+      ],
+      "note": ""
+    },
+    {
+      "gid": "demo-QS_1",
+      "name": "QS_1",
+      "type": "Querstreben",
+      "fdk": "OBJ_FS_47",
+      "class": "IfcDiscreteAccessory",
+      "predefined": "BRACKET",
+      "switchable": false,
+      "pos": [
+        2400,
+        0,
+        5300
+      ],
+      "size": [
+        4200,
+        200,
+        200
+      ],
+      "note": ""
+    },
+    {
+      "gid": "demo-SS_1",
+      "name": "SS_1",
+      "type": "Sammelschiene",
+      "fdk": "OBJ_FS_89",
+      "class": "IfcCableSegment",
+      "predefined": "BUSBARSEGMENT",
+      "switchable": false,
+      "pos": [
+        2400,
+        0,
+        4800
+      ],
+      "size": [
+        3800,
+        80,
+        80
+      ],
+      "note": ""
+    },
+    {
+      "gid": "demo-SA_1",
+      "name": "SA_1",
+      "type": "Schalterschrank",
+      "fdk": "OBJ_FS_60",
+      "class": "IfcDistributionBoard",
+      "predefined": "SWITCHBOARD",
+      "switchable": false,
+      "pos": [
+        200,
+        -700,
+        1000
+      ],
+      "size": [
+        600,
+        400,
+        1200
+      ],
+      "note": ""
+    },
+    {
+      "gid": "demo-S_1",
+      "name": "S_1",
+      "type": "Leistungsschalter",
+      "fdk": "OBJ_FS_158",
+      "class": "IfcSwitchingDevice",
+      "predefined": "SWITCHDISCONNECTOR",
+      "switchable": true,
+      "pos": [
+        935,
+        0,
+        4400
+      ],
+      "size": [
+        400,
+        300,
+        300
+      ],
+      "note": ""
+    },
+    {
+      "gid": "demo-S_2",
+      "name": "S_2",
+      "type": "Leistungsschalter",
+      "fdk": "OBJ_FS_158",
+      "class": "IfcSwitchingDevice",
+      "predefined": "SWITCHDISCONNECTOR",
+      "switchable": true,
+      "pos": [
+        1935,
+        0,
+        4400
+      ],
+      "size": [
+        400,
+        300,
+        300
+      ],
+      "note": ""
+    },
+    {
+      "gid": "demo-S_3",
+      "name": "S_3",
+      "type": "Leistungsschalter",
+      "fdk": "OBJ_FS_158",
+      "class": "IfcSwitchingDevice",
+      "predefined": "SWITCHDISCONNECTOR",
+      "switchable": true,
+      "pos": [
+        2935,
+        0,
+        4400
+      ],
+      "size": [
+        400,
+        300,
+        300
+      ],
+      "note": ""
+    },
+    {
+      "gid": "demo-S_4",
+      "name": "S_4",
+      "type": "Leistungsschalter",
+      "fdk": "OBJ_FS_158",
+      "class": "IfcSwitchingDevice",
+      "predefined": "SWITCHDISCONNECTOR",
+      "switchable": true,
+      "pos": [
+        3935,
+        0,
+        4400
+      ],
+      "size": [
+        400,
+        300,
+        300
+      ],
+      "note": ""
+    },
+    {
+      "gid": "demo-MA_1",
+      "name": "MA_1",
+      "type": "Motorantrieb",
+      "fdk": "OBJ_FS_56",
+      "class": "IfcActuator",
+      "predefined": "ELECTRICACTUATOR",
+      "switchable": false,
+      "pos": [
+        875,
+        0,
+        2500
+      ],
+      "size": [
+        300,
+        300,
+        400
+      ],
+      "note": ""
+    },
+    {
+      "gid": "demo-MA_2",
+      "name": "MA_2",
+      "type": "Motorantrieb",
+      "fdk": "OBJ_FS_56",
+      "class": "IfcActuator",
+      "predefined": "ELECTRICACTUATOR",
+      "switchable": false,
+      "pos": [
+        1875,
+        0,
+        2500
+      ],
+      "size": [
+        300,
+        300,
+        400
+      ],
+      "note": ""
+    },
+    {
+      "gid": "demo-MA_3",
+      "name": "MA_3",
+      "type": "Motorantrieb",
+      "fdk": "OBJ_FS_56",
+      "class": "IfcActuator",
+      "predefined": "ELECTRICACTUATOR",
+      "switchable": false,
+      "pos": [
+        2875,
+        0,
+        2500
+      ],
+      "size": [
+        300,
+        300,
+        400
+      ],
+      "note": ""
+    },
+    {
+      "gid": "demo-MA_4",
+      "name": "MA_4",
+      "type": "Motorantrieb",
+      "fdk": "OBJ_FS_56",
+      "class": "IfcActuator",
+      "predefined": "ELECTRICACTUATOR",
+      "switchable": false,
+      "pos": [
+        3875,
+        0,
+        2500
+      ],
+      "size": [
+        300,
+        300,
+        400
+      ],
+      "note": ""
+    },
+    {
+      "gid": "demo-G_1",
+      "name": "G_1",
+      "type": "Gestaenge",
+      "fdk": "OBJ_FS_176",
+      "class": "IfcMechanicalFastener",
+      "predefined": null,
+      "switchable": false,
+      "pos": [
+        975,
+        0,
+        3450
+      ],
+      "size": [
+        60,
+        60,
+        1600
+      ],
+      "note": ""
+    },
+    {
+      "gid": "demo-G_2",
+      "name": "G_2",
+      "type": "Gestaenge",
+      "fdk": "OBJ_FS_176",
+      "class": "IfcMechanicalFastener",
+      "predefined": null,
+      "switchable": false,
+      "pos": [
+        1975,
+        0,
+        3450
+      ],
+      "size": [
+        60,
+        60,
+        1600
+      ],
+      "note": ""
+    },
+    {
+      "gid": "demo-G_3",
+      "name": "G_3",
+      "type": "Gestaenge",
+      "fdk": "OBJ_FS_176",
+      "class": "IfcMechanicalFastener",
+      "predefined": null,
+      "switchable": false,
+      "pos": [
+        2975,
+        0,
+        3450
+      ],
+      "size": [
+        60,
+        60,
+        1600
+      ],
+      "note": ""
+    },
+    {
+      "gid": "demo-G_4",
+      "name": "G_4",
+      "type": "Gestaenge",
+      "fdk": "OBJ_FS_176",
+      "class": "IfcMechanicalFastener",
+      "predefined": null,
+      "switchable": false,
+      "pos": [
+        3975,
+        0,
+        3450
+      ],
+      "size": [
+        60,
+        60,
+        1600
+      ],
+      "note": ""
+    },
+    {
+      "gid": "demo-ST_AD",
+      "name": "ST_AD",
+      "type": "Streckentrenner",
+      "fdk": "OBJ_FS_27",
+      "class": "IfcSwitchingDevice",
+      "predefined": "SWITCHDISCONNECTOR",
+      "switchable": true,
+      "pos": [
+        2295,
+        4949,
+        5500
+      ],
+      "size": [
+        300,
+        120,
+        120
+      ],
+      "note": "Name deutet auf A-D, liegt geometrisch zwischen FD_A und FD_B"
+    },
+    {
+      "gid": "demo-FD_A",
+      "name": "FD_A",
+      "type": "Fahrdraht",
+      "fdk": "OBJ_FS_23",
+      "class": "IfcCableSegment",
+      "predefined": "CONTACTWIRESEGMENT",
+      "switchable": false,
+      "pos": [
+        372.5,
+        4993,
+        5500
+      ],
+      "size": [
+        3845,
+        20,
+        20
+      ],
+      "note": ""
+    },
+    {
+      "gid": "demo-FD_B",
+      "name": "FD_B",
+      "type": "Fahrdraht",
+      "fdk": "OBJ_FS_23",
+      "class": "IfcCableSegment",
+      "predefined": "CONTACTWIRESEGMENT",
+      "switchable": false,
+      "pos": [
+        4147.5,
+        4993,
+        5500
+      ],
+      "size": [
+        3705,
+        20,
+        20
+      ],
+      "note": ""
+    },
+    {
+      "gid": "demo-FD_C",
+      "name": "FD_C",
+      "type": "Fahrdraht",
+      "fdk": "OBJ_FS_23",
+      "class": "IfcCableSegment",
+      "predefined": "CONTACTWIRESEGMENT",
+      "switchable": false,
+      "pos": [
+        2000,
+        2993,
+        5500
+      ],
+      "size": [
+        6000,
+        20,
+        20
+      ],
+      "note": ""
+    },
+    {
+      "gid": "demo-FS_A",
+      "name": "FS_A",
+      "type": "Fahrleitungszone",
+      "fdk": "OBJ_FS_116",
+      "class": "IfcSpatialZone",
+      "predefined": "USERDEFINED",
+      "switchable": false,
+      "pos": [
+        372.5,
+        4993,
+        50
+      ],
+      "size": [
+        3845,
+        1450,
+        100
+      ],
+      "note": ""
+    },
+    {
+      "gid": "demo-FS_B",
+      "name": "FS_B",
+      "type": "Fahrleitungszone",
+      "fdk": "OBJ_FS_116",
+      "class": "IfcSpatialZone",
+      "predefined": "USERDEFINED",
+      "switchable": false,
+      "pos": [
+        4147.5,
+        4993,
+        50
+      ],
+      "size": [
+        3705,
+        1450,
+        100
+      ],
+      "note": ""
+    },
+    {
+      "gid": "demo-FS_C",
+      "name": "FS_C",
+      "type": "Fahrleitungszone",
+      "fdk": "OBJ_FS_116",
+      "class": "IfcSpatialZone",
+      "predefined": "USERDEFINED",
+      "switchable": false,
+      "pos": [
+        2000,
+        2993,
+        50
+      ],
+      "size": [
+        6000,
+        1450,
+        100
+      ],
+      "note": ""
+    }
+  ],
+  "ports": [
+    {
+      "id": "S_1.in",
+      "el": "demo-S_1",
+      "flow": "SINK",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "id": "S_1.out",
+      "el": "demo-S_1",
+      "flow": "SOURCE",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "id": "SS_1.ein",
+      "el": "demo-SS_1",
+      "flow": "SINK",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "id": "SS_1.ab2",
+      "el": "demo-SS_1",
+      "flow": "SOURCE",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "id": "S_2.in",
+      "el": "demo-S_2",
+      "flow": "SINK",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "id": "S_2.out",
+      "el": "demo-S_2",
+      "flow": "SOURCE",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "id": "SS_1.ab3",
+      "el": "demo-SS_1",
+      "flow": "SOURCE",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "id": "S_3.in",
+      "el": "demo-S_3",
+      "flow": "SINK",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "id": "S_3.out",
+      "el": "demo-S_3",
+      "flow": "SOURCE",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "id": "SS_1.ab4",
+      "el": "demo-SS_1",
+      "flow": "SOURCE",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "id": "S_4.in",
+      "el": "demo-S_4",
+      "flow": "SINK",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "id": "S_4.out",
+      "el": "demo-S_4",
+      "flow": "SOURCE",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "id": "FD_A.speise",
+      "el": "demo-FD_A",
+      "flow": "SINK",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "id": "FD_B.speise",
+      "el": "demo-FD_B",
+      "flow": "SINK",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "id": "FD_C.speise",
+      "el": "demo-FD_C",
+      "flow": "SINK",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "id": "FD_A.ende",
+      "el": "demo-FD_A",
+      "flow": "SOURCE",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "id": "FD_B.ende",
+      "el": "demo-FD_B",
+      "flow": "SOURCE",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "id": "ST_AD.p1",
+      "el": "demo-ST_AD",
+      "flow": "SINK",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "id": "ST_AD.p2",
+      "el": "demo-ST_AD",
+      "flow": "SOURCE",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "id": "SA_1.c1",
+      "el": "demo-SA_1",
+      "flow": "SOURCE",
+      "systemType": "CONTROL"
+    },
+    {
+      "id": "MA_1.c",
+      "el": "demo-MA_1",
+      "flow": "SINK",
+      "systemType": "CONTROL"
+    },
+    {
+      "id": "SA_1.c2",
+      "el": "demo-SA_1",
+      "flow": "SOURCE",
+      "systemType": "CONTROL"
+    },
+    {
+      "id": "MA_2.c",
+      "el": "demo-MA_2",
+      "flow": "SINK",
+      "systemType": "CONTROL"
+    },
+    {
+      "id": "SA_1.c3",
+      "el": "demo-SA_1",
+      "flow": "SOURCE",
+      "systemType": "CONTROL"
+    },
+    {
+      "id": "MA_3.c",
+      "el": "demo-MA_3",
+      "flow": "SINK",
+      "systemType": "CONTROL"
+    },
+    {
+      "id": "SA_1.c4",
+      "el": "demo-SA_1",
+      "flow": "SOURCE",
+      "systemType": "CONTROL"
+    },
+    {
+      "id": "MA_4.c",
+      "el": "demo-MA_4",
+      "flow": "SINK",
+      "systemType": "CONTROL"
+    }
+  ],
+  "connections": [
+    {
+      "a": "S_1.out",
+      "b": "SS_1.ein",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "a": "SS_1.ab2",
+      "b": "S_2.in",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "a": "SS_1.ab3",
+      "b": "S_3.in",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "a": "SS_1.ab4",
+      "b": "S_4.in",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "a": "S_2.out",
+      "b": "FD_A.speise",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "a": "S_3.out",
+      "b": "FD_C.speise",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "a": "S_4.out",
+      "b": "FD_B.speise",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "a": "FD_A.ende",
+      "b": "ST_AD.p1",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "a": "ST_AD.p2",
+      "b": "FD_B.ende",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "a": "SA_1.c1",
+      "b": "MA_1.c",
+      "systemType": "CONTROL"
+    },
+    {
+      "a": "SA_1.c2",
+      "b": "MA_2.c",
+      "systemType": "CONTROL"
+    },
+    {
+      "a": "SA_1.c3",
+      "b": "MA_3.c",
+      "systemType": "CONTROL"
+    },
+    {
+      "a": "SA_1.c4",
+      "b": "MA_4.c",
+      "systemType": "CONTROL"
+    }
+  ],
+  "feeds": [
+    "S_1.in"
+  ],
+  "defaultState": {
+    "demo-ST_AD": "open"
+  },
+  "groups": [
+    {
+      "gid": "demo-SEK_A",
+      "name": "Sektor A",
+      "kind": "sector",
+      "class": "IfcSystem",
+      "fdk": "OBJ_FS_86",
+      "colour": "#2E7A4F",
+      "originPort": "S_2.out",
+      "members": [
+        "demo-FD_A"
+      ],
+      "serves": [
+        "demo-FS_A"
+      ]
+    },
+    {
+      "gid": "demo-SEK_B",
+      "name": "Sektor B",
+      "kind": "sector",
+      "class": "IfcSystem",
+      "fdk": "OBJ_FS_86",
+      "colour": "#1F6E8C",
+      "originPort": "S_4.out",
+      "members": [
+        "demo-FD_B"
+      ],
+      "serves": [
+        "demo-FS_B"
+      ]
+    },
+    {
+      "gid": "demo-SEK_C",
+      "name": "Sektor C",
+      "kind": "sector",
+      "class": "IfcSystem",
+      "fdk": "OBJ_FS_86",
+      "colour": "#B0341F",
+      "originPort": "S_3.out",
+      "members": [
+        "demo-FD_C"
+      ],
+      "serves": [
+        "demo-FS_C"
+      ]
+    },
+    {
+      "gid": "demo-SAS_1",
+      "name": "Schalterantriebssystem 1",
+      "kind": "drive",
+      "class": "IfcSystem",
+      "fdk": "OBJ_FS_175",
+      "colour": null,
+      "drives": "demo-S_1",
+      "members": [
+        "demo-MA_1",
+        "demo-G_1"
+      ]
+    },
+    {
+      "gid": "demo-SAS_2",
+      "name": "Schalterantriebssystem 2",
+      "kind": "drive",
+      "class": "IfcSystem",
+      "fdk": "OBJ_FS_175",
+      "colour": null,
+      "drives": "demo-S_2",
+      "members": [
+        "demo-MA_2",
+        "demo-G_2"
+      ]
+    },
+    {
+      "gid": "demo-SAS_3",
+      "name": "Schalterantriebssystem 3",
+      "kind": "drive",
+      "class": "IfcSystem",
+      "fdk": "OBJ_FS_175",
+      "colour": null,
+      "drives": "demo-S_3",
+      "members": [
+        "demo-MA_3",
+        "demo-G_3"
+      ]
+    },
+    {
+      "gid": "demo-SAS_4",
+      "name": "Schalterantriebssystem 4",
+      "kind": "drive",
+      "class": "IfcSystem",
+      "fdk": "OBJ_FS_175",
+      "colour": null,
+      "drives": "demo-S_4",
+      "members": [
+        "demo-MA_4",
+        "demo-G_4"
+      ]
+    }
+  ]
+}

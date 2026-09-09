@@ -1,0 +1,306 @@
+"""
+LinkPanel: four tabs (switches, separators, sectors, plant).  Every editable
+cell writes into a Field of the schema and reports the change upwards.
+"""
+
+from __future__ import annotations
+
+from PySide6 import QtCore, QtGui, QtWidgets
+
+from common.theme import COLOURS, OPEN_LEVELS, SOURCE_WORDS, STATUS_COLOURS, STATUS_WORDS
+from dxfSchema.fields import Field
+from dxfSchema.model import CLOSED, OPEN, ROLE_BAY, ROLE_FEED, Schema, Sector
+from dxfSchema.status import open_counts, sector_status, separator_status, switch_status
+
+TAB_TITLES = ("Schalter", "Trenner", "Sektoren", "Anlage")
+
+
+class LinkPanel(QtWidgets.QTabWidget):
+
+    changed = QtCore.Signal()
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.schema: Schema | None = None
+        self.org_only = False
+        self.switch_table = self._table(["Feld", "Rolle", "speist Sektor", "Status"])
+        self.separator_table = self._table(["Trenner", "links", "rechts", "Grundstellung", "Status"])
+        self.sector_table = self._table(["Layer", "Schlüssel", "Bezeichnung", "Farbe", "gespeist von", "Status"])
+        self.plant_widget = self._plant_form()
+        self.addTab(self.switch_table, TAB_TITLES[0])
+        self.addTab(self.separator_table, TAB_TITLES[1])
+        self.addTab(self.sector_table, TAB_TITLES[2])
+        self.addTab(self.plant_widget, TAB_TITLES[3])
+
+    @staticmethod
+    def _table(headers: list[str]) -> QtWidgets.QTableWidget:
+        table = QtWidgets.QTableWidget(0, len(headers))
+        table.setHorizontalHeaderLabels(headers)
+        table.verticalHeader().hide()
+        table.setSelectionMode(QtWidgets.QAbstractItemView.SelectionMode.SingleSelection)
+        table.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows)
+        table.setEditTriggers(QtWidgets.QAbstractItemView.EditTrigger.NoEditTriggers)
+        table.horizontalHeader().setStretchLastSection(True)
+        table.horizontalHeader().setSectionResizeMode(
+            QtWidgets.QHeaderView.ResizeMode.Interactive)
+        table.setAlternatingRowColors(True)
+        return table
+
+    @staticmethod
+    def _widths(table: QtWidgets.QTableWidget, widths: list[int]) -> None:
+        for i, w in enumerate(widths):
+            table.setColumnWidth(i, w)
+
+    def _plant_form(self) -> QtWidgets.QWidget:
+        box = QtWidgets.QWidget()
+        form = QtWidgets.QFormLayout(box)
+        form.setContentsMargins(12, 12, 12, 12)
+        self.plant_name = QtWidgets.QLineEdit()
+        self.plant_name_src = QtWidgets.QLabel()
+        self.plant_chainage = QtWidgets.QLineEdit()
+        self.plant_chainage_src = QtWidgets.QLabel()
+        form.addRow("Anlage", self._with_badge(self.plant_name, self.plant_name_src))
+        form.addRow("Kilometrierung", self._with_badge(self.plant_chainage, self.plant_chainage_src))
+        self.plant_name.editingFinished.connect(
+            lambda: self.schema and self._set_text(self.schema.plant.name, self.plant_name))
+        self.plant_chainage.editingFinished.connect(
+            lambda: self.schema and self._set_text(self.schema.plant.chainage, self.plant_chainage))
+        hint = QtWidgets.QLabel(
+            "Leer lassen heisst: was die Zeichnung sagt. Der Name kommt aus dem "
+            "Text auf dem Schaltposten-Layer.")
+        hint.setWordWrap(True)
+        hint.setObjectName("muted")
+        form.addRow(hint)
+        return box
+
+    @staticmethod
+    def _with_badge(widget, badge) -> QtWidgets.QWidget:
+        row = QtWidgets.QWidget()
+        lay = QtWidgets.QHBoxLayout(row)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.addWidget(widget, 1)
+        lay.addWidget(badge)
+        return row
+
+    # ── filling ────────────────────────────────────────────────────────────
+
+    def load(self, schema: Schema | None, org_only: bool) -> None:
+        self.schema = schema
+        self.org_only = org_only
+        self._fill_switches()
+        self._fill_separators()
+        self._fill_sectors()
+        self._fill_plant()
+        self._badge_tabs()
+
+    def _badge_tabs(self) -> None:
+        if not self.schema:
+            for i, title in enumerate(TAB_TITLES):
+                self.setTabText(i, title)
+            return
+        for i, (title, n) in enumerate(zip(TAB_TITLES, open_counts(self.schema))):
+            self.setTabText(i, f"{title} ({n} offen)" if n else title)
+        self.setTabText(3, TAB_TITLES[3])
+
+    def _status_item(self, level: str, text: str) -> QtWidgets.QTableWidgetItem:
+        item = QtWidgets.QTableWidgetItem(("!  " if level in OPEN_LEVELS else "") + text)
+        item.setForeground(QtGui.QColor(STATUS_COLOURS[level]))
+        item.setToolTip(STATUS_WORDS[level] + "\n" + text)
+        if level in OPEN_LEVELS:
+            font = item.font()
+            font.setBold(True)
+            item.setFont(font)
+        return item
+
+    def _sector_choices(self) -> list[tuple[str, str | None]]:
+        choices: list[tuple[str, str | None]] = [("(kein Sektor)", None)]
+        for sec in self.schema.sectors:
+            title = self.schema.sector_long_name(sec, self.org_only)
+            label = self.schema.sector_label(sec, self.org_only)
+            if label not in title:
+                title += f" ({label})"
+            choices.append((title, sec.id))
+        return choices
+
+    def _combo(self, choices, current, on_change, field: Field) -> QtWidgets.QComboBox:
+        combo = QtWidgets.QComboBox()
+        for label, value in choices:
+            combo.addItem(label, value)
+        index = next((i for i, (_, v) in enumerate(choices) if v == current), 0)
+        combo.setCurrentIndex(index)
+        combo.setEnabled(not self.org_only)
+        combo.setToolTip(self._field_tip(field))
+        combo.currentIndexChanged.connect(lambda i: on_change(combo.itemData(i)))
+        self._colour_by_source(combo, field)
+        return combo
+
+    def _line(self, text: str, placeholder: str, on_done, field: Field) -> QtWidgets.QLineEdit:
+        edit = QtWidgets.QLineEdit(text)
+        edit.setPlaceholderText(placeholder)
+        edit.setEnabled(not self.org_only)
+        edit.setToolTip(self._field_tip(field))
+        edit.editingFinished.connect(lambda: on_done(edit))
+        self._colour_by_source(edit, field)
+        return edit
+
+    @staticmethod
+    def _field_tip(field: Field) -> str:
+        tip = f"Zeichnung: {field.org if field.org is not None else 'nichts'}  ({field.note})"
+        if field.edited:
+            tip += f"\nmanuell: {field.edit}"
+        return tip
+
+    @staticmethod
+    def _colour_by_source(widget, field: Field) -> None:
+        colour = {"edit": COLOURS["accent"], "assumed": COLOURS["warn"],
+                  "missing": COLOURS["missing"]}.get(field.source)
+        if colour:
+            widget.setStyleSheet(f"border-color: {colour}; color: {colour};")
+
+    def _set_text(self, field: Field, edit: QtWidgets.QLineEdit) -> None:
+        value = edit.text().strip() or None
+        before = (field.edited, field.edit)
+        if value is None:
+            field.reset()
+        else:
+            field.set(value)
+        if (field.edited, field.edit) != before:
+            self.changed.emit()
+
+    def _set(self, field: Field, value) -> None:
+        before = (field.edited, field.edit)
+        field.set(value)
+        if (field.edited, field.edit) != before:
+            self.changed.emit()
+
+    def _fill_switches(self) -> None:
+        t = self.switch_table
+        t.setRowCount(0)
+        if not self.schema:
+            return
+        s = self.schema
+        roles = [("Abgang", ROLE_BAY), ("Einspeisung", ROLE_FEED), ("offen", None)]
+        for row, sw in enumerate(s.switches):
+            t.insertRow(row)
+            level, text = switch_status(s, sw)
+            t.setCellWidget(row, 0, self._line(
+                sw.name.edit if sw.name.edited else "", sw.name.org or sw.id,
+                lambda e, f=sw.name: self._set_text(f, e), sw.name))
+            role = s.switch_role(sw, self.org_only)
+            t.setCellWidget(row, 1, self._combo(
+                roles, role, lambda v, f=sw.role: self._set(f, v), sw.role))
+            feeds = self._combo(self._sector_choices(), sw.feeds.get(self.org_only),
+                                lambda v, f=sw.feeds: self._set(f, v), sw.feeds)
+            if role == ROLE_FEED:
+                feeds.setEnabled(False)
+                feeds.setStyleSheet("")
+            t.setCellWidget(row, 2, feeds)
+            t.setItem(row, 3, self._status_item(level, text))
+            t.setRowHeight(row, 34)
+        self._widths(t, [70, 112, 200])
+
+    def _fill_separators(self) -> None:
+        t = self.separator_table
+        t.setRowCount(0)
+        if not self.schema:
+            return
+        s = self.schema
+        states = [("offen", OPEN), ("geschlossen", CLOSED)]
+        for row, sep in enumerate(s.separators):
+            t.insertRow(row)
+            level, text = separator_status(s, sep)
+            t.setCellWidget(row, 0, self._line(
+                sep.name.edit if sep.name.edited else "", s.separator_name(sep, True),
+                lambda e, f=sep.name: self._set_text(f, e), sep.name))
+            t.setCellWidget(row, 1, self._combo(
+                self._sector_choices(), sep.a.get(self.org_only),
+                lambda v, f=sep.a: self._set(f, v), sep.a))
+            t.setCellWidget(row, 2, self._combo(
+                self._sector_choices(), sep.b.get(self.org_only),
+                lambda v, f=sep.b: self._set(f, v), sep.b))
+            t.setCellWidget(row, 3, self._combo(
+                states, s.separator_default(sep, self.org_only),
+                lambda v, f=sep.default_state: self._set(f, v), sep.default_state))
+            t.setItem(row, 4, self._status_item(level, text))
+            t.setRowHeight(row, 34)
+        self._widths(t, [80, 150, 150, 110])
+
+    def _fill_sectors(self) -> None:
+        t = self.sector_table
+        t.setRowCount(0)
+        if not self.schema:
+            return
+        s = self.schema
+        for row, sec in enumerate(s.sectors):
+            t.insertRow(row)
+            level, text = sector_status(s, sec)
+            layer = QtWidgets.QTableWidgetItem(sec.layer)
+            layer.setToolTip(f"ACI {sec.aci}, {sec.segments} Leiter, "
+                             f"x {sec.extent['xmin']:.2f} … {sec.extent['xmax']:.2f}")
+            t.setItem(row, 0, layer)
+            t.setCellWidget(row, 1, self._line(
+                sec.key.edit if sec.key.edited else "", sec.key.org or "",
+                lambda e, f=sec.key: self._set_text(f, e), sec.key))
+            t.setCellWidget(row, 2, self._line(
+                sec.label.edit if sec.label.edited else "", sec.label.org or "",
+                lambda e, f=sec.label: self._set_text(f, e), sec.label))
+            t.setCellWidget(row, 3, self._colour_button(sec))
+            feeders = ", ".join(s.switch_name(x, self.org_only) for x in s.fed_by(sec, self.org_only))
+            t.setItem(row, 4, QtWidgets.QTableWidgetItem(feeders or "offen"))
+            t.setItem(row, 5, self._status_item(level, text))
+            t.setRowHeight(row, 34)
+        self._widths(t, [120, 70, 110, 84, 90])
+
+    def _colour_button(self, sec: Sector) -> QtWidgets.QPushButton:
+        colour = self.schema.sector_colour(sec, self.org_only)
+        button = QtWidgets.QPushButton(colour)
+        button.setObjectName("small")
+        button.setEnabled(not self.org_only)
+        button.setToolTip(self._field_tip(sec.colour))
+        border = COLOURS["accent"] if sec.colour.edited else COLOURS["border"]
+        button.setStyleSheet(f"QPushButton {{ background: {colour}; color: #ffffff; "
+                             f"border: 2px solid {border}; padding: 3px 10px; }}")
+
+        def pick() -> None:
+            chosen = QtWidgets.QColorDialog.getColor(
+                QtGui.QColor(colour), self, f"Farbe für {self.schema.sector_long_name(sec)}")
+            if chosen.isValid():
+                self._set(sec.colour, chosen.name())
+        button.clicked.connect(pick)
+        return button
+
+    def _fill_plant(self) -> None:
+        if not self.schema:
+            for w in (self.plant_name, self.plant_chainage):
+                w.clear()
+                w.setEnabled(False)
+            return
+        p = self.schema.plant
+        for edit, badge, field in ((self.plant_name, self.plant_name_src, p.name),
+                                   (self.plant_chainage, self.plant_chainage_src, p.chainage)):
+            edit.blockSignals(True)
+            edit.setText(field.edit if field.edited else "")
+            edit.setPlaceholderText(field.org or "nichts")
+            edit.setEnabled(not self.org_only)
+            edit.setToolTip(self._field_tip(field))
+            edit.setStyleSheet("")
+            self._colour_by_source(edit, field)
+            edit.blockSignals(False)
+            badge.setText(SOURCE_WORDS[field.source])
+            badge.setStyleSheet(f"color: {STATUS_COLOURS.get(field.source, COLOURS['muted'])};")
+
+    # ── selection from the canvas ──────────────────────────────────────────
+
+    def select(self, kind: str, ident: str) -> None:
+        if not self.schema:
+            return
+        table, items, index = {
+            "switch": (self.switch_table, self.schema.switches, 0),
+            "separator": (self.separator_table, self.schema.separators, 1),
+            "sector": (self.sector_table, self.schema.sectors, 2),
+        }[kind]
+        for row, obj in enumerate(items):
+            if obj.id == ident:
+                self.setCurrentIndex(index)
+                table.selectRow(row)
+                return

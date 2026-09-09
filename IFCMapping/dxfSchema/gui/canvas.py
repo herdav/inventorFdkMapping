@@ -1,0 +1,382 @@
+"""
+SchemaView: the drawing, coloured by what the simulation says.  A click on a
+switch or separator toggles it, a click on anything selects it.
+"""
+
+from __future__ import annotations
+
+import math
+
+from PySide6 import QtCore, QtGui, QtWidgets
+
+from common.theme import COLOURS, OPEN_LEVELS, SOURCE_WORDS, STATUS_COLOURS, STATUS_WORDS
+from dxfSchema.model import CLOSED, ROLE_BAY, ROLE_FEED, Schema
+from dxfSchema.export.outputs import STATE_WORD
+from dxfSchema.simulate import simulate
+from dxfSchema.status import sector_status, separator_status, switch_status
+
+S = 10.0                       # drawing units to scene units
+KIND, IDENT = 0, 1             # QGraphicsItem data keys
+
+
+def P(x: float, y: float) -> QtCore.QPointF:
+    """Drawing coordinates to scene coordinates; y goes up on paper."""
+    return QtCore.QPointF(x * S, -y * S)
+
+
+def pen(colour: str, width: float = 2.0, dashed: bool = False) -> QtGui.QPen:
+    p = QtGui.QPen(QtGui.QColor(colour), width)
+    p.setCosmetic(True)
+    p.setCapStyle(QtCore.Qt.PenCapStyle.RoundCap)
+    p.setJoinStyle(QtCore.Qt.PenJoinStyle.RoundJoin)
+    if dashed:
+        p.setStyle(QtCore.Qt.PenStyle.DashLine)
+    return p
+
+
+class SchemaView(QtWidgets.QGraphicsView):
+
+    device_clicked = QtCore.Signal(str, str)          # kind, id
+    element_selected = QtCore.Signal(str, str)        # kind, id
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.setScene(QtWidgets.QGraphicsScene(self))
+        self.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+        self.setRenderHint(QtGui.QPainter.RenderHint.TextAntialiasing)
+        self.setDragMode(QtWidgets.QGraphicsView.DragMode.ScrollHandDrag)
+        self.setTransformationAnchor(
+            QtWidgets.QGraphicsView.ViewportAnchor.AnchorUnderMouse)
+        self.setBackgroundBrush(QtGui.QColor(COLOURS["canvas"]))
+        self._user_zoomed = False
+        self.selected: tuple[str, str] | None = None
+
+    # ── building ───────────────────────────────────────────────────────────
+
+    def render(self, schema: Schema | None, org_only: bool, show_raw: bool) -> None:
+        scene = self.scene()
+        scene.clear()
+        if schema is None:
+            return
+        conv = schema.conv
+        sim = simulate(schema, org_only)
+        sector_by_comp = {sec.component: sec for sec in schema.sectors}
+        feed_comps = {sw.comp_upper for sw in schema.feed_switches(org_only)
+                      if sw.comp_upper is not None}
+        bus_live = any(p.startswith(conv.busbar + ".") for p in sim.live_ports)
+
+        if show_raw:
+            for c in schema.raw["conductors"]:
+                sec = sector_by_comp.get(c.get("comp"))
+                if sec is not None:
+                    live = sim.sectors[sec.id]
+                    colour = schema.sector_colour(sec, org_only) if live else COLOURS["dead"]
+                    width = 3.0
+                elif c.get("comp") in feed_comps:
+                    colour, width = COLOURS["feed"], 2.5
+                else:
+                    colour = COLOURS["text"] if bus_live else COLOURS["dead"]
+                    width = 2.0
+                line = scene.addLine(QtCore.QLineF(P(*c["a"]), P(*c["b"])),
+                                     pen(colour, width))
+                line.setZValue(1)
+                line.setOpacity(0.9)
+
+        if schema.busbar:
+            a, b = schema.busbar["a"], schema.busbar["b"]
+            colour = COLOURS["text"] if bus_live else COLOURS["dead"]
+            bar = scene.addLine(QtCore.QLineF(P(*a), P(*b)), pen(colour, 5))
+            bar.setZValue(2)
+            self._label(scene, P(min(a[0], b[0]), a[1]),
+                        f"{conv.busbar} Sammelschiene", COLOURS["muted"], 10, dy=12)
+
+        for sec in schema.sectors:
+            e = sec.extent
+            live = sim.sectors[sec.id]
+            colour = schema.sector_colour(sec, org_only) if live else COLOURS["dead"]
+            level, text = sector_status(schema, sec)
+            if not show_raw:
+                bar = scene.addLine(QtCore.QLineF(P(e["xmin"], e["ymax"]),
+                                                  P(e["xmax"], e["ymax"])),
+                                    pen(colour, 4))
+                bar.setZValue(1)
+            title = schema.sector_long_name(sec, org_only)
+            label = schema.sector_label(sec, org_only)
+            if label not in title:
+                title += f"  ({label})"
+            self._label(scene, P(e["xmin"], e["ymax"]), title, colour, 12, bold=True, dy=-30)
+            marker = None
+            if level == "model" and not org_only:
+                marker = ("≠ " + text, STATUS_COLOURS[level])
+            elif level in ("missing", "error") and not org_only:
+                marker = ("?  " + text, STATUS_COLOURS[level])
+            elif level == "edit" and not org_only:
+                marker = ("✎ manuell", STATUS_COLOURS["edit"])
+            second = self._label(scene, P(e["xmin"], e["ymax"]), "spannungsfrei",
+                                 COLOURS["muted"], 10, dy=-13) if not live else None
+            if marker:
+                dx = (second.rect().width() + 2) if second is not None else 0
+                self._label(scene, P(e["xmin"], e["ymax"]), marker[0], marker[1], 10,
+                            bold=True, dx=dx, dy=-13)
+            hit = scene.addRect(QtCore.QRectF(P(e["xmin"], e["ymax"] + 0.3),
+                                              P(e["xmax"], e["ymax"] - 0.6)),
+                                QtGui.QPen(QtCore.Qt.PenStyle.NoPen),
+                                QtGui.QBrush(QtCore.Qt.BrushStyle.NoBrush))
+            hit.setData(KIND, "sector")
+            hit.setData(IDENT, sec.id)
+            hit.setToolTip(self._sector_tip(schema, sec, org_only))
+            hit.setZValue(5)
+
+        bus_y = schema.busbar["a"][1] if schema.busbar else None
+        for sw in schema.switches:
+            self._switch(scene, schema, sim, sw, bus_y, org_only, show_raw)
+        for sep in schema.separators:
+            self._separator(scene, schema, sim, sep, org_only)
+
+        rect = scene.itemsBoundingRect().adjusted(-60, -60, 60, 60)
+        scene.setSceneRect(rect)
+        if not self._user_zoomed:
+            self.fitInView(rect, QtCore.Qt.AspectRatioMode.KeepAspectRatio)
+
+    def _switch(self, scene, schema, sim, sw, bus_y, org_only, show_raw) -> None:
+        conv = schema.conv
+        x, y = sw.at
+        top = sw.upper[1] if sw.upper else y + 7.5
+        level, text = switch_status(schema, sw)
+        role = schema.switch_role(sw, org_only)
+        sec = schema.switch_feeds(sw, org_only)
+        name = schema.switch_name(sw, org_only)
+        in_live = any(p.startswith(conv.busbar + ".") for p in sim.live_ports)
+        body = COLOURS["text"]
+
+        if bus_y is not None and not show_raw:
+            stub = scene.addLine(QtCore.QLineF(P(x, bus_y), P(x, y)),
+                                 pen(COLOURS["text"] if in_live else COLOURS["dead"], 2))
+            stub.setZValue(1)
+        r = 0.75 * S
+        for ty in (y, top):
+            dot = scene.addEllipse(QtCore.QRectF(P(x, ty).x() - r, P(x, ty).y() - r, 2 * r, 2 * r),
+                                   pen(body, 2),
+                                   QtGui.QBrush(QtGui.QColor(COLOURS["canvas"])))
+            dot.setZValue(4)
+        if sw.state == CLOSED:
+            blade = QtCore.QLineF(P(x, y + 0.75), P(x, top - 0.75))
+        else:
+            angle = math.radians(35)
+            length = (top - y) - 1.5
+            blade = QtCore.QLineF(P(x, y + 0.75),
+                                  P(x + length * math.sin(angle), y + 0.75 + length * math.cos(angle)))
+        scene.addLine(blade, pen(body, 3)).setZValue(4)
+
+        if not show_raw or level in ("edit", "missing", "error"):
+            if role == ROLE_BAY and sec is not None:
+                colour = (schema.sector_colour(sec, org_only)
+                          if sim.sectors[sec.id] else COLOURS["dead"])
+                dashed = level == "edit" and not org_only
+                target_y = sec.extent["ymax"]
+                path = QtGui.QPainterPath(P(x, top))
+                if sec.extent["xmin"] - 0.5 <= x <= sec.extent["xmax"] + 0.5:
+                    path.lineTo(P(x, target_y))
+                else:
+                    tx = sec.extent["xmin"] if x < sec.extent["xmin"] else sec.extent["xmax"]
+                    path.lineTo(P(x, target_y - 3))
+                    path.lineTo(P(tx, target_y - 3))
+                    path.lineTo(P(tx, target_y))
+                link = scene.addPath(path, pen(colour, 2.5 if dashed else 2, dashed))
+                link.setZValue(3 if dashed else 1)
+            elif role == ROLE_FEED and not show_raw:
+                ext = schema.raw["comp_extent"].get(sw.comp_upper, {})
+                ty = ext.get("ymax", top + 10)
+                tx = ext.get("xmin", x - 15)
+                path = QtGui.QPainterPath(P(x, top))
+                path.lineTo(P(x, ty))
+                path.lineTo(P(tx, ty))
+                scene.addPath(path, pen(COLOURS["feed"], 2.5)).setZValue(1)
+            elif role != ROLE_FEED and (sec is None or level == "error"):
+                colour = STATUS_COLOURS.get(level, COLOURS["missing"])
+                stub = scene.addLine(QtCore.QLineF(P(x, top), P(x, top + 6)),
+                                     pen(colour, 2, dashed=True))
+                stub.setZValue(3)
+                self._marker(scene, P(x, top + 6), "?", colour)
+        if role == ROLE_FEED:
+            ext = schema.raw["comp_extent"].get(sw.comp_upper, {})
+            fx, fy = ext.get("xmin", x - 15), ext.get("ymax", top + 10)
+            arrow = QtGui.QPolygonF([P(fx, fy), P(fx + 1.6, fy + 0.7), P(fx + 1.6, fy - 0.7)])
+            scene.addPolygon(arrow, pen(COLOURS["feed"], 1),
+                             QtGui.QBrush(QtGui.QColor(COLOURS["feed"]))).setZValue(3)
+            self._label(scene, P(fx, fy),
+                        "Einspeisung" + (" (vermutet)" if level == "assumed" else ""),
+                        COLOURS["feed"] if level != "assumed" else COLOURS["warn"], 10,
+                        dx=8, dy=-14)
+
+        self._label(scene, P(x, top), name, body, 12, bold=True, dx=11, dy=-8)
+        if not org_only and level != "ok":
+            self._label(scene, P(x, top), STATUS_WORDS[level], STATUS_COLOURS[level], 10,
+                        bold=level in OPEN_LEVELS, dx=11, dy=9)
+
+        hit = scene.addRect(QtCore.QRectF(P(x - 1.5, top + 1), P(x + 1.5, y - 1)),
+                            QtGui.QPen(QtCore.Qt.PenStyle.NoPen),
+                            QtGui.QBrush(QtCore.Qt.BrushStyle.NoBrush))
+        hit.setData(KIND, "switch")
+        hit.setData(IDENT, sw.id)
+        hit.setCursor(QtCore.Qt.CursorShape.PointingHandCursor)
+        hit.setToolTip(self._switch_tip(schema, sw, level, text, org_only))
+        hit.setZValue(6)
+        if self.selected == ("switch", sw.id):
+            self._highlight(scene, hit.rect())
+
+    def _separator(self, scene, schema, sim, sep, org_only) -> None:
+        x, y = sep.at
+        level, text = separator_status(schema, sep)
+        name = schema.separator_name(sep, org_only)
+        colour = STATUS_COLOURS[level] if level in OPEN_LEVELS else COLOURS["text"]
+        h = 1.3
+        for dx in (-1.5, 1.5):
+            bar = scene.addLine(QtCore.QLineF(P(x + dx, y - h), P(x + dx, y + h)), pen(colour, 2.5))
+            bar.setZValue(4)
+        if sep.state == CLOSED:
+            live = sim.separators[sep.id]
+            bridge_colour = COLOURS["warn"] if any(live) else COLOURS["dead"]
+            scene.addLine(QtCore.QLineF(P(x - 2, y), P(x + 2, y)), pen(bridge_colour, 3)).setZValue(4)
+        self._label(scene, P(x, y), name, colour, 11, bold=True, dy=16, align="center")
+        if not org_only and level != "ok":
+            self._label(scene, P(x, y),
+                        STATUS_WORDS[level] + (" ?" if level in ("missing", "error") else ""),
+                        STATUS_COLOURS[level], 10, bold=level in OPEN_LEVELS,
+                        dy=32, align="center")
+        hit = scene.addRect(QtCore.QRectF(P(x - 2.5, y + 2), P(x + 2.5, y - 2)),
+                            QtGui.QPen(QtCore.Qt.PenStyle.NoPen),
+                            QtGui.QBrush(QtCore.Qt.BrushStyle.NoBrush))
+        hit.setData(KIND, "separator")
+        hit.setData(IDENT, sep.id)
+        hit.setCursor(QtCore.Qt.CursorShape.PointingHandCursor)
+        hit.setToolTip(self._separator_tip(schema, sep, level, text, org_only))
+        hit.setZValue(6)
+        if self.selected == ("separator", sep.id):
+            self._highlight(scene, hit.rect())
+
+    def _highlight(self, scene, rect: QtCore.QRectF) -> None:
+        box = scene.addRect(rect.adjusted(-4, -4, 4, 4), pen(COLOURS["accent"], 1.5, dashed=True),
+                            QtGui.QBrush(QtCore.Qt.BrushStyle.NoBrush))
+        box.setZValue(7)
+
+    @staticmethod
+    def _label(scene, anchor: QtCore.QPointF, text: str, colour: str, size: int,
+               bold: bool = False, dx: float = 0.0, dy: float = 0.0,
+               align: str = "left") -> QtWidgets.QGraphicsItem:
+        """A label pinned to a drawing point.  It keeps its pixel size at every
+        zoom, so dx and dy are pixels too, and a dark backdrop keeps it
+        readable where it crosses a conductor."""
+        font = QtGui.QFont()
+        font.setPointSize(size)
+        font.setBold(bold)
+        metrics = QtGui.QFontMetricsF(font)
+        w, h = metrics.horizontalAdvance(text), metrics.height()
+        if align == "right":
+            dx -= w
+        elif align == "center":
+            dx -= w / 2
+        backdrop = QtGui.QColor(COLOURS["canvas"])
+        backdrop.setAlpha(210)
+        box = scene.addRect(QtCore.QRectF(dx - 3, dy - h / 2 - 1, w + 6, h + 2),
+                            QtGui.QPen(QtCore.Qt.PenStyle.NoPen), QtGui.QBrush(backdrop))
+        box.setPos(anchor)
+        box.setFlag(QtWidgets.QGraphicsItem.GraphicsItemFlag.ItemIgnoresTransformations)
+        box.setZValue(8)
+        item = QtWidgets.QGraphicsSimpleTextItem(text, box)
+        item.setFont(font)
+        item.setBrush(QtGui.QBrush(QtGui.QColor(colour)))
+        item.setPos(dx, dy - h / 2)
+        return box
+
+    @staticmethod
+    def _marker(scene, anchor: QtCore.QPointF, text: str, colour: str) -> None:
+        """A ring with a letter, pixel sized, for an open end."""
+        ring = scene.addEllipse(QtCore.QRectF(-11, -11, 22, 22), pen(colour, 2),
+                                QtGui.QBrush(QtGui.QColor(COLOURS["canvas"])))
+        ring.setPos(anchor)
+        ring.setFlag(QtWidgets.QGraphicsItem.GraphicsItemFlag.ItemIgnoresTransformations)
+        ring.setZValue(8)
+        font = QtGui.QFont()
+        font.setPointSize(12)
+        font.setBold(True)
+        metrics = QtGui.QFontMetricsF(font)
+        item = QtWidgets.QGraphicsSimpleTextItem(text, ring)
+        item.setFont(font)
+        item.setBrush(QtGui.QBrush(QtGui.QColor(colour)))
+        item.setPos(-metrics.horizontalAdvance(text) / 2, -metrics.height() / 2)
+
+    # ── tooltips ───────────────────────────────────────────────────────────
+
+    @staticmethod
+    def _switch_tip(schema, sw, level, text, org_only) -> str:
+        sec = schema.switch_feeds(sw, org_only)
+        role = schema.switch_role(sw, org_only)
+        lines = [f"<b>{schema.switch_name(sw, org_only)}</b>, Block {sw.block}",
+                 "Rolle: " + {ROLE_FEED: "Einspeisung", ROLE_BAY: "Abgang"}.get(role, "offen")
+                 + f" ({SOURCE_WORDS[sw.role.source]})",
+                 "speist: " + (schema.sector_long_name(sec, org_only) if sec else "keinen Sektor")
+                 + f" ({SOURCE_WORDS[sw.feeds.source]})",
+                 f"Zeichnung: {sw.role.note}",
+                 f"Status: {STATUS_WORDS[level]}, {text}",
+                 "Klick: Schalter öffnen oder schliessen"]
+        return "<br>".join(lines)
+
+    @staticmethod
+    def _separator_tip(schema, sep, level, text, org_only) -> str:
+        a, b = schema.separator_sides(sep, org_only)
+        lines = [f"<b>{schema.separator_name(sep, org_only)}</b>, Block {sep.block}",
+                 "links: " + (schema.sector_long_name(a, org_only) if a else "offen")
+                 + f" ({SOURCE_WORDS[sep.a.source]})",
+                 "rechts: " + (schema.sector_long_name(b, org_only) if b else "offen")
+                 + f" ({SOURCE_WORDS[sep.b.source]})",
+                 f"Grundstellung: {STATE_WORD[schema.separator_default(sep, org_only)]}"
+                 f" ({SOURCE_WORDS[sep.default_state.source]})",
+                 f"Status: {STATUS_WORDS[level]}, {text}",
+                 "Klick: Trenner öffnen oder schliessen"]
+        return "<br>".join(lines)
+
+    @staticmethod
+    def _sector_tip(schema, sec, org_only) -> str:
+        feeders = ", ".join(schema.switch_name(s, org_only) for s in schema.fed_by(sec, org_only))
+        return "<br>".join([
+            f"<b>{schema.sector_long_name(sec, org_only)}</b>, Layer {sec.layer}, ACI {sec.aci}",
+            f"Schlüssel: {schema.sector_key(sec, org_only)} ({SOURCE_WORDS[sec.key.source]})",
+            f"gespeist von: {feeders or 'offen'}",
+            f"Leiter: {sec.segments}"])
+
+    # ── interaction ────────────────────────────────────────────────────────
+
+    def _device_at(self, pos: QtCore.QPoint):
+        for item in self.items(pos):
+            kind = item.data(KIND)
+            if kind:
+                return kind, item.data(IDENT)
+        return None
+
+    def mousePressEvent(self, event: QtGui.QMouseEvent) -> None:
+        hit = self._device_at(event.position().toPoint())
+        if hit and event.button() == QtCore.Qt.MouseButton.LeftButton:
+            kind, ident = hit
+            self.selected = (kind, ident)
+            self.element_selected.emit(kind, ident)
+            if kind in ("switch", "separator"):
+                self.device_clicked.emit(kind, ident)
+            event.accept()
+            return
+        super().mousePressEvent(event)
+
+    def wheelEvent(self, event: QtGui.QWheelEvent) -> None:
+        factor = 1.15 if event.angleDelta().y() > 0 else 1 / 1.15
+        self.scale(factor, factor)
+        self._user_zoomed = True
+
+    def reset_zoom(self) -> None:
+        self._user_zoomed = False
+        self.resetTransform()
+        self.fitInView(self.sceneRect(), QtCore.Qt.AspectRatioMode.KeepAspectRatio)
+
+    def resizeEvent(self, event: QtGui.QResizeEvent) -> None:
+        super().resizeEvent(event)
+        if not self._user_zoomed and self.scene().items():
+            self.fitInView(self.sceneRect(), QtCore.Qt.AspectRatioMode.KeepAspectRatio)

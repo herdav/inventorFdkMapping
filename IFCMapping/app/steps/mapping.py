@@ -1,0 +1,148 @@
+"""
+Step 2: the FDK mapping.  The MappingPanel of fdkMapping does the work; this
+page binds it to the project: the IFC from input/, plant.yaml from config/,
+mapping.csv from the variant, the results into out/mapping/.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from PySide6 import QtWidgets
+
+from app.steps import StepContext, StepPage
+from app.widgets import Header, NavBar, PathRow
+from common.widgets import open_path
+from fdkMapping.gui.panel import MappingPanel
+from fdkMapping.pipeline import MappingResult
+
+
+class MappingStep(StepPage):
+
+    step = "mapping"
+
+    def __init__(self, ctx: StepContext) -> None:
+        super().__init__(ctx)
+        self._build()
+
+    def _build(self) -> None:
+        layout = QtWidgets.QVBoxLayout(self)
+        layout.setContentsMargins(18, 14, 18, 12)
+        layout.setSpacing(10)
+        layout.addWidget(Header("2  FDK-Mapping",
+                                "Reichert den IFC-Export nach dem Fachdatenkatalog an: Klassen, "
+                                "Property Sets, Ports, Sektoren, Antriebssysteme, Baugruppe. "
+                                "Erst als Probelauf prüfen, dann schreiben."))
+
+        files = QtWidgets.QGroupBox("Dateien")
+        grid = QtWidgets.QVBoxLayout(files)
+        grid.setSpacing(6)
+        self.ifc_row = PathRow("IFC-Modell", "der Export aus Revit, wird nach input/ kopiert",
+                               filter_="IFC-Dateien (*.ifc)", title="IFC-Modell wählen")
+        self.ifc_row.changed.connect(self._set_ifc)
+        grid.addWidget(self.ifc_row)
+        self.plant_row = PathRow("plant.yaml", "aus Schritt 1, im Reiter plant.yaml unten zu bearbeiten",
+                                 read_only=True)
+        self.plant_row.button.setText("Öffnen")
+        self.plant_row.button.clicked.disconnect()
+        self.plant_row.button.clicked.connect(lambda: open_path(self, self.project.plant_path))
+        grid.addWidget(self.plant_row)
+        self.mapping_row = PathRow("mapping.csv", "aus der Variante", read_only=True)
+        self.mapping_row.button.setText("Öffnen")
+        self.mapping_row.button.clicked.disconnect()
+        self.mapping_row.button.clicked.connect(
+            lambda: open_path(self, self.ctx.variant.file("mapping", "table")))
+        grid.addWidget(self.mapping_row)
+        layout.addWidget(files)
+
+        self.panel = MappingPanel()
+        self.panel.status.connect(lambda text, level: self.nav.status.set(text, level))
+        self.panel.finished.connect(self._on_finished)
+        self.panel.yaml_editor.saved.connect(lambda _: self._on_yaml_saved())
+        layout.addWidget(self.panel, 1)
+
+        self.nav = NavBar("Zurück zu Schritt 1", "Weiter zur Simulation")
+        self.nav.back.connect(lambda: self.go.emit("schema"))
+        self.nav.next.connect(lambda: self.go.emit("simulation"))
+        self.nav.add_button("Bericht öffnen", lambda: open_path(self, self.project.out_dir("mapping") / "bericht.md"))
+        self.nav.add_button("Ausgabeordner", lambda: open_path(self, self.project.out_dir("mapping")))
+        layout.addWidget(self.nav)
+
+    # ── project binding ────────────────────────────────────────────────────
+
+    def enter(self) -> None:
+        self.ifc_row.set_path(self.project.input_path("ifc"))
+        self.plant_row.set_path(self.project.plant_path)
+        self.mapping_row.set_path(self.ctx.variant.file("mapping", "table"))
+        self.panel.configure(self.project.input_path("ifc"),
+                             self.ctx.variant.file("mapping", "table"),
+                             self.project.plant_path, self.project.out_dir("mapping"),
+                             self.ctx.mapping)
+        problems = self.panel.missing()
+        state = self.project.steps["mapping"]
+        if problems:
+            self.nav.status.set("; ".join(problems) + ". " + (
+                "Schritt 1 erzeugt plant.yaml." if any("plant" in p for p in problems) else ""),
+                "warn")
+        elif state.status == "done":
+            self.nav.status.set(f"Erledigt: {state.summary}", "step")
+        elif state.status == "stale":
+            self.nav.status.set("Veraltet: plant.yaml oder IFC haben sich seit dem Lauf geändert", "warn")
+        else:
+            self.nav.status.set("Bereit für den Probelauf", "muted")
+        self._update_next()
+
+    def reload(self) -> None:
+        self.panel.yaml_editor.load(None)  # the next enter() configures again
+
+    def can_leave(self) -> bool:
+        if self.panel.handle is not None:
+            QtWidgets.QMessageBox.information(self, "Lauf aktiv", "Das Mapping läuft noch.")
+            return False
+        editor = self.panel.yaml_editor
+        if editor.dirty:
+            answer = QtWidgets.QMessageBox.question(
+                self, "plant.yaml geändert",
+                "Die plant.yaml im Editor ist nicht gespeichert. Jetzt speichern?",
+                QtWidgets.QMessageBox.StandardButton.Yes | QtWidgets.QMessageBox.StandardButton.No
+                | QtWidgets.QMessageBox.StandardButton.Cancel)
+            if answer == QtWidgets.QMessageBox.StandardButton.Cancel:
+                return False
+            if answer == QtWidgets.QMessageBox.StandardButton.Yes:
+                return editor.save()
+            editor.reload()
+        return True
+
+    def _set_ifc(self, path: Path | None) -> None:
+        if path is not None and not path.is_file():
+            QtWidgets.QMessageBox.warning(self, "Datei fehlt", f"Nicht gefunden:\n{path}")
+            self.ifc_row.set_path(self.project.input_path("ifc"))
+            return
+        self.project.set_input("ifc", path)
+        self.project.save()
+        self.project_changed.emit()
+        self.enter()
+
+    def _on_yaml_saved(self) -> None:
+        self.project.touch()
+        self.project.save()
+        self.project_changed.emit()
+        self._update_next()
+
+    def _update_next(self) -> None:
+        enriched = self.project.enriched_ifc
+        self.nav.next_button.setEnabled(enriched is not None and enriched.exists())
+
+    # ── completing the step ────────────────────────────────────────────────
+
+    def _on_finished(self, result: MappingResult) -> None:
+        r = result.report
+        if result.dry_run:
+            self.nav.status.set(r.summary() + ", Probelauf. Haken entfernen und erneut ausführen, "
+                                "um zu schreiben.", "warn" if r.warnings or r.errors else "step")
+            return
+        if r.errors:
+            self.nav.status.set(r.summary() + ", die Ausgabe ist unvollständig", "error")
+        summary = (f"{result.products} Produkte, {r.summary()}")
+        self._update_next()
+        self.completed.emit(summary)

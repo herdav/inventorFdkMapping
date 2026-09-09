@@ -1,0 +1,59 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# --- Node ---
+node_modules/
+npm-debug.log*
+
+# --- .NET / Visual Studio ---
+bin/
+obj/
+.vs/
+*.user
+*.suo
+
+# --- Tooling for agents and assistants ---
+# Working instructions and session data, not project content.
+.claude/
+CLAUDE.md
+CONTEXT.md
+**/.github/copilot-instructions.md
+
+# --- Development environments ---
+.vscode/
+.idea/
+.github/
+
+# --- Local helper scripts, not project content ---
+helpers/
+
+# --- Secrets and credentials ---
+.htpasswd
+.env
+.env.*
+*.key
+*.pem
+
+# --- Server configuration ---
+# Belongs on the server, not in the repository.
+.htaccess
+
+# --- Project data ---
+# Models and catalogues stay on the machine.
+*.ifc
+*.xlsx
+
+# --- Logs and temporary files ---
+*.log
+*.tmp
+*.bak
+
+# --- Operating system ---
+.DS_Store
+Thumbs.db
+desktop.ini

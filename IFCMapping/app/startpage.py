@@ -1,0 +1,129 @@
+"""
+StartPage: what the app does, and the projects it knows.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from PySide6 import QtCore, QtGui, QtWidgets
+
+from app.project import STATUS_WORDS, STEP_SUBTITLES, STEP_TITLES, STEPS, Project
+from app.widgets import Header
+from app.workspace import Workspace
+from common.theme import COLOURS, STATUS_COLOURS
+from common.widgets import heading, muted
+
+
+class StartPage(QtWidgets.QWidget):
+
+    open_requested = QtCore.Signal(object)     # Path
+    new_requested = QtCore.Signal()
+    browse_requested = QtCore.Signal()
+
+    def __init__(self, workspace: Workspace) -> None:
+        super().__init__()
+        self.workspace = workspace
+        self._build()
+
+    def _build(self) -> None:
+        layout = QtWidgets.QVBoxLayout(self)
+        layout.setContentsMargins(28, 22, 28, 20)
+        layout.setSpacing(18)
+        layout.addWidget(Header("IFCMapping",
+                                "Vom einpoligen Anlagenschema über den IFC-Export aus Revit zum "
+                                "angereicherten IFC4.3-Modell mit Schaltsimulation, in drei Schritten "
+                                "je Projekt. Alles bleibt auf dem Rechner."))
+
+        steps = QtWidgets.QHBoxLayout()
+        steps.setSpacing(12)
+        for i, step in enumerate(STEPS, 1):
+            card = QtWidgets.QFrame()
+            card.setObjectName("card")
+            column = QtWidgets.QVBoxLayout(card)
+            column.setContentsMargins(14, 12, 14, 12)
+            column.setSpacing(4)
+            title = QtWidgets.QLabel(f"{i}  {STEP_TITLES[step]}")
+            title.setStyleSheet("font-weight: 600;")
+            column.addWidget(title)
+            column.addWidget(muted(STEP_SUBTITLES[step]))
+            steps.addWidget(card, 1)
+        layout.addLayout(steps)
+
+        head = QtWidgets.QHBoxLayout()
+        head.addWidget(heading("Projekte"), 1)
+        new_button = QtWidgets.QPushButton("Neues Projekt …")
+        new_button.setObjectName("run")
+        new_button.clicked.connect(self.new_requested.emit)
+        head.addWidget(new_button)
+        browse_button = QtWidgets.QPushButton("Ordner öffnen …")
+        browse_button.clicked.connect(self.browse_requested.emit)
+        head.addWidget(browse_button)
+        layout.addLayout(head)
+
+        self.list = QtWidgets.QListWidget()
+        self.list.setAlternatingRowColors(True)
+        self.list.itemDoubleClicked.connect(lambda item: self._open(item))
+        self.list.itemSelectionChanged.connect(self._update_buttons)
+        layout.addWidget(self.list, 1)
+
+        row = QtWidgets.QHBoxLayout()
+        row.addStretch(1)
+        self.forget_button = QtWidgets.QPushButton("Aus der Liste entfernen")
+        self.forget_button.setObjectName("small")
+        self.forget_button.clicked.connect(self._forget)
+        row.addWidget(self.forget_button)
+        self.open_button = QtWidgets.QPushButton("Öffnen")
+        self.open_button.setObjectName("run")
+        self.open_button.clicked.connect(lambda: self._open(self.list.currentItem()))
+        row.addWidget(self.open_button)
+        layout.addLayout(row)
+        layout.addWidget(muted("Ein Projekt ist ein Ordner mit project.json, input/, config/ und out/. "
+                               "Projekte unter projects/ erscheinen von selbst, andere über „Ordner öffnen“. "
+                               "Die Vorgaben der Anlagentypen liegen unter variants/ und werden von der "
+                               "App nie verändert; ein Projekt passt sie in einer eigenen Kopie an."))
+        self._update_buttons()
+
+    def refresh(self) -> None:
+        self.list.clear()
+        for folder in self.workspace.known_projects():
+            try:
+                project = Project.load(folder)
+            except Exception:                            # noqa: BLE001
+                continue
+            item = QtWidgets.QListWidgetItem()
+            item.setData(QtCore.Qt.ItemDataRole.UserRole, str(folder))
+            states = "   ".join(
+                f"{i}: {STATUS_WORDS[project.status_of(s)]}" for i, s in enumerate(STEPS, 1))
+            try:
+                variant_name = project.load_variant().name
+            except Exception:                        # noqa: BLE001
+                variant_name = project.variant
+            config = (f"eigene Konfiguration, aus {variant_name}" if project.has_own_variant
+                      else f"Vorgabe {variant_name}")
+            item.setText(f"{project.name}\n{folder}\n{states}   |   {config}")
+            item.setToolTip(f"Variante {project.variant}"
+                            + (", im Projekt angepasst" if project.has_own_variant else "")
+                            + f", zuletzt geändert {project.modified}")
+            done = sum(1 for s in STEPS if project.status_of(s) == "done")
+            colour = STATUS_COLOURS["done"] if done == len(STEPS) else COLOURS["text"]
+            item.setForeground(QtGui.QColor(colour))
+            self.list.addItem(item)
+        self._update_buttons()
+
+    def _update_buttons(self) -> None:
+        has = self.list.currentItem() is not None
+        self.open_button.setEnabled(has)
+        self.forget_button.setEnabled(has)
+
+    def _open(self, item: QtWidgets.QListWidgetItem | None) -> None:
+        if item is None:
+            return
+        self.open_requested.emit(Path(item.data(QtCore.Qt.ItemDataRole.UserRole)))
+
+    def _forget(self) -> None:
+        item = self.list.currentItem()
+        if item is None:
+            return
+        self.workspace.forget(Path(item.data(QtCore.Qt.ItemDataRole.UserRole)))
+        self.refresh()
