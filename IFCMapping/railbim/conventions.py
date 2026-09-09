@@ -19,7 +19,7 @@ class Conventions:
     colour_pset: str = "OBJ_FS_86_SPEZ"
     colour_key: str = "Darstellungsfarbe Sektor"
     power: str = "ELECTRICAL"
-    colour_live: str = "#c8442a"
+    colour_live: str = "#d9825f"         # under tension, in no sector: the feed colour of step 1
     colour_dead: str = "#7e8388"
     colour_outside: str = "#b9bcc0"
     ids_path: Path | None = None

@@ -1,22 +1,25 @@
 """
-MainWindow: the start page plus one tab per open project.  The app opens
-on the start page; a project is loaded when it is chosen there or named
-on the command line.
+MainWindow: a menu bar, the start page and one tab per open project.  The
+app opens on the start page; a project is loaded when it is chosen there,
+through the menu, or named on the command line.
 """
 
 from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6 import QtCore, QtGui, QtWidgets
+from PySide6 import QtGui, QtWidgets
 
 from app.config import variants
 from app.dialogs import NewProjectDialog
-from app.project import Project
+from app.project import PROJECTS_DIR, Project
 from app.projectview import ProjectView
 from app.startpage import StartPage
+from app.testswindow import TestsWindow
+from app.widgets import TabCloseButton
 from app.workspace import Workspace
-from common.variant import find_variants
+from common.variant import ROOT, VARIANTS_DIR, find_variants
+from common.widgets import open_path
 
 
 class MainWindow(QtWidgets.QMainWindow):
@@ -31,9 +34,7 @@ class MainWindow(QtWidgets.QMainWindow):
             self.restoreGeometry(geometry)
 
         self.tabs = QtWidgets.QTabWidget()
-        self.tabs.setTabsClosable(True)
         self.tabs.setDocumentMode(True)
-        self.tabs.tabCloseRequested.connect(self.close_tab)
         self.tabs.currentChanged.connect(self._on_tab_changed)
         self.setCentralWidget(self.tabs)
 
@@ -42,24 +43,32 @@ class MainWindow(QtWidgets.QMainWindow):
         self.start.new_requested.connect(self.new_project)
         self.start.browse_requested.connect(self.browse_project)
         self.tabs.addTab(self.start, "Start")
-        self.tabs.tabBar().setTabButton(0, QtWidgets.QTabBar.ButtonPosition.RightSide, None)
-        self.tabs.tabBar().setTabButton(0, QtWidgets.QTabBar.ButtonPosition.LeftSide, None)
 
-        corner = QtWidgets.QWidget()
-        row = QtWidgets.QHBoxLayout(corner)
-        row.setContentsMargins(0, 2, 6, 2)
-        row.setSpacing(6)
-        new_button = QtWidgets.QPushButton("Neues Projekt …")
-        new_button.setObjectName("small")
-        new_button.clicked.connect(self.new_project)
-        row.addWidget(new_button)
-        open_button = QtWidgets.QPushButton("Projekt öffnen …")
-        open_button.setObjectName("small")
-        open_button.clicked.connect(self.browse_project)
-        row.addWidget(open_button)
-        self.tabs.setCornerWidget(corner, QtCore.Qt.Corner.TopRightCorner)
-
+        self._build_menu()
         self.start.refresh()
+
+    def _build_menu(self) -> None:
+        bar = self.menuBar()
+        project = bar.addMenu("&Projekt")
+        project.addAction("&Neues Projekt …", QtGui.QKeySequence.StandardKey.New, self.new_project)
+        project.addAction("Projekt &öffnen …", QtGui.QKeySequence.StandardKey.Open, self.browse_project)
+        project.addSeparator()
+        self.close_action = project.addAction("Projekt &schliessen",
+                                              QtGui.QKeySequence.StandardKey.Close,
+                                              self.close_current)
+        project.addSeparator()
+        project.addAction("Ordner &projects/ öffnen", lambda: open_path(self, PROJECTS_DIR))
+        project.addAction("Ordner &variants/ öffnen", lambda: open_path(self, VARIANTS_DIR))
+        project.addSeparator()
+        project.addAction("&Beenden", QtGui.QKeySequence.StandardKey.Quit, self.close)
+        tests = bar.addMenu("&Tests")
+        tests.addAction("Tests &ausführen …", QtGui.QKeySequence("Ctrl+T"), self.show_tests)
+        help_menu = bar.addMenu("&Hilfe")
+        help_menu.addAction("&Beschreibung (README)", lambda: open_path(self, ROOT / "README.md"))
+        help_menu.addAction("&Architektur und Schnittstellen",
+                            lambda: open_path(self, ROOT / "ARCHITECTURE.md"))
+        help_menu.addSeparator()
+        help_menu.addAction("&Über IFCMapping", self.about)
 
     # ── projects ───────────────────────────────────────────────────────────
 
@@ -87,6 +96,9 @@ class MainWindow(QtWidgets.QMainWindow):
         view.changed.connect(lambda v=view: self._refresh_tab(v))
         index = self.tabs.addTab(view, project.name)
         self.tabs.setTabToolTip(index, str(folder))
+        close = TabCloseButton()
+        close.clicked.connect(lambda _=False, v=view: self.close_view(v))
+        self.tabs.tabBar().setTabButton(index, QtWidgets.QTabBar.ButtonPosition.RightSide, close)
         self.tabs.setCurrentIndex(index)
         self.workspace.remember(folder)
         self.start.refresh()
@@ -120,15 +132,35 @@ class MainWindow(QtWidgets.QMainWindow):
             return
         self.open_project(Path(folder))
 
-    def close_tab(self, index: int) -> None:
-        if index == 0:
-            return
-        view = self.tabs.widget(index)
-        if isinstance(view, ProjectView) and not view.can_close():
+    def close_view(self, view: ProjectView) -> None:
+        index = self.tabs.indexOf(view)
+        if index <= 0 or not view.can_close():
             return
         self.tabs.removeTab(index)
         view.deleteLater()
         self.start.refresh()
+
+    def close_current(self) -> None:
+        view = self.tabs.currentWidget()
+        if isinstance(view, ProjectView):
+            self.close_view(view)
+
+    def show_tests(self) -> None:
+        """The test suite in its own window, started right away."""
+        if getattr(self, "tests_window", None) is None:
+            self.tests_window = TestsWindow(self)
+        self.tests_window.show()
+        self.tests_window.raise_()
+        self.tests_window.activateWindow()
+        self.tests_window.run()
+
+    def about(self) -> None:
+        QtWidgets.QMessageBox.about(
+            self, "Über IFCMapping",
+            "<b>IFCMapping</b><br>Vom einpoligen Anlagenschema über den IFC-Export aus Revit "
+            "zum angereicherten IFC4.3-Modell nach dem SBB-Fachdatenkatalog, mit Schaltsimulation "
+            "und Prüfung gegen eine IDS.<br><br>Zertifikatsarbeit CAS Digital Construction. "
+            "Alles bleibt auf dem Rechner.")
 
     def _refresh_tab(self, view: ProjectView) -> None:
         index = self.tabs.indexOf(view)
@@ -144,6 +176,8 @@ class MainWindow(QtWidgets.QMainWindow):
             view = self.tabs.widget(index)
             if isinstance(view, ProjectView):
                 self.setWindowTitle(f"IFCMapping: {view.project.name}")
+        if hasattr(self, "close_action"):
+            self.close_action.setEnabled(index > 0)
 
     def closeEvent(self, event: QtGui.QCloseEvent) -> None:
         for view in self.views():

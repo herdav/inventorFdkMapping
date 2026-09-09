@@ -107,7 +107,7 @@ class MainWindow(QtWidgets.QMainWindow):
             grid, 1, "plant.yaml", "die Anlagenkonfiguration dieser Anlage",
             lambda: self._choose_file(self.plant_field, "plant.yaml wählen", "YAML (*.yaml *.yml)"))
         self.mapping_field = self._path_row(
-            grid, 2, "mapping.csv", "Revit-Typname, FDK-Objekttyp, IFC-Klasse",
+            grid, 2, "mapping.csv", "Revit type, FDK-Objekttyp, Entity",
             lambda: self._choose_file(self.mapping_field, "mapping.csv wählen", "CSV (*.csv)"))
         self.out_field = self._path_row(grid, 3, "Ausgabe", "out/", self._choose_out)
         self.out_field.setText(str(DEFAULT_OUT))

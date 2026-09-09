@@ -46,6 +46,21 @@ class StatusLabel(QtWidgets.QLabel):
         self.setStyleSheet(f"color: {COLOURS.get(level, STATUS_COLOURS.get(level, COLOURS['muted']))};")
 
 
+class TabCloseButton(QtWidgets.QToolButton):
+    """The close mark of a project tab: a quiet cross that only lights up
+    under the pointer.  Styled through QToolButton#tabclose in the theme."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.setObjectName("tabclose")
+        self.setText("✕")
+        self.setAutoRaise(True)
+        self.setFixedSize(16, 16)
+        self.setCursor(QtCore.Qt.CursorShape.PointingHandCursor)
+        self.setToolTip("Projekt schliessen")
+        self.setFocusPolicy(QtCore.Qt.FocusPolicy.NoFocus)
+
+
 class PathRow(QtWidgets.QWidget):
     """Label, line edit and a chooser button; emits changed(Path or None)."""
 

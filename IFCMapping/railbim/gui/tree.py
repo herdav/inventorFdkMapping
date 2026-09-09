@@ -27,21 +27,35 @@ class StructureTree(QtWidgets.QWidget):
         column = QtWidgets.QVBoxLayout(self)
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(6)
+        row = QtWidgets.QHBoxLayout()
+        row.setSpacing(6)
         self.filter = QtWidgets.QLineEdit()
-        self.filter.setPlaceholderText("Filtern nach Bezeichnung oder Klasse …")
+        self.filter.setPlaceholderText("Filtern nach Bezeichnung oder Entity …")
         self.filter.setClearButtonEnabled(True)
         self.filter.textChanged.connect(self._apply_filter)
-        column.addWidget(self.filter)
+        row.addWidget(self.filter, 1)
+        expand = QtWidgets.QPushButton("Aufklappen")
+        expand.setObjectName("small")
+        expand.setToolTip("Alle Äste öffnen")
+        expand.clicked.connect(self.tree_expand_all)
+        row.addWidget(expand)
+        collapse = QtWidgets.QPushButton("Zuklappen")
+        collapse.setObjectName("small")
+        collapse.setToolTip("Alle Äste schliessen, die obersten bleiben offen")
+        collapse.clicked.connect(self.tree_collapse_all)
+        row.addWidget(collapse)
+        column.addLayout(row)
         self.tree = QtWidgets.QTreeWidget()
-        self.tree.setHeaderLabels(["Bezeichnung", "Klasse"])
+        self.tree.setHeaderLabels(["Bezeichnung", "Entity"])
         self.tree.setAlternatingRowColors(True)
         self.tree.setUniformRowHeights(True)
         self.tree.setIconSize(QtCore.QSize(10, 10))
         header = self.tree.header()
-        header.setStretchLastSection(False)
-        header.setSectionResizeMode(0, QtWidgets.QHeaderView.ResizeMode.Stretch)
+        header.setStretchLastSection(True)
+        header.setSectionResizeMode(0, QtWidgets.QHeaderView.ResizeMode.Interactive)
         header.setSectionResizeMode(1, QtWidgets.QHeaderView.ResizeMode.Interactive)
-        self.tree.setColumnWidth(1, 150)
+        header.setSectionsMovable(True)
+        self.tree.setColumnWidth(0, 250)
         self.tree.itemSelectionChanged.connect(self._on_selection)
         self.tree.itemDoubleClicked.connect(self._on_double_click)
         column.addWidget(self.tree, 1)
@@ -136,13 +150,30 @@ class StructureTree(QtWidgets.QWidget):
         if gid:
             self.framed.emit(gid)
 
+    # ── folding ────────────────────────────────────────────────────────────
+
+    def tree_expand_all(self) -> None:
+        self.tree.expandAll()
+
+    def tree_collapse_all(self) -> None:
+        """Everything closed except the roots, so the tree stays readable."""
+        self.tree.collapseAll()
+        for i in range(self.tree.topLevelItemCount()):
+            self.tree.topLevelItem(i).setExpanded(True)
+
     # ── filter ─────────────────────────────────────────────────────────────
 
     def _apply_filter(self, text: str) -> None:
+        """Shows every row that matches, with its ancestors; every other row
+        is hidden.  Each child is visited, whether an earlier one matched or
+        not, so a stale hidden state never survives."""
         needle = text.strip().lower()
 
         def visit(item: QtWidgets.QTreeWidgetItem) -> bool:
-            shown = any(visit(item.child(i)) for i in range(item.childCount()))
+            shown = False
+            for i in range(item.childCount()):
+                if visit(item.child(i)):
+                    shown = True
             if not needle or needle in item.text(0).lower() or needle in item.text(1).lower():
                 shown = True
             item.setHidden(not shown)

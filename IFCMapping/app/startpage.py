@@ -1,5 +1,5 @@
 """
-StartPage: what the app does, and the projects it knows.
+StartPage: what the app does, as a flow diagram, and the projects it knows.
 """
 
 from __future__ import annotations
@@ -8,11 +8,20 @@ from pathlib import Path
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
-from app.project import STATUS_WORDS, STEP_SUBTITLES, STEP_TITLES, STEPS, Project
+from app.flow import FlowDiagram
+from app.project import PROJECTS_DIR, STATUS_WORDS, STEPS, Project
 from app.widgets import Header
 from app.workspace import Workspace
 from common.theme import COLOURS, STATUS_COLOURS
 from common.widgets import heading, muted
+
+
+def short_path(folder: Path) -> str:
+    """projects/<name> for the app's own folder, the full path elsewhere."""
+    try:
+        return "projects/" + folder.resolve().relative_to(PROJECTS_DIR.resolve()).as_posix()
+    except ValueError:
+        return str(folder)
 
 
 class StartPage(QtWidgets.QWidget):
@@ -28,27 +37,14 @@ class StartPage(QtWidgets.QWidget):
 
     def _build(self) -> None:
         layout = QtWidgets.QVBoxLayout(self)
-        layout.setContentsMargins(28, 22, 28, 20)
-        layout.setSpacing(18)
+        layout.setContentsMargins(24, 16, 24, 14)
+        layout.setSpacing(12)
         layout.addWidget(Header("IFCMapping",
                                 "Vom einpoligen Anlagenschema über den IFC-Export aus Revit zum "
-                                "angereicherten IFC4.3-Modell mit Schaltsimulation, in drei Schritten "
-                                "je Projekt. Alles bleibt auf dem Rechner."))
-
-        steps = QtWidgets.QHBoxLayout()
-        steps.setSpacing(12)
-        for i, step in enumerate(STEPS, 1):
-            card = QtWidgets.QFrame()
-            card.setObjectName("card")
-            column = QtWidgets.QVBoxLayout(card)
-            column.setContentsMargins(14, 12, 14, 12)
-            column.setSpacing(4)
-            title = QtWidgets.QLabel(f"{i}  {STEP_TITLES[step]}")
-            title.setStyleSheet("font-weight: 600;")
-            column.addWidget(title)
-            column.addWidget(muted(STEP_SUBTITLES[step]))
-            steps.addWidget(card, 1)
-        layout.addLayout(steps)
+                                "angereicherten IFC4.3-Modell mit Schaltsimulation und Prüfung. "
+                                "Drei Schritte je Projekt, alles bleibt auf dem Rechner."))
+        self.flow = FlowDiagram()
+        layout.addWidget(self.flow)
 
         head = QtWidgets.QHBoxLayout()
         head.addWidget(heading("Projekte"), 1)
@@ -68,7 +64,9 @@ class StartPage(QtWidgets.QWidget):
         layout.addWidget(self.list, 1)
 
         row = QtWidgets.QHBoxLayout()
-        row.addStretch(1)
+        row.addWidget(muted("Projekte unter projects/ erscheinen von selbst, andere über „Ordner öffnen“. "
+                            "Die Vorgaben unter variants/ verändert die App nie; ein Projekt passt "
+                            "sie in einer eigenen Kopie an."), 1)
         self.forget_button = QtWidgets.QPushButton("Aus der Liste entfernen")
         self.forget_button.setObjectName("small")
         self.forget_button.clicked.connect(self._forget)
@@ -78,10 +76,6 @@ class StartPage(QtWidgets.QWidget):
         self.open_button.clicked.connect(lambda: self._open(self.list.currentItem()))
         row.addWidget(self.open_button)
         layout.addLayout(row)
-        layout.addWidget(muted("Ein Projekt ist ein Ordner mit project.json, input/, config/ und out/. "
-                               "Projekte unter projects/ erscheinen von selbst, andere über „Ordner öffnen“. "
-                               "Die Vorgaben der Anlagentypen liegen unter variants/ und werden von der "
-                               "App nie verändert; ein Projekt passt sie in einer eigenen Kopie an."))
         self._update_buttons()
 
     def refresh(self) -> None:
@@ -93,18 +87,16 @@ class StartPage(QtWidgets.QWidget):
                 continue
             item = QtWidgets.QListWidgetItem()
             item.setData(QtCore.Qt.ItemDataRole.UserRole, str(folder))
-            states = "   ".join(
-                f"{i}: {STATUS_WORDS[project.status_of(s)]}" for i, s in enumerate(STEPS, 1))
+            states = " · ".join(
+                f"{i} {STATUS_WORDS[project.status_of(s)]}" for i, s in enumerate(STEPS, 1))
             try:
                 variant_name = project.load_variant().name
             except Exception:                        # noqa: BLE001
                 variant_name = project.variant
             config = (f"eigene Konfiguration, aus {variant_name}" if project.has_own_variant
                       else f"Vorgabe {variant_name}")
-            item.setText(f"{project.name}\n{folder}\n{states}   |   {config}")
-            item.setToolTip(f"Variante {project.variant}"
-                            + (", im Projekt angepasst" if project.has_own_variant else "")
-                            + f", zuletzt geändert {project.modified}")
+            item.setText(f"{project.name}\n{states} · {config} · {short_path(Path(folder))}")
+            item.setToolTip(f"{folder}\nzuletzt geändert {project.modified}")
             done = sum(1 for s in STEPS if project.status_of(s) == "done")
             colour = STATUS_COLOURS["done"] if done == len(STEPS) else COLOURS["text"]
             item.setForeground(QtGui.QColor(colour))

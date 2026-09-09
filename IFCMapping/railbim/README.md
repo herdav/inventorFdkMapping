@@ -68,14 +68,22 @@ from the `model.json` fdkMapping writes next to the IFC
 * **An insulator never conducts.**  `predefined == INSULATOR` gets no
   internal edge, ports or not.
 * **Every use case is a lens.**  `lens.paint(element, context)` returns
-  colour and opacity; the 3D view knows neither sectors nor states.  Three
-  lenses: switching state, sectors, object type.  On screen a lens is
-  called "Ansicht".
+  colour and opacity; the 3D view knows neither sectors nor states.  Two
+  lenses: the switching state, which paints a live part in the colour of
+  its sector (the busbar and the feeder bay, which belong to no sector, in
+  the plain live colour) and a dead part grey, and the object type.  The
+  same rule, `state_colour`, gives the lists and the inspector their dots.
+  On screen a lens is called "Ansicht".
 
 ## The window
 
-Left the views, the switching devices as toggle switches with a bolt for
-"live", the sectors with the switches that feed them, and the check card.
+Left the views, the switching devices as toggle switches with a dot that
+is filled in the sector colour when the device is under tension, the
+sectors with the switches that feed them, and the check card.  With the
+object type view a palette can be chosen (Okabe-Ito, safe for colour-blind
+readers, is the default; three more) and a legend lists every object type
+in the model with its colour and count; the choice is kept in the
+scenario.
 In the middle the 3D view: orbit with the left mouse button, pan with the
 right one, zoom with the wheel, `Home` or `F` frames everything, a double
 click on a row of the tree frames that element.  A click selects the

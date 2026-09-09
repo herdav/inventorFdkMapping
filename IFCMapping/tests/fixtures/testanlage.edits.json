@@ -1,0 +1,20 @@
+{
+  "source": "testanlage.dxf",
+  "plant": {},
+  "sectors": {
+    "Sektor -Cyan": {
+      "label": "C",
+      "key": "C"
+    },
+    "Sektor -Magenta": {
+      "label": "A",
+      "key": "A"
+    },
+    "Sektor -Grün": {
+      "label": "B",
+      "key": "B"
+    }
+  },
+  "switches": {},
+  "separators": {}
+}

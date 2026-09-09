@@ -6,7 +6,7 @@
   <info>
     <title>SBB FDK: Schaltposten Bahnstrom</title>
     <version>1.0</version>
-    <description>Prüft, ob die Bauteile eines Schaltpostens dem SBB-Fachdatenkatalog folgen: FDK-Objekttyp-ID, Objekttypname, Bezeichnung, die IFC-Klasse je Objekttyp und der SystemType an den Ports.</description>
+    <description>Prüft, ob die Bauteile eines Schaltpostens dem SBB-Fachdatenkatalog folgen: FDK-Objekttyp-ID, Objekttypname, Bezeichnung, die Entity je Objekttyp und der SystemType an den Ports.</description>
     <date>2026-09-06</date>
     <purpose>Modellprüfung</purpose>
   </info>

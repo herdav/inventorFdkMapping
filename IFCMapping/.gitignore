@@ -14,3 +14,7 @@ dxfSchema/out/
 fdkMapping/out/
 railbim/out/
 *.bak
+
+# The one drawing that is a test fixture: the example reduced to the
+# layer table and the entities, see tests/test_drawing.py
+!tests/fixtures/*.dxf

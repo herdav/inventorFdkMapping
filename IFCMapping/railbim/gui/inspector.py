@@ -12,7 +12,7 @@ from railbim.graph import POWER, is_open
 from railbim.model import Index, Node
 from railbim.simulate import DEAD, LIVE, Simulation
 
-BOLT = "⚡"
+DOT = "●"          # a text glyph, not an emoji: it takes the colour it is given
 EMPTY = "Nichts ausgewählt. Klick auf ein Bauteil in der 3D-Ansicht oder in der Struktur."
 
 
@@ -46,7 +46,9 @@ class Inspector(QtWidgets.QScrollArea):
         self.label.setText(text)
 
     def show_element(self, index: Index, state: dict, sim: Simulation, gid: str,
-                     structure: list[Node]) -> None:
+                     structure: list[Node], colour: str | None = None) -> None:
+        """colour is what the 3D view paints this element in right now; the
+        live dot takes it so the inspector agrees with the picture."""
         el = index.elements.get(gid)
         if el is None:
             self.clear()
@@ -56,7 +58,7 @@ class Inspector(QtWidgets.QScrollArea):
         own = index.ports_of.get(gid, [])
         power = [p for p in own if (p.get("systemType") or POWER) == POWER]
         element_state = sim.element_state.get(gid)
-        muted_c, text_c, live_c = COLOURS["muted"], COLOURS["text"], COLOURS["live"]
+        muted_c, text_c, live_c = COLOURS["muted"], COLOURS["text"], colour or COLOURS["live"]
 
         def group(title: str) -> str:
             return (f"<tr><td colspan='2' style='padding:10px 0 4px; color:{muted_c}; "
@@ -68,17 +70,18 @@ class Inspector(QtWidgets.QScrollArea):
                     f"<td style='color:{text_c}; padding:2px 0;'>{value}</td></tr>")
 
         def flash(on: bool) -> str:
-            return f"<span style='color:{live_c}'>{BOLT}</span>" if on else "spannungsfrei"
+            return (f"<span style='color:{live_c}'>{DOT}</span> unter Spannung" if on
+                    else "spannungsfrei")
 
         html = ["<table cellspacing='0' cellpadding='0'>", group("Aus dem IFC"),
                 row("Bezeichnung", el["name"]),
                 row("Objekttyp", el.get("type") or ""),
                 row("FDK", el.get("fdk") or "keine"),
-                row("IFC-Klasse", f"{el['class']}, {el['predefined']}"
+                row("Entity", f"{el['class']}, {el['predefined']}"
                     if el.get("predefined") else el["class"])]
         chain = path_to(structure, gid)
         if len(chain) > 1:
-            html.append(row("Liegt in", " › ".join(n.name for n in chain[:-1])))
+            html.append(row("Struktur", " › ".join(n.name for n in chain[:-1])))
         if sector:
             html.append(row("Sektor", sector["name"]))
         if drive:
@@ -88,7 +91,7 @@ class Inspector(QtWidgets.QScrollArea):
             html.append(row("Ports", "<br>".join(
                 f"{p['name']}: {p.get('flow') or 'ohne Richtung'}, {p.get('systemType') or POWER}"
                 for p in own)))
-        html.append(row("GlobalId", gid))
+        html.append(row("GUID", gid))
         html.append(group("Aus Simulation und Bedienung"))
         if el.get("switchable"):
             html.append(row("Stellung", "offen" if is_open(state, gid) else "geschlossen"))

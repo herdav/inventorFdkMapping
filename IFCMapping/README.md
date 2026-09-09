@@ -40,9 +40,11 @@ First as a dry run, then written: `out/mapping/<name>_fdk.ifc`,
 to the report.
 
 **3  Simulation und Prüfung.** The enriched model in 3D: a click on a
-switching device, and its sector goes dead.  Three views (switching state,
-sectors, object type), the switches as toggle switches, the IFC as a
-collapsible structure tree from the project down to the ports, an inspector
+switching device, and its sector goes dead.  Two views: the switching
+state, which paints every live part in the colour of its sector and every
+dead part grey, and the object type.  The switches as toggle switches
+with a dot in the same colour, the IFC as a collapsible structure tree
+from the project down to the ports, an inspector
 that keeps apart what the IFC says and what the simulation makes of it,
 and the check against the IDS of the variant with a report.  The default
 switch positions come from `plant.yaml` by way of `model.json`; the IFC
@@ -165,7 +167,14 @@ python -m unittest discover
 runs the contract tests (`plant.yaml`, `model.json`, the enriched IFC,
 `variant.yaml` and that `mapping.csv` agrees with the IDS), the interface
 tests (the panels and functions the app relies on), the step status and
-configuration logic, and the six simulation tests of railbim.
+configuration logic, the six simulation tests of railbim, the GUI smoke
+tests, which build every panel and page on Qt's offscreen platform
+without opening a window, and the regression test of step 1 on the
+drawing in `tests/fixtures/` (the example reduced to its layer table and
+entities).  The same suite runs inside the application: menu *Tests →
+Tests ausführen*, one row per layer with what it guards, one per test
+with its result and duration, the message of a failed test below.
+`python -m tests.runner` prints the same run as JSON lines.
 The full chain from drawing to check runs as well when the example project
 is on the machine.
 

@@ -244,7 +244,7 @@ checked by `tests/test_interfaces.py`.
 | `modeljson.load_model_json(path) -> Loaded`, `adopt_default_state(loaded, ifc_path) -> list[str]` | |
 | `model.Index(model)`, `model.Loaded`, `model.Node`, `model.natural_key` | |
 | `graph.default_state`, `graph.is_open`, `simulate.simulate(index, state) -> Simulation`, `simulate.switches_feeding`, `simulate.islands` | |
-| `lenses.build_lenses(conv) -> list[Lens]`, `lenses.Context` | |
+| `lenses.build_lenses(conv) -> list[Lens]`, `lenses.Context(index, state, sim, conv)`, `lenses.state_colour(el, ctx)` | two lenses, `schaltzustand` and `objekttyp`; `state_colour` is the one rule for live and dead |
 | `ids.parse_ids(xml, title) -> Ids`, `run_ids(ids, entities) -> IdsResult`, `result_markdown`, `result_to_json`, `result_from_json`, `describe_facet` | |
 | `gui.dialogs.IdsRulesDialog`, `IdsReportDialog`, `save_image_dialog` | |
 | `conventions.Conventions.from_variant(variant)` | fields incl. `ids_path` |
@@ -303,10 +303,16 @@ update the table here, run everything:
 
 ```
 cd IFCMapping
-python -m unittest discover          # contracts, interfaces, project status, simulation
+python -m unittest discover          # contracts, interfaces, project status, simulation, GUI smoke
 python -m pyflakes app common dxfSchema fdkMapping railbim tests
 python -m dxfSchema --help && python -m fdkMapping --help && python -m railbim --help
 ```
+
+**Every fix brings its test.**  A bug that reached the user is a missing
+test.  The change that fixes it adds, in the layer where the bug lived,
+the test that would have forced it: the check that `mapping.csv` and the
+IDS name the same classes is the pattern.  The suite also runs inside the
+app (menu *Tests*), so a run costs nothing but a click.
 
 Conventions that hold everywhere: code, comments and configuration keys in
 English; user-facing text and reports in German, with the domain terms as

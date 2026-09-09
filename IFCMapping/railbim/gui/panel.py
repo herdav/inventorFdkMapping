@@ -25,14 +25,14 @@ from common.theme import COLOURS
 from common.widgets import heading
 from railbim.conventions import Conventions
 from railbim.graph import default_state
-from railbim.gui.controls import CheckCard, LensBar, SectorList, SwitchList
+from railbim.gui.controls import CheckCard, LensBar, PaletteChooser, SectorList, SwitchList
 from railbim.gui.dialogs import IdsReportDialog, IdsRulesDialog
 from railbim.gui.inspector import Inspector
 from railbim.gui.tree import StructureTree
 from railbim.gui.viewer import Viewer3D
 from railbim.ids import Ids, IdsResult, parse_ids, run_ids
 from railbim.ifc import read_ifc
-from railbim.lenses import Context, build_lenses
+from railbim.lenses import DEFAULT_PALETTE, PALETTES, Context, build_lenses, palette, state_colour
 from railbim.model import Index, Loaded
 from railbim.modeljson import adopt_default_state, load_model_json
 from railbim.simulate import Simulation, simulate
@@ -51,6 +51,7 @@ class SimulationPanel(QtWidgets.QWidget):
         self.conv = conv or Conventions()
         self.lenses = build_lenses(self.conv)
         self.lens_id = self.lenses[0].id
+        self.palette_id = DEFAULT_PALETTE
         self.current: Loaded | None = None
         self.index: Index | None = None
         self.state: dict[str, str] = {}
@@ -59,6 +60,7 @@ class SimulationPanel(QtWidgets.QWidget):
         self.ids: Ids | None = None
         self.ids_problem: str | None = None
         self.result: IdsResult | None = None
+        self.context: Context | None = None
         self._build()
         self.draw()
 
@@ -92,6 +94,11 @@ class SimulationPanel(QtWidgets.QWidget):
         self.lens_bar.set_lenses(self.lenses, self.lens_id)
         self.lens_bar.chosen.connect(self.set_lens)
         column.addWidget(self.lens_bar)
+        self.palette_chooser = PaletteChooser()
+        self.palette_chooser.set_current(self.palette_id)
+        self.palette_chooser.chosen.connect(self.set_palette)
+        self.palette_chooser.setVisible(False)
+        column.addWidget(self.palette_chooser)
 
         column.addWidget(heading("Schaltgeräte"))
         self.switches = SwitchList()
@@ -240,10 +247,12 @@ class SimulationPanel(QtWidgets.QWidget):
     # ── scenario: switch positions and lens ────────────────────────────────
 
     def scenario(self) -> dict:
-        return {"model": self.source_name, "state": dict(self.state), "lens": self.lens_id}
+        return {"model": self.source_name, "state": dict(self.state), "lens": self.lens_id,
+                "palette": self.palette_id}
 
     def apply_scenario(self, data: dict) -> bool:
-        """Takes positions and lens from a saved scenario of the same model."""
+        """Takes positions, lens and palette from a saved scenario of the
+        same model."""
         if self.index is None or not data or data.get("model") != self.source_name:
             return False
         for gid, position in (data.get("state") or {}).items():
@@ -253,6 +262,10 @@ class SimulationPanel(QtWidgets.QWidget):
         if lens and any(l.id == lens for l in self.lenses):
             self.lens_id = lens
             self.lens_bar.set_current(lens)
+        chosen = data.get("palette")
+        if chosen in PALETTES:
+            self.palette_id = chosen
+            self.palette_chooser.set_current(chosen)
         self.draw()
         return True
 
@@ -260,6 +273,14 @@ class SimulationPanel(QtWidgets.QWidget):
 
     def set_lens(self, lens_id: str) -> None:
         self.lens_id = lens_id
+        self.draw()
+        self.scenario_changed.emit()
+
+    def set_palette(self, palette_id: str) -> None:
+        if palette_id not in PALETTES:
+            return
+        self.palette_id = palette_id
+        self.palette_chooser.set_current(palette_id)
         self.draw()
         self.scenario_changed.emit()
 
@@ -324,17 +345,22 @@ class SimulationPanel(QtWidgets.QWidget):
         if self.index is None:
             self.switches.render(None, {}, None)
             self.sectors.render(None, {}, None)
+            self.palette_chooser.render(None, None)
+            self.palette_chooser.setVisible(False)
             self._render_check()
             self.inspector.clear("Kein Modell geladen.")
             return
         self.sim = simulate(self.index, self.state)
-        ctx = Context(self.index, self.state, self.sim)
+        ctx = Context(self.index, self.state, self.sim, self.conv, palette(self.palette_id))
+        self.context = ctx
+        self.palette_chooser.setVisible(self.lens_id == "objekttyp")
+        self.palette_chooser.render(self.index, ctx)
         lens = next(l for l in self.lenses if l.id == self.lens_id)
         colours = {e["gid"]: lens.paint(e, ctx) for e in self.index.model["elements"]}
         self.viewer.paint(colours)
         self.viewer.highlight(self.selected)
         self.tree.paint(colours)
-        self.switches.render(self.index, self.state, self.sim)
+        self.switches.render(self.index, self.state, self.sim, ctx)
         self.sectors.render(self.index, self.state, self.sim)
         self._render_check()
         self._render_selection()
@@ -343,8 +369,11 @@ class SimulationPanel(QtWidgets.QWidget):
         if self.index is None or self.sim is None or not self.selected:
             self.inspector.clear()
             return
+        el = self.index.elements.get(self.selected)
+        colour = (state_colour(el, self.context)[0]
+                  if el is not None and self.context is not None else None)
         self.inspector.show_element(self.index, self.state, self.sim, self.selected,
-                                    self.current.structure if self.current else [])
+                                    self.current.structure if self.current else [], colour)
 
     def _render_check(self) -> None:
         problem = self.ids_problem

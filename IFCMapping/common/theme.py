@@ -30,7 +30,7 @@ COLOURS = {
     "dead":      "#5c636e",
     "feed":      "#d9825f",
     "missing":   "#f08c3a",
-    "live":      "#e0664c",
+    "live":      "#d9825f",
 }
 
 # One colour per status level, used by tables, canvas markers and badges.
@@ -158,6 +158,18 @@ def stylesheet() -> str:
         QSplitter::handle:horizontal {{ width: 3px; }}
         QSplitter::handle:vertical {{ height: 3px; }}
         QRadioButton, QCheckBox {{ spacing: 6px; }}
+        QMenuBar {{ background: {c['window']}; border-bottom: 1px solid {c['border']};
+                    padding: 2px 6px; }}
+        QMenuBar::item {{ padding: 4px 10px; border-radius: 4px; }}
+        QMenuBar::item:selected {{ background: {c['raised']}; }}
+        QMenu {{ background: {c['raised']}; border: 1px solid {c['border']}; padding: 4px; }}
+        QMenu::item {{ padding: 5px 24px 5px 12px; border-radius: 4px; }}
+        QMenu::item:selected {{ background: {c['accent']}; color: {c['window']}; }}
+        QMenu::item:disabled {{ color: {c['muted']}; }}
+        QMenu::separator {{ height: 1px; background: {c['border']}; margin: 4px 6px; }}
+        QToolButton#tabclose {{ background: transparent; border: none; border-radius: 8px;
+                                padding: 0; color: {c['muted']}; font-size: 11px; }}
+        QToolButton#tabclose:hover {{ background: {c['border']}; color: {c['text']}; }}
         QToolTip {{ background: {c['raised']}; color: {c['text']};
                     border: 1px solid {c['border']}; }}
         QProgressBar {{

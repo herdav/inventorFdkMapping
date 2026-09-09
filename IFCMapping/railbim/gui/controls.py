@@ -2,30 +2,52 @@
 The controls of the left column: the lens buttons, the switches as toggle
 switches, the sectors with their feeders, and the check card.  Each one
 renders from (index, state, sim) and reports what the user did through
-signals; none of them changes the model itself.
+signals; none of them changes the model itself.  Live is shown as a
+filled dot in the colour the 3D view uses, dead as an outline.
 """
 
 from __future__ import annotations
 
-from PySide6 import QtCore, QtWidgets
+from PySide6 import QtCore, QtGui, QtWidgets
 
 from common.theme import COLOURS
 from common.widgets import ToggleSwitch, clear_layout, muted
 from railbim.graph import is_open
 from railbim.ids import Ids, IdsResult
-from railbim.lenses import GREY, Lens
+from railbim.lenses import GREY, PALETTES, Context, Lens, state_colour
 from railbim.model import Index, natural_key
 from railbim.simulate import LIVE, Simulation, switches_feeding
 
-BOLT = "⚡"
 
+class StateDot(QtWidgets.QWidget):
+    """A small circle next to a name: filled in a colour when the thing is
+    live, an outline when it is not."""
 
-def bolt(on: bool) -> QtWidgets.QLabel:
-    label = QtWidgets.QLabel(BOLT if on else "")
-    label.setFixedWidth(16)
-    label.setStyleSheet(f"color: {COLOURS['live']}; font-size: 14px;")
-    label.setToolTip("unter Spannung" if on else "")
-    return label
+    def __init__(self, size: int = 10) -> None:
+        super().__init__()
+        self._size = size
+        self.setFixedSize(size + 6, size + 6)
+        self.colour = GREY
+        self.live = False
+
+    def set_state(self, colour: str | None, live: bool, tip: str = "") -> None:
+        self.colour = colour or GREY
+        self.live = live
+        self.setToolTip(tip)
+        self.update()
+
+    def paintEvent(self, event: QtGui.QPaintEvent) -> None:    # noqa: N802
+        painter = QtGui.QPainter(self)
+        painter.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+        rect = QtCore.QRectF(3, 3, self._size, self._size)
+        if self.live:
+            painter.setPen(QtCore.Qt.PenStyle.NoPen)
+            painter.setBrush(QtGui.QColor(self.colour))
+        else:
+            painter.setPen(QtGui.QPen(QtGui.QColor(COLOURS["dead"]), 1.5))
+            painter.setBrush(QtCore.Qt.BrushStyle.NoBrush)
+            rect = rect.adjusted(1, 1, -1, -1)
+        painter.drawEllipse(rect)
 
 
 class LensBar(QtWidgets.QWidget):
@@ -63,8 +85,66 @@ class LensBar(QtWidgets.QWidget):
             button.setChecked(True)
 
 
+class PaletteChooser(QtWidgets.QWidget):
+    """The colour palette of the object type lens, and a legend: one row
+    per FDK object type in the model with its colour and count.  Shown
+    only while that lens is active."""
+
+    chosen = QtCore.Signal(str)
+
+    def __init__(self) -> None:
+        super().__init__()
+        column = QtWidgets.QVBoxLayout(self)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(4)
+        row = QtWidgets.QHBoxLayout()
+        row.setSpacing(8)
+        row.addWidget(muted("Farben"))
+        self.combo = QtWidgets.QComboBox()
+        for palette_id, (name, _) in PALETTES.items():
+            self.combo.addItem(name, palette_id)
+        self.combo.currentIndexChanged.connect(
+            lambda _: self.chosen.emit(self.combo.currentData()))
+        row.addWidget(self.combo, 1)
+        column.addLayout(row)
+        self.legend = QtWidgets.QVBoxLayout()
+        self.legend.setSpacing(2)
+        column.addLayout(self.legend)
+
+    def set_current(self, palette_id: str) -> None:
+        index = self.combo.findData(palette_id)
+        if index >= 0 and index != self.combo.currentIndex():
+            self.combo.blockSignals(True)
+            self.combo.setCurrentIndex(index)
+            self.combo.blockSignals(False)
+
+    def render(self, index: Index | None, ctx: Context | None) -> None:
+        clear_layout(self.legend)
+        if index is None or ctx is None:
+            return
+        counts: dict[str, int] = {}
+        names: dict[str, str] = {}
+        for e in index.model.get("elements", []):
+            fdk = e.get("fdk")
+            if fdk:
+                counts[fdk] = counts.get(fdk, 0) + 1
+                names.setdefault(fdk, e.get("type") or fdk)
+        for fdk in ctx.types():
+            row = QtWidgets.QHBoxLayout()
+            row.setSpacing(8)
+            dot = StateDot()
+            dot.set_state(ctx.type_colour(fdk), True, fdk)
+            row.addWidget(dot)
+            label = QtWidgets.QLabel(f"{names.get(fdk, fdk)}  ({counts.get(fdk, 0)})")
+            label.setToolTip(fdk)
+            row.addWidget(label, 1)
+            self.legend.addLayout(row)
+
+
 class SwitchList(QtWidgets.QWidget):
-    """The switching devices, one toggle switch each: on means closed."""
+    """The switching devices, one toggle switch each: on means closed.  The
+    dot shows whether the device is under tension, in the colour of the
+    sector it feeds."""
 
     toggled = QtCore.Signal(str, bool)         # gid, closed
     reset = QtCore.Signal()
@@ -74,24 +154,25 @@ class SwitchList(QtWidgets.QWidget):
         self.column = QtWidgets.QVBoxLayout(self)
         self.column.setContentsMargins(0, 0, 0, 0)
         self.column.setSpacing(2)
-        self.rows: dict[str, tuple[ToggleSwitch, QtWidgets.QLabel, QtWidgets.QLabel]] = {}
+        self.rows: dict[str, tuple[ToggleSwitch, StateDot, QtWidgets.QLabel]] = {}
         self._order: list[str] = []
 
-    def render(self, index: Index | None, state: dict, sim: Simulation | None) -> None:
+    def render(self, index: Index | None, state: dict, sim: Simulation | None,
+               ctx: Context | None = None) -> None:
         devices = sorted(index.switchable(), key=lambda d: natural_key(d["name"])) if index else []
         order = [d["gid"] for d in devices]
         if order != self._order:
             self._rebuild(devices)
         for d in devices:
-            switch, flash, word = self.rows[d["gid"]]
+            switch, dot, word = self.rows[d["gid"]]
             closed = not is_open(state, d["gid"])
             switch.blockSignals(True)
             switch.setChecked(closed)
             switch.blockSignals(False)
             switch.setToolTip("geschlossen, Klick öffnet" if closed else "offen, Klick schliesst")
             live = sim is not None and sim.element_state.get(d["gid"]) == LIVE
-            flash.setText(BOLT if live else "")
-            flash.setToolTip("unter Spannung" if live else "")
+            colour = state_colour(d, ctx)[0] if ctx is not None and live else None
+            dot.set_state(colour, live, "unter Spannung" if live else "spannungsfrei")
             word.setText("geschlossen" if closed else "offen")
 
     def _rebuild(self, devices: list[dict]) -> None:
@@ -111,14 +192,14 @@ class SwitchList(QtWidgets.QWidget):
                 switch = ToggleSwitch(d["name"])
                 switch.toggled.connect(lambda on, gid=d["gid"]: self.toggled.emit(gid, on))
                 row.addWidget(switch, 1)
-                flash = bolt(False)
-                row.addWidget(flash)
+                dot = StateDot()
+                row.addWidget(dot)
                 word = QtWidgets.QLabel("")
                 word.setObjectName("muted")
                 word.setFixedWidth(78)
                 row.addWidget(word)
                 self.column.addLayout(row)
-                self.rows[d["gid"]] = (switch, flash, word)
+                self.rows[d["gid"]] = (switch, dot, word)
         reset = QtWidgets.QPushButton("Grundstellung")
         reset.setObjectName("small")
         reset.setToolTip("Jedes Schaltgerät zurück in die Stellung, die das Modell vorgibt")
@@ -128,6 +209,8 @@ class SwitchList(QtWidgets.QWidget):
 
 
 class SectorList(QtWidgets.QWidget):
+    """The sectors: a filled dot in the sector's colour when it is live, an
+    outline when it is dead, and the switches that feed it."""
 
     def __init__(self) -> None:
         super().__init__()
@@ -149,15 +232,17 @@ class SectorList(QtWidgets.QWidget):
                              for g in switches_feeding(index, state, s["gid"]))
             row = QtWidgets.QHBoxLayout()
             row.setSpacing(8)
-            dot = QtWidgets.QLabel("")
-            dot.setFixedSize(10, 10)
-            dot.setStyleSheet(f"background: {s.get('colour') or GREY}; border-radius: 5px;")
+            dot = StateDot()
+            dot.set_state(s.get("colour") or GREY, on,
+                          "unter Spannung" if on else "spannungsfrei")
             row.addWidget(dot)
-            text = s["name"] + (f", hängt an {', '.join(feeders)}" if on and feeders else "")
+            text = s["name"] + (f", hängt an {', '.join(feeders)}" if on and feeders else
+                                ", spannungsfrei" if not on else "")
             label = QtWidgets.QLabel(text)
             label.setWordWrap(True)
+            if not on:
+                label.setObjectName("muted")
             row.addWidget(label, 1)
-            row.addWidget(bolt(on))
             self.column.addLayout(row)
 
 

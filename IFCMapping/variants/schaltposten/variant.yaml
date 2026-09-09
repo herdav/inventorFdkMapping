@@ -91,6 +91,6 @@ mapping:
 simulation:
   ids: sbb-fdk-schaltposten.ids  # FDK-Konformitaet, 19 Regeln
   colours:
-    live: "#c8442a"
+    live: "#d9825f"              # unter Spannung, keinem Sektor zugeordnet (Sammelschiene, Speisefeld)
     dead: "#7e8388"
     outside: "#b9bcc0"

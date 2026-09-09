@@ -17,16 +17,16 @@ from fdkMapping.config import MAPPING_COLUMNS
 
 DELIMITER = ";"
 REQUIRED = ("revit_type", "fdk_id", "ifc_class")
-TITLES = {"revit_type": "Revit-Typ", "fdk_id": "FDK-ID", "fdk_name": "FDK-Name",
-          "ifc_class": "IFC-Klasse", "ifc_type_class": "IFC-Typklasse",
+TITLES = {"revit_type": "Revit type", "fdk_id": "FDK-ID", "fdk_name": "FDK-Name",
+          "ifc_class": "Entity", "ifc_type_class": "Type entity",
           "predefined_type": "PredefinedType", "role": "Rolle",
           "switchable": "schaltbar", "note": "Anmerkung"}
 TIPS = {"revit_type": "Typname aus Revit, wie er im IFC-Export steht (Teil nach dem Doppelpunkt)",
         "fdk_id": "Objekttyp-ID des Fachdatenkatalogs, zum Beispiel OBJ_FS_158",
         "fdk_name": "Objekttypname laut FDK",
-        "ifc_class": "IFC4.3-Klasse des Vorkommnisses",
-        "ifc_type_class": "IFC4.3-Typklasse, leer lässt den Typ als Proxy",
-        "predefined_type": "PredefinedType der Klasse, leer für NOTDEFINED",
+        "ifc_class": "Entity des Vorkommnisses in IFC4.3, zum Beispiel IfcSwitchingDevice",
+        "ifc_type_class": "Type entity in IFC4.3, zum Beispiel IfcSwitchingDeviceType; leer lässt den Typ als Proxy",
+        "predefined_type": "PredefinedType der Entity, leer für NOTDEFINED",
         "role": "structure, conductor, equipment oder perimeter",
         "switchable": "yes: das Bauteil ist ein Schaltgerät mit Stellung",
         "note": "frei"}
@@ -170,7 +170,7 @@ class MappingTableEditor(QtWidgets.QWidget):
                 out.append(f"Zeile {i}: Revit-Typ „{row['revit_type']}“ kommt zweimal vor")
             seen.add(row["revit_type"])
             if row["ifc_class"] and not row["ifc_class"].startswith("Ifc"):
-                out.append(f"Zeile {i}: „{row['ifc_class']}“ ist keine IFC-Klasse")
+                out.append(f"Zeile {i}: „{row['ifc_class']}“ ist keine IFC entity, der Name beginnt nicht mit Ifc")
         return out
 
     def save(self) -> bool:

@@ -13,7 +13,14 @@ from common.theme import COLOURS
 from common.widgets import ScrollDialog, chip, chips_row, muted
 from railbim.ids import Ids, IdsResult, describe_facet
 
-CARDINALITY = {"required": "erforderlich", "prohibited": "verboten", "optional": "optional"}
+CARDINALITY = {"required": "required", "prohibited": "prohibited", "optional": "optional"}
+
+
+def word(text: str) -> QtWidgets.QLabel:
+    """A muted word between chips; unlike muted() it does not wrap."""
+    label = QtWidgets.QLabel(text)
+    label.setObjectName("muted")
+    return label
 MARK = {"pass": "✓", "fail": "✗", "untested": "?"}
 MARK_COLOUR = {"pass": COLOURS["step"], "fail": COLOURS["error"], "untested": COLOURS["warn"]}
 
@@ -29,6 +36,15 @@ class IdsRulesDialog(ScrollDialog):
                 ("Regeln", str(len(ids.specs)))]
         line = "   ".join(f"{k}: {v}" for k, v in meta if v)
         self.body_layout.addWidget(muted(line))
+        legend = muted(
+            "Lesart: Applicability nennt die Objekte, auf die eine Regel zutrifft, Requirements, "
+            "was an ihnen stimmen muss. Ein Kästchen ist ein erlaubter Wert, „eines von“ eine "
+            "Auswahl, Pattern ein regulärer Ausdruck, „ist gesetzt“ verlangt nur, dass der Wert "
+            f"da ist. <span style='color:{COLOURS['step']}'>required</span> muss so vorhanden sein, "
+            f"<span style='color:{COLOURS['error']}'>prohibited</span> darf nicht vorhanden sein, "
+            f"<span style='color:{COLOURS['muted']}'>optional</span> gilt, wenn der Wert da ist.")
+        legend.setTextFormat(QtCore.Qt.TextFormat.RichText)
+        self.body_layout.addWidget(legend)
         for i, spec in enumerate(ids.specs, 1):
             self.body_layout.addWidget(self._rule_card(i, spec))
         self.finish_body()
@@ -50,15 +66,37 @@ class IdsRulesDialog(ScrollDialog):
         grid = QtWidgets.QGridLayout()
         grid.setHorizontalSpacing(20)
         top = QtCore.Qt.AlignmentFlag.AlignTop
-        grid.addWidget(self._facet_column("Gilt für", spec.applicability, False,
+        grid.addWidget(self._facet_column("Applicability", spec.applicability, False,
                                           self._occurrence(spec)), 0, 0, top)
-        grid.addWidget(self._facet_column("Verlangt", spec.requirements, True, None), 0, 1, top)
+        grid.addWidget(self._facet_column("Requirements", spec.requirements, True, None), 0, 1, top)
         grid.setColumnStretch(0, 1)
         grid.setColumnStretch(1, 1)
         column.addLayout(grid)
         if spec.instructions:
             column.addWidget(muted(spec.instructions))
         return card
+
+    @staticmethod
+    def _constraint_parts(facet, d: dict) -> list[QtWidgets.QWidget]:
+        """One line: a word that says how the values apply, then the values
+        as chips.  Nothing is said twice."""
+        if d["type"] == "broken":
+            return [word(d["constraint"])]
+        if d["type"] == "exists":
+            return [word("ist gesetzt")]
+        parts: list[QtWidgets.QWidget] = []
+        lead = {"enum": "eines von", "pattern": "Pattern"}.get(d["type"])
+        if lead:
+            parts.append(word(lead))
+        if d["values"]:
+            parts += [chip(v, mono=d["type"] == "pattern") for v in d["values"]]
+        else:
+            parts.append(word(d["constraint"]))          # a range: "mindestens 3 und höchstens 10"
+        if facet.kind == "entity" and facet.predefined_type is not None:
+            parts.append(word("mit PredefinedType"))
+            values = facet.predefined_type.values
+            parts += [chip(v) for v in values] if values else [word(facet.predefined_type.wanted)]
+        return parts
 
     @staticmethod
     def _occurrence(spec) -> str | None:
@@ -93,10 +131,7 @@ class IdsRulesDialog(ScrollDialog):
                           "prohibited": COLOURS["error"]}.get(entry.cardinality, COLOURS["muted"])
                 row.addWidget(chip(CARDINALITY[entry.cardinality], colour))
             column.addLayout(row)
-            if d["constraint"]:
-                column.addWidget(muted(d["constraint"]))
-            if d["values"]:
-                column.addWidget(chips_row([chip(v, mono=d["type"] == "pattern") for v in d["values"]]))
+            column.addWidget(chips_row(self._constraint_parts(entry.facet, d)))
             if entry.instructions:
                 column.addWidget(muted(entry.instructions))
         if note:

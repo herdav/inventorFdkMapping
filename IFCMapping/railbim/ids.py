@@ -211,7 +211,7 @@ def read_facets(parent: ET.Element | None, untested: list[str]) -> list[tuple[Fa
 def read_facet(node: ET.Element) -> Facet:
     tag = local(node.tag)
     if tag in UNSUPPORTED:
-        return Facet(kind=tag, broken=f"Facette <{tag}> wird nicht geprüft")
+        return Facet(kind=tag, broken=f"Facet <{tag}> wird nicht geprüft")
     if tag == "entity":
         return Facet(kind="entity",
                      name=matcher(kid(node, "name"), "entity/name", True),
@@ -266,9 +266,9 @@ def matcher(node: ET.Element | None, label: str, upper: bool = False):
             flags = re.IGNORECASE if upper else 0
             rx = re.compile(p, flags)
         except re.error:
-            return f"{label}: Muster „{p}“ ist kein gültiger regulärer Ausdruck"
+            return f"{label}: Pattern „{p}“ ist kein gültiger regulärer Ausdruck"
         checks.append(lambda v, rx=rx: rx.fullmatch("" if v is None else str(v)) is not None)
-        wanted.append(f"Muster {p}")
+        wanted.append(f"Pattern {p}")
 
     for tag, cmp, word in (("minInclusive", lambda v, w: v >= w, "mindestens"),
                            ("maxInclusive", lambda v, w: v <= w, "höchstens"),
@@ -316,12 +316,12 @@ def describe_facet(facet: Facet) -> dict:
                 "values": [], "type": "broken"}
     if facet.kind == "entity":
         pt = facet.predefined_type
-        return {"subject": "IFC-Klasse",
+        return {"subject": "Entity",
                 "constraint": f"mit PredefinedType {pt.wanted}" if pt else "",
                 "values": facet.name.values if facet.name else [],
                 "type": facet.name.type if facet.name else "simple"}
     if facet.kind == "attribute":
-        return {"subject": f"Attribut {facet.name.wanted if facet.name else ''}",
+        return {"subject": f"Attribute {facet.name.wanted if facet.name else ''}",
                 "constraint": facet.value.wanted if facet.value else "ist gesetzt",
                 "values": facet.value.values if facet.value else [],
                 "type": facet.value.type if facet.value else "exists"}
@@ -421,9 +421,9 @@ def check(facet: Facet, e: dict) -> dict:
 
 def reason(req: Requirement, r: dict) -> str:
     f = req.facet
-    what = ("IFC-Klasse" if f.kind == "entity"
-            else f"Attribut {f.name.wanted if f.name else ''}" if f.kind == "attribute"
-            else f"Eigenschaft {f.property_set.wanted if f.property_set else ''}."
+    what = ("Entity" if f.kind == "entity"
+            else f"Attribute {f.name.wanted if f.name else ''}" if f.kind == "attribute"
+            else f"Property {f.property_set.wanted if f.property_set else ''}."
                  f"{f.base_name.wanted if f.base_name else ''}")
     if req.cardinality == "prohibited":
         return f"{what} ist vorhanden, darf es aber nicht sein"
