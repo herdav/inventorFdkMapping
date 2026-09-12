@@ -44,16 +44,25 @@ on `Schaltposten`.  What the layers do not say, the geometry says.
    line from an outgoing one, so the window offers both (`Speisung,
    Zugang` / `Speisung, Abgang`).  An arrow symbol on the conductor turns
    the presumption into a fact.
-5. An insulator bridges the two components on either side of its gap,
-   searched along the axis its block is rotated to, so a diagonal
+5. An insulator sits between the two components on either side of its
+   gap, searched along the axis its block is rotated to, so a diagonal
    cross-connection works like a horizontal one.  Each side is named by
    the layer of the conductor end, whether or not that stub is joined to
-   the sector's main run (a loose stub is reported).
+   the sector's main run (a loose stub is reported).  It has no position:
+   it is wired on both sides and never conducts, as the catalogue's
+   Streckentrenner without `Trennmesser eingebaut`.
 6. A busbar is what the lower terminals of switches share.  A drawing with
    two frames yields two busbars, `SS_1` and `SS_2` from the left, and
-   every switch hangs on its own.  A sector fed from both frames is in
-   order: the first bay is its `source`, the second reaches the same
-   contact wire through its own connection.
+   every switch hangs on its own.  Every busbar is a sector of its own,
+   `Sektor SS_1`: the busbar and the switches on it are its members, the
+   supply bay's outgoing port is its feed; a frame without a supply bay
+   is switched at the incoming ports of the bays whose sectors are fed
+   from elsewhere.  A sector fed from both frames names both bays as its
+   feeds.
+7. A text `SPL_1` on the post layer at the conductor above the supply bay
+   names the feeder line.  It then becomes a part of its own: the feed-in
+   is `SPL_1.in`, and `SPL_1.out` delivers onto `S_1.in`.  Without the
+   text the bay's own terminal is the feed-in.
 
 The simulation is the same reachability search as in railbim: ports as
 nodes, a closed switching device as an internal edge, breadth-first search
@@ -91,11 +100,13 @@ The names follow the variant (`variants/<name>/variant.yaml`, sections
 | switch | `S_<label>` | text next to the block on layer `Schalter` |
 | busbar | `SS_1`, a second frame `SS_2`; ports `in` and `out<n>` per bay `S_<n>` | variant, counted from the left |
 | contact wire | `FD_<key>`, ports `feed` and `end` | sector key |
-| section insulator | `ST_<a>-<b>` from the two sector keys (`naming.separator_name` in the variant), ports `p1`, `p2`; the drawing decides the order, unless the model knows only the other | derived, can be overridden |
-| sector | key `<key>`, `long_name` `Sektor <key>`, colour from the layer ACI | key by hand, colour org |
+| section insulator | `ST_<a>-<b>` from the two sector keys (`naming.separator_name` in the variant), ports `p1`, `p2`; the drawing decides the order, unless the model knows only the other; no position, never conducts | derived, can be overridden |
+| sector | key `<key>`, `long_name` `Sektor <key>`, colour from the layer ACI, `source` one bay or both | key by hand, colour org |
+| busbar sector | key `SS_n`, `busbar: true`, members the busbar and its switches, colour `drawing.busbar_colour` | derived |
 | supply bay, incoming | `feeds: [S_1.in]`, `[S_1.out, SS_1.in]` | assumed when the conductor leaves the sheet |
+| feeder line | text `SPL_1` at that conductor: `feeds: [SPL_1.in]`, `[SPL_1.out, S_1.in]` | org, or set in the `Schalter` tab |
 | supply bay, outgoing | `[SS_2.out8, S_8.in]`, `ports: [S_8.out]` | set by hand; the far terminal has no partner in the drawing |
-| default position | `default_states: {ST_xy: open}` | assumed |
+| default position | `default_states: {}`; every switch starts closed, an insulator has none | |
 | `control`, `drives`, `assembly` | from the previous `plant.yaml` or derived from the model | template or model |
 
 The sector keys come from the layer name (`Sektor -Grün` becomes `Gruen`),
@@ -111,9 +122,10 @@ contact wire.
 
 Left the schema, right the links, below the report.
 
-* A click on a switch or insulator opens or closes it; the sectors take
-  the colour of their reachability from the feed-in.  A closed insulator
-  feeds backwards.  `Grundstellung`, `Alle zu`, `Alle auf` switch through.
+* A click on a switch opens or closes it; the sectors take the colour of
+  their reachability from the feed-in.  An insulator cannot be clicked,
+  it never conducts.  `Grundstellung`, `Alle zu`, `Alle auf` switch
+  through.
 * What the script cannot settle is marked orange: in the schema with a
   `?`, in the tables as status, in the tab with a counter.  Names the model
   does not know are red with `≠`.
@@ -158,7 +170,7 @@ stands as a finding in the report, as provenance in `plant.yaml` and as an
 open link in the window.  Other layer or block names or bus couplers need
 a variant of their own.
 
-Fixtures: `tests/fixtures/testanlage.dxf` (one frame) and
-`tests/fixtures/zweigeruest.dxf` (two frames, a diagonal insulator, a
+Fixtures: `tests/fixtures/testanlage.dxf` (one frame, a feeder line text)
+and `tests/fixtures/zweigeruest.dxf` (two frames, a diagonal insulator, a
 duplicated switch label); `tests/test_drawing.py` keeps their derivation
 stable.

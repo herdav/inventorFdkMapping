@@ -14,9 +14,12 @@ from dxfSchema.model import ROLES, Schema
 EDIT_FIELDS = {
     "plant": ("name", "chainage"),
     "sectors": ("label", "key", "colour"),
-    "switches": ("name", "role", "feeds"),
-    "separators": ("name", "a", "b", "default_state"),
+    "switches": ("name", "role", "feeds", "line"),
+    "separators": ("name", "a", "b"),
 }
+# Fields an older edits.json may carry that mean nothing any more: a
+# separator has no position, it never conducts.
+OBSOLETE_FIELDS = {"separators": ("default_state",)}
 
 
 def edits_path_for(dxf_path: Path) -> Path:
@@ -48,9 +51,13 @@ def apply_edits(schema: Schema, edits: dict, report: Report | None = None) -> in
     r = report or Report(sink=silent_sink)
     applied = 0
 
-    def put(obj, names, values, what):
+    def put(obj, names, values, what, obsolete=()):
         nonlocal applied
         for n, v in (values or {}).items():
+            if n in obsolete:
+                r.note(f"{what}: das Feld '{n}' gibt es nicht mehr, ein Streckentrenner "
+                       f"hat keine Grundstellung; uebergangen")
+                continue
             if n not in names:
                 r.warn(f"{what}: unbekanntes Feld '{n}' in den Bearbeitungen, "
                        f"uebergangen")
@@ -76,7 +83,7 @@ def apply_edits(schema: Schema, edits: dict, report: Report | None = None) -> in
                 r.warn(f"Bearbeitungen nennen '{oid}', das gibt es in der "
                        f"Zeichnung nicht mehr, uebergangen")
                 continue
-            put(by_id[oid], EDIT_FIELDS[kind], values, oid)
+            put(by_id[oid], EDIT_FIELDS[kind], values, oid, OBSOLETE_FIELDS.get(kind, ()))
     return applied
 
 

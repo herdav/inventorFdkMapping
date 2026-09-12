@@ -9,7 +9,7 @@ from collections import Counter
 
 from common.report import Report
 from dxfSchema.conventions import slug
-from dxfSchema.model import ROLE_BAY, Schema, role_word
+from dxfSchema.model import ROLE_BAY, ROLE_FEED, Schema, role_word
 from dxfSchema.simulate import islands
 from dxfSchema.status import sector_status, separator_status, switch_status
 
@@ -83,6 +83,32 @@ def check(schema: Schema, r: Report) -> list[str]:
                     "verlaesst, und keiner von Hand als Speisung, Zugang gesetzt. "
                     "Ohne Einspeisung bleibt in der Simulation alles "
                     "spannungsfrei.")
+    for sw in schema.feed_switches():
+        line = schema.line_name(sw)
+        if line:
+            add("note", f"**{schema.switch_name(sw)}** wird von der Speiseleitung "
+                        f"`{line}` gespeist ({sw.line.note}). Die Einspeisung ist "
+                        f"`{line}.{conv.port_line_in}`, die Leitung muss im Modell "
+                        f"so heissen.")
+        else:
+            add("note", f"**{schema.switch_name(sw)}**: {sw.line.note}. Mit einem Text "
+                        f"`{conv.feed_line_prefix}1` am Leiter wird sie ein Bauteil.")
+
+    # ── busbar sectors ──
+    for i, name in enumerate(schema.busbar_names()):
+        sources = schema.busbar_sector_sources(i)
+        members = [schema.switch_name(sw) for sw in schema.switches_on(i)
+                   if schema.switch_role(sw) != ROLE_FEED]
+        long_name = conv.long_name(schema.busbar_sector_key(i))
+        if sources:
+            add("note", f"**{long_name}** (Sammelschienenfunktion): `{name}` und "
+                        f"{', '.join(members) or 'kein Feld'}, geschaltet an "
+                        f"{', '.join(sources)}.")
+        else:
+            add("error", f"**{long_name}**: Sammelschiene `{name}` hat weder ein "
+                         f"Speisefeld noch ein Abgangsfeld auf einen Sektor, der auch "
+                         f"anderswo gespeist wird. Der Sammelschienen-Sektor bleibt "
+                         f"ohne Speisung.")
 
     for sw in schema.switches:
         bus = schema.busbar_of(sw)
@@ -127,10 +153,10 @@ def check(schema: Schema, r: Report) -> list[str]:
             add("note", f"**{name}**: von Hand gesetzt, trennt "
                         f"{schema.sector_long_name(a)} und "
                         f"{schema.sector_long_name(b)}{drawn}.")
-        if sep.default_state.source == "assumed":
-            add("note", f"**{name}** hat **keine Grundstellung** in der "
-                        f"Zeichnung. Angenommen: offen. Ob er im Normalbetrieb "
-                        f"offen ist, muss die Konfiguration sagen.")
+    if schema.separators:
+        add("note", f"{len(schema.separators)} Streckentrenner ohne Trennmesser: "
+                    f"keine Stellung, leiten nie. Im Modell IfcSwitchingDevice mit "
+                    f"\"Trennmesser eingebaut\" = FALSE, wie der Katalog es abbildet.")
 
     # ── sectors ──
     for sec in schema.sectors:
@@ -146,10 +172,9 @@ def check(schema: Schema, r: Report) -> list[str]:
         feeders = schema.fed_by(sec)
         if len(feeders) > 1 and level != "error":
             add("note", f"**{long_name}** wird von {len(feeders)} Feldern gespeist "
-                        f"({', '.join(f'{schema.switch_name(s)} auf {schema.busbar_name(s)}' for s in feeders)}). "
-                        f"In plant.yaml steht {schema.switch_name(feeders[0])}."
-                        f"{conv.port_switch_out} als Speiseport; die weiteren "
-                        f"Felder speisen ueber den Fahrdraht.")
+                        f"({', '.join(f'{schema.switch_name(s)} auf {schema.busbar_name(s)}' for s in feeders)}): "
+                        f"zweiseitig speisbar, jedes Feld wird in plant.yaml ein "
+                        f"Speiseport des Sektors.")
         perimeter = conv.perimeter(schema.sector_key(sec))
         if schema.model and perimeter not in schema.model["designations"]:
             add("note", f"**{long_name}**: kein Perimeter "

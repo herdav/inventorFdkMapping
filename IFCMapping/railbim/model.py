@@ -2,13 +2,15 @@
 The model as the simulation sees it: a dict in the railbim-model/1 contract,
 indexed once.
 
-    model.elements[]     gid, name, type, fdk, class, predefined, switchable
+    model.elements[]     gid, name, type, fdk, class, predefined, switchable,
+                         insulating
     model.ports[]        id, gid, name, el (element gid), flow, systemType
     model.connections[]  a, b (port ids), systemType
     model.feeds[]        port ids
     model.defaultState   gid -> "open"
-    model.groups[]       kind "sector" (originPort, members, serves, colour)
-                         or "drive" (drives, members)
+    model.groups[]       kind "sector" (originPorts, members, serves, colour),
+                         "drive" (drives, members) or "network" (members,
+                         sectors)
 
 Next to the graph a Loaded carries what the graph does not need but a
 window does: the meshes, the flat entities for the IDS check, and the
@@ -63,6 +65,16 @@ class Loaded:
     structure: list[Node] = field(default_factory=list)       # the tree, roots first
 
 
+def origin_ports(sector: dict) -> list[str]:
+    """The ports a sector is switched at.  `originPorts` is the field; an
+    older file carries a single `originPort`."""
+    ports = sector.get("originPorts")
+    if ports:
+        return list(ports)
+    single = sector.get("originPort")
+    return [single] if single else []
+
+
 def natural_key(name: str) -> tuple:
     """S_2 before S_10."""
     parts: list[tuple[int, object]] = []
@@ -95,6 +107,7 @@ class Index:
         self.groups: dict[str, dict] = {g["gid"]: g for g in model.get("groups", [])}
         self.sectors: list[dict] = [g for g in model.get("groups", []) if g.get("kind") == "sector"]
         self.drives: list[dict] = [g for g in model.get("groups", []) if g.get("kind") == "drive"]
+        self.networks: list[dict] = [g for g in model.get("groups", []) if g.get("kind") == "network"]
         self.by_name: dict[str, dict] = {e["name"]: e for e in model.get("elements", [])}
 
     @property

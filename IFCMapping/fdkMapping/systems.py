@@ -1,18 +1,31 @@
 """
-Steps 5 and 6: sectors and switch drive systems, both IfcSystem.
+Steps 5 and 6: sectors and switch drive systems, both IfcSystem, and the
+root system over the sectors.
 
-A sector (FDK OBJ_FS_86) carries no geometry, so the modelled perimeter body
-stays a separate IfcSpatialZone (OBJ_FS_116) linked through
-IfcRelServicesBuildings.  The feed goes onto the outgoing port through
-IfcRelAssignsToProduct: that is the relation stating which switch feeds
-which sector.  A drive system (OBJ_FS_175) groups actuator and rod and points
-at the switch it moves, deliberately without a port.
+A sector (FDK OBJ_FS_86) carries no geometry.  It contains its conductors
+(IfcRelAssignsToGroup), it serves its perimeter body, a USERDEFINED
+IfcSpatialZone outside the catalogue (IfcRelReferencedInSpatialStructure
+with the sector as related element, R6), and it is switched at one or more
+ports: IfcRelAssignsToProduct from the sector onto the outgoing port of
+the bay, one per feed (R4).  That is the relation stating which switch
+feeds which sector; a sector fed from two frames has two of them.
+
+The busbar sector is a sector like the others, marked `busbar: true` in
+plant.yaml: its members are the busbar and the switches on it, it carries
+"Sammelschienenfunktion = Ja" in OBJ_FS_86_SPEZ and is switched at the
+outgoing port of the supply bay.  A drive system (OBJ_FS_175) groups
+actuator and rod; the actuator acts on the switch through
+IfcRelFlowControlElements (R5), deliberately without a port.  The root
+system (R1) is an IfcDistributionSystem ELECTRICAL that aggregates the
+sectors and holds what lies upstream of them, the feeder line and the
+supply bay.
 """
 
 from __future__ import annotations
 
 from common.report import Report
-from fdkMapping.config import of_sector
+from fdkMapping.checks import reachable_ports
+from fdkMapping.config import of_sector, sources_of
 from fdkMapping.conventions import Conventions
 from fdkMapping.ifc import attach_fdk_psets, attach_pset, new_entity
 
@@ -25,12 +38,17 @@ def build_sectors(f, by_designation, rows, plant: dict, ports, conv: Conventions
 
     for key, config in (plant.get("sectors") or {}).items():
         config = config or {}
+        is_busbar = bool(config.get("busbar"))
         long_name = config.get("long_name") or conv.long_name(key)
         system = new_entity(f, "IfcSystem", Name=long_name)
         attach_fdk_psets(f, system, conv, fdk_id, fdk_name, long_name)
+        spez: dict[str, object] = {}
         if config.get("colour"):
-            attach_pset(f, system, f"{fdk_id}{conv.colour_pset_suffix}",
-                        {conv.colour_key: config["colour"]})
+            spez[conv.colour_key] = config["colour"]
+        if is_busbar:
+            spez[conv.busbar_function_key] = "Ja"
+        if spez:
+            attach_pset(f, system, conv.colour_pset, spez)
 
         # Members: named, or derived from the suffix.
         member_names = config.get("members")
@@ -54,9 +72,10 @@ def build_sectors(f, by_designation, rows, plant: dict, ports, conv: Conventions
             r.warn(f"Sektor {key} hat keine Mitglieder, es gibt nichts zu "
                    f"schalten")
 
-        # Perimeter body: named, or derived from the suffix.
+        # Perimeter body: named, or derived from the suffix.  The busbar
+        # sector has none, it lives inside the post.
         perimeter_name = config.get("perimeter")
-        if not perimeter_name:
+        if not perimeter_name and not is_busbar:
             candidates = [name for name, row in rows.items()
                           if row["ifc_class"] == "IfcSpatialZone"
                           and of_sector(name, key)]
@@ -65,41 +84,47 @@ def build_sectors(f, by_designation, rows, plant: dict, ports, conv: Conventions
                      if perimeter_name else None)
 
         if perimeter is not None:
-            new_entity(f, "IfcRelServicesBuildings",
-                       Name=f"Perimeter Sektor {key}",
-                       RelatingSystem=system, RelatedBuildings=[perimeter])
+            new_entity(f, "IfcRelReferencedInSpatialStructure",
+                       Name=f"Versorgung Sektor {key}",
+                       RelatedElements=[system], RelatingStructure=perimeter)
             perimeters[key] = perimeter
             if members:
                 new_entity(f, "IfcRelReferencedInSpatialStructure",
                            RelatedElements=members, RelatingStructure=perimeter)
-            r.note(f"Sektor {key}: Perimeter '{perimeter_name}' zugewiesen, "
+            r.note(f"Sektor {key}: Perimeter '{perimeter_name}' versorgt, "
                    f"{len(members)} Leiter darin referenziert")
-        else:
+        elif not is_busbar:
             r.warn(f"Sektor {key}: kein Perimeterkörper gefunden, erwartet "
                    f"{conv.perimeter_prefix}{key}. Im 3D gibt es dann nur den "
                    f"Fahrdraht zu färben")
 
-        # The key relation: the sector originates at this port.
-        source_port = ports.get(config.get("source", ""))
-        if source_port is not None:
+        # The key relation: the sector is switched at these ports, one
+        # assignment per feed.
+        sources = sources_of(config)
+        assigned = 0
+        for source in sources:
+            source_port = ports.get(source)
+            if source_port is None:
+                r.warn(f"Sektor {key}: Speiseport '{source}' nicht gefunden")
+                continue
             new_entity(f, "IfcRelAssignsToProduct",
                        Name=f"Speisung Sektor {key}",
                        RelatedObjects=[system], RelatingProduct=source_port)
-        else:
-            r.warn(f"Sektor {key}: Speiseport '{config.get('source')}' nicht "
-                   f"gefunden. Ohne IfcRelAssignsToProduct weiss niemand, "
-                   f"welcher Schalter ihn speist")
+            assigned += 1
+        if not assigned:
+            r.warn(f"Sektor {key}: keine Speisezuweisung. Ohne "
+                   f"IfcRelAssignsToProduct weiss niemand, welcher Schalter "
+                   f"ihn speist")
+        elif assigned > 1:
+            r.note(f"Sektor {key}: {assigned} Speisungen ({', '.join(sources)}), "
+                   f"von mehreren Seiten speisbar")
 
         systems[key] = system
 
-    declared = list(systems.values())
-    declared += [p for p in dict.fromkeys(perimeters.values())]
-    if declared:
-        project = f.by_type("IfcProject")[0]
-        new_entity(f, "IfcRelDeclares",
-                   RelatingContext=project, RelatedDefinitions=declared)
-        r.step(f"{len(systems)} Sektoren als IfcSystem angelegt, mit "
-               f"{len(perimeters)} Perimeterzonen im Projekt deklariert")
+    busbars = sum(1 for cfg in (plant.get("sectors") or {}).values() if (cfg or {}).get("busbar"))
+    r.step(f"{len(systems)} Sektoren als IfcSystem angelegt"
+           + (f", davon {busbars} mit Sammelschienenfunktion" if busbars else "")
+           + f", {len(perimeters)} Perimeterzonen versorgt")
     return systems, perimeters
 
 
@@ -108,10 +133,14 @@ def build_drive_systems(f, by_designation, plant: dict, conv: Conventions, r: Re
     One IfcSystem per switch grouping what moves it.  The catalogue says a
     Schalterantriebssystem can consist of Handantrieb, Flexball, Motorantrieb
     and Gestaenge; the switch itself is not part of it.  Members are derived
-    from the number suffix when they are not named: S_3 -> MA_3, G_3.
+    from the number suffix when they are not named: S_3 -> MA_3, G_3.  The
+    actuator among them acts on the switch: IfcRelFlowControlElements, the
+    schema's own relation from a control element to the flow element it
+    controls (R5).
     """
     systems: dict[str, object] = {}
     fdk_id, fdk_name = conv.fdk_drive
+    acting = 0
 
     for switch_name, config in (plant.get("drives") or {}).items():
         config = config or {}
@@ -146,13 +175,21 @@ def build_drive_systems(f, by_designation, plant: dict, conv: Conventions, r: Re
         # port: a port on the switch would join the control side to the power
         # side inside that component and corrupt the reachability search.
         switch = by_designation.get(switch_name)
-        if switch is not None:
-            new_entity(f, "IfcRelAssignsToProduct",
-                       Name=f"Antrieb {switch_name}",
-                       RelatedObjects=[system], RelatingProduct=switch)
-        else:
+        controls = [m for m in members if m.is_a("IfcDistributionControlElement")]
+        if switch is None:
             r.warn(f"Antrieb {switch_name}: das Schaltgerät gibt es im Modell "
                    f"nicht")
+        elif not switch.is_a("IfcDistributionFlowElement"):
+            r.warn(f"Antrieb {switch_name}: {switch.is_a()} ist kein "
+                   f"IfcDistributionFlowElement, keine Wirkbeziehung")
+        elif not controls:
+            r.warn(f"Antrieb {switch_name}: kein Steuerelement unter den "
+                   f"Mitgliedern, keine Wirkbeziehung auf den Schalter")
+        else:
+            new_entity(f, "IfcRelFlowControlElements",
+                       Name=f"Antrieb {switch_name}",
+                       RelatedControlElements=controls, RelatingFlowElement=switch)
+            acting += 1
 
         systems[switch_name] = system
 
@@ -161,5 +198,47 @@ def build_drive_systems(f, by_designation, plant: dict, conv: Conventions, r: Re
         new_entity(f, "IfcRelDeclares", RelatingContext=project,
                    RelatedDefinitions=list(systems.values()))
         r.step(f"{len(systems)} Schalterantriebssysteme als IfcSystem "
-               f"angelegt und im Projekt deklariert")
+               f"angelegt, {acting} wirken auf ihren Schalter "
+               f"(IfcRelFlowControlElements)")
     return systems
+
+
+def build_root_system(f, by_designation, rows, plant: dict, ports, ports_per_component,
+                      port_system, systems: dict, perimeters: dict,
+                      conv: Conventions, r: Report):
+    """
+    The root of the electrical systems (R1): one IfcDistributionSystem
+    ELECTRICAL that aggregates the sectors and, as direct members, holds
+    what lies upstream of every sector: the feeder line and the supply bay,
+    reached from the feed-in before any sector's origin port.  Above the
+    busbar there is no sector.  Declared in the project together with the
+    perimeter zones; a catalogue reference it does not carry, it is no FDK
+    object.
+    """
+    root = new_entity(f, "IfcDistributionSystem", Name=conv.root_system,
+                      PredefinedType="ELECTRICAL")
+    if systems:
+        new_entity(f, "IfcRelAggregates", RelatingObject=root,
+                   RelatedObjects=list(systems.values()))
+
+    origins = {source for cfg in (plant.get("sectors") or {}).values()
+               for source in sources_of(cfg)}
+    insulating = {name for name, row in rows.items() if row["fdk_id"] == conv.fdk_separator}
+    upstream = reachable_ports(plant, ports_per_component, ports, port_system,
+                               conv.power, insulating=insulating, stop_at=origins)
+    upstream_names = []
+    for name in ports_per_component:
+        if any(key.startswith(f"{name}.") for key in upstream) and name in by_designation:
+            upstream_names.append(name)
+    members = [by_designation[name] for name in upstream_names]
+    if members:
+        new_entity(f, "IfcRelAssignsToGroup", RelatedObjects=members, RelatingGroup=root)
+
+    declared = [root] + list(dict.fromkeys(perimeters.values()))
+    project = f.by_type("IfcProject")[0]
+    new_entity(f, "IfcRelDeclares", RelatingContext=project, RelatedDefinitions=declared)
+    r.step(f"Wurzelsystem '{conv.root_system}' (IfcDistributionSystem ELECTRICAL) über "
+           f"{len(systems)} Sektoren, direkte Mitglieder oberhalb der Sektoren: "
+           f"{', '.join(upstream_names) or 'keine'}; mit {len(perimeters)} Perimeterzonen "
+           f"im Projekt deklariert")
+    return root, upstream_names

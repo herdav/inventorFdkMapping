@@ -1,8 +1,9 @@
 """
-The simulation tests of the web app, against testanlage.json: the
-hand-written twin of the enriched IFC, the same 26 components.  The
-section insulator ST_AD is an IfcDiscreteAccessory / INSULATOR, as the
-mapping writes it: no position, never conducts.
+The simulation tests against testanlage.json: the hand-written twin of the
+enriched IFC, the same 26 components.  The section insulator ST_AD is an
+IfcSwitchingDevice / SWITCHDISCONNECTOR as the catalogue maps OBJ_FS_27,
+but without a knife ("Trennmesser eingebaut" = FALSE), as the mapping
+writes it: `insulating`, no position, never conducts.
 
     python -m unittest railbim.tests.test_simulate      (from IFCMapping/)
 """
@@ -48,11 +49,15 @@ class SimulateTests(unittest.TestCase):
         self.assertEqual(sim.sector_state[sector("Sektor C")], LIVE)
         self.assertEqual(sim.element_state[by_name("FD_A")], DEAD)
 
-    def test_insulator_never_conducts(self):
+    def test_separator_without_knife_never_conducts(self):
         """S_4 open takes sector B off tension although FD_A next to it is
-        live: the insulator between them has no position and never
-        bridges, whatever a state says about it."""
-        self.assertFalse(INDEX.by_name["ST_AD"]["switchable"])
+        live: the separator between them is a switching device by class
+        but has no knife, so it has no position and never bridges,
+        whatever a state says about it."""
+        separator = INDEX.by_name["ST_AD"]
+        self.assertEqual(separator["class"], "IfcSwitchingDevice")
+        self.assertTrue(separator["insulating"])
+        self.assertFalse(separator["switchable"])
         self.assertNotIn(by_name("ST_AD"), [e["gid"] for e in INDEX.switchable()])
         off = {**default_state(MODEL), by_name("S_4"): "open"}
         self.assertEqual(simulate(INDEX, off).sector_state[sector("Sektor B")], DEAD)

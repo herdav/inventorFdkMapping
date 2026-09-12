@@ -84,6 +84,8 @@ class Inspector(QtWidgets.QScrollArea):
             html.append(row("Struktur", " › ".join(n.name for n in chain[:-1])))
         if sector:
             html.append(row("Sektor", sector["name"]))
+        if el.get("insulating"):
+            html.append(row("Trennstelle", "ohne Trennmesser, keine Stellung, leitet nie"))
         if drive:
             html.append(row("Antriebssystem", ", ".join(index.element_name(g)
                                                        for g in drive.get("members") or [])))

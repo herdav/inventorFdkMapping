@@ -39,11 +39,13 @@ class Conventions:
     column: float = 0.5      # x tolerance for "in the same column as the switch"
     aci: dict[int, str] = field(default_factory=lambda: dict(ACI_DEFAULT))
     default_colour: str = "#3a3a3a"
+    busbar_colour: str = "#d9825f"   # the busbar sector's Darstellungsfarbe: the feed colour of step 1
 
     # ── the names the model uses ──
     busbar: str = "SS_1"      # the first busbar; a second frame counts on: SS_2
     switchboard: str = "SA_1"
     switch_prefix: str = "S_"
+    feed_line_prefix: str = "SPL_"   # the feeder line from the substation: a text at its conductor
     wire_prefix: str = "FD_"
     perimeter_prefix: str = "FS_"
     separator_prefix: str = "ST_"
@@ -57,6 +59,8 @@ class Conventions:
     # ── the ports plant.yaml names ──
     port_switch_in: str = "in"
     port_switch_out: str = "out"
+    port_line_in: str = "in"          # SPL_1.in, the feed-in
+    port_line_out: str = "out"        # SPL_1.out onto the supply bay
     port_busbar_in: str = "in"
     port_busbar_out: str = "out{n}"
     port_wire_feed: str = "feed"
@@ -67,7 +71,7 @@ class Conventions:
 
     # ── what fdkMapping needs beyond the drawing ──
     assembly_exclude: tuple[str, ...] = ("Fahrdraht", "Fahrleitungssektor",
-                                         "Streckentrenner")
+                                         "Streckentrenner", "Speiseleitung")
     kept_sections: tuple[str, ...] = ("control", "drives", "assembly")
 
     # ── helpers ──
@@ -129,9 +133,11 @@ class Conventions:
             column=float(d.get("column", base.column)),
             aci=aci or dict(ACI_DEFAULT),
             default_colour=d.get("default_colour", base.default_colour),
+            busbar_colour=d.get("busbar_colour", base.busbar_colour),
             busbar=n.get("busbar", base.busbar),
             switchboard=n.get("switchboard", base.switchboard),
             switch_prefix=n.get("switch_prefix", base.switch_prefix),
+            feed_line_prefix=n.get("feed_line_prefix", base.feed_line_prefix),
             wire_prefix=n.get("contact_wire_prefix", base.wire_prefix),
             perimeter_prefix=n.get("perimeter_prefix", base.perimeter_prefix),
             separator_prefix=n.get("separator_prefix", base.separator_prefix),
@@ -142,6 +148,8 @@ class Conventions:
             assembly_name=n.get("assembly_name", base.assembly_name),
             port_switch_in=p.get("switch_in", base.port_switch_in),
             port_switch_out=p.get("switch_out", base.port_switch_out),
+            port_line_in=p.get("line_in", base.port_line_in),
+            port_line_out=p.get("line_out", base.port_line_out),
             port_busbar_in=p.get("busbar_in", base.port_busbar_in),
             port_busbar_out=p.get("busbar_out", base.port_busbar_out),
             port_wire_feed=p.get("wire_feed", base.port_wire_feed),

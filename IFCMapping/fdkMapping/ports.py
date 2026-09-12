@@ -3,9 +3,15 @@ Step 4: ports and connections.  Exactly the ports plant.yaml mentions are
 created, nested into their components and connected pairwise.  Two networks
 are read: connections carry power, control carries the wiring from the
 switchboard to the actuators.  Each port records which one it belongs to, so
-the reachability search can stay inside the power network.  The `ports`
-section names terminals without a partner (the outgoing line of a supply
-bay leaves the drawing); they become power ports as well, as SINK.
+the reachability search can stay inside the power network.
+
+FlowDirection (R8): a connected port is SOURCEANDSINK, because at 15 kV
+16,7 Hz power flows both ways and the feed direction is stated by
+IfcRelAssignsToProduct, not by the port.  Only the free ends of the plant
+carry a direction: a port in `feeds` is the SOURCE the plant is fed from,
+a port in `ports` (the outgoing line of a supply bay that leaves the
+drawing) is a SINK, so the switch keeps two terminals and railbim does not
+mistake the loose end for a feed-in.
 """
 
 from __future__ import annotations
@@ -17,6 +23,8 @@ from fdkMapping.config import resolve_designation
 from fdkMapping.conventions import Conventions
 from fdkMapping.ifc import new_entity
 
+BOTH_WAYS = "SOURCEANDSINK"
+
 
 def build_ports(f, by_designation, plant: dict, conv: Conventions, r: Report):
     ports: dict[str, object] = {}
@@ -25,10 +33,6 @@ def build_ports(f, by_designation, plant: dict, conv: Conventions, r: Report):
     resolved: dict[str, object] = {}     # plant name -> element, a piece when the plant names the family
     feeds = plant.get("feeds") or []
     networks = conv.network_map
-
-    sources = set(feeds)
-    for section in networks:
-        sources |= {pair[0] for pair in (plant.get(section) or [])}
 
     def component_for(component_name: str):
         if component_name not in resolved:
@@ -53,8 +57,7 @@ def build_ports(f, by_designation, plant: dict, conv: Conventions, r: Report):
             return None
         entity = new_entity(f, "IfcDistributionPort",
                             Name=port_name or "P",
-                            FlowDirection=("SOURCE" if key in sources
-                                           else "SINK"),
+                            FlowDirection=BOTH_WAYS,
                             PredefinedType=conv.port_predefined_type,
                             SystemType=system)
         ports[key] = entity
@@ -73,10 +76,15 @@ def build_ports(f, by_designation, plant: dict, conv: Conventions, r: Report):
                        RelatingPort=source_port, RelatedPort=sink_port)
             pairs += 1
 
+    # The free ends: where the plant is fed from, and where a line leaves it.
     for feed_key in feeds:
-        port(feed_key, conv.power)
+        entity = port(feed_key, conv.power)
+        if entity is not None:
+            entity.FlowDirection = "SOURCE"
     for loose_key in plant.get("ports") or []:
-        port(loose_key, conv.power)
+        entity = port(loose_key, conv.power)
+        if entity is not None:
+            entity.FlowDirection = "SINK"
 
     for component_name, port_list in ports_per_component.items():
         component = resolved.get(component_name)
@@ -86,5 +94,6 @@ def build_ports(f, by_designation, plant: dict, conv: Conventions, r: Report):
 
     control = sum(1 for s in port_system.values() if s != conv.power)
     r.step(f"{len(ports)} Ports an {len(ports_per_component)} Bauteilen, "
-           f"{pairs} Portverbindungen, davon {control} Ports im Steuernetz")
+           f"{pairs} Portverbindungen, davon {control} Ports im Steuernetz; "
+           f"{len(feeds)} Einspeisung(en) als SOURCE, alles Verbundene SOURCEANDSINK")
     return ports, ports_per_component, port_system

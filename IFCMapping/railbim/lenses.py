@@ -19,6 +19,7 @@ from typing import Callable
 
 from railbim.conventions import Conventions
 from railbim.graph import POWER
+from railbim.model import origin_ports
 from railbim.simulate import DEAD, LIVE
 
 GREY = "#8c8f93"
@@ -58,22 +59,32 @@ class Context:
     sectors_of: dict[str, dict] | None = None      # gid -> sector, built once
 
     def sector_of(self, gid: str) -> dict | None:
-        """The sector an element belongs to: as a member, as the zone it
-        serves, as the device that feeds it (the owner of the sector's
-        originPort), or as a device whose port is wired to a part of exactly
-        one sector.  The last rule paints the second feeder of a sector (a
-        bay on the other busbar) like the first; a busbar, which is wired to
-        bays of several sectors, and an insulator between two sectors keep
-        the plain live colour."""
+        """The sector an element belongs to: as the device that feeds it
+        (the owner of one of the sector's origin ports), as a member, as
+        the zone it serves, or as a device whose port is wired to a part of
+        exactly one sector.  A feeding bay is also a member of the busbar
+        sector; the sector it feeds wins, so the bay carries that colour
+        while the busbar sector, which has none, keeps its members in the
+        plain live colour.  A busbar wired to bays of several sectors and
+        an insulator between two sectors keep the plain live colour too."""
         if self.sectors_of is None:
             found: dict[str, dict] = {}
             parts: dict[str, dict] = {}                 # members and zones only
             for s in self.index.sectors:
                 for member in (s.get("members") or []) + (s.get("serves") or []):
-                    parts.setdefault(member, s)
-                origin = self.index.ports.get(s.get("originPort") or "")
-                if origin and origin.get("el"):
-                    found.setdefault(origin["el"], s)
+                    if s.get("busbar"):
+                        parts.setdefault(member, s)
+                    else:
+                        parts[member] = s               # a coloured sector wins over the busbar
+                for port_id in origin_ports(s):
+                    origin = self.index.ports.get(port_id)
+                    owner = origin.get("el") if origin else None
+                    if not owner:
+                        continue
+                    # a bay switches its own sector and, from the other side,
+                    # the busbar sector of a second frame: its own sector wins
+                    if owner not in found or (found[owner].get("busbar") and not s.get("busbar")):
+                        found[owner] = s
             found = {**parts, **found}
             neighbours: dict[str, set[str]] = {}
             for c in self.index.model.get("connections", []):
@@ -97,17 +108,23 @@ class Context:
         return self.sectors_of.get(gid)
 
     def types(self) -> list[str]:
-        """The FDK object types in the model, sorted, built once."""
+        """The object types in the model, sorted, built once: the FDK id, or
+        the type name of an object outside the catalogue (the perimeter)."""
         if self.fdk_types is None:
-            self.fdk_types = sorted({e["fdk"] for e in self.index.model.get("elements", [])
-                                     if e.get("fdk")})
+            self.fdk_types = sorted({type_key(e) for e in self.index.model.get("elements", [])
+                                     if type_key(e)})
         return self.fdk_types
 
-    def type_colour(self, fdk: str | None) -> str | None:
-        if not fdk:
+    def type_colour(self, key: str | None) -> str | None:
+        if not key:
             return None
         types = self.types()
-        return self.colours[types.index(fdk) % len(self.colours)] if fdk in types else None
+        return self.colours[types.index(key) % len(self.colours)] if key in types else None
+
+
+def type_key(el: dict) -> str | None:
+    """What the object type lens keys an element by."""
+    return el.get("fdk") or el.get("type") or None
 
 
 @dataclass(frozen=True)
@@ -137,7 +154,7 @@ def build_lenses(conv: Conventions | None = None) -> list[Lens]:
     conv = conv or Conventions()
 
     def objekttyp(el: dict, ctx: Context) -> tuple[str, float]:
-        colour = ctx.type_colour(el.get("fdk"))
+        colour = ctx.type_colour(type_key(el))
         if colour is None:
             return conv.colour_outside, 0.35
         return colour, 1.0

@@ -1,6 +1,7 @@
 """
 SchemaView: the drawing, coloured by what the simulation says.  A click on a
-switch or separator toggles it, a click on anything selects it.
+switch toggles it, a click on anything selects it.  A separator has no
+position, it is drawn as the insulating stretch it is.
 """
 
 from __future__ import annotations
@@ -11,7 +12,7 @@ from PySide6 import QtCore, QtGui, QtWidgets
 
 from common.theme import COLOURS, OPEN_LEVELS, SOURCE_WORDS, STATUS_COLOURS, STATUS_WORDS
 from dxfSchema.model import CLOSED, ROLE_BAY, ROLE_FEED, SUPPLY_ROLES, Schema, role_word
-from dxfSchema.export.outputs import STATE_WORD, line_end
+from dxfSchema.export.outputs import line_end
 from dxfSchema.simulate import simulate
 from dxfSchema.status import sector_status, separator_status, switch_status
 
@@ -221,8 +222,10 @@ class SchemaView(QtWidgets.QGraphicsView):
             arrow = QtGui.QPolygonF([P(tip, fy), P(base, fy + 0.7), P(base, fy - 0.7)])
             scene.addPolygon(arrow, pen(supply_colour, 1),
                              QtGui.QBrush(QtGui.QColor(supply_colour))).setZValue(3)
+            line_name = schema.line_name(sw, org_only)
             self._label(scene, P(fx, fy),
-                        role_word(role) + (" (vermutet)" if level == "assumed" else ""),
+                        role_word(role) + (" (vermutet)" if level == "assumed" else "")
+                        + (f"  {line_name}" if line_name else ""),
                         COLOURS["warn"] if level == "assumed" else supply_colour, 10,
                         dx=8 if side < 0 else -8, dy=-14,
                         align="left" if side < 0 else "right")
@@ -252,10 +255,6 @@ class SchemaView(QtWidgets.QGraphicsView):
         for dx in (-1.5, 1.5):
             bar = scene.addLine(QtCore.QLineF(P(x + dx, y - h), P(x + dx, y + h)), pen(colour, 2.5))
             bar.setZValue(4)
-        if sep.state == CLOSED:
-            live = sim.separators[sep.id]
-            bridge_colour = COLOURS["warn"] if any(live) else COLOURS["dead"]
-            scene.addLine(QtCore.QLineF(P(x - 2, y), P(x + 2, y)), pen(bridge_colour, 3)).setZValue(4)
         self._label(scene, P(x, y), name, colour, 11, bold=True, dy=16, align="center")
         if not org_only and level != "ok":
             self._label(scene, P(x, y),
@@ -267,7 +266,6 @@ class SchemaView(QtWidgets.QGraphicsView):
                             QtGui.QBrush(QtCore.Qt.BrushStyle.NoBrush))
         hit.setData(KIND, "separator")
         hit.setData(IDENT, sep.id)
-        hit.setCursor(QtCore.Qt.CursorShape.PointingHandCursor)
         hit.setToolTip(self._separator_tip(schema, sep, level, text, org_only))
         hit.setZValue(6)
         if self.selected == ("separator", sep.id):
@@ -335,9 +333,13 @@ class SchemaView(QtWidgets.QGraphicsView):
                  f"Rolle: {role_word(role)} ({SOURCE_WORDS[sw.role.source]})",
                  "speist: " + (schema.sector_long_name(sec, org_only) if sec else "keinen Sektor")
                  + f" ({SOURCE_WORDS[sw.feeds.source]})",
-                 f"Zeichnung: {sw.role.note}",
-                 f"Status: {STATUS_WORDS[level]}, {text}",
-                 "Klick: Schalter öffnen oder schliessen"]
+                 f"Zeichnung: {sw.role.note}"]
+        if role in SUPPLY_ROLES:
+            line_name = schema.line_name(sw, org_only)
+            lines.append("Speiseleitung: " + (f"{line_name} ({SOURCE_WORDS[sw.line.source]})"
+                                              if line_name else "kein eigenes Bauteil"))
+        lines += [f"Status: {STATUS_WORDS[level]}, {text}",
+                  "Klick: Schalter öffnen oder schliessen"]
         return "<br>".join(lines)
 
     @staticmethod
@@ -348,10 +350,8 @@ class SchemaView(QtWidgets.QGraphicsView):
                  + f" ({SOURCE_WORDS[sep.a.source]})",
                  "Seite 2: " + (schema.sector_long_name(b, org_only) if b else "offen")
                  + f" ({SOURCE_WORDS[sep.b.source]})",
-                 f"Grundstellung: {STATE_WORD[schema.separator_default(sep, org_only)]}"
-                 f" ({SOURCE_WORDS[sep.default_state.source]})",
-                 f"Status: {STATUS_WORDS[level]}, {text}",
-                 "Klick: Trenner öffnen oder schliessen"]
+                 "Trennstelle ohne Trennmesser: keine Stellung, leitet nie",
+                 f"Status: {STATUS_WORDS[level]}, {text}"]
         return "<br>".join(lines)
 
     @staticmethod
@@ -378,7 +378,7 @@ class SchemaView(QtWidgets.QGraphicsView):
             kind, ident = hit
             self.selected = (kind, ident)
             self.element_selected.emit(kind, ident)
-            if kind in ("switch", "separator"):
+            if kind == "switch":
                 self.device_clicked.emit(kind, ident)
             event.accept()
             return

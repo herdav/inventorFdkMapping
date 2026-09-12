@@ -21,8 +21,11 @@ def switch_status(schema: Schema, sw: Switch) -> tuple[str, str]:
     if mismatch := model_mismatch(schema, schema.switch_name(sw),
                                   names_in_use(schema) - {schema.switch_name(sw)}):
         return "model", mismatch
+    line = schema.line_name(sw)
+    if line and (mismatch := model_mismatch(schema, line, names_in_use(schema) - {line})):
+        return "model", mismatch
     if role in (ROLE_FEED, ROLE_OUT):
-        if sw.role.edited:
+        if sw.role.edited or sw.line.edited:
             return "edit", f"{role_word(role)}, von Hand gesetzt"
         if sw.role.assumed:
             return "assumed", f"{role_word(role)} vermutet"

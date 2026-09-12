@@ -70,6 +70,21 @@ def of_sector(name: str, key: str) -> bool:
     return re.fullmatch(rf"(.+_{re.escape(key)})[_:]\d+", name) is not None
 
 
+def sources_of(config: dict | None) -> list[str]:
+    """The feed ports of a sector from its plant.yaml entry: `source` may be
+    one port id or a list of them (a sector fed from both frames), and an
+    older file may say `sources`.  Empty when nothing feeds it."""
+    config = config or {}
+    raw = config.get("source")
+    if raw in (None, ""):
+        raw = config.get("sources")
+    if raw in (None, ""):
+        return []
+    if isinstance(raw, (list, tuple)):
+        return [str(p) for p in raw if p not in (None, "")]
+    return [str(raw)]
+
+
 def load_mapping(path: Path) -> dict[str, dict]:
     with Path(path).open(encoding="utf-8") as handle:
         rows = csv.DictReader(handle, delimiter=";")

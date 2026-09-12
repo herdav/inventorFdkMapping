@@ -29,7 +29,7 @@ from common.report import Report, silent_sink
 from common.variant import find_variants
 from dxfSchema.conventions import Conventions as DrawingConventions
 from fdkMapping.config import (MAPPING_COLUMNS, load_mapping, load_plant, lookup_type,
-                               of_sector, split_counter)
+                               of_sector, sources_of, split_counter)
 from fdkMapping.conventions import Conventions as MappingConventions
 from fdkMapping import modeljson as writer
 from railbim import modeljson as reader
@@ -98,10 +98,25 @@ class PlantYamlContract(unittest.TestCase):
             self.assertRegex(b, PORT_ID)
 
     def test_sectors_carry_name_colour_source(self) -> None:
+        """A sector names the ports it is switched at: `source` is one port
+        id or a list of them.  A busbar sector (`busbar: true`) names its
+        members and carries the feed colour as its Darstellungsfarbe."""
+        busbars = 0
         for key, sector in self.plant["sectors"].items():
             self.assertEqual(sector["long_name"], DrawingConventions().long_name(key))
+            self.assertTrue(sources_of(sector), key)
+            for port in sources_of(sector):
+                self.assertRegex(port, PORT_ID)
             self.assertRegex(sector["colour"], r"^#[0-9a-fA-F]{6}$")
-            self.assertRegex(sector["source"], PORT_ID)
+            if sector.get("busbar"):
+                busbars += 1
+                self.assertEqual(sector["colour"], DrawingConventions().busbar_colour)
+                self.assertIn(key, sector["members"], "the busbar is a member of its own sector")
+        self.assertEqual(busbars, 1, "one frame, one busbar sector")
+        self.assertEqual(sources_of({"source": "S_1.out"}), ["S_1.out"])
+        self.assertEqual(sources_of({"source": ["S_3.out", "S_7.out"]}), ["S_3.out", "S_7.out"])
+        self.assertEqual(sources_of({"sources": ["S_3.out"]}), ["S_3.out"], "an older spelling")
+        self.assertEqual(sources_of({}), [])
 
     def test_default_states_name_open_devices(self) -> None:
         for name, state in self.plant["default_states"].items():
@@ -109,9 +124,11 @@ class PlantYamlContract(unittest.TestCase):
 
 
 class LoosePortsContract(unittest.TestCase):
-    """Contract A `ports` and Contract C `feeds`: a terminal without a
-    partner (the outgoing line of a supply bay) becomes a SINK port, and
-    railbim does not mistake it for a feed-in."""
+    """Contract A `ports` and Contract C `feeds` (R8): every connected port
+    is SOURCEANDSINK, only the free ends carry a direction.  A terminal
+    without a partner (the outgoing line of a supply bay) becomes a SINK
+    port, the feed-in a SOURCE, and railbim does not mistake the one for
+    the other."""
 
     def test_a_loose_port_is_a_sink_and_no_feed(self) -> None:
         import ifcopenshell
@@ -138,6 +155,8 @@ class LoosePortsContract(unittest.TestCase):
         self.assertEqual(set(ports), {"SS_2.in", "SS_2.out8", "S_8.in", "S_8.out"})
         self.assertEqual(ports["S_8.out"].FlowDirection, "SINK")
         self.assertEqual(ports["SS_2.in"].FlowDirection, "SOURCE")
+        self.assertEqual(ports["SS_2.out8"].FlowDirection, "SOURCEANDSINK", "connected: both ways")
+        self.assertEqual(ports["S_8.in"].FlowDirection, "SOURCEANDSINK")
         self.assertEqual(len(per_component["S_8"]), 2, "the switch keeps two terminals")
         self.assertEqual(port_system["S_8.out"], MappingConventions().power)
 
@@ -193,13 +212,13 @@ class NamingTolerance(unittest.TestCase):
 
     def test_default_positions_belong_to_switching_devices_only(self) -> None:
         rows = {"S_1": {"switchable": "yes", "predefined_type": "SWITCHDISCONNECTOR"},
-                "ST_AB": {"switchable": "no", "predefined_type": "INSULATOR"},
+                "ST_AB": {"switchable": "no", "predefined_type": "SWITCHDISCONNECTOR"},
                 "SS_1": {"switchable": "no", "predefined_type": "BUSBARSEGMENT"}}
         gids = {"S_1": "g1", "ST_AB": "g2", "SS_1": "g3"}
         conv = MappingConventions()
         plant = {"default_states": {"S_1": "open", "ST_AB": "closed", "SS_1": "open", "S_9": "open"}}
         self.assertEqual(writer.default_positions(plant, rows, gids, conv), {"g1": "open"},
-                         "an insulator has no position, an unknown name none either")
+                         "a separator without a knife has no position, an unknown name none either")
         plant = {"default_states": {"S_1": "closed", "ST_AB": "open"}}
         self.assertEqual(writer.default_positions(plant, rows, gids, conv), {},
                          "closed is the norm and is not written")
@@ -342,6 +361,95 @@ class SecondFeederColour(unittest.TestCase):
         self.assertEqual(state_colour(index.by_name["SS_1"], ctx)[0], SimConventions().colour_live)
 
 
+class FeedAssignments(unittest.TestCase):
+    """Contract C, R4 and the busbar sector: a sector fed from two frames
+    gets one IfcRelAssignsToProduct per feed and is live from either side;
+    the busbar sector carries Sammelschienenfunktion and is switched at the
+    supply bay; the root system holds what lies upstream of the sectors."""
+
+    def test_two_feeds_two_assignments(self) -> None:
+        import ifcopenshell
+        import ifcopenshell.guid
+        from fdkMapping.checks import run_checks
+        from fdkMapping.ports import build_ports
+        from fdkMapping.systems import build_root_system, build_sectors
+
+        f = ifcopenshell.file(schema="IFC4X3")
+
+        def entity(cls, **kw):
+            return f.create_entity(cls, GlobalId=ifcopenshell.guid.new(), **kw)
+
+        project = entity("IfcProject", Name="Test")
+        site = entity("IfcSite", Name="Gelaende")
+        entity("IfcRelAggregates", RelatingObject=project, RelatedObjects=[site])
+        made = {}
+        switch_row = {"fdk_id": "OBJ_FS_158", "switchable": "yes", "ifc_class": "IfcSwitchingDevice"}
+        rows = {}
+        for name, cls, predefined, fdk in (("S_1", "IfcSwitchingDevice", "SWITCHDISCONNECTOR", None),
+                                           ("S_3", "IfcSwitchingDevice", "SWITCHDISCONNECTOR", None),
+                                           ("S_5", "IfcSwitchingDevice", "SWITCHDISCONNECTOR", None),
+                                           ("S_7", "IfcSwitchingDevice", "SWITCHDISCONNECTOR", None),
+                                           ("SS_1", "IfcCableSegment", "BUSBARSEGMENT", "OBJ_FS_89"),
+                                           ("SS_2", "IfcCableSegment", "BUSBARSEGMENT", "OBJ_FS_89"),
+                                           ("FD_C", "IfcCableSegment", "CONTACTWIRESEGMENT", "OBJ_FS_23")):
+            made[name] = entity(cls, Name=name, PredefinedType=predefined)
+            rows[name] = dict(switch_row) if fdk is None else {
+                "fdk_id": fdk, "switchable": "no", "ifc_class": cls}
+        entity("IfcRelContainedInSpatialStructure", RelatingStructure=site,
+               RelatedElements=list(made.values()))
+        # two frames, each with its own supply bay; sector C hangs on both
+        plant = {"feeds": ["S_1.in", "S_5.in"],
+                 "connections": [["S_1.out", "SS_1.in"], ["SS_1.out3", "S_3.in"],
+                                 ["S_5.out", "SS_2.in"], ["SS_2.out7", "S_7.in"],
+                                 ["S_3.out", "FD_C.feed"], ["S_7.out", "FD_C.feed"]],
+                 "sectors": {"SS_1": {"long_name": "Sektor SS_1", "busbar": True,
+                                      "members": ["SS_1", "S_3"], "source": "S_1.out"},
+                             "SS_2": {"long_name": "Sektor SS_2", "busbar": True,
+                                      "members": ["SS_2", "S_7"], "source": "S_5.out"},
+                             "C": {"long_name": "Sektor C", "colour": "#1f96a8",
+                                   "source": ["S_3.out", "S_7.out"]}}}
+        conv = MappingConventions()
+        r = Report(sink=silent_sink)
+        ports, per_component, port_system = build_ports(f, made, plant, conv, r)
+        systems, perimeters = build_sectors(f, made, rows, plant, ports, conv, r)
+        root, upstream = build_root_system(f, made, rows, plant, ports, per_component, port_system,
+                                           systems, perimeters, conv, r)
+        checks = run_checks(f, rows, plant, ports, per_component, port_system, systems, conv, r)
+        self.assertEqual(checks["b1"], 0, "at least one feed each")
+        assigned = [rel for rel in f.by_type("IfcRelAssignsToProduct") if systems["C"] in rel.RelatedObjects]
+        self.assertEqual({rel.RelatingProduct.Name for rel in assigned}, {"out"})
+        self.assertEqual(len(assigned), 2)
+        self.assertEqual(upstream, ["S_1", "S_5"], "above the busbar sectors there are only the supply bays")
+        spez = [rel.RelatingPropertyDefinition for rel in f.by_type("IfcRelDefinesByProperties")
+                if systems["SS_1"] in rel.RelatedObjects
+                and rel.RelatingPropertyDefinition.Name == "OBJ_FS_86_SPEZ"]
+        self.assertEqual([p.NominalValue.wrappedValue for p in spez[0].HasProperties], ["Ja"])
+        self.assertEqual([s.Name for s in f.by_type("IfcRelAggregates")[-1].RelatedObjects],
+                         ["Sektor SS_1", "Sektor SS_2", "Sektor C"])
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "two_feeds.ifc"
+            f.write(str(path))
+            loaded = read_ifc(path, SimConventions(), with_geometry=False)
+        index = Index(loaded.model)
+        sector_c = next(s for s in index.sectors if s["name"] == "Sektor C")
+        self.assertEqual(sector_c["originPorts"], ["S_3.out", "S_7.out"])
+        self.assertEqual(loaded.model["feeds"], ["S_1.in", "S_5.in"])
+        s3, s5, s7 = (index.by_name[n]["gid"] for n in ("S_3", "S_5", "S_7"))
+        self.assertEqual(simulate(index, {s3: "open"}).sector_state[sector_c["gid"]], LIVE,
+                         "fed from the second frame")
+        self.assertEqual(simulate(index, {s3: "open", s7: "open"}).sector_state[sector_c["gid"]], DEAD)
+        busbar_2 = next(s for s in index.sectors if s["name"] == "Sektor SS_2")
+        self.assertTrue(busbar_2["busbar"])
+        self.assertEqual(simulate(index, {s5: "open"}).sector_state[busbar_2["gid"]], LIVE,
+                         "its own supply open, the second frame is fed backwards through S_7")
+        isolated = simulate(index, {s5: "open", s7: "open"})
+        self.assertEqual(isolated.sector_state[busbar_2["gid"]], DEAD)
+        self.assertEqual(isolated.element_state[index.by_name["SS_2"]["gid"]], DEAD)
+        self.assertEqual(isolated.element_state[s7], LIVE,
+                         "a member with ports keeps what its ports say: S_7.out hangs on sector C")
+
+
 # ── model.json ───────────────────────────────────────────────────────────
 
 class ModelJsonContract(unittest.TestCase):
@@ -369,12 +477,25 @@ class ModelJsonContract(unittest.TestCase):
             self.assertIn(gid, gids)
             self.assertEqual(position, "open")
         kinds = {g["kind"] for g in data["groups"]}
-        self.assertLessEqual(kinds, {"sector", "drive"})
+        self.assertLessEqual(kinds, {"sector", "drive", "network"})
+        group_gids = {g["gid"] for g in data["groups"]}
         for g in data["groups"]:
             if g["kind"] == "sector":
-                self.assertIn(g["originPort"], port_ids)
-            else:
+                self.assertTrue(g["originPorts"])
+                for port in g["originPorts"]:
+                    self.assertIn(port, port_ids)
+                self.assertEqual(g["originPort"], g["originPorts"][0], "the first, for older readers")
+            elif g["kind"] == "drive":
                 self.assertIn(g["drives"], gids)
+            else:
+                for member in g["members"]:
+                    self.assertIn(member, gids)
+                for sector in g["sectors"]:
+                    self.assertIn(sector, group_gids)
+        for e in data["elements"]:
+            self.assertIn("insulating", e)
+            if e["insulating"]:
+                self.assertFalse(e["switchable"], e["name"])
 
     def test_reader_simulates_the_fixture(self) -> None:
         loaded = reader.load_model_json(FIXTURES / "model.json")
@@ -395,10 +516,14 @@ class ModelJsonContract(unittest.TestCase):
 
 def build_ifc(path: Path) -> None:
     """The smallest IFC that carries the plant logic the way fdkMapping
-    writes it: one switch feeding one contact wire, one sector system whose
-    originPort is the switch outlet, one zone the sector serves, and a
-    section insulator (IfcDiscreteAccessory / INSULATOR) between that wire
-    and a second one that nothing else feeds."""
+    writes it: a feeder line (OBJ_FS_68) whose free port is the feed-in,
+    one switch feeding one contact wire, one sector system switched at the
+    switch outlet, one USERDEFINED zone the sector serves through
+    IfcRelReferencedInSpatialStructure, a section insulator that is an
+    IfcSwitchingDevice without a knife between that wire and a second one
+    that nothing else feeds, a drive whose actuator acts on the switch
+    through IfcRelFlowControlElements, and the root IfcDistributionSystem
+    over the sector."""
     import ifcopenshell
     import ifcopenshell.guid
 
@@ -409,14 +534,16 @@ def build_ifc(path: Path) -> None:
 
     def pset(owner, name, props):
         values = [f.create_entity("IfcPropertySingleValue", Name=k,
-                                  NominalValue=f.create_entity("IfcLabel", v))
+                                  NominalValue=f.create_entity(
+                                      "IfcBoolean" if isinstance(v, bool) else "IfcLabel", v))
                   for k, v in props.items()]
         entity("IfcRelDefinesByProperties", RelatedObjects=[owner],
                RelatingPropertyDefinition=entity("IfcPropertySet", Name=name, HasProperties=values))
 
     def catalogued(cls, name, fdk, type_name, **kw):
         e = entity(cls, Name=name, **kw)
-        pset(e, "SBB-CFF-FFS", {"ObjectTypeID": fdk, "ObjectTypeName": type_name})
+        if fdk:
+            pset(e, "SBB-CFF-FFS", {"ObjectTypeID": fdk, "ObjectTypeName": type_name})
         pset(e, "SBB-CFF-FFS_LO", {"Bezeichnung": name})
         return e
 
@@ -426,24 +553,33 @@ def build_ifc(path: Path) -> None:
         entity("IfcRelNests", RelatingObject=owner, RelatedObjects=made)
         return made
 
+    both = "SOURCEANDSINK"
     project = entity("IfcProject", Name="Test")
     site = entity("IfcSite", Name="Gelaende")
     entity("IfcRelAggregates", RelatingObject=project, RelatedObjects=[site])
+    line = catalogued("IfcCableSegment", "SPL_1", "OBJ_FS_68", "Hochspannungskabel",
+                      PredefinedType="CONDUCTORSEGMENT")
     switch = catalogued("IfcSwitchingDevice", "S_1", "OBJ_FS_158", "Leistungsschalter (FS)",
                         PredefinedType="SWITCHDISCONNECTOR")
+    actuator = catalogued("IfcActuator", "MA_1", "OBJ_FS_56", "Motorantrieb",
+                          PredefinedType="ELECTRICACTUATOR")
     wire = catalogued("IfcCableSegment", "FD_A", "OBJ_FS_23", "Fahrdraht",
                       PredefinedType="CONTACTWIRESEGMENT")
-    zone = catalogued("IfcSpatialZone", "FS_A", "OBJ_FS_116", "Fahrleitungszone")
-    insulator = catalogued("IfcDiscreteAccessory", "ST_AB", "OBJ_FS_27", "Streckentrenner",
-                           PredefinedType="INSULATOR")
+    zone = catalogued("IfcSpatialZone", "FS_A", None, None,
+                      PredefinedType="USERDEFINED", ObjectType="Sektorperimeter")
+    separator = catalogued("IfcSwitchingDevice", "ST_AB", "OBJ_FS_27", "Streckentrenner",
+                           PredefinedType="SWITCHDISCONNECTOR")
+    pset(separator, "OBJ_FS_27_LO", {"Trennmesser eingebaut": False})
     wire_b = catalogued("IfcCableSegment", "FD_B", "OBJ_FS_23", "Fahrdraht",
                         PredefinedType="CONTACTWIRESEGMENT")
     entity("IfcRelContainedInSpatialStructure", RelatingStructure=site,
-           RelatedElements=[switch, wire, insulator, wire_b])
-    _, out = ports(switch, ("in", "SINK"), ("out", "SOURCE"))
-    feed, end = ports(wire, ("feed", "SINK"), ("end", "SOURCE"))
-    p1, p2 = ports(insulator, ("p1", "SINK"), ("p2", "SOURCE"))
-    (end_b,) = ports(wire_b, ("end", "SINK"))
+           RelatedElements=[line, switch, actuator, wire, separator, wire_b])
+    line_in, line_out = ports(line, ("in", "SOURCE"), ("out", both))
+    sw_in, out = ports(switch, ("in", both), ("out", both))
+    feed, end = ports(wire, ("feed", both), ("end", both))
+    p1, p2 = ports(separator, ("p1", both), ("p2", both))
+    (end_b,) = ports(wire_b, ("end", both))
+    entity("IfcRelConnectsPorts", RelatingPort=line_out, RelatedPort=sw_in)
     entity("IfcRelConnectsPorts", RelatingPort=out, RelatedPort=feed)
     entity("IfcRelConnectsPorts", RelatingPort=end, RelatedPort=p1)
     entity("IfcRelConnectsPorts", RelatingPort=p2, RelatedPort=end_b)
@@ -451,7 +587,14 @@ def build_ifc(path: Path) -> None:
     pset(sector, "OBJ_FS_86_SPEZ", {"Darstellungsfarbe Sektor": "#ff0000"})
     entity("IfcRelAssignsToGroup", RelatingGroup=sector, RelatedObjects=[wire])
     entity("IfcRelAssignsToProduct", RelatingProduct=out, RelatedObjects=[sector])
-    entity("IfcRelServicesBuildings", RelatingSystem=sector, RelatedBuildings=[zone])
+    entity("IfcRelReferencedInSpatialStructure", RelatedElements=[sector], RelatingStructure=zone)
+    drive = catalogued("IfcSystem", "Schalterantriebssystem S_1", "OBJ_FS_175", "Schalterantriebssystem")
+    entity("IfcRelAssignsToGroup", RelatingGroup=drive, RelatedObjects=[actuator])
+    entity("IfcRelFlowControlElements", RelatedControlElements=[actuator], RelatingFlowElement=switch)
+    root = entity("IfcDistributionSystem", Name="Bahnstrom 15 kV 16,7 Hz", PredefinedType="ELECTRICAL")
+    entity("IfcRelAggregates", RelatingObject=root, RelatedObjects=[sector])
+    entity("IfcRelAssignsToGroup", RelatingGroup=root, RelatedObjects=[line, switch])
+    entity("IfcRelDeclares", RelatingContext=project, RelatedDefinitions=[root, zone, drive])
     f.write(str(path))
 
 
@@ -471,36 +614,71 @@ class EnrichedIfcContract(unittest.TestCase):
         cls.tmp.cleanup()
 
     def test_elements_ports_and_wiring(self) -> None:
-        self.assertEqual(set(self.index.by_name), {"S_1", "FD_A", "FS_A", "ST_AB", "FD_B"})
-        self.assertEqual(set(self.index.ports), {"S_1.in", "S_1.out", "FD_A.feed", "FD_A.end",
-                                                 "ST_AB.p1", "ST_AB.p2", "FD_B.end"})
+        self.assertEqual(set(self.index.by_name),
+                         {"SPL_1", "S_1", "MA_1", "FD_A", "FS_A", "ST_AB", "FD_B"})
+        self.assertEqual(set(self.index.ports), {"SPL_1.in", "SPL_1.out", "S_1.in", "S_1.out",
+                                                 "FD_A.feed", "FD_A.end", "ST_AB.p1", "ST_AB.p2",
+                                                 "FD_B.end"})
         self.assertEqual(self.loaded.model["connections"],
-                         [{"a": "S_1.out", "b": "FD_A.feed", "systemType": "ELECTRICAL"},
+                         [{"a": "SPL_1.out", "b": "S_1.in", "systemType": "ELECTRICAL"},
+                          {"a": "S_1.out", "b": "FD_A.feed", "systemType": "ELECTRICAL"},
                           {"a": "FD_A.end", "b": "ST_AB.p1", "systemType": "ELECTRICAL"},
                           {"a": "ST_AB.p2", "b": "FD_B.end", "systemType": "ELECTRICAL"}])
-        self.assertEqual(self.loaded.model["feeds"], ["S_1.in"])
         self.assertTrue(self.index.by_name["S_1"]["switchable"])
         self.assertEqual(self.index.by_name["S_1"]["fdk"], "OBJ_FS_158")
 
-    def test_insulator_is_no_switching_device(self) -> None:
-        """Contract C: switchable comes from the class IfcSwitchingDevice,
-        and a PredefinedType INSULATOR never conducts."""
-        insulator = self.index.by_name["ST_AB"]
-        self.assertEqual((insulator["class"], insulator["predefined"]),
-                         ("IfcDiscreteAccessory", "INSULATOR"))
-        self.assertFalse(insulator["switchable"])
+    def test_the_feeder_line_is_the_feed_in(self) -> None:
+        """Contract C `feeds`: the free port of a feeder line (feed_types)
+        is the feed-in; the ports carry no direction otherwise."""
+        self.assertEqual(self.loaded.model["feeds"], ["SPL_1.in"])
+        self.assertEqual(self.index.ports["S_1.in"]["flow"], "SOURCEANDSINK")
+        self.assertEqual(self.index.ports["SPL_1.in"]["flow"], "SOURCE")
+
+    def test_separator_without_knife_never_conducts(self) -> None:
+        """Contract C: a section insulator is an IfcSwitchingDevice by
+        catalogue; without a knife ("Trennmesser eingebaut" = FALSE) it is
+        insulating, not switchable, and never conducts."""
+        separator = self.index.by_name["ST_AB"]
+        self.assertEqual((separator["class"], separator["predefined"]),
+                         ("IfcSwitchingDevice", "SWITCHDISCONNECTOR"))
+        self.assertTrue(separator["insulating"])
+        self.assertFalse(separator["switchable"])
         self.assertEqual([e["name"] for e in self.index.switchable()], ["S_1"])
         sim = simulate(self.index, {})
         self.assertEqual(sim.element_state[self.index.by_name["FD_A"]["gid"]], LIVE)
         self.assertEqual(sim.element_state[self.index.by_name["FD_B"]["gid"]], DEAD)
+        forced = simulate(self.index, {separator["gid"]: "closed"})
+        self.assertEqual(forced.element_state[self.index.by_name["FD_B"]["gid"]], DEAD,
+                         "no state makes it conduct")
 
     def test_sector_from_system_and_origin_port(self) -> None:
         self.assertEqual(len(self.index.sectors), 1)
         sector = self.index.sectors[0]
+        self.assertEqual(sector["originPorts"], ["S_1.out"])
         self.assertEqual(sector["originPort"], "S_1.out")
         self.assertEqual(sector["members"], [self.index.by_name["FD_A"]["gid"]])
-        self.assertEqual(sector["serves"], [self.index.by_name["FS_A"]["gid"]])
+        self.assertEqual(sector["serves"], [self.index.by_name["FS_A"]["gid"]],
+                         "IfcRelReferencedInSpatialStructure with the sector as related element")
         self.assertEqual(sector["colour"], "#ff0000")
+        self.assertFalse(sector["busbar"])
+
+    def test_perimeter_outside_the_catalogue(self) -> None:
+        zone = self.index.by_name["FS_A"]
+        self.assertEqual((zone["class"], zone["predefined"], zone["fdk"], zone["type"]),
+                         ("IfcSpatialZone", "USERDEFINED", None, "Sektorperimeter"))
+
+    def test_drive_and_network(self) -> None:
+        """The drive system finds its switch through IfcRelFlowControlElements;
+        the IfcDistributionSystem is the network over the sectors."""
+        self.assertEqual(len(self.index.drives), 1)
+        self.assertEqual(self.index.drives[0]["drives"], self.index.by_name["S_1"]["gid"])
+        self.assertEqual(self.index.drives[0]["members"], [self.index.by_name["MA_1"]["gid"]])
+        self.assertEqual(len(self.index.networks), 1)
+        net = self.index.networks[0]
+        self.assertEqual(net["name"], "Bahnstrom 15 kV 16,7 Hz")
+        self.assertEqual(set(net["members"]), {self.index.by_name["SPL_1"]["gid"],
+                                               self.index.by_name["S_1"]["gid"]})
+        self.assertEqual(net["sectors"], [self.index.sectors[0]["gid"]])
 
     def test_simulation(self) -> None:
         sector = self.index.sectors[0]["gid"]
@@ -655,14 +833,19 @@ class EndToEnd(unittest.TestCase):
             opened = reader.adopt_default_state(loaded, enriched)
             index = Index(loaded.model)
             self.assertEqual(len(index.sectors), len(plant["sectors"]))
-            # only switching devices carry a position; an insulator named in
-            # default_states (the drawing tool allows it) is left out
+            # only switching devices carry a position; a separator has none
             expected = {n for n in plant["default_states"] if index.by_name[n]["switchable"]}
             self.assertEqual(set(opened), expected)
+            separators = 0
             for name, el in index.by_name.items():
                 if el["fdk"] == "OBJ_FS_27":
-                    self.assertEqual((el["class"], el["predefined"], el["switchable"]),
-                                     ("IfcDiscreteAccessory", "INSULATOR", False), name)
+                    separators += 1
+                    self.assertEqual((el["class"], el["predefined"], el["switchable"], el["insulating"]),
+                                     ("IfcSwitchingDevice", "SWITCHDISCONNECTOR", False, True), name)
+            self.assertTrue(separators, "the example has a section insulator")
+            busbar_sectors = [s for s in index.sectors if s.get("busbar")]
+            self.assertTrue(busbar_sectors, "the busbar is a sector with Sammelschienenfunktion")
+            self.assertEqual(len(index.networks), 1)
             sim = simulate(index, default_state(loaded.model))
             self.assertTrue(all(v == LIVE for v in sim.sector_state.values()))
             from_json = reader.load_model_json(result.targets["json"])

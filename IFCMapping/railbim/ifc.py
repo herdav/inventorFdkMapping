@@ -11,17 +11,27 @@ Where every field comes from:
     gid          GlobalId, and nothing else
     name         Pset SBB-CFF-FFS_LO.Bezeichnung, else the IFC Name
     type / fdk   Pset SBB-CFF-FFS.ObjectTypeName / .ObjectTypeID
-    switchable   IfcSwitchingDevice
+    insulating   PredefinedType INSULATOR, or a switching device whose
+                 Pset OBJ_FS_27_LO."Trennmesser eingebaut" is FALSE: the
+                 section insulator without a knife never conducts
+    switchable   IfcSwitchingDevice that is not insulating
     ports        IfcRelNests, element -> IfcDistributionPort
     connections  IfcRelConnectsPorts
-    feeds        every ELECTRICAL port that no IfcRelConnectsPorts touches and
-                 that is a SOURCE (all of them when none is).
-                 The feed-in is not an object; a port that hangs on nothing
-                 inside the model is fed from outside it.
-    groups       IfcSystem, sorted by what its IfcRelAssignsToProduct points
-                 at: a port -> Sektor (that port is the originPort), an
-                 element -> Schalterantriebssystem (that element is `drives`)
-    serves       IfcRelServicesBuildings, system -> IfcSpatialZone
+    feeds        the ELECTRICAL ports that no IfcRelConnectsPorts touches,
+                 in this order of preference: those of a feeder line
+                 (ObjectTypeID in feed_types), else those marked SOURCE,
+                 else all of them.  The feed-in is where the plant hangs on
+                 the outside world; a port that hangs on nothing inside the
+                 model is fed from outside it.
+    groups       IfcSystem: a Sektor is switched at the ports its
+                 IfcRelAssignsToProduct point at (originPorts, one per
+                 feed); a Schalterantriebssystem holds the actuator whose
+                 IfcRelFlowControlElements names the switch it moves
+                 (`drives`); an IfcDistributionSystem is the network over
+                 the sectors (kind "network")
+    serves       IfcRelReferencedInSpatialStructure with the sector as
+                 related element -> IfcSpatialZone (an older file:
+                 IfcRelServicesBuildings)
     colour       Pset OBJ_FS_86_SPEZ."Darstellungsfarbe Sektor"
     structure    IfcRelAggregates, IfcRelContainedInSpatialStructure and
                  IfcRelNests from the IfcProject down, plus the systems
@@ -79,15 +89,22 @@ def read_ifc(path: Path, conv: Conventions | None = None,
             continue
         cls = e.is_a()
         predefined = getattr(e, "PredefinedType", None)
+        knife = prop(e, conv.knife_pset, conv.knife_key)
+        insulating = predefined == "INSULATOR" or (knife is not None and is_false(knife))
         el = {
             "gid": gid,
             "name": designation(e) or e.Name or f"{cls} {eid}",
-            "type": prop(e, conv.pset_catalogue, "ObjectTypeName") or cls,
+            "type": prop(e, conv.pset_catalogue, "ObjectTypeName") or cls
+            or getattr(e, "ObjectType", None),
             "fdk": prop(e, conv.pset_catalogue, "ObjectTypeID"),
             "class": cls,
             "predefined": None if predefined in (None, "NOTDEFINED") else str(predefined),
-            "switchable": e.is_a("IfcSwitchingDevice"),
+            "switchable": e.is_a("IfcSwitchingDevice") and not insulating,
+            "insulating": insulating,
         }
+        if cls == "IfcSpatialZone" and getattr(e, "ObjectType", None) \
+                and not prop(e, conv.pset_catalogue, "ObjectTypeName"):
+            el["type"] = str(e.ObjectType)             # a zone outside the catalogue
         elements.append(el)
         element_of[eid] = el
     if not elements:
@@ -136,53 +153,82 @@ def read_ifc(path: Path, conv: Conventions | None = None,
             warnings.append(f"{a['name']} und {b['name']} sind verbunden, führen aber "
                             f"verschiedene Netze ({sa} / {sb})")
         connections.append({"a": a["id"], "b": b["id"], "systemType": sa or sb or conv.power})
-    # The feed-in is a power port nothing connects to and that is marked
-    # SOURCE; an outgoing line ends in an unconnected SINK.  A model without
-    # any SOURCE falls back to every unconnected power port.
+    # The feed-in is a power port nothing connects to: the free end of the
+    # feeder line when the model has one, else the port marked SOURCE (an
+    # outgoing line ends in an unconnected SINK), else every unconnected
+    # power port.
+    by_gid = {el["gid"]: el for el in elements}
     loose = [p for p in ports
              if (p["systemType"] or conv.power) == conv.power and p["id"] not in wired]
-    feeds = [p["id"] for p in loose if p.get("flow") == "SOURCE"] or [p["id"] for p in loose]
+    feeds = ([p["id"] for p in loose if by_gid[p["el"]].get("fdk") in conv.feed_types]
+             or [p["id"] for p in loose if p.get("flow") == "SOURCE"]
+             or [p["id"] for p in loose])
     if not feeds:
         warnings.append("Kein offener Leistungsport, ohne Einspeisung bleibt die Anlage spannungsfrei")
 
-    # ── systems: sectors and switch drives, told apart by what they point at ──
-    origin: dict[int, int] = {}               # system express id -> product express id
+    # ── systems: sectors, switch drives and the network over the sectors ──
+    origins: dict[int, list[int]] = defaultdict(list)   # system express id -> product express ids
     for rel in f.by_type("IfcRelAssignsToProduct"):
         if not rel.RelatingProduct:
             continue
         for obj in rel.RelatedObjects or []:
-            origin[obj.id()] = rel.RelatingProduct.id()
+            origins[obj.id()].append(rel.RelatingProduct.id())
     members: dict[int, list[int]] = defaultdict(list)
     for rel in f.by_type("IfcRelAssignsToGroup"):
         if rel.RelatingGroup:
             members[rel.RelatingGroup.id()] += [o.id() for o in rel.RelatedObjects or []]
+    aggregated: dict[int, list[int]] = defaultdict(list)
+    for rel in f.by_type("IfcRelAggregates"):
+        if rel.RelatingObject:
+            aggregated[rel.RelatingObject.id()] += [o.id() for o in rel.RelatedObjects or []]
+    controls: dict[int, int] = {}             # actuator express id -> the switch it moves
+    for rel in f.by_type("IfcRelFlowControlElements"):
+        if rel.RelatingFlowElement:
+            for c in rel.RelatedControlElements or []:
+                controls.setdefault(c.id(), rel.RelatingFlowElement.id())
+    systems = list(f.by_type("IfcSystem"))
+    system_ids = {s.id() for s in systems}
     serves: dict[int, list[int]] = defaultdict(list)
-    for rel in f.by_type("IfcRelServicesBuildings"):
+    for rel in f.by_type("IfcRelReferencedInSpatialStructure"):
+        if rel.RelatingStructure:
+            for obj in rel.RelatedElements or []:
+                if obj.id() in system_ids:
+                    serves[obj.id()].append(rel.RelatingStructure.id())
+    for rel in f.by_type("IfcRelServicesBuildings"):          # older files
         if rel.RelatingSystem:
             serves[rel.RelatingSystem.id()] += [b.id() for b in rel.RelatedBuildings or []]
 
     groups: list[dict] = []
-    systems = list(f.by_type("IfcSystem"))
     for sys_ in systems:
         sid = sys_.id()
         label = designation(sys_) or sys_.Name or f"System {sid}"
         gids = [element_of[i]["gid"] for i in members.get(sid, []) if i in element_of]
-        target = origin.get(sid)
         common = {"gid": sys_.GlobalId, "name": label, "class": sys_.is_a(),
                   "fdk": prop(sys_, conv.pset_catalogue, "ObjectTypeID")}
-        if target in port_of:
+        origin_ports = [port_of[t]["id"] for t in origins.get(sid, []) if t in port_of]
+        origin_elements = [t for t in origins.get(sid, []) if t in element_of]
+        moved = [controls[i] for i in members.get(sid, []) if i in controls]
+        if sys_.is_a("IfcDistributionSystem"):
+            groups.append({**common, "kind": "network", "colour": None, "members": gids,
+                           "sectors": [f.by_id(i).GlobalId for i in aggregated.get(sid, [])
+                                       if i in system_ids]})
+        elif origin_ports:
             groups.append({**common, "kind": "sector",
                            "colour": prop(sys_, conv.colour_pset, conv.colour_key),
-                           "originPort": port_of[target]["id"],
+                           "busbar": (prop(sys_, conv.colour_pset, "Sammelschienenfunktion")
+                                      or "").strip().lower() in ("ja", "yes", "true"),
+                           "originPorts": origin_ports,
+                           "originPort": origin_ports[0],
                            "members": gids,
                            "serves": [element_of[i]["gid"] for i in serves.get(sid, [])
                                       if i in element_of]})
-        elif target in element_of:
+        elif moved or origin_elements:
+            target = moved[0] if moved else origin_elements[0]
             groups.append({**common, "kind": "drive", "colour": None,
                            "drives": element_of[target]["gid"], "members": gids})
         else:
-            warnings.append(f"„{label}“ hat kein IfcRelAssignsToProduct, also weder "
-                            f"Sektor noch Antrieb, übersprungen")
+            warnings.append(f"„{label}“ wird an keinem Port geschaltet und bewegt keinen "
+                            f"Schalter, also weder Sektor noch Antrieb, übersprungen")
     if not any(g["kind"] == "sector" for g in groups):
         warnings.append("Keine Sektoren im Modell, ohne originPort bleibt es eine Farbtabelle")
 
@@ -224,6 +270,11 @@ def read_ifc(path: Path, conv: Conventions | None = None,
 
 
 # ── helpers ──────────────────────────────────────────────────────────────
+
+def is_false(value: str) -> bool:
+    """An IfcBoolean as read_psets renders it, or a word for it."""
+    return str(value).strip().lower() in ("false", "f", ".f.", "0", "nein", "no")
+
 
 def read_psets(f) -> dict[int, dict[str, dict[str, str]]]:
     """product express id -> {pset name -> {property name -> value}}"""

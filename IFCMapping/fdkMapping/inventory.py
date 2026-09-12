@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from common.names import known_as
-from fdkMapping.config import base_type, lookup_type, split_counter
+from fdkMapping.config import base_type, lookup_type, sources_of, split_counter
 from fdkMapping.conventions import Conventions
 from fdkMapping.ifc import designation_of, open_ifc, type_name_of, type_of
 
@@ -110,8 +110,8 @@ def names_in_plant(plant: dict | None) -> dict[str, set[str]]:
                 out[str(key).split(".", 1)[0]].add(section)
     for key, config in (plant.get("sectors") or {}).items():
         config = config or {}
-        if config.get("source"):
-            out[str(config["source"]).split(".", 1)[0]].add("sectors")
+        for source in sources_of(config):
+            out[source.split(".", 1)[0]].add("sectors")
         for member in config.get("members") or []:
             out[str(member)].add("sectors")
         if config.get("perimeter"):

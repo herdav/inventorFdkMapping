@@ -4,13 +4,18 @@ same structure the railbim reader derives from the enriched IFC.  The web
 app and the simulation step of IFCMapping read it as they read the IFC.
 
     model         name, units, geometry ("ifc": the meshes come from the IFC)
-    elements[]    gid, name, type, fdk, class, predefined, switchable, pos
+    elements[]    gid, name, type, fdk, class, predefined, switchable,
+                  insulating (a part that never conducts: the section
+                  insulator without a knife), pos
     ports[]       id ("S_1.in"), gid, name, el (element gid), flow, systemType
     connections[] a, b (port ids), systemType
     feeds[]       port ids, roots of the reachability
     defaultState  switching device gid -> "open"; anything unnamed is closed
-    groups[]      sectors (kind "sector": originPort, members, serves, colour)
-                  and drive systems (kind "drive": drives, members)
+    groups[]      sectors (kind "sector": originPorts, the ports the sector
+                  is switched at, originPort the first of them for older
+                  readers; members, serves, colour), drive systems (kind
+                  "drive": drives, members) and the root (kind "network":
+                  members upstream of the sectors, sectors)
 """
 
 from __future__ import annotations
@@ -18,6 +23,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from common.names import known_as
+from fdkMapping.config import sources_of
 from fdkMapping.conventions import Conventions
 
 SCHEMA = "railbim-model/1"
@@ -56,9 +62,9 @@ def location_of(element) -> list[float] | None:
 
 def default_positions(plant: dict, rows: dict, gid_of: dict, conv: Conventions) -> dict[str, str]:
     """defaultState from plant.yaml: a switching device that starts open,
-    nothing else.  plant.yaml may name other things (the drawing tool lets
-    an insulator be opened and closed for a what-if); those have no
-    position in the model, run_checks says so."""
+    nothing else.  plant.yaml may name other things (an older file names
+    the section insulator); those have no position in the model,
+    run_checks says so."""
     out: dict[str, str] = {}
     for name, state in (plant.get("default_states") or {}).items():
         gid = gid_of.get(name)
@@ -79,7 +85,7 @@ def members_of(f, system) -> list[str]:
 
 def build_model_json(f, by_designation, rows, plant: dict, ports, port_system,
                      systems, perimeters, drives, source: str,
-                     conv: Conventions) -> dict:
+                     conv: Conventions, root=None) -> dict:
     gid_of = {name: element.GlobalId for name, element in by_designation.items()}
 
     elements = []
@@ -94,6 +100,7 @@ def build_model_json(f, by_designation, rows, plant: dict, ports, port_system,
             "predefined": row.get("predefined_type") or None,
             "role": row.get("role") or None,
             "switchable": conv.is_true(row.get("switchable")),
+            "insulating": row.get("fdk_id") == conv.fdk_separator,
             "pos": location_of(element),
         })
 
@@ -118,6 +125,7 @@ def build_model_json(f, by_designation, rows, plant: dict, ports, port_system,
     for key, system in systems.items():
         config = (plant.get("sectors") or {}).get(key) or {}
         perimeter = perimeters.get(key)
+        sources = sources_of(config)
         groups.append({
             "gid": system.GlobalId,
             "name": config.get("long_name") or conv.long_name(key),
@@ -125,9 +133,23 @@ def build_model_json(f, by_designation, rows, plant: dict, ports, port_system,
             "class": "IfcSystem",
             "fdk": conv.fdk_sector[0],
             "colour": config.get("colour"),
-            "originPort": config.get("source"),
+            "busbar": bool(config.get("busbar")),
+            "originPorts": sources,
+            "originPort": sources[0] if sources else None,
             "members": members_of(f, system),
             "serves": [perimeter.GlobalId] if perimeter is not None else [],
+        })
+
+    if root is not None:
+        groups.append({
+            "gid": root.GlobalId,
+            "name": root.Name,
+            "kind": "network",
+            "class": root.is_a(),
+            "fdk": None,
+            "colour": None,
+            "members": members_of(f, root),
+            "sectors": [system.GlobalId for system in systems.values()],
         })
 
     for switch_name, system in drives.items():

@@ -1,8 +1,11 @@
 """
 Step 7: one IfcElementAssembly with PredefinedType TRACTION_SWITCHING_ASSEMBLY
-over everything belonging to the post (FDK OBJ_FS_90).  IFC4.3 requires the
-parts to be located through the assembly, so they are removed from
-IfcRelContainedInSpatialStructure and the assembly takes their place there.
+over everything belonging to the post (FDK OBJ_FS_90).  The concept
+template "Spatial Containment" of IFC4.3 locates the parts through the
+assembly, so they are removed from IfcRelContainedInSpatialStructure and
+the assembly takes their place there.  The overhead line (plant.yaml
+`exclude_types`) and the feeder line from the substation stay outside and
+keep their own place in the spatial structure.
 """
 
 from __future__ import annotations
@@ -18,6 +21,7 @@ def build_assembly(f, by_designation, rows, plant: dict, conv: Conventions, r: R
     excluded = set(config.get("exclude_types") or [])
     parts = [by_designation[name] for name, row in rows.items()
              if row["revit_type"] not in excluded
+             and row["fdk_id"] not in conv.fdk_feed_types
              and row["ifc_class"] != "IfcSpatialZone"
              and name in by_designation]
     if not parts:

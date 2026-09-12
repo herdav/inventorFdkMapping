@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from common.names import known_as
 from common.report import Report
 from dxfSchema.model import CLOSED, OPEN, ROLE_FEED, SUPPLY_ROLES, Schema, Switch, role_word
 from dxfSchema.modelcheck import names_in_use
@@ -44,7 +45,8 @@ def schema_json(schema: Schema) -> dict:
                   "chainage": schema.plant.chainage.as_json()},
         "switches": [{
             "id": sw.id, "name": sw.name.as_json(), "role": sw.role.as_json(),
-            "feeds": sw.feeds.as_json(), "label": sw.label, "block": sw.block,
+            "feeds": sw.feeds.as_json(), "line": sw.line.as_json(),
+            "label": sw.label, "block": sw.block,
             "busbar": schema.busbar_name(sw),
             "at": list(sw.at), "status": switch_status(schema, sw)[0],
         } for sw in schema.switches],
@@ -52,9 +54,16 @@ def schema_json(schema: Schema) -> dict:
             "id": sep.id, "name": {"value": schema.separator_name(sep),
                                    "source": "edit" if sep.name.edited else "org"},
             "a": sep.a.as_json(), "b": sep.b.as_json(),
-            "default_state": sep.default_state.as_json(), "block": sep.block,
+            "insulating": True, "block": sep.block,
             "at": list(sep.at), "status": separator_status(schema, sep)[0],
         } for sep in schema.separators],
+        "busbar_sectors": [{
+            "key": schema.busbar_sector_key(i), "busbar": name,
+            "members": [name] + [schema.switch_name(sw) for sw in schema.switches_on(i)
+                                 if schema.switch_role(sw) != ROLE_FEED],
+            "sources": schema.busbar_sector_sources(i),
+            "live_in_default_state": sim.busbars[name],
+        } for i, name in enumerate(schema.busbar_names())],
         "sectors": [{
             "id": sec.id, "layer": sec.layer, "aci": sec.aci,
             "label": sec.label.as_json(), "key": sec.key.as_json(),
@@ -137,9 +146,6 @@ def schema_svg(schema: Schema) -> str:
                    '<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f"/></g>'
                    % (col, X(x) - 7, Y(y) - 7, X(x) - 7, Y(y) + 7,
                       X(x) + 7, Y(y) - 7, X(x) + 7, Y(y) + 7))
-        if p.state == CLOSED:
-            svg.append('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="%s" '
-                       'stroke-width="2"/>' % (X(x) - 7, Y(y), X(x) + 7, Y(y), col))
         svg.append('<text x="%.1f" y="%.1f" font-size="10" fill="%s" '
                    'text-anchor="middle">%s%s</text>'
                    % (X(x), Y(y) + 22, col, schema.separator_name(p),
@@ -174,10 +180,12 @@ def schema_svg(schema: Schema) -> str:
             tip, base = ((fx - side * 1.5, fx) if role == ROLE_FEED else (fx, fx - side * 1.5))
             svg.append('<polygon points="%.1f,%.1f %.1f,%.1f %.1f,%.1f" fill="%s"/>'
                        % (X(tip), Y(top), X(base), Y(top) - 4.5, X(base), Y(top) + 4.5, col))
-            svg.append('<text x="%.1f" y="%.1f" font-size="11" fill="%s"%s>%s%s</text>'
+            line = schema.line_name(s)
+            svg.append('<text x="%.1f" y="%.1f" font-size="11" fill="%s"%s>%s%s%s</text>'
                        % (X(fx) + (2 if side < 0 else -2), Y(top) - 7, col,
                           '' if side < 0 else ' text-anchor="end"', role_word(role),
-                          " (vermutet)" if level == "assumed" else ""))
+                          " (vermutet)" if level == "assumed" else "",
+                          " %s" % line if line else ""))
         else:
             top, col = ext.get("ymax", s.at[1] + 15), "#e0a020"
             svg.append('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="%s" '
@@ -215,6 +223,17 @@ def report_markdown(schema: Schema) -> str:
         B.append("- Kilometrierung: %s (%s)" % (schema.plant.chainage.value,
                                                 SOURCE_WORD[schema.plant.chainage.source]))
     B.append("- Sammelschienen: %s" % (", ".join(schema.busbar_names()) or "**keine**"))
+    lines = [schema.line_name(sw) for sw in schema.feed_switches() if schema.line_name(sw)]
+    B.append("- Speiseleitung: %s" % (", ".join("`%s`" % n for n in lines)
+                                       if lines else "kein eigenes Bauteil, das Speisefeld ist "
+                                       "die Einspeisung"))
+    for i, name in enumerate(schema.busbar_names()):
+        sources = schema.busbar_sector_sources(i)
+        B.append("- %s (Sammelschienenfunktion): %s, geschaltet an %s"
+                 % (schema.conv.long_name(schema.busbar_sector_key(i)),
+                    ", ".join([name] + [schema.switch_name(sw) for sw in schema.switches_on(i)
+                                        if schema.switch_role(sw) != ROLE_FEED]),
+                    ", ".join(sources) if sources else "**nichts**"))
     B.append("")
     B.append("## Erkannte Topologie")
     B.append("")
@@ -244,18 +263,17 @@ def report_markdown(schema: Schema) -> str:
     for sep in schema.separators:
         a, b = schema.separator_sides(sep)
         level, text = separator_status(schema, sep)
-        B.append("**%s** (`%s`) bei x = %.3f trennt %s und %s: %s, Grundstellung %s (%s)."
+        B.append("**%s** (`%s`) bei x = %.3f trennt %s und %s: %s; ohne Trennmesser, "
+                 "keine Stellung, leitet nie."
                  % (schema.separator_name(sep), sep.block, sep.at[0],
                     schema.sector_long_name(a) if a else "**offen**",
-                    schema.sector_long_name(b) if b else "**offen**",
-                    text, STATE_WORD[schema.separator_default(sep)],
-                    SOURCE_WORD[sep.default_state.source]))
+                    schema.sector_long_name(b) if b else "**offen**", text))
     B.append("")
     if schema.model:
         B.append("## Modellabgleich")
         B.append("")
         missing = [n for n in sorted(names_in_use(schema) | set(schema.busbar_names()))
-                   if n not in schema.model["designations"]]
+                   if known_as(n, schema.model["designations"]) is None]
         B.append("Bezeichnungen gegen `%s` (%d Bauteile): %s"
                  % (schema.model["source"], len(schema.model["designations"]),
                     "alle vorhanden." if not missing else

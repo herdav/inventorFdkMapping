@@ -66,7 +66,7 @@ class Panels(unittest.TestCase):
         self.assertTrue(tree.refresh())
         inv = tree.inventory
         self.assertEqual({o.designation for o in inv.occurrences},
-                         {"S_1", "FD_A", "FS_A", "ST_AB", "FD_B"})
+                         {"SPL_1", "S_1", "MA_1", "FD_A", "FS_A", "ST_AB", "FD_B"})
         self.assertTrue(all(g.status == "ok" for g in inv.groups), "already classified")
         self.assertIn("S_2", [name for name, _ in inv.missing],
                       "the fixture plant names switches the mini model lacks")
@@ -100,7 +100,8 @@ class Panels(unittest.TestCase):
         self.assertTrue(panel.load_ifc(self.ifc))
         self.assertEqual([lens.id for lens in panel.lenses], ["schaltzustand", "objekttyp"])
         switch = panel.index.by_name["S_1"]["gid"]
-        self.assertEqual(list(panel.switches.rows), [switch], "one toggle, the insulator has none")
+        self.assertEqual(list(panel.switches.rows), [switch],
+                         "one toggle; the separator without a knife has none")
         sector = panel.index.sectors[0]["gid"]
         self.assertEqual(panel.sim.sector_state[sector], LIVE)
         panel.toggle(switch, False)

@@ -18,6 +18,9 @@ class Conventions:
     designation_key: str = "Bezeichnung"
     colour_pset: str = "OBJ_FS_86_SPEZ"
     colour_key: str = "Darstellungsfarbe Sektor"
+    knife_pset: str = "OBJ_FS_27_LO"          # a section insulator with "Trennmesser eingebaut"
+    knife_key: str = "Trennmesser eingebaut"  # = FALSE never conducts and has no position
+    feed_types: frozenset[str] = frozenset({"OBJ_FS_68"})   # the feeder line: its free port is the feed-in
     power: str = "ELECTRICAL"
     colour_live: str = "#d9825f"         # under tension, in no sector: the feed colour of step 1
     colour_dead: str = "#7e8388"
@@ -42,6 +45,9 @@ class Conventions:
             designation_key=psets.get("designation_key", base.designation_key),
             colour_pset=colour_pset,
             colour_key=psets.get("colour_key", base.colour_key),
+            knife_pset=psets.get("knife_pset", base.knife_pset),
+            knife_key=psets.get("knife_key", base.knife_key),
+            feed_types=frozenset((m.get("fdk") or {}).get("feed_types") or base.feed_types),
             power=m.get("power", base.power),
             colour_live=colours.get("live", base.colour_live),
             colour_dead=colours.get("dead", base.colour_dead),

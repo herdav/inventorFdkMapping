@@ -90,7 +90,7 @@ class SchemaPanel(QtWidgets.QWidget):
         layout.addWidget(outer, 1)
 
     def _schema_box(self) -> QtWidgets.QGroupBox:
-        box = QtWidgets.QGroupBox("Schema: Klick auf Schalter oder Trenner schaltet")
+        box = QtWidgets.QGroupBox("Schema: Klick auf einen Schalter schaltet, ein Trenner leitet nie")
         column = QtWidgets.QVBoxLayout(box)
         column.setSpacing(8)
 
@@ -126,9 +126,9 @@ class SchemaPanel(QtWidgets.QWidget):
                                      QtWidgets.QSizePolicy.Policy.Preferred)
         states.addWidget(self.sim_label, 1)
         for text, handler, tip in (
-                ("Grundstellung", self._reset_states, "Schalter zu, Trenner in Grundstellung"),
-                ("Alle zu", lambda: self._set_all(CLOSED), "Jedes Schaltgerät schliessen"),
-                ("Alle auf", lambda: self._set_all(OPEN), "Jedes Schaltgerät öffnen"),
+                ("Grundstellung", self._reset_states, "Jeden Schalter schliessen"),
+                ("Alle zu", lambda: self._set_all(CLOSED), "Jeden Schalter schliessen"),
+                ("Alle auf", lambda: self._set_all(OPEN), "Jeden Schalter öffnen"),
                 ("Ansicht", self.fit, "Ansicht einpassen")):
             button = QtWidgets.QPushButton(text)
             button.setObjectName("small")
@@ -288,9 +288,7 @@ class SchemaPanel(QtWidgets.QWidget):
         sim = simulate(s, org)
         live = [s.sector_long_name(sec, org) for sec in s.sectors if sim.sectors[sec.id]]
         dead = [s.sector_long_name(sec, org) for sec in s.sectors if not sim.sectors[sec.id]]
-        open_devices = ([s.switch_name(sw, org) for sw in s.switches if sw.state == OPEN]
-                        + [s.separator_name(sep, org) for sep in s.separators
-                           if sep.state == OPEN])
+        open_devices = [s.switch_name(sw, org) for sw in s.switches if sw.state == OPEN]
         parts = []
         if live:
             parts.append(f'<span style="color:{COLOURS["step"]}">unter Spannung:</span> '
@@ -326,10 +324,10 @@ class SchemaPanel(QtWidgets.QWidget):
 
     @QtCore.Slot(str, str)
     def _toggle_device(self, kind: str, ident: str) -> None:
-        if self.schema is None:
+        """Only a switch has a position; a separator never conducts."""
+        if self.schema is None or kind != "switch":
             return
-        obj = (self.schema.switch(ident) if kind == "switch"
-               else self.schema.separator(ident))
+        obj = self.schema.switch(ident)
         if obj is None:
             return
         obj.state = OPEN if obj.state == CLOSED else CLOSED

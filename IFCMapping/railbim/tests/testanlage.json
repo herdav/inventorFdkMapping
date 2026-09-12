@@ -26,7 +26,8 @@
         1200,
         500
       ],
-      "note": ""
+      "note": "",
+      "insulating": false
     },
     {
       "gid": "demo-F_2",
@@ -46,7 +47,8 @@
         1200,
         500
       ],
-      "note": ""
+      "note": "",
+      "insulating": false
     },
     {
       "gid": "demo-M_1",
@@ -66,7 +68,8 @@
         300,
         6000
       ],
-      "note": ""
+      "note": "",
+      "insulating": false
     },
     {
       "gid": "demo-M_2",
@@ -86,7 +89,8 @@
         300,
         6000
       ],
-      "note": ""
+      "note": "",
+      "insulating": false
     },
     {
       "gid": "demo-QS_1",
@@ -106,7 +110,8 @@
         200,
         200
       ],
-      "note": ""
+      "note": "",
+      "insulating": false
     },
     {
       "gid": "demo-SS_1",
@@ -126,7 +131,8 @@
         80,
         80
       ],
-      "note": ""
+      "note": "",
+      "insulating": false
     },
     {
       "gid": "demo-SA_1",
@@ -146,7 +152,8 @@
         400,
         1200
       ],
-      "note": ""
+      "note": "",
+      "insulating": false
     },
     {
       "gid": "demo-S_1",
@@ -166,7 +173,8 @@
         300,
         300
       ],
-      "note": ""
+      "note": "",
+      "insulating": false
     },
     {
       "gid": "demo-S_2",
@@ -186,7 +194,8 @@
         300,
         300
       ],
-      "note": ""
+      "note": "",
+      "insulating": false
     },
     {
       "gid": "demo-S_3",
@@ -206,7 +215,8 @@
         300,
         300
       ],
-      "note": ""
+      "note": "",
+      "insulating": false
     },
     {
       "gid": "demo-S_4",
@@ -226,7 +236,8 @@
         300,
         300
       ],
-      "note": ""
+      "note": "",
+      "insulating": false
     },
     {
       "gid": "demo-MA_1",
@@ -246,7 +257,8 @@
         300,
         400
       ],
-      "note": ""
+      "note": "",
+      "insulating": false
     },
     {
       "gid": "demo-MA_2",
@@ -266,7 +278,8 @@
         300,
         400
       ],
-      "note": ""
+      "note": "",
+      "insulating": false
     },
     {
       "gid": "demo-MA_3",
@@ -286,7 +299,8 @@
         300,
         400
       ],
-      "note": ""
+      "note": "",
+      "insulating": false
     },
     {
       "gid": "demo-MA_4",
@@ -306,7 +320,8 @@
         300,
         400
       ],
-      "note": ""
+      "note": "",
+      "insulating": false
     },
     {
       "gid": "demo-G_1",
@@ -326,7 +341,8 @@
         60,
         1600
       ],
-      "note": ""
+      "note": "",
+      "insulating": false
     },
     {
       "gid": "demo-G_2",
@@ -346,7 +362,8 @@
         60,
         1600
       ],
-      "note": ""
+      "note": "",
+      "insulating": false
     },
     {
       "gid": "demo-G_3",
@@ -366,7 +383,8 @@
         60,
         1600
       ],
-      "note": ""
+      "note": "",
+      "insulating": false
     },
     {
       "gid": "demo-G_4",
@@ -386,15 +404,16 @@
         60,
         1600
       ],
-      "note": ""
+      "note": "",
+      "insulating": false
     },
     {
       "gid": "demo-ST_AD",
       "name": "ST_AD",
       "type": "Streckentrenner",
       "fdk": "OBJ_FS_27",
-      "class": "IfcDiscreteAccessory",
-      "predefined": "INSULATOR",
+      "class": "IfcSwitchingDevice",
+      "predefined": "SWITCHDISCONNECTOR",
       "switchable": false,
       "pos": [
         2295,
@@ -406,7 +425,8 @@
         120,
         120
       ],
-      "note": "Name deutet auf A-D, liegt geometrisch zwischen FD_A und FD_B"
+      "note": "Name deutet auf A-D, liegt geometrisch zwischen FD_A und FD_B",
+      "insulating": true
     },
     {
       "gid": "demo-FD_A",
@@ -426,7 +446,8 @@
         20,
         20
       ],
-      "note": ""
+      "note": "",
+      "insulating": false
     },
     {
       "gid": "demo-FD_B",
@@ -446,7 +467,8 @@
         20,
         20
       ],
-      "note": ""
+      "note": "",
+      "insulating": false
     },
     {
       "gid": "demo-FD_C",
@@ -466,13 +488,14 @@
         20,
         20
       ],
-      "note": ""
+      "note": "",
+      "insulating": false
     },
     {
       "gid": "demo-FS_A",
       "name": "FS_A",
-      "type": "Fahrleitungszone",
-      "fdk": "OBJ_FS_116",
+      "type": "Sektorperimeter",
+      "fdk": null,
       "class": "IfcSpatialZone",
       "predefined": "USERDEFINED",
       "switchable": false,
@@ -486,13 +509,14 @@
         1450,
         100
       ],
-      "note": ""
+      "note": "",
+      "insulating": false
     },
     {
       "gid": "demo-FS_B",
       "name": "FS_B",
-      "type": "Fahrleitungszone",
-      "fdk": "OBJ_FS_116",
+      "type": "Sektorperimeter",
+      "fdk": null,
       "class": "IfcSpatialZone",
       "predefined": "USERDEFINED",
       "switchable": false,
@@ -506,13 +530,14 @@
         1450,
         100
       ],
-      "note": ""
+      "note": "",
+      "insulating": false
     },
     {
       "gid": "demo-FS_C",
       "name": "FS_C",
-      "type": "Fahrleitungszone",
-      "fdk": "OBJ_FS_116",
+      "type": "Sektorperimeter",
+      "fdk": null,
       "class": "IfcSpatialZone",
       "predefined": "USERDEFINED",
       "switchable": false,
@@ -526,7 +551,8 @@
         1450,
         100
       ],
-      "note": ""
+      "note": "",
+      "insulating": false
     }
   ],
   "ports": [
@@ -778,6 +804,9 @@
       ],
       "serves": [
         "demo-FS_A"
+      ],
+      "originPorts": [
+        "S_2.out"
       ]
     },
     {
@@ -793,6 +822,9 @@
       ],
       "serves": [
         "demo-FS_B"
+      ],
+      "originPorts": [
+        "S_4.out"
       ]
     },
     {
@@ -808,6 +840,9 @@
       ],
       "serves": [
         "demo-FS_C"
+      ],
+      "originPorts": [
+        "S_3.out"
       ]
     },
     {

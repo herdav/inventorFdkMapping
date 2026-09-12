@@ -9,7 +9,7 @@ from PySide6 import QtCore, QtGui, QtWidgets
 
 from common.theme import COLOURS, OPEN_LEVELS, SOURCE_WORDS, STATUS_COLOURS, STATUS_WORDS
 from dxfSchema.fields import Field
-from dxfSchema.model import CLOSED, OPEN, ROLE_BAY, ROLE_FEED, ROLE_OUT, SUPPLY_ROLES, Schema, Sector, role_word
+from dxfSchema.model import ROLE_BAY, ROLE_FEED, ROLE_OUT, SUPPLY_ROLES, Schema, Sector, role_word
 from dxfSchema.status import open_counts, sector_status, separator_status, switch_status
 
 TAB_TITLES = ("Schalter", "Trenner", "Sektoren", "Anlage")
@@ -23,8 +23,9 @@ class LinkPanel(QtWidgets.QTabWidget):
         super().__init__()
         self.schema: Schema | None = None
         self.org_only = False
-        self.switch_table = self._table(["Feld", "Schiene", "Rolle", "speist Sektor", "Status"])
-        self.separator_table = self._table(["Trenner", "Seite 1", "Seite 2", "Grundstellung", "Status"])
+        self.switch_table = self._table(["Feld", "Schiene", "Rolle", "speist Sektor",
+                                         "Speiseleitung", "Status"])
+        self.separator_table = self._table(["Trenner", "Seite 1", "Seite 2", "Status"])
         self.sector_table = self._table(["Layer", "Schlüssel", "Bezeichnung", "Farbe", "gespeist von", "Status"])
         self.plant_widget = self._plant_form()
         self.addTab(self.switch_table, TAB_TITLES[0])
@@ -202,9 +203,16 @@ class LinkPanel(QtWidgets.QTabWidget):
                 feeds.setEnabled(False)
                 feeds.setStyleSheet("")
             t.setCellWidget(row, 3, feeds)
-            t.setItem(row, 4, self._status_item(level, text))
+            line = self._line(sw.line.edit if sw.line.edited else "",
+                              sw.line.org or ("kein Bauteil" if role in SUPPLY_ROLES else ""),
+                              lambda e, f=sw.line: self._set_text(f, e), sw.line)
+            if role not in SUPPLY_ROLES:
+                line.setEnabled(False)
+                line.setStyleSheet("")
+            t.setCellWidget(row, 4, line)
+            t.setItem(row, 5, self._status_item(level, text))
             t.setRowHeight(row, 34)
-        self._widths(t, [70, 56, 150, 190])
+        self._widths(t, [70, 56, 150, 170, 90])
 
     def _fill_separators(self) -> None:
         t = self.separator_table
@@ -212,7 +220,6 @@ class LinkPanel(QtWidgets.QTabWidget):
         if not self.schema:
             return
         s = self.schema
-        states = [("offen", OPEN), ("geschlossen", CLOSED)]
         for row, sep in enumerate(s.separators):
             t.insertRow(row)
             level, text = separator_status(s, sep)
@@ -225,12 +232,9 @@ class LinkPanel(QtWidgets.QTabWidget):
             t.setCellWidget(row, 2, self._combo(
                 self._sector_choices(), sep.b.get(self.org_only),
                 lambda v, f=sep.b: self._set(f, v), sep.b))
-            t.setCellWidget(row, 3, self._combo(
-                states, s.separator_default(sep, self.org_only),
-                lambda v, f=sep.default_state: self._set(f, v), sep.default_state))
-            t.setItem(row, 4, self._status_item(level, text))
+            t.setItem(row, 3, self._status_item(level, text))
             t.setRowHeight(row, 34)
-        self._widths(t, [80, 150, 150, 110])
+        self._widths(t, [80, 150, 150])
 
     def _fill_sectors(self) -> None:
         t = self.sector_table

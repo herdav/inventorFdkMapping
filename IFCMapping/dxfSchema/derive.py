@@ -5,9 +5,11 @@ The component above a switch names the sector it feeds, via its layer.  A
 component that lies on no sector layer and leaves the sheet is a supply
 bay; whether the line comes in (feed) or goes out is not in the drawing, so
 it is assumed incoming until somebody says otherwise.  An arrow symbol on
-it makes the feed a fact.  A separator bridges the two components on either
-side of its gap, each named by its layer.  Every value records where it
-came from.
+it makes the feed a fact; a text SPL_1 at that conductor names the feeder
+line, which then becomes a part of its own in plant.yaml.  A separator
+sits between the two components on either side of its gap, each named by
+its layer; it has no position, it never conducts.  Every value records
+where it came from.
 """
 
 from __future__ import annotations
@@ -16,7 +18,7 @@ from collections import Counter
 
 from dxfSchema.conventions import Conventions, slug
 from dxfSchema.fields import Field
-from dxfSchema.model import (OPEN, ROLE_BAY, ROLE_FEED, Plant, Schema, Sector,
+from dxfSchema.model import (ROLE_BAY, ROLE_FEED, SUPPLY_ROLES, Plant, Schema, Sector,
                              Separator, Switch)
 
 
@@ -70,11 +72,20 @@ def derive(raw: dict, source: str, conv: Conventions) -> Schema:
                               "und verlaesst das Blatt: eine Speisung, als Zugang "
                               "angenommen; ein Abgang muss gesetzt werden")
             feeds = Field(None, note="Speisung")
+        if s.get("line_label"):
+            line = Field(s["line_label"], note='Text "%s" auf Layer "%s" am Leiter oberhalb'
+                         % (s["line_label"], conv.layer_post))
+        elif role.org in SUPPLY_ROLES:
+            line = Field(None, note="kein Text %s… am Leiter oberhalb: die Speiseleitung "
+                                    "ist kein eigenes Bauteil, das Feld selbst ist die "
+                                    "Einspeisung" % conv.feed_line_prefix)
+        else:
+            line = Field(None, note="kein Speisefeld")
         switches.append(Switch(
             id=sid, at=s["at"], block=s["block"], label=s["label"],
             lower=s["lower"], upper=s["upper"],
             comp_lower=s["comp_lower"], comp_upper=s["comp_upper"],
-            name=name, role=role, feeds=feeds, busbar=s.get("busbar")))
+            name=name, role=role, feeds=feeds, line=line, busbar=s.get("busbar")))
 
     separators: list[Separator] = []
     for i, p in enumerate(raw["separators"], 1):
@@ -89,9 +100,6 @@ def derive(raw: dict, source: str, conv: Conventions) -> Schema:
             b=Field(b, note='Leiterende hinter der Luecke auf Layer "%s"' % b if b else
                     "hinter der Luecke endet kein Sektorleiter"),
             name=Field(sid, note="aus den beiden Sektorschluesseln"),
-            default_state=Field(OPEN, assumed=True,
-                                note="die Zeichnung kennt keine Grundstellung; "
-                                     "offen, sonst waeren beide Sektoren einer"),
         ))
 
     post = raw["post_texts"]

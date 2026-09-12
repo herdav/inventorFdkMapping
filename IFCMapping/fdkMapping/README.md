@@ -41,19 +41,22 @@ PredefinedType, role, switchable.  `plant.yaml` (in the project) describes
 this one plant:
 
 ```yaml
-feeds: [S_1.in]                     # root of the reachability
+feeds: [SPL_1.in]                   # root of the reachability: the feeder line's free port
 connections:                        # power network, the first port feeds
+  - [SPL_1.out, S_1.in]
   - [S_1.out, SS_1.in]
   - [SS_1.out2, S_2.in]
   - [S_2.out, FD_A.feed]
 ports: [S_8.out]                    # optional: terminals without a partner (an outgoing line)
 control:                            # control network, switch cabinet to motor drive
   - [SA_1.ctrl2, MA_2.ctrl]
-default_states: {ST_AB: open}       # default positions, anything unnamed closed
+default_states: {}                  # default positions, anything unnamed closed; an insulator has none
 sectors:
+  SS_1: {long_name: "Sektor SS_1", busbar: true, members: [SS_1, S_2], colour: "#d9825f", source: S_1.out}
   A: {long_name: "Sektor A", colour: "#b0479f", source: S_2.out}
+  C: {long_name: "Sektor C", colour: "#1f96a8", source: [S_3.out, S_7.out]}   # fed from two frames
 drives: {S_1: , S_2: }              # one drive system per switch
-assembly: {name: "Schaltposten SP 1", exclude_types: [Fahrdraht, Fahrleitungssektor, Streckentrenner]}
+assembly: {name: "Schaltposten SP 1", exclude_types: [Fahrdraht, Fahrleitungssektor, Streckentrenner, Speiseleitung]}
 ```
 
 **Derivable** from the model and therefore not configured: which parts
@@ -69,11 +72,14 @@ from the drawing; `control`, `drives` and `assembly` stay by hand.
 1. **Reclassify parts.**  Every proxy becomes its class from `mapping.csv`.
    GlobalId, name, placement and geometry stay, every reference in the
    model is redirected.  Per part `Pset SBB-CFF-FFS` with `ObjectTypeID`
-   and `ObjectTypeName` and `SBB-CFF-FFS_LO` with the `Bezeichnung`.  The
-   now inapplicable `Pset_BuildingElementProxyCommon` is removed.  The FDK
-   psets hang on the occurrence only, not on the type: a viewer merges
-   type and occurrence psets into one list and would show `SBB-CFF-FFS`
-   twice.
+   and `ObjectTypeName` and `SBB-CFF-FFS_LO` with the `Bezeichnung`.  A
+   row without `fdk_id` is an object outside the catalogue: it gets
+   `USERDEFINED` with the `fdk_name` as `ObjectType` and the designation
+   only (the perimeter, see below).  A section insulator (OBJ_FS_27) gets
+   `OBJ_FS_27_LO."Trennmesser eingebaut" = FALSE`.  The now inapplicable
+   `Pset_BuildingElementProxyCommon` is removed.  The FDK psets hang on
+   the occurrence only, not on the type: a viewer merges type and
+   occurrence psets into one list and would show `SBB-CFF-FFS` twice.
 2. **Reclassify type entities.**  `IfcBuildingElementProxyType` becomes
    `IfcColumnType`, `IfcFootingType` and so on, as the FDK names it in the
    column `IFC4x3-Mapping_Type`.
@@ -83,24 +89,39 @@ from the drawing; `control`, `drives` and `assembly` stay by hand.
    `plant.yaml`, nested through `IfcRelNests`, connected through
    `IfcRelConnectsPorts`.  Two separate networks: `connections` is the
    power network (`SystemType ELECTRICAL`), `control` the control cabling
-   (`SystemType CONTROL`).
+   (`SystemType CONTROL`).  Every connected port is `SOURCEANDSINK`, power
+   flows both ways at 15 kV 16,7 Hz; only the free ends carry a
+   direction, `SOURCE` at the feed-in, `SINK` at an outgoing line.
 5. **Sectors.**  One `IfcSystem` (OBJ_FS_86) per sector.  The feed comes
-   through `IfcRelAssignsToProduct` on the outgoing port of the switch.
-   The modelled perimeter body stays an `IfcSpatialZone` (OBJ_FS_116) and
-   hangs on the sector through `IfcRelServicesBuildings`.
+   through `IfcRelAssignsToProduct` on the outgoing port of the switch,
+   one per feed: a sector fed from two frames has two.  The busbar sector
+   (`busbar: true`) holds the busbar and its switches and carries
+   `Sammelschienenfunktion = Ja` in `OBJ_FS_86_SPEZ`.  The modelled
+   perimeter body is an `IfcSpatialZone USERDEFINED` with `ObjectType
+   Sektorperimeter`; the sector serves it through
+   `IfcRelReferencedInSpatialStructure` with the sector as related element
+   (`IfcRelServicesBuildings` is deprecated in IFC4.3).
 6. **Drive systems.**  One `IfcSystem` (OBJ_FS_175) per switch over motor
-   drive and rod, pointing at the switch through `IfcRelAssignsToProduct`.
-   Deliberately without a port: it would join control and power side in
-   the same part.
-7. **Assembly.**  `IfcElementAssembly` with `TRACTION_SWITCHING_ASSEMBLY`
+   drive and rod.  The actuator acts on the switch through
+   `IfcRelFlowControlElements`, the schema's relation from a control
+   element to the flow element it controls.  Deliberately without a port:
+   it would join control and power side in the same part.
+7. **Root system.**  One `IfcDistributionSystem ELECTRICAL`
+   («Bahnstrom 15 kV 16,7 Hz») aggregates the sectors and holds as direct
+   members what lies upstream of them, the feeder line and the supply bay.
+   No catalogue object: the FDK has no traction power object for the
+   whole plant, and `IfcRelDeclares` needs a root.
+8. **Assembly.**  `IfcElementAssembly` with `TRACTION_SWITCHING_ASSEMBLY`
    (OBJ_FS_90) over everything that belongs to the post; the parts are
-   placed through the assembly.  The overhead line stays outside.
-8. **Check.**  B1: every sector has exactly one feed assignment.  B2: every
-   switching device has at least two power ports.  B3: every live
+   placed through the assembly.  The overhead line and the feeder line
+   stay outside.
+9. **Check.**  B1: every sector has at least one feed assignment.  B2:
+   every switching device has at least two power ports.  B3: every live
    conductor is reachable from the feed-in with all switches closed.  The
    search runs in the power network only; ports of different system types
-   are never joined, not even inside one part.
-9. **Write.**  IFC, `model.json`, report.
+   are never joined, not even inside one part, and a section insulator is
+   no edge.
+10. **Write.**  IFC, `model.json`, report.
 
 ## The key relation
 
@@ -111,9 +132,25 @@ IfcRelAssignsToProduct(RelatedObjects=[Sektor A], RelatingProduct=Port S_2.out)
 ```
 
 Directed, unambiguous and independent of geometry.  A sector is live
-exactly when this port is reachable.  Without this field there is no
-simulation, only a colour table.  `IfcRelAssignsToGroup` on the other hand
-says *belongs to* and makes the contact wires members of their sector.
+exactly when one of these ports is reachable.  Without this field there
+is no simulation, only a colour table.  `IfcRelAssignsToGroup` on the
+other hand says *belongs to* and makes the contact wires members of their
+sector, and the switches members of the busbar sector.
+
+## Where the model leaves the catalogue
+
+For a delivery the catalogue is binding; every deviation is registered
+here with its reason.
+
+| | Catalogue | Model | Why |
+|---|---|---|---|
+| Streckentrenner | `IfcSwitchingDevice SWITCHDISCONNECTOR` with `Trennmesser eingebaut` | as the catalogue says, the property always FALSE | this variant knows only separators without a knife; such a part has no position and never conducts, the reachability search treats it so |
+| Perimeter of a sector | Fahrleitungszone OBJ_FS_116 groups one or more sectors, a maintenance perimeter | `IfcSpatialZone USERDEFINED`, `ObjectType Sektorperimeter`, no `ObjectTypeID` | the opposite cardinality: one body per sector, below the sector; an `OBJ_FS_116` would let a catalogue check read a maintenance zone |
+| Root of the systems | no object for the whole traction power plant | `IfcDistributionSystem ELECTRICAL` | the sectors need a container and `IfcRelDeclares` a root |
+| Feed of a sector | no relation between sector and switch | `IfcRelAssignsToProduct` sector → port, "switched at this port", one per feed | the schema documents it for `IfcDistributionCircuit`; the catalogue makes the sector an `IfcSystem`, so the meaning is a convention |
+| Drive on switch | Schalterantriebssystem without a link to its switch | `IfcRelFlowControlElements` actuator → switch | the schema's own relation for it |
+| Sector on perimeter | – | `IfcRelReferencedInSpatialStructure` sector → zone | `IfcRelServicesBuildings` is deprecated |
+| Ports | no rule | `SOURCEANDSINK` on every connected port | power flows both ways; the feed direction is the assignment above |
 
 ## Terms
 
@@ -126,12 +163,15 @@ says *belongs to* and makes the contact wires members of their sector.
 | `F_n` | foundation | OBJ_FS_2 | `IfcFooting` / `PAD_FOOTING` |
 | `QS_n` | cross braces carrying switches and drives | OBJ_FS_47 Apparatekonsole | `IfcDiscreteAccessory` / `BRACKET` |
 | `SS_n` | busbar | OBJ_FS_89 | `IfcCableSegment` / `BUSBARSEGMENT` |
+| `SPL_n` | feeder line from the substation | OBJ_FS_68 Hochspannungskabel | `IfcCableSegment` / `CONDUCTORSEGMENT` |
 | `SA_n` | switch cabinet | OBJ_FS_60 | `IfcDistributionBoard` / `SWITCHBOARD` |
-| `ST_xy` | section insulator between two sectors | OBJ_FS_27 | `IfcDiscreteAccessory` / `INSULATOR` |
+| `ST_x-y` | section insulator between two sectors, without a knife | OBJ_FS_27 | `IfcSwitchingDevice` / `SWITCHDISCONNECTOR`, `Trennmesser eingebaut = FALSE` |
 | `FD_x` | contact wire of a sector | OBJ_FS_23 | `IfcCableSegment` / `CONTACTWIRESEGMENT` |
-| `FS_x` | perimeter body of a sector | OBJ_FS_116 Fahrleitungszone | `IfcSpatialZone` |
-| | sector, the logical switching group | OBJ_FS_86 | `IfcSystem` |
+| `FS_x` | perimeter body of a sector | none (not OBJ_FS_116) | `IfcSpatialZone` / `USERDEFINED`, `ObjectType Sektorperimeter` |
+| `Sektor x` | sector, the logical switching group | OBJ_FS_86 | `IfcSystem` |
+| `Sektor SS_n` | the busbar sector, `Sammelschienenfunktion = Ja` | OBJ_FS_86 | `IfcSystem` |
 | | switch drive system | OBJ_FS_175 | `IfcSystem` |
+| | the root system over the sectors | none | `IfcDistributionSystem` / `ELECTRICAL` |
 | | the switching post as a whole | OBJ_FS_90 | `IfcElementAssembly` / `TRACTION_SWITCHING_ASSEMBLY` |
 
 `M_n` is the mast, not the motor; that one is `MA_n`.  `SS_n` is the
@@ -147,12 +187,12 @@ app read it:
 | Field | Content |
 |---|---|
 | `model` | `name`, `units`, `geometry` (`"ifc"`: the bodies come from the IFC), `sourceFile` |
-| `elements[]` | `gid`, `name`, `type`, `fdk`, `class`, `predefined`, `switchable`, `pos` |
+| `elements[]` | `gid`, `name`, `type`, `fdk`, `class`, `predefined`, `switchable`, `insulating`, `pos` |
 | `ports[]` | `id` (`S_1.in`), `gid`, `el` (element gid), `flow`, `systemType` |
 | `connections[]` | `a`, `b` (port ids), `systemType` |
 | `feeds[]` | port ids, roots of the reachability |
 | `defaultState` | element gid → `"open"`, anything unnamed counts as closed |
-| `groups[]` | sectors (`kind: "sector"` with `originPort`, `members`, `serves`, `colour`) and drive systems (`kind: "drive"` with `drives`) |
+| `groups[]` | sectors (`kind: "sector"` with `originPorts`, `busbar`, `members`, `serves`, `colour`), drive systems (`kind: "drive"` with `drives`) and the root (`kind: "network"` with `members`, `sectors`) |
 
 ## The window
 
@@ -189,22 +229,17 @@ gui/             worker.py (run in a thread), yamledit.py (plant.yaml editor),
 
 ## Known open points in the test plant
 
-* The section insulator is an `IfcDiscreteAccessory / INSULATOR`: an
-  insulating stretch with no position that never conducts, and that is
-  what the IDS of the variant demands.  The drawing tool still lets an
-  insulator be opened and closed for a what-if and may write a position
-  for it into `default_states`; the mapping leaves that position out of
-  the model and says so in the report.
 * Inventor counts a further occurrence of a part as `FD_A:2` and a copied
   part as type `Fahrdraht-2`.  The mapping reads both as what they are (a
   piece of `FD_A`, the type `Fahrdraht`) and notes it; cleaner names are
   `FD_A_2` and one type per object type.
-* The feed-in is not an object.  `S_1.in` is the root of the reachability.
-  Once substation or feeder line are modelled, a part comes before it.
+* The feed-in is the free port of the feeder line `SPL_1` once the model
+  carries one; until then the supply bay's terminal `S_1.in` is the root
+  of the reachability and stays marked `SOURCE`.
 * The switching state is only in `model.json`.  The FDK has no state
   property for the circuit breaker; nothing is invented for it.
 
 The spatial structure `IfcProject → IfcSite → IfcBuilding →
-IfcBuildingStorey` stays as Revit wrote it.  The move to `IfcRailway` and a
-chainage through the property sets
-`SBB-CFF-FFS_Punktuale-Gleistrassierung` are steps of their own.
+IfcBuildingStorey` stays as Revit wrote it.  The move to `IfcRailway`, the
+catenary system and a chainage through `IfcAlignment` or the property set
+`SBB-CFF-FFS_Lineare-Gleistrassierung` are deliberately not modelled.

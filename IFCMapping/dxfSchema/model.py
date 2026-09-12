@@ -8,6 +8,11 @@ A switch has one of three roles.  A bay feeds a sector.  A supply bay
 carries a feeder line that leaves the sheet: incoming (feed, the root of
 the reachability) or outgoing (a line onwards, fed from the busbar).  The
 drawing cannot tell the two apart, so an outgoing one is always a setting.
+When the feeder line carries a text (SPL_1) it is a part of its own and
+the feed-in moves onto its free port.  A separator has two sides and no
+position: it is an insulating stretch that never conducts.  Every busbar
+is a sector too, with the switches on it as members and the supply bay as
+its feed; it has no layer and no colour and appears only in the wiring.
 """
 
 from __future__ import annotations
@@ -42,6 +47,7 @@ class Switch:
     name: Field
     role: Field                   # ROLE_FEED | ROLE_BAY | ROLE_OUT
     feeds: Field                  # sector id, only meaningful for a bay
+    line: Field                   # name of the feeder line (SPL_1), only for a supply bay
     busbar: int | None = None     # index into Schema.busbars
     state: str = CLOSED           # simulation only, never stored
 
@@ -56,8 +62,6 @@ class Separator:
     a: Field                      # sector id left
     b: Field                      # sector id right
     name: Field
-    default_state: Field
-    state: str = OPEN
 
 
 @dataclass
@@ -138,6 +142,37 @@ class Schema:
             return None
         return self.sector(sw.feeds.get(org_only))
 
+    def line_name(self, sw: Switch, org_only: bool = False) -> str | None:
+        """The feeder line of a supply bay, when the drawing or a setting
+        names one; None means the bay itself is the end of the plant."""
+        if self.switch_role(sw, org_only) not in SUPPLY_ROLES:
+            return None
+        return sw.line.get(org_only) or None
+
+    def busbar_sector_key(self, index: int) -> str:
+        """The key of the busbar sector: the busbar's own name."""
+        return self.conv.busbar_name(index + 1)
+
+    def busbar_sector_sources(self, index: int, org_only: bool = False) -> list[str]:
+        """The ports the busbar sector is switched at: the outgoing port of
+        every supply bay on it; without one, the incoming port of every bay
+        on it whose sector is fed from another busbar as well, because that
+        is where tension reaches this frame."""
+        conv = self.conv
+        on_it = self.switches_on(index)
+        feeds = [sw for sw in on_it if self.switch_role(sw, org_only) == ROLE_FEED]
+        if feeds:
+            return [f"{self.switch_name(sw, org_only)}.{conv.port_switch_out}" for sw in feeds]
+        out = []
+        for sw in on_it:
+            sec = self.switch_feeds(sw, org_only)
+            if sec is None:
+                continue
+            others = [x for x in self.fed_by(sec, org_only) if (x.busbar or 0) != index]
+            if others:
+                out.append(f"{self.switch_name(sw, org_only)}.{conv.port_switch_in}")
+        return out
+
     def sector_key(self, sec: Sector, org_only: bool = False) -> str:
         return sec.key.get(org_only) or slug(sec.layer)
 
@@ -187,9 +222,6 @@ class Schema:
                     return swapped
             return name
         return sep.name.org or sep.id
-
-    def separator_default(self, sep: Separator, org_only: bool = False) -> str:
-        return sep.default_state.get(org_only) or OPEN
 
     def plant_name(self, org_only: bool = False) -> str:
         return self.plant.name.get(org_only) or self.conv.default_plant_name

@@ -80,14 +80,14 @@ carries the last three over from a template (usually the previous
 | Section | Shape | Used by |
 |---|---|---|
 | `plant` | `{name, chainage?, source}` | assembly name, model name |
-| `feeds` | `[port id, …]` | roots of the reachability, `model.json` |
-| `connections` | `[[a, b], …]` port ids, first feeds second | power network, `SystemType ELECTRICAL` |
+| `feeds` | `[port id, …]` the free end of the feeder line (`SPL_1.in`) when the drawing names one, else the supply bay's terminal (`S_1.in`) | roots of the reachability, `FlowDirection SOURCE`, `model.json` |
+| `connections` | `[[a, b], …]` port ids, first feeds second | power network, `SystemType ELECTRICAL`, both ports `SOURCEANDSINK` |
 | `ports` (optional) | `[port id, …]` terminals without a partner: the line of an outgoing supply bay leaves the drawing | power ports, `FlowDirection SINK`, so the switch keeps two terminals |
-| `default_states` | `{designation: open}` | `model.json defaultState` |
-| `sectors` | `{key: {long_name, colour, source}}` | one `IfcSystem` per key, `source` becomes `IfcRelAssignsToProduct` |
+| `default_states` | `{designation: open}` switching devices only; a section insulator has no position | `model.json defaultState` |
+| `sectors` | `{key: {long_name, colour, source, busbar?, members?}}`; `source` is one port id or a list of them | one `IfcSystem` per key, one `IfcRelAssignsToProduct` per port in `source`; `busbar: true` marks the busbar sector (`Sammelschienenfunktion = Ja`, members named) |
 | `control` | `[[a, b], …]` | control network, `SystemType CONTROL` |
-| `drives` | `{switch designation: null}` | one drive system per switch, members `MA_n`, `G_n` |
-| `assembly` | `{name, exclude_types}` | the `IfcElementAssembly` |
+| `drives` | `{switch designation: null}` | one drive system per switch, members `MA_n`, `G_n`; the actuator acts on the switch (`IfcRelFlowControlElements`) |
+| `assembly` | `{name, exclude_types}` | the `IfcElementAssembly`; the feeder line stays outside |
 
 Rules:
 
@@ -95,9 +95,16 @@ Rules:
   designation must equal `SBB-CFF-FFS_LO.Bezeichnung` of an element in the
   IFC, the port names follow `variant.yaml → naming.ports`.
 * Busbars are numbered from the left, `SS_1`, `SS_2`; a switch hangs on
-  the busbar its lower terminal reaches (`SS_2.out7 → S_7.in`).  A sector
-  fed from two frames names the first bay as `source`; the second bay
-  reaches the same contact wire through its own connection.
+  the busbar its lower terminal reaches (`SS_2.out7 → S_7.in`).  Every
+  busbar is a sector of its own (key `SS_1`, `busbar: true`): the busbar
+  and the switches on it are its members, it is switched at the outgoing
+  port of its supply bay, or, on a frame without one, at the incoming
+  ports of the bays whose sectors are fed from elsewhere.  A sector fed
+  from two frames lists both bays in `source`.
+* A section insulator (`ST_<a>-<b>`) is wired on both sides and never
+  conducts; it gets no entry in `default_states`.  A feeder line is a part
+  of its own only when the drawing carries its text (`SPL_1`); then the
+  feed-in is its free port and it delivers onto the supply bay.
 * The comments dxfSchema writes carry provenance (`org`, `edit`, `vermutet`)
   and are dropped by every YAML reader.  Nothing may depend on them.
 * The section names live in `dxfSchema.conventions.Conventions.kept_sections`
@@ -117,12 +124,12 @@ name is one constant on each side (`SCHEMA`), and the test
 |---|---|
 | `schema` | `"railbim-model/1"` |
 | `model` | `id`, `name`, `units`, `geometry` (`"ifc"`: the meshes come from the IFC), `ifcSchema`, `sourceFile`, `source` |
-| `elements[]` | `gid`, `name`, `type`, `fdk`, `class`, `predefined`, `role`, `switchable`, `pos` |
+| `elements[]` | `gid`, `name`, `type`, `fdk` (null outside the catalogue), `class`, `predefined`, `role`, `switchable`, `insulating` (never conducts: the section insulator without a knife), `pos` |
 | `ports[]` | `id` (`S_1.in`), `gid`, `name`, `el` (element gid), `flow`, `systemType` |
 | `connections[]` | `a`, `b` (port ids), `systemType` |
 | `feeds[]` | port ids |
 | `defaultState` | element gid → `"open"`; anything unnamed is closed |
-| `groups[]` | `kind: "sector"` with `originPort`, `members`, `serves`, `colour`; `kind: "drive"` with `drives`, `members` |
+| `groups[]` | `kind: "sector"` with `originPorts` (the ports the sector is switched at; `originPort` is the first of them, kept for older readers), `busbar`, `members`, `serves`, `colour`; `kind: "drive"` with `drives`, `members`; `kind: "network"` with `members` (upstream of the sectors) and `sectors` |
 
 `railbim.modeljson.REQUIRED` names the fields a reader refuses to live
 without.  The sidecar rule: when railbim reads an IFC it looks for a
@@ -142,23 +149,28 @@ check.  It relies on exactly this:
 |---|---|
 | `gid` | `GlobalId`, the only key anywhere |
 | `name` | Pset `SBB-CFF-FFS_LO.Bezeichnung`, else `Name` |
-| `type`, `fdk` | Pset `SBB-CFF-FFS.ObjectTypeName` / `.ObjectTypeID` |
+| `type`, `fdk` | Pset `SBB-CFF-FFS.ObjectTypeName` / `.ObjectTypeID`; an object outside the catalogue (the perimeter, `IfcSpatialZone USERDEFINED` with `ObjectType = Sektorperimeter`) has no catalogue pset, its `type` is the `ObjectType` |
 | `class`, `predefined` | IFC class and `PredefinedType` |
-| `switchable` | the class `IfcSwitchingDevice` |
+| `insulating` | `PredefinedType INSULATOR`, or Pset `OBJ_FS_27_LO."Trennmesser eingebaut"` = FALSE on a switching device: the section insulator without a knife (R7) |
+| `switchable` | the class `IfcSwitchingDevice`, unless insulating |
 | `ports[]` | `IfcRelNests` element → `IfcDistributionPort`, with `FlowDirection`, `SystemType` |
 | `connections[]` | `IfcRelConnectsPorts` |
-| `feeds[]` | every ELECTRICAL port no `IfcRelConnectsPorts` touches and that is a `SOURCE`; when none is, every untouched one (an outgoing line ends in an untouched `SINK`) |
-| sector | `IfcSystem` whose `IfcRelAssignsToProduct` points at a **port** (that port is `originPort`) |
-| drive | `IfcSystem` whose `IfcRelAssignsToProduct` points at an **element** (`drives`) |
+| `feeds[]` | the ELECTRICAL ports no `IfcRelConnectsPorts` touches: those of a feeder line (`ObjectTypeID` in `feed_types`, OBJ_FS_68), else those marked `SOURCE`, else all of them (an outgoing line ends in an untouched `SINK`; every connected port is `SOURCEANDSINK`, R8) |
+| sector | `IfcSystem` whose `IfcRelAssignsToProduct` point at **ports** (`originPorts`, one per feed, R4); `busbar` when `OBJ_FS_86_SPEZ.Sammelschienenfunktion` is `Ja` |
+| drive | `IfcSystem` one of whose members is the control element of an `IfcRelFlowControlElements`; its `RelatingFlowElement` is `drives` (R5) |
+| network | `IfcDistributionSystem` (`ELECTRICAL`, `Bahnstrom 15 kV 16,7 Hz`, R1): its members lie upstream of the sectors, `IfcRelAggregates` names the sectors |
 | `members` | `IfcRelAssignsToGroup` |
-| `serves` | `IfcRelServicesBuildings` → `IfcSpatialZone` |
+| `serves` | `IfcRelReferencedInSpatialStructure` with the sector as related element → `IfcSpatialZone` (R6); an older file: `IfcRelServicesBuildings` |
 | `colour` | Pset `OBJ_FS_86_SPEZ."Darstellungsfarbe Sektor"` |
 | structure | `IfcRelAggregates`, `IfcRelContainedInSpatialStructure`, `IfcRelNests` from `IfcProject` down |
 | elements | `IfcElement` and `IfcSpatialZone`, without `IfcElementAssembly` and feature elements |
 
 Simulation rules on top: two networks that never touch (an internal edge
 joins only ports of the same `SystemType`), a sector is live exactly when
-its `originPort` is reachable, `PredefinedType INSULATOR` never conducts.
+one of its `originPorts` is reachable, an insulating element never
+conducts whatever a state says, a member without power ports of its own
+takes its sector's state while a member with ports (a switch on the busbar)
+keeps what its ports say.
 Names: the sector key is a word (`Cyan`, `A`, `1`); the insulator between
 two sectors is `ST_<a>-<b>` (`variant.yaml → naming.separator_name`); a
 designation `FD_A_2` or Inventor's counted occurrence `FD_A:2` is a further
@@ -184,9 +196,9 @@ defaults of every `Conventions` equal the `schaltposten` variant, and
 
 | Section | Read by | For |
 |---|---|---|
-| `naming` | dxfSchema, fdkMapping | designations, prefixes, port names, long names |
-| `drawing` | dxfSchema | layer names, tolerances, ACI colours |
-| `mapping` | fdkMapping, railbim | `table` (mapping.csv), FDK ids, psets, networks, power, kept sections |
+| `naming` | dxfSchema, fdkMapping | designations, prefixes (`feed_line_prefix` for `SPL_1`), port names (`line_in`, `line_out`), long names |
+| `drawing` | dxfSchema | layer names, tolerances, ACI colours, `busbar_colour` (the busbar sector's Darstellungsfarbe) |
+| `mapping` | fdkMapping, railbim | `table` (mapping.csv), FDK ids (`separator`, `feed_types`, `live_types`), `root_system`, `perimeter_object_type`, psets (`knife_pset`, `knife_key`, `busbar_function_key`), networks, power, kept sections |
 | `simulation` | railbim | `ids` (file), colours of the state lens |
 
 A new key in `variant.yaml` needs a field in the corresponding

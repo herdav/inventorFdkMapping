@@ -47,10 +47,10 @@ def adjacency(index: Index, state: dict[str, str],
         own = [p for p in ports if (p.get("systemType") or POWER) == system_type]
         if len(own) < 2:
             continue
+        if el and (el.get("insulating") or el.get("predefined") == "INSULATOR"):
+            continue                                    # never conducts, whatever a state says
         if el and el.get("switchable") and is_open(state, gid):
             continue                                    # open = edge missing
-        if el and el.get("predefined") == "INSULATOR":
-            continue                                    # an insulator never conducts
         for p in own:
             link(p["id"], "el:" + gid)
 

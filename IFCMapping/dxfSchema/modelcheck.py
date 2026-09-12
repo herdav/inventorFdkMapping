@@ -80,6 +80,8 @@ def model_mismatch(schema: Schema, name: str, taken: set[str] = frozenset()) -> 
 
 def names_in_use(schema: Schema, org_only: bool = False) -> set[str]:
     out = {schema.switch_name(sw, org_only) for sw in schema.switches}
+    out |= {schema.line_name(sw, org_only) for sw in schema.switches
+            if schema.line_name(sw, org_only)}
     out |= {schema.separator_name(sep, org_only) for sep in schema.separators}
     out |= {schema.conv.wire(schema.sector_key(sec, org_only)) for sec in schema.sectors}
     return out

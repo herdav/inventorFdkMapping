@@ -18,7 +18,7 @@ from fdkMapping.ifc import open_ifc
 from fdkMapping.modeljson import build_model_json
 from fdkMapping.ports import build_ports
 from fdkMapping.reclassify import detach_zones, reclassify_occurrences, reclassify_types
-from fdkMapping.systems import build_drive_systems, build_sectors
+from fdkMapping.systems import build_drive_systems, build_root_system, build_sectors
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -82,6 +82,8 @@ def run_mapping(input_path: Path, mapping_path: Path, plant_path: Path,
     systems, perimeters = build_sectors(f, by_designation, rows, plant,
                                         ports, conv, r)
     drives = build_drive_systems(f, by_designation, plant, conv, r)
+    root, _ = build_root_system(f, by_designation, rows, plant, ports, ports_per_component,
+                                port_system, systems, perimeters, conv, r)
     build_assembly(f, by_designation, rows, plant, conv, r)
     result.checks = run_checks(f, rows, plant, ports, ports_per_component,
                                port_system, systems, conv, r)
@@ -98,7 +100,7 @@ def run_mapping(input_path: Path, mapping_path: Path, plant_path: Path,
         f.write(str(targets["ifc"]))
         model = build_model_json(f, by_designation, rows, plant, ports,
                                  port_system, systems, perimeters, drives,
-                                 str(input_path), conv)
+                                 str(input_path), conv, root)
         targets["json"].write_text(
             json.dumps(model, indent=2, ensure_ascii=False), encoding="utf-8")
         targets["report"].write_text(

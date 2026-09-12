@@ -22,19 +22,27 @@ git.
 ## The three steps
 
 **1  Schema aus DXF.** The drawing is read and the topology derived: which
-switch feeds which sector, where a section insulator separates.  A click on
-a switching device operates it, the sectors take the colour of their state.
-What the drawing does not say is set in the tables on the right (role and
-sector of a switch, name and sides of an insulator, key of a sector) and
-can be taken back with undo and redo.  Every name is checked against the
-IFC model.  At the end the step writes `config/plant.yaml`, the plant
-configuration for step 2; the sections the drawing cannot know (`control`,
-`drives`, `assembly`) are kept from the previous file.
+switch feeds which sector, where a section insulator separates, which text
+names the feeder line.  A click on a switch operates it, the sectors take
+the colour of their state; a section insulator has no position, it never
+conducts.  Every busbar is a sector of its own, and a sector fed from two
+frames names both bays.  What the drawing does not say is set in the
+tables on the right (role, sector and feeder line of a switch, name and
+sides of an insulator, key of a sector) and can be taken back with undo
+and redo.  Every name is checked against the IFC model.  At the end the
+step writes `config/plant.yaml`, the plant configuration for step 2; the
+sections the drawing cannot know (`control`, `drives`, `assembly`) are
+kept from the previous file.
 
 **2  FDK-Mapping.** The IFC export from Revit consists of
 `IfcBuildingElementProxy` only.  The step turns them into the proper IFC4.3
 classes with the FDK property sets, creates ports and connections, builds
-sectors, drive systems and the assembly, and checks three graph rules.
+sectors, drive systems, the root system over the sectors and the assembly,
+and checks three graph rules.  Where the catalogue and the plant logic
+part, the model follows the catalogue and registers the deviation: the
+section insulator is a switching device without a knife, the perimeter
+body of a sector is no catalogue object, the root system has no catalogue
+type (see `fdkMapping/README.md`).
 First as a dry run, then written: `out/mapping/<name>_fdk.ifc`,
 `model.json` and `bericht.md`.  `plant.yaml` can be edited in the tab next
 to the report, and the `Modell` tab shows the IFC as it arrives: every
@@ -51,9 +59,10 @@ from the project down to the ports, an inspector
 that keeps apart what the IFC says and what the simulation makes of it,
 and the check against the IDS of the variant with a report.  The default
 switch positions come from `plant.yaml` by way of `model.json`; the IFC
-itself has no place for them.  A section insulator is no switching
-device: it never conducts, has no toggle and is an
-`IfcDiscreteAccessory / INSULATOR`, as the IDS demands.
+itself has no place for them.  A section insulator is an
+`IfcSwitchingDevice` by catalogue but carries `Trennmesser eingebaut =
+FALSE`: it never conducts and has no toggle.  A sector fed from two sides
+is live as long as one side is.
 
 **Konfiguration.** Next to the steps, the card *Konfiguration* in the
 sidebar opens everything that steers the project: `variant.yaml`,

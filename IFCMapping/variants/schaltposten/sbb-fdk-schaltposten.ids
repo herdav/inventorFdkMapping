@@ -6,13 +6,13 @@
   <info>
     <title>SBB FDK: Schaltposten Bahnstrom</title>
     <version>1.0</version>
-    <description>Prüft, ob die Bauteile eines Schaltpostens dem SBB-Fachdatenkatalog folgen: FDK-Objekttyp-ID, Objekttypname, Bezeichnung, die Entity je Objekttyp und der SystemType an den Ports.</description>
-    <date>2026-09-06</date>
+    <description>Prüft, ob die Bauteile eines Schaltpostens dem SBB-Fachdatenkatalog folgen: FDK-Objekttyp-ID, Objekttypname, Bezeichnung, die Entity je Objekttyp, das Property des Streckentrenners, SystemType und FlowDirection an den Ports, dazu die zwei Objekte ausserhalb des Katalogs (Sektorperimeter, Wurzelsystem).</description>
+    <date>2026-09-12</date>
     <purpose>Modellprüfung</purpose>
   </info>
   <specifications>
     <specification name="Jedes Bauteil trägt eine FDK-Objekttyp-ID" identifier="SBB-FDK-01" ifcVersion="IFC4X3_ADD2"
-        description="Pset SBB-CFF-FFS.ObjectTypeID ist gesetzt und hat die Form OBJ_FS_&lt;Nummer&gt;.">
+        description="Pset SBB-CFF-FFS.ObjectTypeID ist gesetzt und hat die Form OBJ_FS_&lt;Nummer&gt;. Der Sektorperimeter (IFCSPATIALZONE) und das Wurzelsystem (IFCDISTRIBUTIONSYSTEM) sind keine FDK-Objekte und tragen keine.">
       <applicability minOccurs="0" maxOccurs="unbounded">
         <entity>
           <name>
@@ -25,7 +25,6 @@
               <xs:enumeration value="IFCELEMENTASSEMBLY"/>
               <xs:enumeration value="IFCFOOTING"/>
               <xs:enumeration value="IFCMECHANICALFASTENER"/>
-              <xs:enumeration value="IFCSPATIALZONE"/>
               <xs:enumeration value="IFCSWITCHINGDEVICE"/>
               <xs:enumeration value="IFCSYSTEM"/>
             </xs:restriction>
@@ -63,7 +62,6 @@
               <xs:enumeration value="IFCELEMENTASSEMBLY"/>
               <xs:enumeration value="IFCFOOTING"/>
               <xs:enumeration value="IFCMECHANICALFASTENER"/>
-              <xs:enumeration value="IFCSPATIALZONE"/>
               <xs:enumeration value="IFCSWITCHINGDEVICE"/>
               <xs:enumeration value="IFCSYSTEM"/>
             </xs:restriction>
@@ -153,7 +151,7 @@
       </requirements>
     </specification>
     <specification name="Streckentrenner (OBJ_FS_27)" identifier="SBB-FDK-OBJ_FS_27" ifcVersion="IFC4X3_ADD2"
-        description="Streckentrenner wird als IFCDISCRETEACCESSORY, INSULATOR abgebildet, die Bezeichnung folgt dem Muster ST_&lt;Schlüssel a&gt;-&lt;Schlüssel b&gt; der beiden Sektoren. Ein Streckentrenner ist eine Isolierstrecke, kein Schaltgerät: er hat keine Stellung und leitet nie.">
+        description="Streckentrenner wird nach Katalog als IFCSWITCHINGDEVICE, SWITCHDISCONNECTOR abgebildet und trägt in OBJ_FS_27_LO das Property &quot;Trennmesser eingebaut&quot; (IFCBOOLEAN); ohne Trennmesser hat er keine Stellung und leitet nie. Die Bezeichnung folgt dem Muster ST_&lt;Schlüssel a&gt;-&lt;Schlüssel b&gt; der beiden Sektoren.">
       <applicability minOccurs="0" maxOccurs="unbounded">
         <property dataType="IFCLABEL">
           <propertySet>
@@ -170,10 +168,58 @@
       <requirements>
         <entity>
           <name>
-            <simpleValue>IFCDISCRETEACCESSORY</simpleValue>
+            <simpleValue>IFCSWITCHINGDEVICE</simpleValue>
           </name>
           <predefinedType>
-            <simpleValue>INSULATOR</simpleValue>
+            <simpleValue>SWITCHDISCONNECTOR</simpleValue>
+          </predefinedType>
+        </entity>
+        <property dataType="IFCBOOLEAN" cardinality="required"
+          instructions="Ohne dieses Property liesse die Erreichbarkeitssuche einen Isolator leiten.">
+          <propertySet>
+            <simpleValue>OBJ_FS_27_LO</simpleValue>
+          </propertySet>
+          <baseName>
+            <simpleValue>Trennmesser eingebaut</simpleValue>
+          </baseName>
+        </property>
+        <property dataType="IFCLABEL" cardinality="required">
+          <propertySet>
+            <simpleValue>SBB-CFF-FFS_LO</simpleValue>
+          </propertySet>
+          <baseName>
+            <simpleValue>Bezeichnung</simpleValue>
+          </baseName>
+          <value>
+            <xs:restriction base="xs:string">
+              <xs:pattern value="ST_[A-Za-z0-9]+(-[A-Za-z0-9]+)?"/>
+            </xs:restriction>
+          </value>
+        </property>
+      </requirements>
+    </specification>
+    <specification name="Speiseleitung (OBJ_FS_68)" identifier="SBB-FDK-OBJ_FS_68" ifcVersion="IFC4X3_ADD2"
+        description="Die Speiseleitung vom Unterwerk wird als IFCCABLESEGMENT, CONDUCTORSEGMENT abgebildet, die Bezeichnung folgt dem Muster SPL_[0-9]+. Ihr freier Port ist die Einspeisung der Anlage.">
+      <applicability minOccurs="0" maxOccurs="unbounded">
+        <property dataType="IFCLABEL">
+          <propertySet>
+            <simpleValue>SBB-CFF-FFS</simpleValue>
+          </propertySet>
+          <baseName>
+            <simpleValue>ObjectTypeID</simpleValue>
+          </baseName>
+          <value>
+            <simpleValue>OBJ_FS_68</simpleValue>
+          </value>
+        </property>
+      </applicability>
+      <requirements>
+        <entity>
+          <name>
+            <simpleValue>IFCCABLESEGMENT</simpleValue>
+          </name>
+          <predefinedType>
+            <simpleValue>CONDUCTORSEGMENT</simpleValue>
           </predefinedType>
         </entity>
         <property dataType="IFCLABEL" cardinality="required">
@@ -185,7 +231,7 @@
           </baseName>
           <value>
             <xs:restriction base="xs:string">
-              <xs:pattern value="ST_[A-Za-z0-9]+(-[A-Za-z0-9]+)?"/>
+              <xs:pattern value="SPL_[0-9]+"/>
             </xs:restriction>
           </value>
         </property>
@@ -497,27 +543,41 @@
         </property>
       </requirements>
     </specification>
-    <specification name="Fahrleitungszone (OBJ_FS_116)" identifier="SBB-FDK-OBJ_FS_116" ifcVersion="IFC4X3_ADD2"
-        description="Fahrleitungszone wird als IFCSPATIALZONE abgebildet, die Bezeichnung folgt dem Muster FS_&lt;Schlüssel&gt; oder Sektor_&lt;Schlüssel&gt;.">
+    <specification name="Sektorperimeter (kein FDK-Objekt)" identifier="SBB-FDK-PERIMETER" ifcVersion="IFC4X3_ADD2"
+        description="Der Perimeterkörper eines Sektors ist eine IFCSPATIALZONE mit USERDEFINED und ObjectType Sektorperimeter, ohne FDK-Objekttyp: die Fahrleitungszone des Katalogs (OBJ_FS_116) ist ein Wartungsperimeter über mehreren Sektoren, das Gegenteil. Die Bezeichnung folgt dem Muster FS_&lt;Schlüssel&gt; oder Sektor_&lt;Schlüssel&gt;.">
       <applicability minOccurs="0" maxOccurs="unbounded">
-        <property dataType="IFCLABEL">
-          <propertySet>
-            <simpleValue>SBB-CFF-FFS</simpleValue>
-          </propertySet>
-          <baseName>
-            <simpleValue>ObjectTypeID</simpleValue>
-          </baseName>
-          <value>
-            <simpleValue>OBJ_FS_116</simpleValue>
-          </value>
-        </property>
+        <entity>
+          <name>
+            <simpleValue>IFCSPATIALZONE</simpleValue>
+          </name>
+        </entity>
       </applicability>
       <requirements>
         <entity>
           <name>
             <simpleValue>IFCSPATIALZONE</simpleValue>
           </name>
+          <predefinedType>
+            <simpleValue>USERDEFINED</simpleValue>
+          </predefinedType>
         </entity>
+        <attribute cardinality="required">
+          <name>
+            <simpleValue>ObjectType</simpleValue>
+          </name>
+          <value>
+            <simpleValue>Sektorperimeter</simpleValue>
+          </value>
+        </attribute>
+        <property dataType="IFCLABEL" cardinality="prohibited"
+          instructions="Ein Sektorperimeter ist kein Katalogobjekt; eine ObjectTypeID würde einen FDK-Prüfer eine Wartungszone lesen lassen.">
+          <propertySet>
+            <simpleValue>SBB-CFF-FFS</simpleValue>
+          </propertySet>
+          <baseName>
+            <simpleValue>ObjectTypeID</simpleValue>
+          </baseName>
+        </property>
         <property dataType="IFCLABEL" cardinality="required">
           <propertySet>
             <simpleValue>SBB-CFF-FFS_LO</simpleValue>
@@ -534,7 +594,7 @@
       </requirements>
     </specification>
     <specification name="Sektor (OBJ_FS_86)" identifier="SBB-FDK-OBJ_FS_86" ifcVersion="IFC4X3_ADD2"
-        description="Sektor wird als IFCSYSTEM abgebildet, die Bezeichnung folgt dem Muster Sektor &lt;Schlüssel&gt;.">
+        description="Sektor wird als IFCSYSTEM abgebildet, die Bezeichnung folgt dem Muster Sektor &lt;Schlüssel&gt;; der Sammelschienen-Sektor heisst nach seiner Schiene, Sektor SS_1.">
       <applicability minOccurs="0" maxOccurs="unbounded">
         <property dataType="IFCLABEL">
           <propertySet>
@@ -563,7 +623,7 @@
           </baseName>
           <value>
             <xs:restriction base="xs:string">
-              <xs:pattern value="Sektor[ _][A-Za-z0-9]+"/>
+              <xs:pattern value="Sektor[ _][A-Za-z0-9_]+"/>
             </xs:restriction>
           </value>
         </property>
@@ -675,8 +735,8 @@
         </property>
       </requirements>
     </specification>
-    <specification name="Jeder Port nennt sein Netz" identifier="SBB-FDK-PORT" ifcVersion="IFC4X3_ADD2"
-        description="IfcDistributionPort.SystemType ist ELECTRICAL oder CONTROL. Ohne diese Angabe liesse sich die Steuerleitung nicht vom Leistungsweg trennen.">
+    <specification name="Jeder Port nennt sein Netz und seine Flussrichtung" identifier="SBB-FDK-PORT" ifcVersion="IFC4X3_ADD2"
+        description="IfcDistributionPort.SystemType ist ELECTRICAL oder CONTROL, ohne diese Angabe liesse sich die Steuerleitung nicht vom Leistungsweg trennen. FlowDirection ist SOURCEANDSINK an jedem verbundenen Port, weil bei 15 kV 16,7 Hz Leistung in beide Richtungen fliesst; nur die freien Enden tragen eine Richtung, SOURCE an der Einspeisung, SINK an einem Abgang.">
       <applicability minOccurs="0" maxOccurs="unbounded">
         <entity>
           <name>
@@ -697,6 +757,43 @@
               <xs:enumeration value="CONTROL"/>
             </xs:restriction>
           </value>
+        </attribute>
+        <attribute cardinality="required">
+          <name>
+            <simpleValue>FlowDirection</simpleValue>
+          </name>
+          <value>
+            <xs:restriction base="xs:string">
+              <xs:enumeration value="SOURCEANDSINK"/>
+              <xs:enumeration value="SOURCE"/>
+              <xs:enumeration value="SINK"/>
+            </xs:restriction>
+          </value>
+        </attribute>
+      </requirements>
+    </specification>
+    <specification name="Ein Wurzelsystem über den Sektoren (kein FDK-Objekt)" identifier="SBB-FDK-NETZ" ifcVersion="IFC4X3_ADD2"
+        description="Genau ein IFCDISTRIBUTIONSYSTEM mit ELECTRICAL fasst die Sektoren; der Katalog hat kein Fahrstrom-Objekt für die Gesamtanlage, die Sektoren brauchen einen Träger. Es ist über seinen Namen erkennbar, nicht über eine ObjectTypeID.">
+      <applicability minOccurs="1" maxOccurs="1">
+        <entity>
+          <name>
+            <simpleValue>IFCDISTRIBUTIONSYSTEM</simpleValue>
+          </name>
+        </entity>
+      </applicability>
+      <requirements>
+        <entity>
+          <name>
+            <simpleValue>IFCDISTRIBUTIONSYSTEM</simpleValue>
+          </name>
+          <predefinedType>
+            <simpleValue>ELECTRICAL</simpleValue>
+          </predefinedType>
+        </entity>
+        <attribute cardinality="required">
+          <name>
+            <simpleValue>Name</simpleValue>
+          </name>
         </attribute>
       </requirements>
     </specification>

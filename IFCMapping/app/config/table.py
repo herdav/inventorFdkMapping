@@ -1,8 +1,9 @@
 """
 MappingTableEditor: mapping.csv as a table, one row per Revit type, the
 columns as fdkMapping reads them.  Rows can be added and removed; saving
-checks that every row names its type, its FDK object type and its IFC
-class.  Read-only for a default variant.
+checks that every row names its type and its IFC class, and its FDK
+object type or, for an object outside the catalogue, at least the name
+that becomes its ObjectType.  Read-only for a default variant.
 """
 
 from __future__ import annotations
@@ -16,14 +17,15 @@ from common.theme import COLOURS
 from fdkMapping.config import MAPPING_COLUMNS
 
 DELIMITER = ";"
-REQUIRED = ("revit_type", "fdk_id", "ifc_class")
+REQUIRED = ("revit_type", "ifc_class")
 TITLES = {"revit_type": "Revit type", "fdk_id": "FDK-ID", "fdk_name": "FDK-Name",
           "ifc_class": "Entity", "ifc_type_class": "Type entity",
           "predefined_type": "PredefinedType", "role": "Rolle",
           "switchable": "schaltbar", "note": "Anmerkung"}
 TIPS = {"revit_type": "Typname aus Revit, wie er im IFC-Export steht (Teil nach dem Doppelpunkt)",
-        "fdk_id": "Objekttyp-ID des Fachdatenkatalogs, zum Beispiel OBJ_FS_158",
-        "fdk_name": "Objekttypname laut FDK",
+        "fdk_id": "Objekttyp-ID des Fachdatenkatalogs, zum Beispiel OBJ_FS_158; leer für ein "
+                  "Objekt ausserhalb des Katalogs (Sektorperimeter), der FDK-Name ist dann der ObjectType",
+        "fdk_name": "Objekttypname laut FDK, ohne FDK-ID der ObjectType des Bauteils",
         "ifc_class": "Entity des Vorkommnisses in IFC4.3, zum Beispiel IfcSwitchingDevice",
         "ifc_type_class": "Type entity in IFC4.3, zum Beispiel IfcSwitchingDeviceType; leer lässt den Typ als Proxy",
         "predefined_type": "PredefinedType der Entity, leer für NOTDEFINED",
@@ -166,6 +168,9 @@ class MappingTableEditor(QtWidgets.QWidget):
             for column in REQUIRED:
                 if not row[column]:
                     out.append(f"Zeile {i}: {TITLES[column]} fehlt")
+            if not row["fdk_id"] and not row["fdk_name"]:
+                out.append(f"Zeile {i}: ohne FDK-ID braucht die Zeile einen FDK-Namen, "
+                           f"er wird der ObjectType des Bauteils")
             if row["revit_type"] in seen:
                 out.append(f"Zeile {i}: Revit-Typ „{row['revit_type']}“ kommt zweimal vor")
             seen.add(row["revit_type"])

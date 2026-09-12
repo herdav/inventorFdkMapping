@@ -14,7 +14,7 @@ from common.theme import COLOURS
 from common.widgets import ToggleSwitch, clear_layout, muted
 from railbim.graph import is_open
 from railbim.ids import Ids, IdsResult
-from railbim.lenses import GREY, PALETTES, Context, Lens, state_colour
+from railbim.lenses import GREY, PALETTES, Context, Lens, state_colour, type_key
 from railbim.model import Index, natural_key
 from railbim.simulate import LIVE, Simulation, switches_feeding
 
@@ -125,10 +125,10 @@ class PaletteChooser(QtWidgets.QWidget):
         counts: dict[str, int] = {}
         names: dict[str, str] = {}
         for e in index.model.get("elements", []):
-            fdk = e.get("fdk")
-            if fdk:
-                counts[fdk] = counts.get(fdk, 0) + 1
-                names.setdefault(fdk, e.get("type") or fdk)
+            key = type_key(e)
+            if key:
+                counts[key] = counts.get(key, 0) + 1
+                names.setdefault(key, e.get("type") or key)
         for fdk in ctx.types():
             row = QtWidgets.QHBoxLayout()
             row.setSpacing(8)

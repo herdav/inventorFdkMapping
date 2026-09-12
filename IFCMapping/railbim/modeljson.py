@@ -34,6 +34,9 @@ def load_model_json(path: Path) -> Loaded:
         warnings.append("Keine Einspeisung, die Anlage bleibt spannungsfrei")
     data.setdefault("defaultState", {})
     data.setdefault("model", {"name": path.stem})
+    for g in data.get("groups") or []:                  # an older file: one originPort
+        if g.get("kind") == "sector" and not g.get("originPorts"):
+            g["originPorts"] = [g["originPort"]] if g.get("originPort") else []
     return Loaded(model=data, geometry={}, entities=None, warnings=warnings,
                   source=str(path), structure=structure_from_model(data))
 

@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from railbim.graph import POWER, adjacency, is_open, reach
-from railbim.model import Index
+from railbim.model import Index, origin_ports
 
 LIVE = "LIVE"
 DEAD = "DEAD"
@@ -37,14 +37,19 @@ def simulate(index: Index, state: dict[str, str]) -> Simulation:
             continue
         element_state[el["gid"]] = LIVE if any(p["id"] in live for p in own) else DEAD
 
-    # A sector is live exactly when its origin port is live.  That port is the
-    # IfcRelAssignsToProduct target, the one relation the whole thing rests on.
+    # A sector is live exactly when one of its origin ports is live.  Those
+    # ports are the IfcRelAssignsToProduct targets, one per feed, the one
+    # relation the whole thing rests on.  A member without power ports of
+    # its own (a further piece of the contact wire) and the perimeter the
+    # sector serves take the sector's state; a member with ports (a switch
+    # on the busbar) keeps what its ports say.
     sector_state: dict[str, str] = {}
     for s in index.sectors:
-        on = bool(s.get("originPort")) and s["originPort"] in live
+        on = any(p in live for p in origin_ports(s))
         sector_state[s["gid"]] = LIVE if on else DEAD
         for gid in s.get("members") or []:
-            element_state[gid] = LIVE if on else DEAD
+            if element_state.get(gid, OUTSIDE) == OUTSIDE:
+                element_state[gid] = LIVE if on else DEAD
         for gid in s.get("serves") or []:
             element_state[gid] = LIVE if on else DEAD
 

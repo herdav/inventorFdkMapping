@@ -11,6 +11,8 @@ Extraction: pure geometry, no interpretation yet.
      the axis the symbol is rotated to (a cross-connection runs diagonally)
   6. a busbar is the component the lower terminals of switches share; a
      drawing with two frames has two of them, counted from the left
+  7. a post-layer text such as SPL_1 sitting at the conductor above a
+     switch names that conductor: the feeder line from the substation
 """
 
 from __future__ import annotations
@@ -24,6 +26,13 @@ from dxfSchema.dxf.reader import many, one, read_entities
 from dxfSchema.dxf.geometry import Nodes, point_on_segment
 
 ACROSS = 1.0        # how far a conductor end may sit beside the separator axis
+LINE_TEXT = 3.0     # how far a feeder line text may sit outside its conductor's extent
+
+
+def is_line_text(text: dict, conv: Conventions) -> bool:
+    """A post-layer text that names a feeder line, SPL_1."""
+    return (text["layer"] == conv.layer_post
+            and text["text"].startswith(conv.feed_line_prefix))
 
 
 def extract(path: Path, conv: Conventions) -> dict:
@@ -115,10 +124,20 @@ def extract(path: Path, conv: Conventions) -> dict:
         cands = [t for t in texts if t["layer"] == conv.layer_switch
                  and t["at"][0] >= x - 0.2 and t["text"]]
         label = min(cands, key=lambda t: t["at"][0] - x)["text"] if cands else None
+        # a feeder line text (SPL_1) on the post layer at the conductor above
+        comp_upper = component_at(upper)
+        line_label = None
+        if comp_upper is not None and comp_pts.get(comp_upper):
+            box = extent(comp_pts[comp_upper])
+            named = [t for t in texts if is_line_text(t, conv)
+                     and box["xmin"] - LINE_TEXT <= t["at"][0] <= box["xmax"] + LINE_TEXT
+                     and box["ymin"] - LINE_TEXT <= t["at"][1] <= box["ymax"] + LINE_TEXT]
+            line_label = named[0]["text"] if named else None
         switches.append({
             "block": sym["block"], "at": sym["at"], "label": label,
             "lower": lower, "upper": upper,
-            "comp_lower": component_at(lower), "comp_upper": component_at(upper),
+            "comp_lower": component_at(lower), "comp_upper": comp_upper,
+            "line_label": line_label,
             "busbar": None,
         })
     switches.sort(key=lambda s: s["at"][0])
@@ -196,7 +215,8 @@ def extract(path: Path, conv: Conventions) -> dict:
             "text": own_texts[0] if own_texts else None,
         }
 
-    post_texts = [t["text"] for t in texts if t["layer"] == conv.layer_post and t["text"]]
+    post_texts = [t["text"] for t in texts if t["layer"] == conv.layer_post and t["text"]
+                  and not is_line_text(t, conv)]
 
     return {
         "layers": layers, "texts": texts, "post_texts": post_texts,

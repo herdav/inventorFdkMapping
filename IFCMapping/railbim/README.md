@@ -32,24 +32,27 @@ the structure tree.  `railbim.modeljson.load_model_json()` reads a finished
 |---|---|
 | `gid` | `GlobalId`, the only key |
 | `name` | Pset `SBB-CFF-FFS_LO.Bezeichnung`, else `Name` |
-| `type`, `fdk` | Pset `SBB-CFF-FFS.ObjectTypeName` / `.ObjectTypeID` |
+| `type`, `fdk` | Pset `SBB-CFF-FFS.ObjectTypeName` / `.ObjectTypeID`; a perimeter zone outside the catalogue has its `ObjectType` as type and no `fdk` |
 | `class`, `predefined` | IFC class and `PredefinedType` |
-| `switchable` | `IfcSwitchingDevice` |
+| `insulating` | `PredefinedType INSULATOR`, or a switching device whose Pset `OBJ_FS_27_LO."Trennmesser eingebaut"` is FALSE: the section insulator without a knife |
+| `switchable` | `IfcSwitchingDevice` that is not insulating |
 | `ports[]` | `IfcRelNests`: element → `IfcDistributionPort` |
 | `connections[]` | `IfcRelConnectsPorts` |
-| `feeds[]` | every ELECTRICAL port no `IfcRelConnectsPorts` touches and that is a `SOURCE` (every untouched one when none is) |
-| sector | `IfcSystem` whose `IfcRelAssignsToProduct` points at a port; that port is `originPort` |
-| drive system | `IfcSystem` whose `IfcRelAssignsToProduct` points at an element; that element is `drives` |
+| `feeds[]` | the ELECTRICAL ports no `IfcRelConnectsPorts` touches: those of a feeder line (`ObjectTypeID` OBJ_FS_68), else those marked `SOURCE`, else all of them |
+| sector | `IfcSystem` whose `IfcRelAssignsToProduct` point at ports; those are its `originPorts`, one per feed |
+| drive system | `IfcSystem` whose member actuator moves a switch through `IfcRelFlowControlElements`; that switch is `drives` |
+| network | `IfcDistributionSystem` over the sectors, with what lies upstream of them as members |
 | `members` | `IfcRelAssignsToGroup` |
-| `serves` | `IfcRelServicesBuildings` → `IfcSpatialZone` |
+| `serves` | `IfcRelReferencedInSpatialStructure` with the sector as related element → `IfcSpatialZone` |
 | `colour` | Pset `OBJ_FS_86_SPEZ."Darstellungsfarbe Sektor"` |
 | structure | `IfcRelAggregates`, `IfcRelContainedInSpatialStructure`, `IfcRelNests` from the `IfcProject` down; the systems as a second root |
 
-The feed-in is not an object: a power port that hangs on nothing inside
-the model is fed from outside.  The IFC knows no switch position; after
-reading, every switching device is closed.  The default positions come
-from the `model.json` fdkMapping writes next to the IFC
-(`adopt_default_state`), which carries `defaultState` from `plant.yaml`.
+The feed-in is where the plant hangs on the outside world: the free port
+of the feeder line, or, when the model has none, the port marked `SOURCE`.
+The IFC knows no switch position; after reading, every switching device is
+closed.  The default positions come from the `model.json` fdkMapping
+writes next to the IFC (`adopt_default_state`), which carries
+`defaultState` from `plant.yaml`.
 
 ## The rules
 
@@ -63,20 +66,26 @@ from the `model.json` fdkMapping writes next to the IFC
   for elements without power ports.  The subject is the sector concept, not
   the work on site; earthing there happens with earthing rods, an action
   and not a plant state.
-* **A sector is live exactly when its `originPort` is reachable.**  That
-  is the `IfcRelAssignsToProduct` from the IFC.
-* **An insulator never conducts.**  `predefined == INSULATOR` gets no
-  internal edge, ports or not.
+* **A sector is live exactly when one of its `originPorts` is reachable.**
+  Those are the `IfcRelAssignsToProduct` from the IFC, one per feed; a
+  sector fed from two frames stays live while one of them feeds it.  A
+  member without power ports (a further piece of the contact wire) and
+  the perimeter take the sector's state; a member with ports, such as a
+  switch on the busbar, keeps what its ports say.
+* **An insulating element never conducts.**  A section insulator without a
+  knife (`Trennmesser eingebaut = FALSE`, the only kind this variant
+  knows) and a `PredefinedType INSULATOR` get no internal edge, ports or
+  not, and no toggle.
 * **Every use case is a lens.**  `lens.paint(element, context)` returns
   colour and opacity; the 3D view knows neither sectors nor states.  Two
   lenses: the switching state, which paints a live part in the colour of
-  its sector (the busbar and the feeder bay, which belong to no sector, in
-  the plain live colour) and a dead part grey, and the object type.  A
-  bay belongs to the sector of the contact wire its port is wired to, so
-  the second feeder of a sector, on the other busbar, is painted like the
-  first; an insulator between two sectors belongs to neither.  The
-  same rule, `state_colour`, gives the lists and the inspector their dots.
-  On screen a lens is called "Ansicht".
+  its sector and a dead part grey, and the object type.  The busbar sector
+  carries the feed colour, so the busbar and the supply bay are painted in
+  it; a bay carries the colour of the sector it switches, also when it is
+  a member of the busbar sector or switches the busbar sector of a second
+  frame from behind; an insulator between two sectors belongs to
+  neither.  The same rule, `state_colour`, gives the lists and the
+  inspector their dots.  On screen a lens is called "Ansicht".
 
 ## The window
 
@@ -133,5 +142,5 @@ gui/
   panel.py       SimulationPanel, what the app embeds
   window.py      the standalone window
 tests/           six tests against testanlage.json, the hand-written twin
-                 of the test model (with ST_AD open in Grundstellung)
+                 of the test model (with the knife-less separator ST_AD)
 ```

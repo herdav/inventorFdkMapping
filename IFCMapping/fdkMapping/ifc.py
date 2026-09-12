@@ -93,11 +93,14 @@ def reclassify(f, old, ifc_class: str, predefined: str | None = None,
     return replacement, issue
 
 
-def make_pset(f, name: str, properties: dict[str, str]):
-    """Builds an IfcPropertySet of IfcLabel values, or None if nothing is set."""
+def make_pset(f, name: str, properties: dict[str, object]):
+    """Builds an IfcPropertySet, or None if nothing is set.  A str becomes
+    an IfcLabel, a bool an IfcBoolean (the catalogue types "Trennmesser
+    eingebaut" so)."""
     single_values = [
         f.create_entity("IfcPropertySingleValue", Name=key,
-                        NominalValue=f.create_entity("IfcLabel", value))
+                        NominalValue=f.create_entity("IfcBoolean" if isinstance(value, bool)
+                                                     else "IfcLabel", value))
         for key, value in properties.items() if value not in (None, "")
     ]
     if not single_values:
@@ -130,11 +133,14 @@ def attach_fdk_psets(f, entity, conv: Conventions, fdk_id: str, fdk_name: str,
     """
     Writes the two cross-domain FDK property sets: the catalogue reference
     and the plant designation.  FDK R17.0.0 defines both for every object
-    type used here.
+    type used here.  An object outside the catalogue (an empty fdk_id, the
+    perimeter zone) gets the designation only: a catalogue reference it
+    does not have would be a lie a checker believes.
     """
     attach = attach_type_pset if is_type else attach_pset
-    attach(f, entity, conv.pset_catalogue,
-           {"ObjectTypeID": fdk_id, "ObjectTypeName": fdk_name})
+    if fdk_id:
+        attach(f, entity, conv.pset_catalogue,
+               {"ObjectTypeID": fdk_id, "ObjectTypeName": fdk_name})
     attach(f, entity, conv.pset_designation, {conv.designation_key: designation})
 
 

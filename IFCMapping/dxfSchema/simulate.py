@@ -1,7 +1,8 @@
 """
 Simulation: two-valued reachability over the port graph, the same rules as
-railbim.simulate.  A switch or separator is an internal edge that exists
-while it is closed; everything reachable from the feed ports is live.
+railbim.simulate.  A switch is an internal edge that exists while it is
+closed; a separator has no internal edge at all, it never conducts;
+everything reachable from the feed ports is live.
 """
 
 from __future__ import annotations
@@ -18,7 +19,7 @@ class Simulation:
     live_ports: set[str]
     sectors: dict[str, bool]          # sector id -> live
     switches: dict[str, bool]         # switch id -> out terminal live
-    separators: dict[str, tuple[bool, bool]]
+    busbars: dict[str, bool]          # busbar name -> live
 
 
 def simulate(schema: Schema, org_only: bool = False,
@@ -31,6 +32,8 @@ def simulate(schema: Schema, org_only: bool = False,
             neighbours[a].add(b)
             neighbours[b].add(a)
     for element, ports in w.ports_of.items():
+        if element in w.insulating:
+            continue
         state = (states or {}).get(element, w.switchable.get(element, CLOSED))
         if element in w.switchable and state == OPEN:
             continue
@@ -53,12 +56,9 @@ def simulate(schema: Schema, org_only: bool = False,
         sectors[sec.id] = any(p in live for p in w.ports_of.get(conv.wire(key), ()))
     switches = {sw.id: f"{schema.switch_name(sw, org_only)}.{conv.port_switch_out}" in live
                 for sw in schema.switches}
-    separators = {}
-    p1, p2 = conv.port_separator
-    for sep in schema.separators:
-        name = schema.separator_name(sep, org_only)
-        separators[sep.id] = (f"{name}.{p1}" in live, f"{name}.{p2}" in live)
-    return Simulation(live, sectors, switches, separators)
+    busbars = {name: any(p in live for p in w.ports_of.get(name, ()))
+               for name in schema.busbar_names()}
+    return Simulation(live, sectors, switches, busbars)
 
 
 def islands(schema: Schema, org_only: bool = False) -> list[Sector]:
@@ -72,12 +72,8 @@ def islands(schema: Schema, org_only: bool = False) -> list[Sector]:
 def reset_states(schema: Schema) -> None:
     for sw in schema.switches:
         sw.state = CLOSED
-    for sep in schema.separators:
-        sep.state = schema.separator_default(sep)
 
 
 def set_all_states(schema: Schema, state: str) -> None:
     for sw in schema.switches:
         sw.state = state
-    for sep in schema.separators:
-        sep.state = state

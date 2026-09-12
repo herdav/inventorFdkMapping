@@ -75,25 +75,39 @@ def plant_yaml(schema: Schema, kept: dict | None = None,
         for port, note in w.loose:
             L.append("  - %-14s # %s" % (port, note))
     L.append("")
-    L.append("# ── Grundstellung der Schaltgeraete, alles Ungenannte gilt als geschlossen ──")
+    L.append("# ── Grundstellung der Schaltgeraete, alles Ungenannte gilt als geschlossen; ──")
+    L.append("# ── ein Streckentrenner hat keine Stellung, er leitet nie                    ──")
     L.append("default_states:")
     for element, state, note in w.default_states:
         L.append("  %-14s # %s" % (element + ": " + state, note))
     if not w.default_states:
         L.append("  {}")
     L.append("")
-    L.append("# ── Sektoren: FDK OBJ_FS_86, ein IfcSystem je Sektor ──")
+    L.append("# ── Sektoren: FDK OBJ_FS_86, ein IfcSystem je Sektor; source nennt den Port, an ──")
+    L.append("# ── dem der Sektor geschaltet wird, eine Liste bei zweiseitiger Speisung        ──")
     L.append("sectors:")
     for s in w.sectors:
-        L.append("  %s:%s" % (s["key"], "" if s["key_source"] == "org"
-                              else "   # Schluessel %s" % s["key_source"]))
-        L.append("    long_name: %s" % yaml_str(s["long_name"]))
+        if s.get("busbar"):
+            L.append("  %s:   # Sammelschienen-Sektor: die Schiene und ihre Felder, "
+                     "Sammelschienenfunktion = Ja" % s["key"])
+            L.append("    long_name: %s" % yaml_str(s["long_name"]))
+            L.append("    busbar:    true")
+            L.append("    members:   [%s]" % ", ".join(s["members"]))
+        else:
+            L.append("  %s:%s" % (s["key"], "" if s["key_source"] == "org"
+                                  else "   # Schluessel %s" % s["key_source"]))
+            L.append("    long_name: %s" % yaml_str(s["long_name"]))
         L.append("    colour:    %-12s # %s" % (yaml_str(s["colour"]), s["colour_note"]))
-        if s["source"] and s.get("also_fed_by"):
-            L.append("    source:    %-14s # ausserdem gespeist von %s"
-                     % (s["source"], ", ".join(s["also_fed_by"])))
-        elif s["source"]:
-            L.append("    source:    %s" % s["source"])
+        sources = s.get("sources") or []
+        if len(sources) > 1:
+            L.append("    source:    [%s]   # %s" % (
+                ", ".join(sources),
+                "von beiden Seiten speisbar" if not s.get("busbar")
+                else "Spannung erreicht die Schiene ueber diese Felder"))
+        elif sources:
+            L.append("    source:    %s" % sources[0])
+        elif s.get("busbar"):
+            L.append("    # source: offen, kein Speisefeld an dieser Sammelschiene")
         else:
             L.append("    # source: offen, kein Schalter speist diesen Sektor")
     if not w.sectors:
@@ -176,7 +190,7 @@ def default_sections(schema: Schema, have: set[str]) -> list[str]:
 
     if "assembly" not in have:
         L.append("# Baugruppe (FDK OBJ_FS_90, TRACTION_SWITCHING_ASSEMBLY): alles im Posten.")
-        L.append("# Die Fahrleitung bleibt draussen, siehe fdkMapping/README.md.")
+        L.append("# Fahrleitung und Speiseleitung bleiben draussen, siehe fdkMapping/README.md.")
         L.append("assembly:")
         L.append("  name: %s" % yaml_str(conv.assembly_name.format(plant=schema.plant_name())))
         L.append("  exclude_types:")
