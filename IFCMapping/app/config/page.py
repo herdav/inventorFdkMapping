@@ -21,13 +21,10 @@ from common.editor import TextFileEditor, json_validator, yaml_validator
 from common.theme import COLOURS
 from common.widgets import muted, open_path
 from railbim.gui.dialogs import IdsRulesDialog
+from railbim.gui.idseditor import ids_validator
 from railbim.ids import parse_ids
 
 LOCKED = "Vorgabe, schreibgeschützt. Zum Anpassen oben „Im Projekt anpassen“."
-
-
-def ids_validator(text: str) -> None:
-    parse_ids(text, "ids")
 
 
 class ConfigPage(QtWidgets.QWidget):
@@ -171,8 +168,11 @@ class ConfigPage(QtWidgets.QWidget):
         for editor in (self.variant_editor, self.table, self.ids_editor):
             editor.set_read_only(not own, LOCKED)
         ids = files.get("ids")
-        self.ids_label.setText(f"{ids.name}, buildingSMART IDS 1.0" if ids else
-                               "Die Variante nennt keine IDS (simulation.ids).")
+        text = (f"{ids.name}, buildingSMART IDS 1.0" if ids else
+                "Die Variante nennt keine IDS (simulation.ids).")
+        if self.project.ids:
+            text += f" Schritt 3 prüft gegen die eigene IDS des Projekts, {self.project.ids}."
+        self.ids_label.setText(text)
         self.edits_view.load(self.project.edits_path)
         self.plant_view.load(self.project.plant_path)
         self._render_source(variant, own)

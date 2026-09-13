@@ -7,8 +7,9 @@ The 3D view knows nothing about sectors or states, it asks a lens.  Every
 new use case is a new lens, not a new application.  On screen a lens is
 called "Ansicht".  Two lenses: the switching state, which paints a live
 element in the colour of its sector, and the object type, which takes its
-colours from one of the palettes below.  The state colour is also what
-the lists and the inspector show next to a name, so one rule holds
+colours from one of the palettes below and can show one type alone, in
+its colour, with every other one grey.  The state colour is also what the
+lists and the inspector show next to a name, so one rule holds
 everywhere: sector colour means live, grey means dead.
 """
 
@@ -23,6 +24,7 @@ from railbim.model import origin_ports
 from railbim.simulate import DEAD, LIVE
 
 GREY = "#8c8f93"
+FOCUS_OTHERS = 0.3            # opacity of the other types while one is shown alone
 
 # The palettes of the object type lens: id -> (name on screen, colours).
 # One colour per FDK object type, in the sorted order of the ids, so the
@@ -57,6 +59,7 @@ class Context:
     colours: list[str] = field(default_factory=lambda: palette(DEFAULT_PALETTE))
     fdk_types: list[str] | None = None
     sectors_of: dict[str, dict] | None = None      # gid -> sector, built once
+    focus: str | None = None                       # the object type shown alone, None for all
 
     def sector_of(self, gid: str) -> dict | None:
         """The sector an element belongs to: as the device that feeds it
@@ -154,7 +157,10 @@ def build_lenses(conv: Conventions | None = None) -> list[Lens]:
     conv = conv or Conventions()
 
     def objekttyp(el: dict, ctx: Context) -> tuple[str, float]:
-        colour = ctx.type_colour(type_key(el))
+        key = type_key(el)
+        if ctx.focus and key != ctx.focus:
+            return conv.colour_dead, FOCUS_OTHERS
+        colour = ctx.type_colour(key)
         if colour is None:
             return conv.colour_outside, 0.35
         return colour, 1.0

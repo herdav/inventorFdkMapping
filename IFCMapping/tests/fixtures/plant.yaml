@@ -46,7 +46,7 @@ sectors:
     long_name: "Sektor SS_1"
     busbar:    true
     members:   [SS_1, S_2, S_3, S_4]
-    colour:    "#d9825f"    # die Farbe der Einspeisung, kein Sektorlayer
+    colour:    "#d64541"    # die Farbe der Einspeisung, kein Sektorlayer
     source:    S_1.out
   C:   # Schluessel edit
     long_name: "Sektor C"

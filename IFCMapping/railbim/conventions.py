@@ -22,7 +22,7 @@ class Conventions:
     knife_key: str = "Trennmesser eingebaut"  # = FALSE never conducts and has no position
     feed_types: frozenset[str] = frozenset({"OBJ_FS_68"})   # the feeder line: its free port is the feed-in
     power: str = "ELECTRICAL"
-    colour_live: str = "#d9825f"         # under tension, in no sector: the feed colour of step 1
+    colour_live: str = "#d64541"         # under tension, in no sector: the feed colour of step 1
     colour_dead: str = "#7e8388"
     colour_outside: str = "#b9bcc0"
     ids_path: Path | None = None

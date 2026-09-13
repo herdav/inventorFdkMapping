@@ -1,5 +1,7 @@
 """
 StartPage: what the app does, as a flow diagram, and the projects it knows.
+The window is split in two: the flow diagram above, the projects below on
+a ground of their own.
 """
 
 from __future__ import annotations
@@ -38,15 +40,28 @@ class StartPage(QtWidgets.QWidget):
 
     def _build(self) -> None:
         layout = QtWidgets.QVBoxLayout(self)
-        layout.setContentsMargins(24, 16, 24, 14)
-        layout.setSpacing(12)
-        layout.addWidget(Header("IFCMapping",
-                                "Vom einpoligen Anlagenschema über den IFC-Export aus Revit zum "
-                                "angereicherten IFC4.3-Modell mit Schaltsimulation und Prüfung. "
-                                "Drei Schritte je Projekt, alles bleibt auf dem Rechner."))
-        self.flow = FlowDiagram()
-        layout.addWidget(self.flow)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
 
+        top = QtWidgets.QWidget()
+        column = QtWidgets.QVBoxLayout(top)
+        column.setContentsMargins(24, 16, 24, 18)
+        column.setSpacing(12)
+        column.addWidget(Header("IFCMapping"))
+        self.flow = FlowDiagram()
+        column.addWidget(self.flow)
+        layout.addWidget(top)
+
+        line = QtWidgets.QFrame()
+        line.setFixedHeight(1)
+        line.setStyleSheet(f"background: {COLOURS['border']};")
+        layout.addWidget(line)
+
+        bottom = QtWidgets.QFrame()
+        bottom.setObjectName("zone")
+        column = QtWidgets.QVBoxLayout(bottom)
+        column.setContentsMargins(24, 14, 24, 14)
+        column.setSpacing(12)
         head = QtWidgets.QHBoxLayout()
         head.addWidget(heading("Projekte"), 1)
         new_button = QtWidgets.QPushButton("Neues Projekt …")
@@ -56,13 +71,13 @@ class StartPage(QtWidgets.QWidget):
         browse_button = QtWidgets.QPushButton("Ordner öffnen …")
         browse_button.clicked.connect(self.browse_requested.emit)
         head.addWidget(browse_button)
-        layout.addLayout(head)
+        column.addLayout(head)
 
         self.list = QtWidgets.QListWidget()
         self.list.setAlternatingRowColors(True)
         self.list.itemDoubleClicked.connect(lambda item: self._open(item))
         self.list.itemSelectionChanged.connect(self._update_buttons)
-        layout.addWidget(self.list, 1)
+        column.addWidget(self.list, 1)
 
         row = QtWidgets.QHBoxLayout()
         row.addWidget(muted("Projekte unter projects/ erscheinen von selbst, andere über „Ordner öffnen“. "
@@ -81,7 +96,8 @@ class StartPage(QtWidgets.QWidget):
         self.open_button.setObjectName("run")
         self.open_button.clicked.connect(lambda: self._open(self.list.currentItem()))
         row.addWidget(self.open_button)
-        layout.addLayout(row)
+        column.addLayout(row)
+        layout.addWidget(bottom, 1)
         self._update_buttons()
 
     def refresh(self) -> None:

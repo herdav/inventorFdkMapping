@@ -54,7 +54,7 @@ sectors, drive systems, the root system over the sectors and the
 assembly, and checks three graph rules.  Where the catalogue and the
 plant logic part, the model follows the catalogue and registers the
 deviation.  First as a dry run, then written: `out/mapping/<name>_fdk.ifc`,
-`model.json` and `bericht.md`.  The `Modell` tab shows the IFC as it
+`model.json` and `bericht.md`.  The `Modell (IFC-Eingang)` tab shows the IFC as it
 arrives, so a finding of the report can be traced to a part.
 
 **3  Simulation und Prüfung.**  The enriched model in 3D: a click on a
@@ -87,7 +87,8 @@ files.  A saved change turns the steps that read the file stale.
 
 After step 1 and step 2 the application stores a snapshot of `config/`,
 `out/` and `project.json` under `history/`; further ones are taken by hand.
-`Zurück zu diesem Stand` resets the files, storing the current state first.
+`Zurück zu diesem Stand` resets the files, storing the current state first;
+`Bereinigen …` deletes old automatic snapshots in one go.
 Step 1 has undo and redo per setting, step 3 keeps the switch positions in
 `szenario.json` on every change.
 

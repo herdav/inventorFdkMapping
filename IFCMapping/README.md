@@ -45,7 +45,7 @@ body of a sector is no catalogue object, the root system has no catalogue
 type (see `fdkMapping/README.md`).
 First as a dry run, then written: `out/mapping/<name>_fdk.ifc`,
 `model.json` and `bericht.md`.  `plant.yaml` can be edited in the tab next
-to the report, and the `Modell` tab shows the IFC as it arrives: every
+to the report, and the `Modell (IFC-Eingang)` tab shows the IFC as it arrives: every
 type with its mapping row, every occurrence with its designation and GUID,
 what is wrong with a name, and what `plant.yaml` names that the model
 lacks, so a finding of the report can be traced to a part.
@@ -62,7 +62,11 @@ switch positions come from `plant.yaml` by way of `model.json`; the IFC
 itself has no place for them.  A section insulator is an
 `IfcSwitchingDevice` by catalogue but carries `Trennmesser eingebaut =
 FALSE`: it never conducts and has no toggle.  A sector fed from two sides
-is live as long as one side is.
+is live as long as one side is.  A logic table lists every combination of
+switch positions with the sectors each one leaves live; a row chosen there
+is set in the view.  The IDS is the variant's by default; step 3 can choose
+another one, change it or write a new one, kept under `config/ids/` of the
+project.
 
 **Konfiguration.** Next to the steps, the card *Konfiguration* in the
 sidebar opens everything that steers the project: `variant.yaml`,
@@ -86,13 +90,14 @@ A project is a folder:
 
 ```
 projects/<name>/
-  project.json          name, variant, inputs, status of the steps
+  project.json          name, variant, inputs, the IDS of step 3, status of the steps
   input/                drawing (DXF) and IFC export
   config/
     edits.json          manual settings from step 1
     plant.yaml          plant configuration, written by step 1, editable in step 2
     variant/            the project's own copy of the variant, only once adapted:
                         variant.yaml (with based_on), mapping.csv, the IDS
+    ids/                IDS files step 3 chose, changed or wrote, only once it did
   out/
     schema/             schema.json, schema.svg, bericht.md
     mapping/            <name>_fdk.ifc, model.json, bericht.md
@@ -100,7 +105,9 @@ projects/<name>/
   history/              snapshots, see below
 ```
 
-`Neues Projekt` creates the folder and copies drawing and IFC into
+The start page shows how the three steps and their files hang together; a
+click on a box opens a short description of it.  `Neues Projekt` creates
+the folder and copies drawing and IFC into
 `input/`.  `Projekt öffnen` takes any folder with a `project.json`.  Every
 open project is a tab; projects under `projects/` appear on the start page
 by themselves.
@@ -112,7 +119,9 @@ After step 1 and step 2 the application stores a snapshot, a copy of
 `project.json` under `history/`.  Further snapshots
 are taken with `Sichern …` under a name of your choice.  `Zurück zu diesem
 Stand` resets the files to that state; the current state is stored first as
-"vor Wiederherstellung" so nothing is lost.  Within step 1 there is undo
+"vor Wiederherstellung" so nothing is lost.  `Bereinigen …` deletes
+several snapshots at once; it suggests the automatic ones except the three
+newest, never one saved under a name, and shows how much space they take.  Within step 1 there is undo
 and redo for every single setting; the switch positions of step 3 are kept
 in `szenario.json` on every change.
 

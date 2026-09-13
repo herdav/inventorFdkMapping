@@ -53,13 +53,15 @@ class PanelInterfaces(unittest.TestCase):
         from railbim.gui.panel import SimulationPanel
         self.check(SimulationPanel,
                    {"status": 2, "model_loaded": 1, "checked": 1,
-                    "scenario_changed": 0, "selection_changed": 1},
+                    "scenario_changed": 0, "selection_changed": 1, "ids_requested": 0},
                    {"load_ifc": ["path"], "load_json": ["path"], "clear": [],
                     "set_ids": ["path"], "set_conventions": ["conv"],
-                    "scenario": [], "apply_scenario": ["data"],
+                    "scenario": [], "apply_scenario": ["data"], "apply_state": ["state"],
                     "run_check": [], "set_result": ["result"],
                     "select": ["gid"], "toggle": ["gid", "closed"], "reset_state": [],
-                    "set_lens": ["lens_id"], "show_rules": [], "show_report": [],
+                    "set_lens": ["lens_id"], "set_focus_type": ["key"],
+                    "show_logic_table": [], "dock_logic_table": ["docked"], "hide_logic_table": [],
+                    "show_rules": [], "show_report": [],
                     "summary": [], "check_summary": [], "snapshot": []})
 
 
@@ -117,6 +119,10 @@ class SharedModules(unittest.TestCase):
             self.assertTrue(hasattr(widgets, name), name)
         for name in ("TextFileEditor", "yaml_validator", "json_validator"):
             self.assertTrue(hasattr(editor, name), name)
+        from common import graph, graphview
+        for name in ("Adjacency", "Edge", "adjacency_of", "networks_of", "natural", "LEVELS"):
+            self.assertTrue(hasattr(graph, name), name)
+        self.assertTrue(callable(getattr(graphview.GraphView, "set_edges", None)))
         for name in ("load", "reload", "save", "set_read_only", "text"):
             self.assertTrue(callable(getattr(editor.TextFileEditor, name)), name)
 

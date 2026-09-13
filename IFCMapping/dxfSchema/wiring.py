@@ -198,3 +198,13 @@ def wiring(schema: Schema, org_only: bool = False) -> Wiring:
         port(f"{conv.wire(key)}.{conv.port_wire_feed}")
 
     return Wiring(feeds, groups, loose, [], sectors, dict(ports_of), switchable, insulating)
+
+
+def edges_of(schema: Schema, org_only: bool = False) -> dict[str, list[tuple[str, str, str]]]:
+    """The connections of the wiring as edges of a port graph (common.graph),
+    for the Graph tab: "port" as plant.yaml names them, the first feeding
+    the second, and "element" with each port replaced by its part.  The
+    drawing knows one network only, so the network is left empty."""
+    ports = [(a, b, "") for _, pairs in wiring(schema, org_only).groups for a, b, _ in pairs]
+    parts = [(a.split(".", 1)[0], b.split(".", 1)[0], "") for a, b, _ in ports]
+    return {"element": parts, "port": ports}

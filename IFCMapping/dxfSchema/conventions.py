@@ -39,7 +39,7 @@ class Conventions:
     column: float = 0.5      # x tolerance for "in the same column as the switch"
     aci: dict[int, str] = field(default_factory=lambda: dict(ACI_DEFAULT))
     default_colour: str = "#3a3a3a"
-    busbar_colour: str = "#d9825f"   # the busbar sector's Darstellungsfarbe: the feed colour of step 1
+    busbar_colour: str = "#d64541"   # the busbar sector's Darstellungsfarbe: the feed colour of step 1
 
     # ── the names the model uses ──
     busbar: str = "SS_1"      # the first busbar; a second frame counts on: SS_2

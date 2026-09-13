@@ -2,13 +2,15 @@
 Project: one plant in one folder.
 
     <project>/
-      project.json        name, variant, inputs, step status
+      project.json        name, variant, inputs, the IDS of step 3, step status
       input/              the drawing (DXF) and the Revit export (IFC)
       config/             everything that configures this project:
         edits.json          manual settings of step 1
         plant.yaml          written by step 1, hand-edited in step 2
         variant/            the project's own copy of the variant, only when
                             the configuration was adapted (see app.config)
+        ids/                IDS files step 3 chose, changed or wrote, only
+                            when it did (see app.config.projectids)
       out/schema/         schema.json, schema.svg, bericht.md
       out/mapping/        <name>_fdk.ifc, model.json, bericht.md
       out/simulation/     szenario.json, pruefung.json, pruefbericht.md
@@ -16,7 +18,8 @@ Project: one plant in one folder.
 
 The variant named in project.json is the default of the plant type under
 variants/.  While config/variant/ exists, the project runs on that copy
-instead; the default is never written.
+instead; the default is never written.  Step 3 checks against the IDS of
+that configuration unless project.json names one of the project's own.
 
 A step is "done" when it was completed on the files it recorded.  It turns
 "stale" when one of those files changed afterwards (plant.yaml edited after
@@ -54,6 +57,7 @@ INPUT_DIR, CONFIG_DIR, OUT_DIR, HISTORY_DIR = "input", "config", "out", "history
 EDITS_FILE = "config/edits.json"
 PLANT_FILE = "config/plant.yaml"
 VARIANT_DIR = "config/variant"
+IDS_DIR = "config/ids"
 OUT_DIRS = {"schema": "out/schema", "mapping": "out/mapping", "simulation": "out/simulation"}
 SCENARIO_FILE = "out/simulation/szenario.json"
 CHECK_RESULT_FILE = "out/simulation/pruefung.json"
@@ -105,7 +109,7 @@ class Project:
                  inputs: dict[str, str] | None = None,
                  steps: dict[str, StepState] | None = None,
                  created: str | None = None, modified: str | None = None,
-                 current_step: str = "schema") -> None:
+                 current_step: str = "schema", ids: str | None = None) -> None:
         self.folder = Path(folder)
         self.name = name
         self.variant = variant
@@ -114,6 +118,7 @@ class Project:
         self.created = created or now()
         self.modified = modified or self.created
         self.current_step = current_step if current_step in STEPS else "schema"
+        self.ids = ids or None               # the project's own IDS for step 3, relative
 
     # ── files ──────────────────────────────────────────────────────────────
 
@@ -219,11 +224,25 @@ class Project:
         except (OSError, RuntimeError, ValueError):
             return {"variant": self.variant_folder() / VARIANT_FILE}
 
+    # ── the IDS of step 3: the configuration's, or one of the project ──────
+
+    @property
+    def ids_dir(self) -> Path:
+        return self.path(IDS_DIR)
+
+    def ids_in_force(self) -> Path | None:
+        """The IDS step 3 checks against: the one the project chose, else
+        the one the configuration in force names."""
+        if self.ids:
+            return self.path(self.ids)
+        return self.variant_files().get("ids")
+
     # ── status ─────────────────────────────────────────────────────────────
 
     def watched_files(self, step: str) -> dict[str, Path | None]:
         """The files a step's result depends on, for the staleness check:
-        its inputs and the parts of the variant it reads."""
+        its inputs and the parts of the variant it reads, with the
+        project's own IDS in place of the variant's."""
         if step == "schema":
             own = {"dxf": self.input_path("dxf"), "edits": self.edits_path}
         elif step == "mapping":
@@ -233,6 +252,8 @@ class Project:
         variant = self.variant_files()
         for key in VARIANT_FILES_OF[step]:
             own[key] = variant.get(key)
+        if "ids" in own and self.ids:
+            own["ids"] = self.path(self.ids)
         return own
 
     def variant_digest(self) -> str | None:
@@ -317,6 +338,7 @@ class Project:
             "modified": self.modified,
             "current_step": self.current_step,
             "inputs": self.inputs,
+            "ids": self.ids,
             "steps": {s: st.as_json() for s, st in self.steps.items()},
         }
 
@@ -337,7 +359,7 @@ class Project:
                       data.get("inputs") or {},
                       {s: StepState.from_json((data.get("steps") or {}).get(s)) for s in STEPS},
                       data.get("created"), data.get("modified"),
-                      data.get("current_step", "schema"))
+                      data.get("current_step", "schema"), data.get("ids"))
         project.refresh_status()
         return project
 

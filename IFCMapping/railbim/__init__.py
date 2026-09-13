@@ -9,12 +9,13 @@ checks the model against an IDS.
     ifc           enriched IFC -> model, geometry, flat entities, structure
     modeljson     model.json -> model; defaultState from the sidecar
     graph         adjacency per network, breadth-first reach
-    simulate      LIVE / DEAD / AUSSERHALB, feeders of a sector, islands
+    simulate      LIVE / DEAD / AUSSERHALB, feeders of a sector, islands,
+                  the combinations of the logic table
     lenses        (element, context) -> colour
-    ids           IDS 1.0: parse, describe, run, report
+    ids           IDS 1.0: parse, describe, run, report, a new IDS
     cli           python -m railbim model.ifc [--ids rules.ids]
     gui/          SimulationPanel and the standalone window (railbimGui.py)
-    tests/        the six simulation tests against testanlage.json
+    tests/        the simulation tests against testanlage.json
 
 The graph rules are the ones of the web app: gid is the only key, power and
 control never touch, the simulation is two-valued, a sector is live exactly

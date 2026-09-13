@@ -135,6 +135,11 @@ Left the schema, right the links, below the report.
 * `plant.yaml exportieren` asks where `control`, `drives` and `assembly`
   come from: the existing file, another YAML in the folder, or derived.  An
   existing file is backed up as `plant.yaml.bak`.
+* The `Graph` tab next to the links shows the port graph this step derives
+  (`wiring.edges_of`), as adjacency list and adjacency matrix, of the parts
+  or of the ports, with or without the feeding direction.  It follows the
+  links and the choice between `Bearbeitet` and `Original`; switch
+  positions do not change it.
 
 ## Layout
 
@@ -150,7 +155,7 @@ model.py         Schema with the effective values
 edits.py         read, apply and save manual settings
 modelcheck.py    designations of the IFC, comparison
 status.py        what is still open per object
-wiring.py        the port graph
+wiring.py        the port graph; edges_of() for the Graph tab
 simulate.py      reachability
 checks.py        the findings of the report
 export/          what a run writes
@@ -158,8 +163,8 @@ export/          what a run writes
   outputs.py       schema.json, schema.svg, bericht.md
 pipeline.py      load_schema() and run()
 cli.py           command line
-gui/             canvas.py (schema), links.py (tables), panel.py (both with
-                 report and undo), window.py (own window)
+gui/             canvas.py (schema), links.py (tables and the Graph tab), panel.py
+                 (both with report and undo), window.py (own window)
 ```
 
 Reading (`dxf/`) knows nothing about switches, the core knows nothing

@@ -52,6 +52,13 @@ class ModelTree(QtWidgets.QWidget):
         column = QtWidgets.QVBoxLayout(self)
         column.setContentsMargins(0, 6, 0, 0)
         column.setSpacing(6)
+        intro = QtWidgets.QLabel(
+            "Das IFC aus Revit, wie es vor dem Mapping ankommt: jeder Typ mit seiner Zeile in "
+            "mapping.csv, jedes Vorkommnis mit Bezeichnung und GUID, abgeglichen mit plant.yaml. "
+            "Was ein Lauf daraus macht, zeigt der Reiter „model.json (Ergebnis)“.")
+        intro.setObjectName("muted")
+        intro.setWordWrap(True)
+        column.addWidget(intro)
         row = QtWidgets.QHBoxLayout()
         row.setSpacing(6)
         self.filter = QtWidgets.QLineEdit()
@@ -84,14 +91,16 @@ class ModelTree(QtWidgets.QWidget):
         self.tree.setHeaderLabels(["Bezeichnung", "Zuordnung", "Status", "GUID"])
         self.tree.setAlternatingRowColors(True)
         self.tree.setUniformRowHeights(True)
+        # Every column is drawn wider or narrower by hand; the last one takes
+        # what is left, and a tree wider than the pane scrolls sideways.
         header = self.tree.header()
-        header.setStretchLastSection(False)
+        header.setStretchLastSection(True)
+        header.setSectionsMovable(True)
         for i in range(4):
             header.setSectionResizeMode(i, QtWidgets.QHeaderView.ResizeMode.Interactive)
-        header.setSectionResizeMode(1, QtWidgets.QHeaderView.ResizeMode.Stretch)
-        self.tree.setColumnWidth(0, 240)
-        self.tree.setColumnWidth(2, 260)
-        self.tree.setColumnWidth(3, 200)
+        self.tree.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        for i, width in enumerate((240, 320, 260, 200)):
+            self.tree.setColumnWidth(i, width)
         self.tree.itemSelectionChanged.connect(self._on_selection)
         column.addWidget(self.tree, 1)
 

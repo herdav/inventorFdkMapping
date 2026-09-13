@@ -28,9 +28,10 @@ COLOURS = {
     "error":     "#e07070",
     "canvas":    "#191d23",
     "dead":      "#5c636e",
-    "feed":      "#d9825f",
+    "feed":      "#d64541",
     "missing":   "#f08c3a",
-    "live":      "#d9825f",
+    "live":      "#d64541",
+    "input":     "#c455b4",
 }
 
 # One colour per status level, used by tables, canvas markers and badges.
@@ -187,6 +188,7 @@ def stylesheet() -> str:
         }}
         QFrame#card[active="true"] {{ border-color: {c['accent']}; }}
         QFrame#sidebar {{ background: {c['surface']}; }}
+        QFrame#zone {{ background: {c['canvas']}; }}
         QLabel#title {{ font-size: 18px; font-weight: 600; }}
         QLabel#subtitle {{ color: {c['muted']}; }}
         QLabel#heading {{ font-size: 11px; color: {c['muted']}; letter-spacing: 1px; }}

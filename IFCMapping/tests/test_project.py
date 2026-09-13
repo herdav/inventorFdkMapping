@@ -11,8 +11,10 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from app.config import variants
+from app.config import projectids, variants
+from app.history import cleanup_candidates, delete_snapshots, list_snapshots, take_snapshot
 from app.project import Project
+from railbim.ids import new_ids_text, parse_ids
 
 
 class StepStatus(unittest.TestCase):
@@ -107,6 +109,53 @@ class StepStatus(unittest.TestCase):
         self.project.refresh_status()
         self.assertEqual(self.states(), {"schema": "done", "mapping": "stale", "simulation": "stale"})
 
+    def test_an_own_ids_counts_for_step_three_only(self) -> None:
+        self.complete_all()
+        outside = Path(self.tmp.name) / "regeln.ids"
+        outside.write_text(new_ids_text("Regeln", "P", "K"), encoding="utf-8")
+        projectids.use(self.project, outside)
+        self.project.refresh_status()
+        self.assertEqual(self.states(), {"schema": "done", "mapping": "done", "simulation": "stale"})
+        projectids.use(self.project, None)
+        self.project.refresh_status()
+        self.assertEqual(set(self.states().values()), {"done"}, "back to the IDS it was checked against")
+
+
+class ProjectIds(unittest.TestCase):
+    """The IDS of step 3: the configuration's until the project takes one
+    of its own, which lives under config/ids/ and is named in project.json."""
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.project = Project.create(Path(self.tmp.name) / "p", "Test", "schaltposten")
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def test_choose_create_and_go_back(self) -> None:
+        p = self.project
+        default = p.ids_in_force()
+        self.assertEqual(default, p.load_variant().file("simulation", "ids"))
+        outside = Path(self.tmp.name) / "regeln.ids"
+        outside.write_text(new_ids_text("Regeln", "P", "K"), encoding="utf-8")
+        chosen = projectids.use(p, outside)
+        self.assertEqual(chosen.parent, p.ids_dir)
+        self.assertEqual(p.ids, "config/ids/regeln.ids")
+        self.assertEqual(p.ids_in_force(), chosen)
+        self.assertEqual(projectids.use(p, outside), chosen, "the same file is not copied twice")
+        p.save()
+        self.assertEqual(Project.load(p.folder).ids_in_force(), chosen)
+        created = projectids.create(p, "Meine Regeln", new_ids_text("Meine Regeln", "P", "K"))
+        self.assertEqual(created.name, "Meine-Regeln.ids")
+        self.assertEqual(p.ids_in_force(), created)
+        ids = parse_ids(created.read_text(encoding="utf-8"), "x")
+        self.assertEqual(ids.title, "Meine Regeln")
+        self.assertEqual(len(ids.specs), 1)
+        projectids.use(p, None)
+        self.assertIsNone(p.ids)
+        self.assertEqual(p.ids_in_force(), default)
+        self.assertTrue(created.exists(), "going back keeps the file")
+
 
 class Configuration(unittest.TestCase):
 
@@ -160,6 +209,29 @@ class Configuration(unittest.TestCase):
             self.assertEqual(p.variant, "posten-2")
             self.assertEqual(p.variant_folder(), store / "posten-2")
             self.assertIsNotNone(variants.check_new_id("posten-2"), "taken now")
+
+
+class Snapshots(unittest.TestCase):
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.project = Project.create(Path(self.tmp.name) / "p", "Test", "schaltposten")
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def test_cleanup_keeps_named_and_newest_automatic_snapshots(self) -> None:
+        for i in range(5):
+            take_snapshot(self.project, f"auto {i}", automatic=True)
+        named = take_snapshot(self.project, "von Hand")
+        snapshots = list_snapshots(self.project)
+        suggested = cleanup_candidates(snapshots, keep=3)
+        self.assertEqual(len(suggested), 2)
+        self.assertNotIn(named.folder, [s.folder for s in suggested])
+        newest = sorted((s for s in snapshots if s.automatic), key=lambda s: (s.at, s.folder.name))[-3:]
+        self.assertFalse({s.folder for s in newest} & {s.folder for s in suggested})
+        self.assertGreater(delete_snapshots(suggested), 0)
+        self.assertEqual(len(list_snapshots(self.project)), 4)
 
 
 if __name__ == "__main__":

@@ -65,6 +65,7 @@ Inside a project the app keeps them here:
 | `out/simulation/pruefung.json`, `pruefbericht.md` | app (step 3) | app (step 3) |
 | `variants/<v>/variant.yaml`, `mapping.csv`, `*.ids` | the maintainer, never the app | all three |
 | `config/variant/` (the same three files) | app (`app.config`), the Konfiguration page | all three, instead of `variants/<v>/` while it exists |
+| `config/ids/*.ids` | app (step 3: chosen, changed or new, `app.config.projectids`) | railbim, instead of the configuration's IDS while `project.json → ids` names one |
 
 Contracts A to D below describe the four seams.  Everything else a package
 writes is its own business.
@@ -237,6 +238,8 @@ checked by `tests/test_interfaces.py`.
 | `common.theme` | `COLOURS`, `STATUS_COLOURS`, `STATUS_WORDS`, `SOURCE_WORDS`, `apply_dark_theme(app)`, `append_log(log, level, text)`, `make_log_pane()` |
 | `common.widgets` | `heading`, `muted`, `open_path`, `ToggleSwitch`, `FlowLayout`, `chip`, `chips_row`, `ScrollDialog`, `clear_layout` |
 | `common.editor` | `TextFileEditor(validator, placeholder, save_text)`: `load(path)`, `reload()`, `save() -> bool`, `set_read_only(flag, why)`, `text()`, `dirty`, `path`, signal `saved(path)`; `yaml_validator`, `json_validator` |
+| `common.graph` | `Edge` (a, b, network), `adjacency_of(edges, network, directed) -> Adjacency` (`nodes`, `neighbours`, `matrix()`, `incoming()`, `edge_count()`), `networks_of`, `natural`, `LEVELS` |
+| `common.graphview` | `GraphView(basis)`: `set_edges({level: [Edge]})`, attributes `level`, `network`, `directed` (a `ToggleSwitch`), `list`, `matrix`, `current`; used by step 1 (`dxfSchema.wiring.edges_of`) and step 2 (`fdkMapping.adjacency.edges_of`) |
 
 ### dxfSchema
 
@@ -254,7 +257,8 @@ checked by `tests/test_interfaces.py`.
 
 | Object | Signature |
 |---|---|
-| `gui.panel.MappingPanel()` | signals `finished(MappingResult)`, `failed(str)`, `status(text, level)`, `busy_changed(bool)`; `configure(input_path, mapping_path, plant_path, out_dir, conv)`, `missing() -> list[str]`, `start(dry_run=None)`, `shutdown()`; attributes `yaml_editor` (`PlantYamlEditor`, a `common.editor.TextFileEditor`), `handle`, `last_result` |
+| `gui.panel.MappingPanel()` | signals `finished(MappingResult)`, `failed(str)`, `status(text, level)`, `busy_changed(bool)`; `configure(input_path, mapping_path, plant_path, out_dir, conv)`, `missing() -> list[str]`, `start(dry_run=None)`, `shutdown()`, `model_json_path()`; attributes `yaml_editor` (`PlantYamlEditor`, a `common.editor.TextFileEditor`), `model_tree`, `model_json` (`ModelJsonView`: raw, adjacency list and matrix), `handle`, `last_result` |
+| `adjacency.edges_of(model)`, `adjacency(model, level, system, directed) -> Adjacency`, `systems_of(model)` | the wiring of a model.json as edges for `common.graph`, from `connections[]` only |
 | `pipeline.run_mapping(input, mapping, plant, out_dir, dry_run, report, conv) -> MappingResult` | the nine steps |
 | `pipeline.output_targets(input, out_dir) -> {ifc, json, report}` | where the files go |
 | `pipeline.MappingResult` | `report`, `dry_run`, `schema`, `products`, `targets`, `written`, `checks` |
@@ -264,14 +268,16 @@ checked by `tests/test_interfaces.py`.
 
 | Object | Signature |
 |---|---|
-| `gui.panel.SimulationPanel(conv)` | signals `status(text, level)`, `model_loaded(Loaded)`, `checked(IdsResult)`, `scenario_changed()`, `selection_changed(gid)`; `load_ifc(path) -> bool`, `load_json(path) -> bool`, `clear()`, `set_ids(path)`, `set_conventions(conv)`, `scenario() -> dict`, `apply_scenario(dict) -> bool`, `run_check() -> IdsResult`, `set_result(result)`, `select(gid)`, `frame(gid)`, `toggle(gid, closed)`, `reset_state()`, `set_lens(id)`, `show_rules()`, `show_report()`, `summary()`, `check_summary()`, `snapshot() -> QImage`; attributes `current` (Loaded), `index`, `state`, `sim`, `result`, `ids`, `can_check`, `source_path`, `source_name` |
+| `gui.panel.SimulationPanel(conv)` | signals `status(text, level)`, `model_loaded(Loaded)`, `checked(IdsResult)`, `scenario_changed()`, `selection_changed(gid)`, `ids_requested()`; `load_ifc(path) -> bool`, `load_json(path) -> bool`, `clear()`, `set_ids(path)`, `set_conventions(conv)`, `scenario() -> dict`, `apply_scenario(dict) -> bool`, `apply_state(state)`, `run_check() -> IdsResult`, `set_result(result)`, `select(gid)`, `frame(gid)`, `toggle(gid, closed)`, `reset_state()`, `set_lens(id)`, `set_focus_type(key)`, `show_logic_table()`, `dock_logic_table(docked)`, `hide_logic_table()`, `show_rules()`, `show_report()`, `summary()`, `check_summary()`, `snapshot() -> QImage`; attributes `current` (Loaded), `index`, `state`, `sim`, `result`, `ids`, `can_check`, `source_path`, `source_name`, `focus_type`, `logic_table` (`LogicTable`), `logic_window`, `logic_docked`, `dock_box`, `report_dialog` |
 | `ifc.read_ifc(path, conv, with_geometry, progress) -> Loaded` | |
 | `modeljson.load_model_json(path) -> Loaded`, `adopt_default_state(loaded, ifc_path) -> list[str]` | |
 | `model.Index(model)`, `model.Loaded`, `model.Node`, `model.natural_key` | |
-| `graph.default_state`, `graph.is_open`, `simulate.simulate(index, state) -> Simulation`, `simulate.switches_feeding`, `simulate.islands` | |
+| `graph.default_state`, `graph.is_open`, `simulate.simulate(index, state) -> Simulation`, `simulate.switches_feeding`, `simulate.islands`, `simulate.combinations(index) -> (devices, states)`, `simulate.row_of(devices, state) -> int` | the logic table: every combination of positions, at most `MAX_COMBINED` devices |
 | `lenses.build_lenses(conv) -> list[Lens]`, `lenses.Context(index, state, sim, conv)`, `lenses.state_colour(el, ctx)` | two lenses, `schaltzustand` and `objekttyp`; `state_colour` is the one rule for live and dead |
-| `ids.parse_ids(xml, title) -> Ids`, `run_ids(ids, entities) -> IdsResult`, `result_markdown`, `result_to_json`, `result_from_json`, `describe_facet` | |
-| `gui.dialogs.IdsRulesDialog`, `IdsReportDialog`, `save_image_dialog` | |
+| `ids.parse_ids(xml, title) -> Ids`, `run_ids(ids, entities) -> IdsResult`, `result_markdown`, `result_to_json`, `result_from_json`, `describe_facet`, `new_ids_text(title, pset, key)` | |
+| `gui.dialogs.IdsRulesDialog(parent, ids, on_run, on_open)`, `IdsReportDialog` (`choose(gid)`), `save_image_dialog` | |
+| `gui.logictable.LogicTable`, `LogicTableWindow` | the table: signals `chosen(state)`, `dock_toggled()`, `close_requested()`; `set_model(index, state)`, `set_state(state)`, `set_docked(flag)`, `select_row(row)`, `current_row()`, attribute `model`; the window only holds it (`hold(table)`) while it is not docked |
+| `gui.idseditor.IdsEditor`, `ids_validator(text)` | signals `saved(path)`, `copy_requested()`; `load(path, read_only, note, copy_text)`, `confirm_close() -> bool`, attribute `path` |
 | `conventions.Conventions.from_variant(variant)` | fields incl. `ids_path` |
 
 ### How the app binds them
@@ -288,7 +294,12 @@ files; the only file a panel writes by itself is `edits.json` through
 Konfiguration page (`app/config/page.py`) edits the variant files of the
 project's copy with `common.editor.TextFileEditor` and
 `app.config.table.MappingTableEditor` and emits `changed()`; the
-`ProjectView` then rebinds the context and reloads the pages.
+`ProjectView` then rebinds the context and reloads the pages.  Step 3
+checks against the IDS the project names (`Project.ids`, a file under
+`config/ids/` that `app.config.projectids` copies or writes), else against
+`ctx.simulation.ids_path`, and opens it in `railbim.gui.idseditor.IdsEditor`
+when the panel emits `ids_requested()`; the IDS of a variant opens
+read-only there and is copied into the project before it changes.
 
 ## 8. Step status in the app
 
@@ -299,7 +310,7 @@ fingerprint (sha1) of the files the step ran on:
 |---|---|---|---|
 | schema | `input/*.dxf`, `config/edits.json`, the variant | `config/plant.yaml` | "plant.yaml erzeugen" ran |
 | mapping | `config/plant.yaml`, `input/*.ifc`, the variant, `mapping.csv` | `out/mapping/*_fdk.ifc` | a run (not a dry run) finished |
-| simulation | `out/mapping/*_fdk.ifc`, the variant, the IDS | `out/simulation/pruefbericht.md` | the IDS check ran on the project's own model |
+| simulation | `out/mapping/*_fdk.ifc`, the variant, the IDS in force (`Project.ids_in_force()`: the project's own under `config/ids/`, else the configuration's) | `out/simulation/pruefbericht.md` | the IDS check ran on the project's own model |
 
 "The variant" is `Project.variant_digest()`, a hash of the effective
 content of the configuration in force (Contract D); the other entries
@@ -310,7 +321,9 @@ are file hashes.
 may also call `invalidate_step()` (step 3 does when the model is reloaded
 by hand: the check result is gone, the step is stale until the check runs
 again).  A snapshot (`app.history`) copies `config/`, `out/` and
-`project.json` into `history/` after steps 1 and 2 and on request.
+`project.json` into `history/` after steps 1 and 2 and on request;
+`cleanup_candidates` suggests the automatic ones beyond the newest three
+for `delete_snapshots`.
 
 ## 9. Working on one package in isolation
 

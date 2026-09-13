@@ -511,6 +511,35 @@ class ModelJsonContract(unittest.TestCase):
         self.assertEqual(by_name["Sektor B"], LIVE)
         self.assertTrue(loaded.structure, "a model.json gets a structure tree too")
 
+    def test_adjacency_follows_the_connections(self) -> None:
+        """Adjacency list and matrix of step 2 read connections[] only: a
+        connection between two parts joins them both ways, the matrix is
+        symmetric with an empty diagonal; directed, the feeding way stays."""
+        from fdkMapping.adjacency import adjacency, systems_of
+        data = json.loads((FIXTURES / "model.json").read_text(encoding="utf-8"))
+        self.assertEqual(systems_of(data), ["ELECTRICAL", "CONTROL"])
+        owner = {p["id"]: p["el"] for p in data["ports"]}
+        names = {e["gid"]: e["name"] for e in data["elements"]}
+        pairs = {(names[owner[c["a"]]], names[owner[c["b"]]])
+                 for c in data["connections"] if c["systemType"] == "ELECTRICAL"}
+        parts = adjacency(data, "element", "ELECTRICAL")
+        for a, b in pairs:
+            self.assertIn(b, parts.neighbours[a])
+            self.assertIn(a, parts.neighbours[b])
+        matrix = parts.matrix()
+        n = len(parts.nodes)
+        self.assertTrue(all(matrix[i][j] == matrix[j][i] for i in range(n) for j in range(n)))
+        self.assertTrue(all(matrix[i][i] == 0 for i in range(n)))
+        directed = adjacency(data, "element", "ELECTRICAL", directed=True)
+        self.assertEqual(directed.edge_count(), len({p for p in pairs if p[0] != p[1]}))
+        self.assertEqual(sum(map(sum, directed.matrix())), directed.edge_count())
+        incoming = directed.incoming()
+        for a, b in pairs:
+            if a != b:
+                self.assertIn(a, incoming[b], f"{a} feeds {b}")
+        ports = adjacency(data, "port", None)
+        self.assertEqual(ports.edge_count(), len(data["connections"]))
+
 
 # ── the enriched IFC ─────────────────────────────────────────────────────
 

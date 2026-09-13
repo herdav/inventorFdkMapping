@@ -28,7 +28,7 @@ from common.report import Report, silent_sink
 from dxfSchema.conventions import Conventions
 from dxfSchema.export.outputs import write_outputs
 from dxfSchema.export.plantyaml import export_plant_yaml, plant_yaml
-from dxfSchema.model import OPEN, ROLE_FEED, ROLE_OUT
+from dxfSchema.model import OPEN, ROLE_FEED, ROLE_OUT, label_adds
 from dxfSchema.pipeline import load_schema
 from dxfSchema.simulate import reset_states, simulate
 from dxfSchema.status import OPEN_LEVELS, open_items, sector_status
@@ -112,6 +112,16 @@ class DrawingRegression(unittest.TestCase):
         self.assertEqual(keys, {"A", "B", "C"})
         for sec in self.schema.sectors:
             self.assertTrue(sec.key.edited, sec.id)
+
+    def test_a_label_in_brackets_only_when_it_adds_something(self) -> None:
+        """The layer says Grün, the key is Gruen: "Sektor Gruen" needs no
+        "(Grün)".  A key the label does not spell keeps its bracket."""
+        self.assertFalse(label_adds("Grün", "Sektor Gruen"))
+        self.assertFalse(label_adds("Cyan", "Sektor Cyan"))
+        self.assertTrue(label_adds("Cyan", "Sektor A"))
+        for sec in self.schema.sectors:
+            self.assertEqual(self.schema.sector_caption(sec), self.schema.sector_long_name(sec),
+                             "label and key are set by hand to the same word")
 
     def test_outputs_are_written(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

@@ -1,12 +1,15 @@
 """
-The dialogs of the app: a new project, and a name for a snapshot.
+The dialogs of the app: a new project, a new default, a name for a
+snapshot, and which snapshots a cleanup deletes.
 """
 
 from __future__ import annotations
 
-from PySide6 import QtWidgets
+from PySide6 import QtCore, QtGui, QtWidgets
 
+from app.history import KEEP_AUTOMATIC, Snapshot, cleanup_candidates, snapshot_size
 from app.project import PROJECTS_DIR, slug
+from common.theme import COLOURS
 from app.widgets import PathRow
 from common.variant import Variant
 from common.widgets import muted
@@ -161,3 +164,88 @@ class SnapshotNameDialog(QtWidgets.QInputDialog):
         self.setTextValue("Zwischenstand")
         self.setOkButtonText("Sichern")
         self.setCancelButtonText("Abbrechen")
+
+
+def megabytes(size: int) -> str:
+    return f"{size / 1_000_000:.1f} MB" if size >= 1_000_000 else f"{max(1, round(size / 1000))} kB"
+
+
+class CleanupSnapshotsDialog(QtWidgets.QDialog):
+    """Which snapshots a cleanup deletes.  Checked at the start: the
+    automatic ones beyond the newest few; a snapshot saved under a name is
+    never checked by itself."""
+
+    def __init__(self, parent, snapshots: list[Snapshot]) -> None:
+        super().__init__(parent)
+        self.snapshots = list(snapshots)
+        self.sizes = [snapshot_size(s) for s in self.snapshots]
+        self.setWindowTitle("Arbeitsstände bereinigen")
+        layout = QtWidgets.QVBoxLayout(self)
+        layout.setSpacing(10)
+        layout.addWidget(muted(
+            f"Vorgewählt sind die automatisch angelegten Stände ausser den {KEEP_AUTOMATIC} neuesten; "
+            "von Hand gesicherte Stände sind nie vorgewählt. Gelöschte Stände lassen sich nicht "
+            "zurückholen."))
+        self.list = QtWidgets.QListWidget()
+        self.list.setAlternatingRowColors(True)
+        for snapshot, size in zip(self.snapshots, self.sizes):
+            kind = "automatisch" if snapshot.automatic else "von Hand"
+            item = QtWidgets.QListWidgetItem(
+                f"{snapshot.when}   {snapshot.label}   ({kind}, {megabytes(size)})")
+            item.setFlags(item.flags() | QtCore.Qt.ItemFlag.ItemIsUserCheckable)
+            item.setCheckState(QtCore.Qt.CheckState.Unchecked)
+            if snapshot.automatic:
+                item.setForeground(QtGui.QColor(COLOURS["muted"]))
+            self.list.addItem(item)
+        self.suggest()
+        self.list.itemChanged.connect(lambda _: self._update())
+        layout.addWidget(self.list, 1)
+        row = QtWidgets.QHBoxLayout()
+        row.setSpacing(6)
+        for text, handler in (("Vorschlag", self.suggest), ("Alle", lambda: self.check_all(True)),
+                              ("Keine", lambda: self.check_all(False))):
+            button = QtWidgets.QPushButton(text)
+            button.setObjectName("small")
+            button.clicked.connect(handler)
+            row.addWidget(button)
+        row.addStretch(1)
+        self.summary = QtWidgets.QLabel("")
+        self.summary.setObjectName("muted")
+        row.addWidget(self.summary)
+        layout.addLayout(row)
+        buttons = QtWidgets.QDialogButtonBox(
+            QtWidgets.QDialogButtonBox.StandardButton.Ok
+            | QtWidgets.QDialogButtonBox.StandardButton.Cancel)
+        self.delete_button = buttons.button(QtWidgets.QDialogButtonBox.StandardButton.Ok)
+        self.delete_button.setText("Ausgewählte löschen")
+        buttons.button(QtWidgets.QDialogButtonBox.StandardButton.Cancel).setText("Abbrechen")
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        layout.addWidget(buttons)
+        self.resize(640, 460)
+        self._update()
+
+    def _checked(self) -> list[int]:
+        return [i for i in range(self.list.count())
+                if self.list.item(i).checkState() == QtCore.Qt.CheckState.Checked]
+
+    def chosen(self) -> list[Snapshot]:
+        return [self.snapshots[i] for i in self._checked()]
+
+    def check_all(self, on: bool) -> None:
+        state = QtCore.Qt.CheckState.Checked if on else QtCore.Qt.CheckState.Unchecked
+        for i in range(self.list.count()):
+            self.list.item(i).setCheckState(state)
+
+    def suggest(self) -> None:
+        suggested = {s.folder for s in cleanup_candidates(self.snapshots)}
+        for i, snapshot in enumerate(self.snapshots):
+            self.list.item(i).setCheckState(QtCore.Qt.CheckState.Checked if snapshot.folder in suggested
+                                            else QtCore.Qt.CheckState.Unchecked)
+
+    def _update(self) -> None:
+        checked = self._checked()
+        total = sum(self.sizes[i] for i in checked)
+        self.summary.setText(f"{len(checked)} von {len(self.snapshots)} ausgewählt, {megabytes(total)}"
+                             if checked else "nichts ausgewählt")
+        self.delete_button.setEnabled(bool(checked))

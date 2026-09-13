@@ -10,8 +10,9 @@ from PySide6 import QtCore, QtWidgets
 
 from app.config import variants
 from app.config.page import ConfigPage
-from app.dialogs import SnapshotNameDialog
-from app.history import Snapshot, delete_snapshot, list_snapshots, restore_snapshot, take_snapshot
+from app.dialogs import CleanupSnapshotsDialog, SnapshotNameDialog
+from app.history import (Snapshot, delete_snapshot, delete_snapshots, list_snapshots,
+                         restore_snapshot, take_snapshot)
 from app.project import STEP_TITLES, STEPS, Project
 from app.steps import StepContext, StepPage
 from app.steps.mapping import MappingStep
@@ -79,6 +80,7 @@ class ProjectView(QtWidgets.QWidget):
         self.history.save_requested.connect(self.save_snapshot)
         self.history.restore_requested.connect(self.restore)
         self.history.delete_requested.connect(self.delete)
+        self.history.cleanup_requested.connect(self.cleanup_snapshots)
         column.addWidget(self.history, 1)
         layout.addWidget(sidebar)
 
@@ -227,3 +229,16 @@ class ProjectView(QtWidgets.QWidget):
         if answer == QtWidgets.QMessageBox.StandardButton.Yes:
             delete_snapshot(snapshot)
             self.refresh_sidebar()
+
+    def cleanup_snapshots(self) -> None:
+        """Several snapshots at once; the dialog suggests old automatic ones."""
+        snapshots = list_snapshots(self.project)
+        if not snapshots:
+            QtWidgets.QMessageBox.information(self, "Arbeitsstände bereinigen",
+                                              "Es gibt noch keine Arbeitsstände.")
+            return
+        dialog = CleanupSnapshotsDialog(self, snapshots)
+        if dialog.exec() != QtWidgets.QDialog.DialogCode.Accepted or not dialog.chosen():
+            return
+        delete_snapshots(dialog.chosen())
+        self.refresh_sidebar()

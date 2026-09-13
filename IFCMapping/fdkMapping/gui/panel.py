@@ -1,8 +1,9 @@
 """
-MappingPanel: the run controls, the report pane, the plant.yaml editor and
+MappingPanel: the run controls, the report pane, the plant.yaml editor,
 the model tree (the input IFC as it arrives, for tracing a finding to a
-part).  It knows files only through configure(); the standalone window and
-the IFCMapping app put their own file rows around it.
+part) and the model.json the run wrote, raw and as adjacency.  It knows
+files only through configure(); the standalone window and the IFCMapping
+app put their own file rows around it.
 """
 
 from __future__ import annotations
@@ -13,10 +14,11 @@ from PySide6 import QtCore, QtWidgets
 
 from common.theme import COLOURS, append_log, make_log_pane
 from fdkMapping.conventions import Conventions
+from fdkMapping.gui.modeljsonview import ModelJsonView
 from fdkMapping.gui.modeltree import ModelTree
 from fdkMapping.gui.worker import MappingWorker, WorkerHandle
 from fdkMapping.gui.yamledit import PlantYamlEditor
-from fdkMapping.pipeline import MappingResult
+from fdkMapping.pipeline import MappingResult, output_targets
 
 
 class MappingPanel(QtWidgets.QWidget):
@@ -69,9 +71,13 @@ class MappingPanel(QtWidgets.QWidget):
         self.yaml_editor = PlantYamlEditor()
         self.tabs.addTab(self.yaml_editor, "plant.yaml")
         self.model_tree = ModelTree()
-        self.tabs.addTab(self.model_tree, "Modell")
-        self.tabs.setTabToolTip(2, "Das IFC, wie es ankommt: Typen, Vorkommnisse, Bezeichnungen, "
-                                   "und was plant.yaml nennt, das es im Modell nicht gibt")
+        self.tabs.addTab(self.model_tree, "Modell (IFC-Eingang)")
+        self.tabs.setTabToolTip(2, "Vorher: das IFC aus Revit, wie es ankommt, mit Typen, Vorkommnissen, "
+                                   "Bezeichnungen, und was plant.yaml nennt, das es im Modell nicht gibt")
+        self.model_json = ModelJsonView()
+        self.tabs.addTab(self.model_json, "model.json (Ergebnis)")
+        self.tabs.setTabToolTip(3, "Nachher: die model.json des letzten Laufs, roh, als Adjazenzliste "
+                                   "und als Adjazenzmatrix")
         layout.addWidget(self.tabs, 1)
 
     # ── configuration ──────────────────────────────────────────────────────
@@ -87,7 +93,14 @@ class MappingPanel(QtWidgets.QWidget):
         if self.yaml_editor.path != self.plant_path or not self.yaml_editor.dirty:
             self.yaml_editor.load(self.plant_path)
         self.model_tree.set_sources(self.input_path, self.mapping_path, self.plant_path, self.conv)
+        self.model_json.set_path(self.model_json_path())
         self.update_buttons()
+
+    def model_json_path(self) -> Path | None:
+        """Where a run writes model.json: the output folder, or out/ next
+        to the IFC, as start() does."""
+        out = self.out_dir or (self.input_path.parent / "out" if self.input_path else None)
+        return output_targets(self.input_path or Path("model.ifc"), out)["json"] if out else None
 
     def missing(self) -> list[str]:
         """What has to exist before a run, as German lines."""
@@ -155,6 +168,8 @@ class MappingPanel(QtWidgets.QWidget):
         text = r.summary() + (" (Probelauf)" if result.dry_run else "")
         self.status.emit(text, level)
         self.update_buttons()
+        if not result.dry_run:
+            self.model_json.set_path(self.model_json_path())
         self.finished.emit(result)
 
     @QtCore.Slot(str)

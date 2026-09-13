@@ -138,6 +138,155 @@ class Panels(unittest.TestCase):
             self.assertIsNotNone(result)
             self.assertEqual(result.total, len(panel.ids.specs))
 
+    def test_logic_table_sets_the_panel_docks_and_stays_open(self) -> None:
+        """A row of the logic table is set in the panel, the table stays
+        open and follows a switch moved in the panel; it docks below the 3D
+        view and goes back into its window.  A pause over an element in the
+        3D view shows its designation and nothing else."""
+        from PySide6 import QtCore
+        from railbim.gui.panel import SimulationPanel
+        from railbim.simulate import row_of
+        panel = SimulationPanel()
+        self.assertTrue(panel.load_ifc(self.ifc))
+        panel.show_logic_table()
+        table, window = panel.logic_table, panel.logic_window
+        self.assertTrue(window.isVisible())
+        self.assertEqual(table.model.rowCount(), 2 ** len(panel.index.switchable()))
+        switch = panel.index.by_name["S_1"]["gid"]
+        sector = panel.index.sectors[0]["gid"]
+        table.select_row(0)
+        self.assertEqual(panel.state[switch], "open")
+        self.assertEqual(panel.sim.sector_state[sector], DEAD)
+        self.assertTrue(window.isVisible(), "choosing a row keeps the window open")
+        panel.toggle(switch, True)
+        self.assertEqual(table.current_row(), row_of(table.model.devices, panel.state))
+        self.assertEqual(panel.viewer.tip_for(switch), "S_1")
+        role = QtCore.Qt.ItemDataRole
+        model, row = table.model, table.current_row()
+        device = model.index(row, 1)
+        self.assertTrue(model.data(device, role.FontRole).bold(), "a closed switch is bold")
+        self.assertIsNotNone(model.data(device, role.BackgroundRole), "on a lighter ground")
+        live = next(i for i, on in enumerate(model.live[row]) if on)
+        cell = model.index(row, 1 + len(model.devices) + live)
+        self.assertEqual(model.data(cell, role.BackgroundRole), model.sector_ground(live),
+                         "a live sector on a light shade of its colour")
+        self.assertIsNone(model.data(model.index(0, 1), role.BackgroundRole), "an open switch stays plain")
+        panel.dock_logic_table(True)
+        self.assertFalse(window.isVisible())
+        self.assertFalse(panel.dock_box.isHidden())
+        self.assertIs(table.parentWidget(), panel.dock_box)
+        self.assertEqual(table.dock_button.text(), "Als Fenster lösen")
+        table.select_row(0)
+        self.assertEqual(panel.state[switch], "open", "docked, a row still sets the panel")
+        table.dock_toggled.emit()
+        self.assertTrue(window.isVisible())
+        self.assertTrue(panel.dock_box.isHidden())
+        self.assertIs(table.parentWidget(), window)
+        window.close()
+        self.assertFalse(panel.logic_table_shown)
+
+    def test_an_object_type_can_be_shown_alone(self) -> None:
+        """A click on a type in the legend paints that type in its colour
+        and every other part grey; a second click shows all again."""
+        from railbim.gui.controls import LegendRow
+        from railbim.gui.panel import SimulationPanel
+        from railbim.lenses import type_key
+        panel = SimulationPanel()
+        self.assertTrue(panel.load_ifc(self.ifc))
+        panel.set_lens("objekttyp")
+        lens = next(l for l in panel.lenses if l.id == "objekttyp")
+        switch = panel.index.by_name["S_1"]
+        key = type_key(switch)
+        other = next(e for e in panel.index.model["elements"] if type_key(e) and type_key(e) != key)
+        rows = [r for r in panel.palette_chooser.findChildren(LegendRow)
+                if r.key == key and not r.isHidden()]
+        self.assertTrue(rows, "one clickable row per object type")
+        rows[0].clicked.emit(key)
+        self.assertEqual(panel.focus_type, key)
+        self.assertEqual(lens.paint(switch, panel.context)[0], panel.context.type_colour(key))
+        self.assertEqual(lens.paint(other, panel.context)[0], panel.conv.colour_dead)
+        panel.set_focus_type(key)
+        self.assertIsNone(panel.focus_type, "a second click shows all")
+        self.assertEqual(lens.paint(other, panel.context)[0], panel.context.type_colour(type_key(other)))
+
+    def test_schema_panel_shows_its_graph(self) -> None:
+        """The Graph tab of step 1: the wiring derived from the drawing as
+        adjacency list and matrix; one network, so nothing to choose."""
+        from common.graph import adjacency_of
+        from dxfSchema.gui.panel import SchemaPanel
+        from dxfSchema.wiring import edges_of
+        fixtures = Path(__file__).resolve().parent / "fixtures"
+        panel = SchemaPanel()
+        self.assertTrue(panel.load(fixtures / "testanlage.dxf", fixtures / "testanlage.edits.json"))
+        graph = panel.panel.graph
+        parts = adjacency_of(edges_of(panel.schema)["element"])
+        self.assertEqual(graph.list.rowCount(), len(parts.nodes))
+        self.assertIn("SS_1", graph.current.neighbours["S_2"])
+        self.assertTrue(graph.network.isHidden(), "the drawing knows one network")
+        self.assertEqual(graph.matrix.rowCount(), len(parts.nodes))
+
+    def test_mapping_panel_shows_model_json_and_its_adjacency(self) -> None:
+        """The model.json tab of step 2: the file raw, the wiring as
+        adjacency list and matrix of the parts or the ports; the columns
+        of the model tree can all be drawn by hand."""
+        import shutil
+        from common.widgets import ToggleSwitch
+        from fdkMapping.adjacency import adjacency
+        from fdkMapping.gui.panel import MappingPanel
+        out = Path(self.tmp.name) / "out"
+        out.mkdir(exist_ok=True)
+        shutil.copy(Path(__file__).resolve().parent / "fixtures" / "model.json", out / "model.json")
+        panel = MappingPanel()
+        panel.configure(self.ifc, None, None, out)
+        view = panel.model_json
+        graph = view.graph
+        self.assertEqual(view.path, out / "model.json")
+        self.assertTrue(view.refresh())
+        self.assertIn('"railbim-model/1"', view.raw.toPlainText())
+        self.assertEqual(graph.network.currentData(), "ELECTRICAL", "the power network first")
+        parts = adjacency(view.model, "element", "ELECTRICAL")
+        self.assertEqual(graph.list.rowCount(), len(parts.nodes))
+        self.assertEqual((graph.matrix.rowCount(), graph.matrix.columnCount()),
+                         (len(parts.nodes), len(parts.nodes)))
+        self.assertEqual(graph.matrix.horizontalHeaderItem(0).text(), parts.nodes[0],
+                         "the columns carry the names, not numbers")
+        self.assertEqual(graph.list.horizontalHeaderItem(1).text(), "Anzahl Nachbarn")
+        self.assertIsInstance(graph.directed, ToggleSwitch)
+        graph.directed.setChecked(True)
+        self.assertEqual([graph.list.horizontalHeaderItem(i).text() for i in (1, 2)],
+                         ["speist", "wird gespeist von"])
+        graph.directed.setChecked(False)
+        graph.level.setCurrentIndex(graph.level.findData("port"))
+        self.assertEqual(graph.matrix.rowCount(), len(adjacency(view.model, "port", "ELECTRICAL").nodes))
+        interactive = QtWidgets.QHeaderView.ResizeMode.Interactive
+        header = panel.model_tree.tree.header()
+        self.assertTrue(all(header.sectionResizeMode(i) == interactive for i in range(4)))
+
+    def test_report_stays_open_and_the_ids_button_asks_the_host(self) -> None:
+        from railbim.gui.panel import SimulationPanel
+        panel = SimulationPanel()
+        self.assertTrue(panel.load_ifc(self.ifc))
+        asked: list[int] = []
+        panel.ids_requested.connect(lambda: asked.append(1))
+        panel.show_rules()
+        self.assertEqual(asked, [1], "without an IDS the host is asked to open one")
+        texts = [b.text() for b in panel.check_card.findChildren(QtWidgets.QPushButton)]
+        self.assertIn("IDS", texts)
+        self.assertNotIn("Regeln", texts)
+        variant = next((v for v in find_variants() if v.id == "schaltposten"), None)
+        if variant is None:
+            self.skipTest("no schaltposten variant on disk")
+        panel.set_ids(variant.file("simulation", "ids"))
+        panel.run_check()
+        panel.show_report()
+        dialog = panel.report_dialog
+        self.assertTrue(dialog.isVisible())
+        switch = panel.index.by_name["S_1"]["gid"]
+        dialog.choose(switch)
+        self.assertEqual(panel.selected, switch)
+        self.assertTrue(dialog.isVisible(), "choosing an object keeps the report open")
+        dialog.close()
+
 
 class Pages(unittest.TestCase):
 
@@ -188,6 +337,54 @@ class Pages(unittest.TestCase):
         self.assertFalse(image.isNull())
         self.assertGreater(image.width(), 100)
 
+    def test_the_flow_diagram_explains_its_boxes(self) -> None:
+        """Every box has a description and every description a box; the
+        box under the pointer lights up, a click opens one window whose
+        text follows the next click.  The header has no subtitle."""
+        from PySide6 import QtCore
+        from app.flowtexts import DETAILS
+        from app.startpage import StartPage
+        from app.widgets import Header
+        page = StartPage(StubWorkspace([]))
+        page.resize(1200, 700)
+        page.flow.grab()
+        flow = page.flow
+        boxes, _ = flow.layout_boxes()
+        self.assertEqual({b.key for b in boxes}, set(DETAILS))
+        texts = {b.key: b.text for b in boxes}
+        self.assertEqual(texts["input:schema"], "Anlagenschema als DXF")
+        self.assertEqual(texts["input:mapping"], "Modell als IFC4X3_ADD2")
+        self.assertIn("<Name>_fdk.ifc", texts["handover:mapping"])
+        leaving = [a for a in flow.layout_boxes()[1] if a.source == "step:mapping"]
+        self.assertEqual(len(leaving), 2, "down to the result, on to the handover: lit on hover")
+        step = next(b for b in boxes if b.key == "step:mapping")
+        self.assertEqual(flow.hover_at(step.rect.center()), "step:mapping")
+        self.assertEqual(flow.hovered, "step:mapping")
+        self.assertIsNone(flow.hover_at(QtCore.QPointF(1, 1)))
+        dialog = flow.open_detail("input:mapping")
+        self.assertTrue(dialog.isVisible())
+        self.assertEqual(dialog.title.text(), "Modell als IFC4X3_ADD2")
+        self.assertIs(flow.open_detail("handover:schema"), dialog, "one window, the text follows")
+        self.assertEqual(dialog.title.text(), "plant.yaml")
+        dialog.close()
+        self.assertFalse(page.findChild(Header).subtitle.isVisibleTo(page))
+
+    def test_the_snapshot_cleanup_suggests_old_automatic_ones(self) -> None:
+        from app.dialogs import CleanupSnapshotsDialog
+        from app.history import cleanup_candidates, list_snapshots, take_snapshot
+        for i in range(5):
+            take_snapshot(self.project, f"auto {i}", automatic=True)
+        take_snapshot(self.project, "von Hand")
+        snapshots = list_snapshots(self.project)
+        dialog = CleanupSnapshotsDialog(None, snapshots)
+        self.assertEqual({s.folder for s in dialog.chosen()},
+                         {s.folder for s in cleanup_candidates(snapshots)})
+        self.assertEqual(len(dialog.chosen()), 2)
+        self.assertTrue(dialog.delete_button.isEnabled())
+        dialog.check_all(False)
+        self.assertEqual(dialog.chosen(), [])
+        self.assertFalse(dialog.delete_button.isEnabled())
+
     def test_a_project_can_be_deleted_from_the_start_page(self) -> None:
         """Forgetting only applies to projects from elsewhere (projects/ is
         scanned every time); deleting removes the folder after one question
@@ -213,6 +410,37 @@ class Pages(unittest.TestCase):
         self.assertFalse(folder.exists())
         self.assertEqual(stub.folders, [])
         self.assertEqual(window.start.list.count(), 0)
+
+    def test_step_three_takes_an_ids_of_its_own(self) -> None:
+        """Step 3 checks against the variant's IDS until the project takes
+        its own: the default opens read-only, copying it puts a writable
+        copy under config/ids/ in force, and going back restores the
+        default in the panel and in the open editor."""
+        from app.projectview import ProjectView
+        view = ProjectView(self.project, variants.resolve_variant(self.project))
+        page = view.pages["simulation"]
+        default = page.ctx.simulation.ids_path
+        if default is None:
+            self.skipTest("the variant names no IDS")
+        self.assertEqual(page._ids_path(), default)
+        self.assertFalse(page.default_ids_button.isVisibleTo(page))
+        page.edit_ids()
+        editor = page.ids_editor
+        self.assertTrue(editor.isVisible())
+        self.assertTrue(editor.editor.read_only, "the default of the variant is not written")
+        editor.copy_requested.emit()
+        copy = self.project.ids_in_force()
+        self.assertEqual(copy.parent, self.project.ids_dir)
+        self.assertEqual(editor.path, copy)
+        self.assertFalse(editor.editor.read_only)
+        self.assertIsNotNone(page.panel.ids)
+        self.assertTrue(page.default_ids_button.isVisibleTo(page))
+        self.assertEqual(Project.load(self.project.folder).ids, "config/ids/" + copy.name)
+        page.use_default_ids()
+        self.assertEqual(page._ids_path(), default)
+        self.assertEqual(editor.path, default, "the open editor follows")
+        self.assertTrue(editor.editor.read_only)
+        editor.close()
 
 
 class StubWorkspace:

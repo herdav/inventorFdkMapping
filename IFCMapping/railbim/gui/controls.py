@@ -85,12 +85,48 @@ class LensBar(QtWidgets.QWidget):
             button.setChecked(True)
 
 
+class LegendRow(QtWidgets.QWidget):
+    """One object type in the legend: its dot, its name and count.  A click
+    on it asks to show this type alone."""
+
+    clicked = QtCore.Signal(str)
+
+    def __init__(self, key: str, colour: str | None, text: str, chosen: bool, dimmed: bool) -> None:
+        super().__init__()
+        self.key = key
+        self.chosen = chosen
+        self.setCursor(QtCore.Qt.CursorShape.PointingHandCursor)
+        self.setToolTip(f"{key}: ein Klick zeigt diesen Objekttyp im Modell in Farbe und alle "
+                        f"anderen grau; ein zweiter Klick zeigt wieder alle")
+        row = QtWidgets.QHBoxLayout(self)
+        row.setContentsMargins(3, 1, 3, 1)
+        row.setSpacing(8)
+        self.dot = StateDot()
+        self.dot.set_state(colour, not dimmed)
+        row.addWidget(self.dot)
+        self.label = QtWidgets.QLabel(text)
+        if chosen:
+            font = self.label.font()
+            font.setBold(True)
+            self.label.setFont(font)
+            self.setAttribute(QtCore.Qt.WidgetAttribute.WA_StyledBackground, True)
+            self.setStyleSheet(f"LegendRow {{ background: {COLOURS['raised']}; border-radius: 4px; }}")
+        elif dimmed:
+            self.label.setObjectName("muted")
+        row.addWidget(self.label, 1)
+
+    def mousePressEvent(self, event: QtGui.QMouseEvent) -> None:      # noqa: N802
+        if event.button() == QtCore.Qt.MouseButton.LeftButton:
+            self.clicked.emit(self.key)
+
+
 class PaletteChooser(QtWidgets.QWidget):
     """The colour palette of the object type lens, and a legend: one row
-    per FDK object type in the model with its colour and count.  Shown
-    only while that lens is active."""
+    per FDK object type in the model with its colour and count.  A click on
+    a row shows that type alone.  Shown only while that lens is active."""
 
-    chosen = QtCore.Signal(str)
+    chosen = QtCore.Signal(str)               # palette id
+    focused = QtCore.Signal(str)              # object type key of the clicked row
 
     def __init__(self) -> None:
         super().__init__()
@@ -129,16 +165,15 @@ class PaletteChooser(QtWidgets.QWidget):
             if key:
                 counts[key] = counts.get(key, 0) + 1
                 names.setdefault(key, e.get("type") or key)
+        focus = ctx.focus
         for fdk in ctx.types():
-            row = QtWidgets.QHBoxLayout()
-            row.setSpacing(8)
-            dot = StateDot()
-            dot.set_state(ctx.type_colour(fdk), True, fdk)
-            row.addWidget(dot)
-            label = QtWidgets.QLabel(f"{names.get(fdk, fdk)}  ({counts.get(fdk, 0)})")
-            label.setToolTip(fdk)
-            row.addWidget(label, 1)
-            self.legend.addLayout(row)
+            row = LegendRow(fdk, ctx.type_colour(fdk), f"{names.get(fdk, fdk)}  ({counts.get(fdk, 0)})",
+                            fdk == focus, bool(focus) and fdk != focus)
+            row.clicked.connect(self.focused.emit)
+            self.legend.addWidget(row)
+        self.legend.addWidget(muted(
+            f"Nur {names.get(focus, focus)} ist farbig, alles andere grau. Nochmals klicken zeigt alle."
+            if focus else "Klick auf einen Objekttyp zeigt ihn im Modell allein in Farbe."))
 
 
 class SwitchList(QtWidgets.QWidget):
@@ -148,6 +183,7 @@ class SwitchList(QtWidgets.QWidget):
 
     toggled = QtCore.Signal(str, bool)         # gid, closed
     reset = QtCore.Signal()
+    logic_table = QtCore.Signal()
 
     def __init__(self) -> None:
         super().__init__()
@@ -188,12 +224,22 @@ class SwitchList(QtWidgets.QWidget):
                 self.column.addWidget(muted(type_name))
             for d in [x for x in devices if (x.get("type") or "") == type_name]:
                 self._row(d)
+        buttons = QtWidgets.QHBoxLayout()
+        buttons.setSpacing(6)
         reset = QtWidgets.QPushButton("Grundstellung")
         reset.setObjectName("small")
         reset.setToolTip("Jedes Schaltgerät zurück in die Stellung, die das Modell vorgibt")
         reset.clicked.connect(self.reset.emit)
+        buttons.addWidget(reset)
+        table = QtWidgets.QPushButton("Logiktabelle …")
+        table.setObjectName("small")
+        table.setToolTip("Alle Kombinationen der Stellungen als Tabelle in einem eigenen Fenster; "
+                         "eine Zeile wählen stellt sie hier ein")
+        table.clicked.connect(self.logic_table.emit)
+        buttons.addWidget(table)
+        buttons.addStretch(1)
         self.column.addSpacing(4)
-        self.column.addWidget(reset, 0, QtCore.Qt.AlignmentFlag.AlignLeft)
+        self.column.addLayout(buttons)
 
     def _row(self, d: dict) -> None:
         row = QtWidgets.QHBoxLayout()
@@ -268,6 +314,10 @@ class CheckCard(QtWidgets.QFrame):
         clear_layout(self.column)
         if ids is None:
             self.column.addWidget(muted(problem or "Keine IDS geladen."))
+            row = QtWidgets.QHBoxLayout()
+            row.addWidget(self._ids_button())
+            row.addStretch(1)
+            self.column.addLayout(row)
             return
         title = QtWidgets.QLabel(ids.title)
         title.setStyleSheet("font-weight: 600;")
@@ -304,10 +354,7 @@ class CheckCard(QtWidgets.QFrame):
             report.setObjectName("run")
             report.clicked.connect(self.report.emit)
             buttons.addWidget(report)
-        rules = QtWidgets.QPushButton("Regeln")
-        rules.setObjectName("small")
-        rules.clicked.connect(self.rules.emit)
-        buttons.addWidget(rules)
+        buttons.addWidget(self._ids_button())
         if result is not None:
             again = QtWidgets.QPushButton("Erneut prüfen")
             again.setObjectName("small")
@@ -318,3 +365,10 @@ class CheckCard(QtWidgets.QFrame):
         self.column.addLayout(buttons)
         if problem:
             self.column.addWidget(muted(problem))
+
+    def _ids_button(self) -> QtWidgets.QPushButton:
+        button = QtWidgets.QPushButton("IDS")
+        button.setObjectName("small")
+        button.setToolTip("Die Regeln der IDS ansehen; von dort die IDS öffnen und ändern")
+        button.clicked.connect(self.rules.emit)
+        return button

@@ -29,6 +29,7 @@ class Header(QtWidgets.QWidget):
         self.subtitle = QtWidgets.QLabel(subtitle)
         self.subtitle.setObjectName("subtitle")
         self.subtitle.setWordWrap(True)
+        self.subtitle.setVisible(bool(subtitle))
         column.addWidget(self.subtitle)
 
 
@@ -226,11 +227,13 @@ class ConfigCard(QtWidgets.QFrame):
 
 
 class HistoryPanel(QtWidgets.QWidget):
-    """The snapshots of a project, newest first, with restore and delete."""
+    """The snapshots of a project, newest first, with restore, delete and a
+    cleanup of several at once."""
 
     save_requested = QtCore.Signal()
     restore_requested = QtCore.Signal(object)     # Snapshot
     delete_requested = QtCore.Signal(object)      # Snapshot
+    cleanup_requested = QtCore.Signal()
 
     def __init__(self) -> None:
         super().__init__()
@@ -246,6 +249,11 @@ class HistoryPanel(QtWidgets.QWidget):
         self.save_button.setToolTip("Den jetzigen Stand mit einem Namen ablegen")
         self.save_button.clicked.connect(self.save_requested.emit)
         head.addWidget(self.save_button)
+        self.cleanup_button = QtWidgets.QPushButton("Bereinigen …")
+        self.cleanup_button.setObjectName("small")
+        self.cleanup_button.setToolTip("Mehrere Stände auf einmal löschen; alte automatische sind vorgewählt")
+        self.cleanup_button.clicked.connect(self.cleanup_requested.emit)
+        head.addWidget(self.cleanup_button)
         column.addLayout(head)
         self.list = QtWidgets.QListWidget()
         self.list.setAlternatingRowColors(True)

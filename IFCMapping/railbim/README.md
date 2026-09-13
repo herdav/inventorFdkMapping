@@ -91,16 +91,30 @@ writes next to the IFC (`adopt_default_state`), which carries
 
 Left the views, the switching devices as toggle switches with a dot that
 is filled in the sector colour when the device is under tension, the
-sectors with the switches that feed them, and the check card.  With the
+sectors with the switches that feed them, and the check card.  Next to
+`Grundstellung`, `Logiktabelle …` opens a window with every combination of
+the switch positions, one row each (1 closed, 0 open), and the state of
+every sector in it (1 live, 0 dead); a live sector sits on a light shade
+of its colour, a closed switch is bold on a lighter ground; choosing a row
+sets it in the panel,
+the window stays open and follows a switch moved by hand.  `Im
+Hauptfenster anzeigen` docks the table below the 3D view, `Als Fenster
+lösen` takes it out again.  `IDS` on the
+check card shows the rules, and `IDS öffnen` there hands the IDS to an
+editor window where it can be changed; the IDS of a variant opens
+read-only and is copied first.  The report stays open while objects are
+chosen from it.  With the
 object type view a palette can be chosen (Okabe-Ito, safe for colour-blind
 readers, is the default; three more) and a legend lists every object type
 in the model with its colour and count; the choice is kept in the
-scenario.
+scenario.  A click on a type in the legend shows it alone: its parts in
+their colour, every other part grey; a second click shows all again.
 In the middle the 3D view: orbit with the left mouse button, pan with the
 right one, zoom with the wheel, `Home` or `F` frames everything, a double
 click on a row of the tree frames that element.  A click selects the
 element under the cursor; see-through elements (masts, brackets, anything
 outside the power network) let the click through to the element behind.
+A pause of the pointer over an element shows its designation.
 Right the structure of the IFC, project down to the ports, with a filter
 line and the lens colour in front of every element, and below it the
 inspector, which separates "Aus dem IFC" from "Aus Simulation und
@@ -128,19 +142,23 @@ model.py         Index: the model indexed once; Loaded: model, geometry, entitie
 ifc.py           read the IFC (ifcopenshell), geometry in metres and Z-up, structure
 modeljson.py     read model.json, adopt defaultState from the sidecar
 graph.py         adjacency per network, breadth-first search
-simulate.py      LIVE / DEAD / AUSSERHALB, feeders of a sector, islands
+simulate.py      LIVE / DEAD / AUSSERHALB, feeders of a sector, islands, the
+                 combinations of the logic table
 lenses.py        colour per element
-ids.py           read, describe, run and persist an IDS check
+ids.py           read, describe, run and persist an IDS check; a new IDS to start from
 locate.py        where models are looked for by default
 cli.py           command line
 gui/
-  viewer.py      Viewer3D: QOpenGLWidget with colour-id picking
+  viewer.py      Viewer3D: QOpenGLWidget with colour-id picking, designation on hover
   tree.py        StructureTree
   inspector.py   Inspector
   controls.py    LensBar, SwitchList, SectorList, CheckCard
   dialogs.py     the rules and the report of an IDS, saving an image
+  logictable.py  LogicTable: every combination of switch positions, docked
+                 below the 3D view or in a LogicTableWindow
+  idseditor.py   IdsEditor: an IDS as text, with its rules
   panel.py       SimulationPanel, what the app embeds
   window.py      the standalone window
-tests/           six tests against testanlage.json, the hand-written twin
-                 of the test model (with the knife-less separator ST_AD)
+tests/           simulation tests against testanlage.json, the hand-written
+                 twin of the test model (with the knife-less separator ST_AD)
 ```

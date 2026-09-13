@@ -66,7 +66,7 @@ drawing:
     6: "#b0479f"
     7: "#3a3a3a"
   default_colour: "#3a3a3a"
-  busbar_colour: "#d9825f"       # Darstellungsfarbe des Sammelschienen-Sektors: die Farbe der Einspeisung
+  busbar_colour: "#d64541"       # Darstellungsfarbe des Sammelschienen-Sektors: die Farbe der Einspeisung
                                  # in Schritt 1, dieselbe wie simulation.colours.live in Schritt 3
 
 # ── Mapping: was fdkMapping ins IFC schreibt ──
@@ -104,6 +104,6 @@ mapping:
 simulation:
   ids: sbb-fdk-schaltposten.ids  # FDK-Konformitaet, 21 Regeln
   colours:
-    live: "#d9825f"              # unter Spannung, keinem Sektor zugeordnet (Sammelschiene, Speisefeld)
+    live: "#d64541"              # unter Spannung, keinem Sektor zugeordnet (Sammelschiene, Speisefeld)
     dead: "#7e8388"
     outside: "#b9bcc0"

@@ -52,7 +52,7 @@ control:                            # control network, switch cabinet to motor d
   - [SA_1.ctrl2, MA_2.ctrl]
 default_states: {}                  # default positions, anything unnamed closed; an insulator has none
 sectors:
-  SS_1: {long_name: "Sektor SS_1", busbar: true, members: [SS_1, S_2], colour: "#d9825f", source: S_1.out}
+  SS_1: {long_name: "Sektor SS_1", busbar: true, members: [SS_1, S_2], colour: "#d64541", source: S_1.out}
   A: {long_name: "Sektor A", colour: "#b0479f", source: S_2.out}
   C: {long_name: "Sektor C", colour: "#1f96a8", source: [S_3.out, S_7.out]}   # fed from two frames
 drives: {S_1: , S_2: }              # one drive system per switch
@@ -198,14 +198,23 @@ app read it:
 
 Choose IFC, `plant.yaml` and `mapping.csv`, dry run or run; the report
 appears in colour while it runs.  In the `plant.yaml` tab the configuration
-can be edited and saved with a syntax check.  The `Modell` tab shows the
-IFC as it arrives, before any mapping: every Revit type with the mapping
+can be edited and saved with a syntax check.  The `Modell (IFC-Eingang)` tab
+shows the IFC as it arrives, before any mapping: every Revit type with the mapping
 row it resolves to, every occurrence with its designation and GUID, what
 is wrong with a name (a counted occurrence, one nobody renamed, one used
 twice), which sections of `plant.yaml` name it, and the names `plant.yaml`
 uses that no part carries.  A filter, a switch for "only what needs
 attention" and a detail line for the selected row make a finding of the
-report traceable to a part.
+report traceable to a part; every column can be drawn wider or narrower.
+The `model.json (Ergebnis)` tab shows the file the last run wrote, raw
+(`Roh`), and under `Graph` its wiring as adjacency list and adjacency
+matrix (`common.graphview`, the same view step 1 uses): of the parts or of
+the ports, per network (power or control), undirected or in the feeding
+direction `plant.yaml` gives (first port feeds the second).  The list
+names per node how many and which nodes it is joined to, or, with the
+direction, what it feeds and what feeds it; the matrix carries the names
+on both axes and explains how to read it below.  Only `connections[]` count; the path through a part
+is not a connection.
 
 ## Layout
 
@@ -222,9 +231,10 @@ modeljson.py     model.json
 pipeline.py      run_mapping()
 cli.py           command line
 inventory.py     the input IFC as types and occurrences with their status, for the window
+adjacency.py     the wiring of a model.json as adjacency list and matrix, for the window
 gui/             worker.py (run in a thread), yamledit.py (plant.yaml editor),
-                 modeltree.py (the Modell tab), panel.py (report, editor, model tree),
-                 window.py (own window)
+                 modeltree.py (the Modell tab), modeljsonview.py (the model.json tab),
+                 panel.py (report, editor, model tree, model.json), window.py (own window)
 ```
 
 ## Known open points in the test plant

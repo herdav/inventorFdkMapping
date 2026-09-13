@@ -34,6 +34,12 @@ def role_word(role: str | None) -> str:
     return ROLE_WORDS.get(role, "offen")
 
 
+def label_adds(label: str, title: str) -> bool:
+    """Whether a sector label says something its long name does not: the
+    layer's "Grün" adds nothing to "Sektor Gruen", "Cyan" does to "Sektor A"."""
+    return bool(label) and label not in title and slug(label) not in title
+
+
 @dataclass
 class Switch:
     id: str                       # stable: org name, used as key in the edits
@@ -188,6 +194,13 @@ class Schema:
         if sec.label.edited and not org_only:
             return self.conv.long_name(sec.label.edit)
         return self.conv.long_name(self.sector_key(sec, org_only))
+
+    def sector_caption(self, sec: Sector, org_only: bool = False, gap: str = " ") -> str:
+        """The long name, and the label in brackets only when it adds
+        something: "Sektor A  (Cyan)", but "Sektor Gruen" for "Grün"."""
+        title = self.sector_long_name(sec, org_only)
+        label = self.sector_label(sec, org_only)
+        return f"{title}{gap}({label})" if label_adds(label, title) else title
 
     def fed_by(self, sec: Sector, org_only: bool = False) -> list[Switch]:
         """The bays feeding this sector, from the left; the first one is the

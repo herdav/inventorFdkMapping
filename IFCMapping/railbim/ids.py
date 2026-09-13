@@ -23,8 +23,10 @@ from __future__ import annotations
 
 import re
 from dataclasses import asdict, dataclass, field
+from datetime import date
 from typing import Callable
 from xml.etree import ElementTree as ET
+from xml.sax.saxutils import escape, quoteattr
 
 CARDINALITIES = ("required", "prohibited", "optional")
 UNSUPPORTED = ("classification", "material", "partOf")
@@ -469,3 +471,46 @@ def result_from_json(data: dict) -> IdsResult:
              for s in data.get("specs", [])]
     rest = {k: v for k, v in data.items() if k in IdsResult.__dataclass_fields__ and k != "specs"}
     return IdsResult(specs=specs, **rest)
+
+
+# ── a new IDS ────────────────────────────────────────────────────────────
+
+def new_ids_text(title: str, pset: str, key: str) -> str:
+    """The text of a small IDS to start from, with one rule: every switching
+    device carries `key` in the property set `pset` (the designation, as
+    the conventions name it).  parse_ids reads it."""
+    rule = f"Jedes Schaltgerät trägt {pset}.{key}"
+    return f"""<?xml version="1.0" encoding="UTF-8"?>
+<ids xmlns="http://standards.buildingsmart.org/IDS"
+     xmlns:xs="http://www.w3.org/2001/XMLSchema"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="http://standards.buildingsmart.org/IDS http://standards.buildingsmart.org/IDS/1.0/ids.xsd">
+  <info>
+    <title>{escape(title)}</title>
+    <version>1.0</version>
+    <date>{date.today().isoformat()}</date>
+    <purpose>Modellprüfung</purpose>
+  </info>
+  <specifications>
+    <specification name={quoteattr(rule)} ifcVersion="IFC4X3_ADD2">
+      <applicability minOccurs="0" maxOccurs="unbounded">
+        <entity>
+          <name>
+            <simpleValue>IFCSWITCHINGDEVICE</simpleValue>
+          </name>
+        </entity>
+      </applicability>
+      <requirements>
+        <property dataType="IFCLABEL" cardinality="required">
+          <propertySet>
+            <simpleValue>{escape(pset)}</simpleValue>
+          </propertySet>
+          <baseName>
+            <simpleValue>{escape(key)}</simpleValue>
+          </baseName>
+        </property>
+      </requirements>
+    </specification>
+  </specifications>
+</ids>
+"""

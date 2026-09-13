@@ -26,9 +26,10 @@ MARK_COLOUR = {"pass": COLOURS["step"], "fail": COLOURS["error"], "untested": CO
 
 
 class IdsRulesDialog(ScrollDialog):
-    """What the IDS asks, rule by rule, before anything is checked."""
+    """What the IDS asks, rule by rule, before anything is checked.  on_run
+    starts the check, on_open opens the IDS itself; either may be None."""
 
-    def __init__(self, parent, ids: Ids, on_run) -> None:
+    def __init__(self, parent, ids: Ids, on_run, on_open=None) -> None:
         super().__init__(parent, ids.title, ids.description or "")
         meta = [("Version", ids.version), ("Datum", ids.date), ("Autor", ids.author),
                 ("Zweck", ids.purpose), ("Meilenstein", ids.milestone),
@@ -49,6 +50,8 @@ class IdsRulesDialog(ScrollDialog):
             self.body_layout.addWidget(self._rule_card(i, spec))
         self.finish_body()
         self.add_footer_button("Schliessen", self.reject)
+        if on_open is not None:
+            self.add_footer_button("IDS öffnen", lambda: (self.accept(), on_open()))
         if on_run is not None:
             self.add_footer_button("Prüfung starten", lambda: (self.accept(), on_run()), primary=True)
 
@@ -140,7 +143,8 @@ class IdsRulesDialog(ScrollDialog):
 
 
 class IdsReportDialog(ScrollDialog):
-    """The result, rule by rule.  A click on a name selects the object."""
+    """The result, rule by rule.  A click on a name selects the object in
+    the window behind; the report stays open, the panel shows it modeless."""
 
     def __init__(self, parent, result: IdsResult, model_name: str, on_select) -> None:
         super().__init__(parent, "Prüfbericht", f"{result.title}, geprüft an {model_name}")
@@ -174,12 +178,17 @@ class IdsReportDialog(ScrollDialog):
 
         def clicked(item: QtWidgets.QTreeWidgetItem, _column: int) -> None:
             gid = item.data(0, QtCore.Qt.ItemDataRole.UserRole)
-            if gid and on_select is not None:
-                on_select(gid)
-                self.accept()
+            if gid:
+                self.choose(gid)
+        self.on_select = on_select
         tree.itemClicked.connect(clicked)
         self.body_layout.addWidget(tree, 1)
         self.add_footer_button("Schliessen", self.accept, primary=True)
+
+    def choose(self, gid: str) -> None:
+        """Selects an object in the window behind; the report stays open."""
+        if self.on_select is not None:
+            self.on_select(gid)
 
 
 def save_image_dialog(parent, image: QtGui.QImage, suggested: Path) -> Path | None:

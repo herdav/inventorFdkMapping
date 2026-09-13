@@ -112,10 +112,7 @@ class SchemaView(QtWidgets.QGraphicsView):
                                                   P(e["xmax"], e["ymax"])),
                                     pen(colour, 4))
                 bar.setZValue(1)
-            title = schema.sector_long_name(sec, org_only)
-            label = schema.sector_label(sec, org_only)
-            if label not in title:
-                title += f"  ({label})"
+            title = schema.sector_caption(sec, org_only, gap="  ")
             self._label(scene, P(e["xmin"], e["ymax"]), title, colour, 12, bold=True, dy=-30)
             marker = None
             if level == "model" and not org_only:

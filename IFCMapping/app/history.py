@@ -10,7 +10,8 @@ far, so that a few steps can be taken back.
 
 A snapshot is taken by the app whenever a step completes and on request.
 Restoring a snapshot first takes a safety snapshot of the current state, so
-nothing is ever lost by going back.
+nothing is ever lost by going back.  A cleanup deletes several at once and
+suggests the automatic ones beyond the newest few.
 """
 
 from __future__ import annotations
@@ -26,6 +27,7 @@ from app.project import CONFIG_DIR, OUT_DIR, PROJECT_FILE, STEPS, Project, slug
 
 SNAPSHOT_FILE = "snapshot.json"
 COPIED = (CONFIG_DIR, OUT_DIR)
+KEEP_AUTOMATIC = 3            # the newest automatic snapshots a cleanup leaves alone
 
 
 @dataclass
@@ -127,3 +129,26 @@ def restore_snapshot(project: Project, snapshot: Snapshot) -> Project:
 
 def delete_snapshot(snapshot: Snapshot) -> None:
     shutil.rmtree(snapshot.folder, ignore_errors=True)
+
+
+def snapshot_size(snapshot: Snapshot) -> int:
+    """The bytes a snapshot takes on disk."""
+    return sum(p.stat().st_size for p in snapshot.folder.rglob("*") if p.is_file())
+
+
+def cleanup_candidates(snapshots: list[Snapshot], keep: int = KEEP_AUTOMATIC) -> list[Snapshot]:
+    """What a cleanup suggests: the automatic snapshots beyond the newest
+    `keep` of them.  A snapshot saved under a name is never suggested, and
+    the newest automatic ones stay as the usual way back after a step."""
+    automatic = sorted((s for s in snapshots if s.automatic),
+                       key=lambda s: (s.at, s.folder.name), reverse=True)
+    return automatic[keep:]
+
+
+def delete_snapshots(snapshots: list[Snapshot]) -> int:
+    """Deletes several snapshots and returns the bytes freed."""
+    freed = 0
+    for snapshot in snapshots:
+        freed += snapshot_size(snapshot)
+        delete_snapshot(snapshot)
+    return freed

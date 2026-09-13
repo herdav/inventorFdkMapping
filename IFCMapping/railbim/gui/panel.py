@@ -1,18 +1,22 @@
 """
 SimulationPanel: the switching simulation and the IDS check in one widget,
 the railBIM web app without the browser.  Left the views (lenses), the
-switches, the sectors and the check; in the middle the 3D view; right the
-structure of the IFC and the inspector.
+switches, the sectors and the check; in the middle the 3D view, and below
+it the logic table when it is docked; right the structure of the IFC and
+the inspector.  The logic table can also live in a window of its own, and
+the report of the check always does; both stay open beside the panel.
 
 It knows files only through load_ifc(), load_json() and set_ids(); the
 standalone window and the IFCMapping app put their own file rows around it
-and decide where a scenario or a report is written.  What it tells them:
+and decide where a scenario or a report is written and how the IDS is
+opened.  What it tells them:
 
     status(text, level)        one line for a status bar
     model_loaded(Loaded)       a model was read
     checked(IdsResult)         the check ran
     scenario_changed()         a switch moved or the lens changed
     selection_changed(gid)     the selected element, "" for none
+    ids_requested()            the user wants to open the IDS
 """
 
 from __future__ import annotations
@@ -28,6 +32,7 @@ from railbim.graph import default_state
 from railbim.gui.controls import CheckCard, LensBar, PaletteChooser, SectorList, SwitchList
 from railbim.gui.dialogs import IdsReportDialog, IdsRulesDialog
 from railbim.gui.inspector import Inspector
+from railbim.gui.logictable import LogicTable, LogicTableWindow
 from railbim.gui.tree import StructureTree
 from railbim.gui.viewer import Viewer3D
 from railbim.ids import Ids, IdsResult, parse_ids, run_ids
@@ -45,6 +50,7 @@ class SimulationPanel(QtWidgets.QWidget):
     checked = QtCore.Signal(object)
     scenario_changed = QtCore.Signal()
     selection_changed = QtCore.Signal(str)
+    ids_requested = QtCore.Signal()
 
     def __init__(self, conv: Conventions | None = None) -> None:
         super().__init__()
@@ -52,6 +58,7 @@ class SimulationPanel(QtWidgets.QWidget):
         self.lenses = build_lenses(self.conv)
         self.lens_id = self.lenses[0].id
         self.palette_id = DEFAULT_PALETTE
+        self.focus_type: str | None = None
         self.current: Loaded | None = None
         self.index: Index | None = None
         self.state: dict[str, str] = {}
@@ -61,6 +68,10 @@ class SimulationPanel(QtWidgets.QWidget):
         self.ids_problem: str | None = None
         self.result: IdsResult | None = None
         self.context: Context | None = None
+        self.logic_table: LogicTable | None = None
+        self.logic_window: LogicTableWindow | None = None
+        self.logic_docked = False
+        self.report_dialog: IdsReportDialog | None = None
         self._build()
         self.draw()
 
@@ -97,6 +108,7 @@ class SimulationPanel(QtWidgets.QWidget):
         self.palette_chooser = PaletteChooser()
         self.palette_chooser.set_current(self.palette_id)
         self.palette_chooser.chosen.connect(self.set_palette)
+        self.palette_chooser.focused.connect(self.set_focus_type)
         self.palette_chooser.setVisible(False)
         column.addWidget(self.palette_chooser)
 
@@ -104,6 +116,7 @@ class SimulationPanel(QtWidgets.QWidget):
         self.switches = SwitchList()
         self.switches.toggled.connect(self.toggle)
         self.switches.reset.connect(self.reset_state)
+        self.switches.logic_table.connect(self.show_logic_table)
         column.addWidget(self.switches)
 
         column.addWidget(heading("Sektoren"))
@@ -121,6 +134,8 @@ class SimulationPanel(QtWidgets.QWidget):
         return scroll
 
     def _centre(self) -> QtWidgets.QWidget:
+        """The 3D view, and below it the place the logic table docks into."""
+        self.centre_split = QtWidgets.QSplitter(QtCore.Qt.Orientation.Vertical)
         box = QtWidgets.QWidget()
         column = QtWidgets.QVBoxLayout(box)
         column.setContentsMargins(0, 0, 0, 0)
@@ -132,7 +147,15 @@ class SimulationPanel(QtWidgets.QWidget):
         self.hint.setWordWrap(True)
         self.hint.setStyleSheet(f"color: {COLOURS['warn']}; font-size: 12px;")
         column.addWidget(self.hint)
-        return box
+        self.centre_split.addWidget(box)
+        self.dock_box = QtWidgets.QWidget()
+        self.dock_layout = QtWidgets.QVBoxLayout(self.dock_box)
+        self.dock_layout.setContentsMargins(0, 8, 0, 0)
+        self.dock_box.hide()
+        self.centre_split.addWidget(self.dock_box)
+        self.centre_split.setStretchFactor(0, 3)
+        self.centre_split.setStretchFactor(1, 2)
+        return self.centre_split
 
     def _right_column(self) -> QtWidgets.QWidget:
         split = QtWidgets.QSplitter(QtCore.Qt.Orientation.Vertical)
@@ -175,6 +198,7 @@ class SimulationPanel(QtWidgets.QWidget):
         self.ids = None
         self.ids_problem = None
         self.result = None
+        self._close_report()
         if path is None:
             self.ids_problem = "Keine IDS gewählt."
         elif not Path(path).exists():
@@ -223,6 +247,9 @@ class SimulationPanel(QtWidgets.QWidget):
         self.sim = None
         self.selected = None
         self.result = None
+        self.focus_type = None
+        self._close_report()
+        self._follow_logic_table()
         self.viewer.clear()
         self.tree.set_structure([])
         self.hint.setText("")
@@ -234,12 +261,16 @@ class SimulationPanel(QtWidgets.QWidget):
         self.state = default_state(loaded.model)
         self.selected = None
         self.result = None
+        self.focus_type = None
+        self._close_report()
         self.viewer.set_geometry(loaded.geometry)
+        self.viewer.set_names({e["gid"]: e["name"] for e in loaded.model.get("elements", [])})
         self.tree.set_structure(loaded.structure)
         warnings = list(loaded.warnings)
         if not loaded.geometry:
             warnings.append("Keine Geometrie, das Modell wird nur als Graph und Struktur gezeigt")
         self.hint.setText("\n".join(warnings))
+        self._follow_logic_table()
         self.draw()
         self.status.emit(f"Geladen: {self.summary()}", "step")
         self.model_loaded.emit(loaded)
@@ -284,6 +315,12 @@ class SimulationPanel(QtWidgets.QWidget):
         self.draw()
         self.scenario_changed.emit()
 
+    def set_focus_type(self, key: str) -> None:
+        """Shows one object type in colour and every other one grey, in the
+        object type view; the same key again, or "", shows all of them."""
+        self.focus_type = None if not key or key == self.focus_type else key
+        self.draw()
+
     def select(self, gid: str | None) -> None:
         self.selected = self.index.resolve(gid) if self.index is not None else None
         self.viewer.highlight(self.selected)
@@ -306,6 +343,96 @@ class SimulationPanel(QtWidgets.QWidget):
         self.state = default_state(self.current.model)
         self.draw()
         self.scenario_changed.emit()
+
+    def apply_state(self, state: dict) -> None:
+        """Sets the positions a state names, a row of the logic table; the
+        other elements keep theirs."""
+        if self.index is None:
+            return
+        self.state = dict(self.state)
+        for gid, position in state.items():
+            if gid in self.index.elements:
+                self.state[gid] = position
+        self.draw()
+        self.scenario_changed.emit()
+
+    # ── the logic table ────────────────────────────────────────────────────
+
+    def show_logic_table(self) -> None:
+        """Every combination of positions, docked below the 3D view or in a
+        window of its own, whichever was chosen last."""
+        if self.index is None:
+            return
+        if self.logic_table is None:
+            self.logic_table = LogicTable()
+            self.logic_table.chosen.connect(self.apply_state)
+            self.logic_table.dock_toggled.connect(lambda: self.dock_logic_table(not self.logic_docked))
+            self.logic_table.close_requested.connect(self.hide_logic_table)
+            self.logic_table.set_model(self.index, self.state)
+        self._place_logic_table()
+
+    def dock_logic_table(self, docked: bool) -> None:
+        """Puts the logic table below the 3D view, or back into a window."""
+        self.logic_docked = docked
+        if self.logic_table is None:
+            self.show_logic_table()
+        else:
+            self._place_logic_table()
+
+    def hide_logic_table(self) -> None:
+        if self.logic_docked:
+            self.dock_box.hide()
+        elif self.logic_window is not None:
+            self.logic_window.close()
+
+    @property
+    def logic_table_shown(self) -> bool:
+        if self.logic_table is None:
+            return False
+        if self.logic_docked:
+            return not self.dock_box.isHidden()
+        return self.logic_window is not None and self.logic_window.isVisible()
+
+    def _place_logic_table(self) -> None:
+        table = self.logic_table
+        table.set_docked(self.logic_docked)
+        if self.logic_docked:
+            if self.logic_window is not None:
+                self.logic_window.hide()
+            self.dock_layout.addWidget(table)
+            table.show()
+            if self.dock_box.isHidden():
+                self.dock_box.show()
+                total = sum(self.centre_split.sizes()) or 900
+                self.centre_split.setSizes([int(total * 0.58), int(total * 0.42)])
+            return
+        self.dock_box.hide()
+        if self.logic_window is None:
+            self.logic_window = LogicTableWindow(self)
+        self.logic_window.hold(table)
+        table.show()
+        self.logic_window.show()
+        self.logic_window.raise_()
+        self.logic_window.activateWindow()
+
+    def _follow_logic_table(self) -> None:
+        """Another model, or none: a table on screen is built anew for it,
+        one put away is dropped and built when it is asked for again."""
+        table = self.logic_table
+        if table is None:
+            return
+        if self.logic_table_shown and self.index is not None:
+            table.set_model(self.index, self.state)
+            return
+        self.dock_box.hide()
+        table.hide()
+        table.setParent(None)
+        table.deleteLater()
+        self.logic_table = None
+        if self.logic_window is not None:
+            self.logic_window.close()
+            self.logic_window.deleteLater()
+            self.logic_window = None
 
     # ── checking ───────────────────────────────────────────────────────────
 
@@ -330,14 +457,30 @@ class SimulationPanel(QtWidgets.QWidget):
         self._render_check()
 
     def show_rules(self) -> None:
+        """The rules of the IDS; from there the IDS itself opens.  Without a
+        readable IDS the host is asked to open it right away."""
         if self.ids is None:
+            self.ids_requested.emit()
             return
-        IdsRulesDialog(self, self.ids, self.run_check if self.can_check else None).exec()
+        IdsRulesDialog(self, self.ids, self.run_check if self.can_check else None,
+                       self.ids_requested.emit).exec()
 
     def show_report(self) -> None:
+        """The report in a window that stays open while objects are chosen
+        from it."""
         if self.result is None or self.index is None:
             return
-        IdsReportDialog(self, self.result, self.index.name, self.select).exec()
+        self._close_report()
+        self.report_dialog = IdsReportDialog(self, self.result, self.index.name, self.select)
+        self.report_dialog.setModal(False)
+        self.report_dialog.show()
+        self.report_dialog.raise_()
+
+    def _close_report(self) -> None:
+        if self.report_dialog is not None:
+            self.report_dialog.close()
+            self.report_dialog.deleteLater()
+            self.report_dialog = None
 
     # ── drawing ────────────────────────────────────────────────────────────
 
@@ -351,7 +494,8 @@ class SimulationPanel(QtWidgets.QWidget):
             self.inspector.clear("Kein Modell geladen.")
             return
         self.sim = simulate(self.index, self.state)
-        ctx = Context(self.index, self.state, self.sim, self.conv, palette(self.palette_id))
+        ctx = Context(self.index, self.state, self.sim, self.conv, palette(self.palette_id),
+                      focus=self.focus_type)
         self.context = ctx
         self.palette_chooser.setVisible(self.lens_id == "objekttyp")
         self.palette_chooser.render(self.index, ctx)
@@ -362,6 +506,8 @@ class SimulationPanel(QtWidgets.QWidget):
         self.tree.paint(colours)
         self.switches.render(self.index, self.state, self.sim, ctx)
         self.sectors.render(self.index, self.state, self.sim)
+        if self.logic_table is not None:
+            self.logic_table.set_state(self.state)
         self._render_check()
         self._render_selection()
 

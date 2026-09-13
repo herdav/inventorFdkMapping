@@ -20,6 +20,8 @@ Modules, in the order a run passes through them:
     modeljson     the port graph as model.json (railbim contract)
     pipeline      run_mapping()
     cli           the command line
+    inventory     the input IFC as types and occurrences, for the window
+    adjacency     a model.json as adjacency list and matrix, for the window
     gui/          the Qt panel and the standalone window
 """
 

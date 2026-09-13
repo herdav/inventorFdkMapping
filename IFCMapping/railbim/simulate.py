@@ -10,11 +10,12 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from railbim.graph import POWER, adjacency, is_open, reach
-from railbim.model import Index, origin_ports
+from railbim.model import Index, natural_key, origin_ports
 
 LIVE = "LIVE"
 DEAD = "DEAD"
 OUTSIDE = "AUSSERHALB"
+MAX_COMBINED = 12            # switching devices in a logic table: 2^12 = 4096 rows
 
 
 @dataclass
@@ -67,6 +68,32 @@ def switches_feeding(index: Index, state: dict[str, str], sector_gid: str) -> li
         if simulate(index, probe).sector_state.get(sector_gid) == DEAD:
             out.append(el["gid"])
     return out
+
+
+def combinations(index: Index) -> tuple[list[dict], list[dict[str, str]]]:
+    """Every combination of positions of the switching devices, for a logic
+    table: the devices in natural order, and one state per row in counting
+    order, the first device the highest digit, 0 open and 1 closed.  The
+    first row has everything open, the last everything closed.  An
+    insulating element has no position and no column.  Raises ValueError
+    beyond MAX_COMBINED devices."""
+    devices = sorted(index.switchable(), key=lambda d: natural_key(d["name"]))
+    n = len(devices)
+    if n > MAX_COMBINED:
+        raise ValueError(f"{n} Schaltgeräte ergeben {2 ** n} Kombinationen; die Logiktabelle "
+                         f"zeigt höchstens {MAX_COMBINED} Schaltgeräte.")
+    states = [{d["gid"]: "closed" if (number >> (n - 1 - i)) & 1 else "open"
+               for i, d in enumerate(devices)}
+              for number in range(2 ** n)]
+    return devices, states
+
+
+def row_of(devices: list[dict], state: dict[str, str]) -> int:
+    """The row of combinations() a state stands on."""
+    number = 0
+    for d in devices:
+        number = number * 2 + (0 if is_open(state, d["gid"]) else 1)
+    return number
 
 
 def islands(index: Index) -> list[str]:

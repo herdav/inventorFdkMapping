@@ -19,8 +19,9 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]))
 
 from railbim.graph import default_state          # noqa: E402
-from railbim.model import Index                  # noqa: E402
-from railbim.simulate import DEAD, LIVE, OUTSIDE, islands, simulate  # noqa: E402
+from railbim.model import Index, natural_key     # noqa: E402
+from railbim.simulate import (DEAD, LIVE, MAX_COMBINED, OUTSIDE,  # noqa: E402
+                              combinations, islands, row_of, simulate)
 
 MODEL = json.loads((HERE / "testanlage.json").read_text(encoding="utf-8"))
 INDEX = Index(MODEL)
@@ -80,6 +81,30 @@ class SimulateTests(unittest.TestCase):
 
     def test_no_islands(self):
         self.assertEqual(islands(INDEX), [])
+
+    def test_logic_table_has_every_combination_once(self):
+        """One row per combination of the switching devices, in counting
+        order: all open first, all closed last.  The separator without a
+        knife has no position and so no column."""
+        devices, states = combinations(INDEX)
+        names = [d["name"] for d in devices]
+        self.assertEqual(names, sorted(names, key=natural_key))
+        self.assertNotIn("ST_AD", names)
+        self.assertEqual(len(states), 2 ** len(devices))
+        self.assertEqual(len({tuple(sorted(s.items())) for s in states}), len(states))
+        self.assertEqual(set(states[0].values()), {"open"})
+        self.assertEqual(set(states[-1].values()), {"closed"})
+        for number, state in enumerate(states):
+            self.assertEqual(row_of(devices, state), number)
+        for s in "ABC":
+            self.assertEqual(simulate(INDEX, states[0]).sector_state[sector("Sektor " + s)], DEAD)
+            self.assertEqual(simulate(INDEX, states[-1]).sector_state[sector("Sektor " + s)], LIVE)
+
+    def test_logic_table_refuses_too_many_devices(self):
+        many = Index({"elements": [{"gid": f"g{i}", "name": f"S_{i}", "switchable": True}
+                                   for i in range(MAX_COMBINED + 1)]})
+        with self.assertRaises(ValueError):
+            combinations(many)
 
 
 if __name__ == "__main__":

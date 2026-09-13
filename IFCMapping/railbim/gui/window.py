@@ -1,6 +1,8 @@
 """
 The standalone window of railbim: a model row and an IDS row above the
-SimulationPanel, report and image buttons below.
+SimulationPanel, report and image buttons below.  The IDS opens in an
+editor of its own; the IDS of a variant stays as it is there, a changed
+copy is saved elsewhere.
 """
 
 from __future__ import annotations
@@ -11,12 +13,15 @@ from pathlib import Path
 from PySide6 import QtGui, QtWidgets
 
 from common.theme import COLOURS, apply_dark_theme
-from common.variant import default_variant
+from common.variant import VARIANTS_DIR, default_variant
 from railbim.conventions import Conventions
 from railbim.gui.dialogs import save_image_dialog
+from railbim.gui.idseditor import IdsEditor
 from railbim.gui.panel import SimulationPanel
 from railbim.ids import result_markdown
 from railbim.locate import DEFAULT_INPUT, DEFAULT_OUT, newest_model
+
+LOCKED_IDS = "Die IDS einer Variante unter variants/, hier schreibgeschützt."
 
 
 class MainWindow(QtWidgets.QMainWindow):
@@ -26,6 +31,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.setWindowTitle("railbim: Schaltsimulation")
         self.resize(1500, 920)
         self.setAcceptDrops(True)
+        self.ids_editor: IdsEditor | None = None
         variant = None
         try:
             variant = default_variant()
@@ -55,6 +61,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.panel.status.connect(self._set_status)
         self.panel.checked.connect(lambda _: self._update_buttons())
         self.panel.model_loaded.connect(lambda _: self._update_buttons())
+        self.panel.ids_requested.connect(self._edit_ids)
         layout.addWidget(self.panel, 1)
         layout.addLayout(self._result_row())
         self._update_buttons()
@@ -101,6 +108,9 @@ class MainWindow(QtWidgets.QMainWindow):
         self.ids_field = self._path_row(
             grid, 1, "IDS", "Regeln für die Prüfung, Vorgabe aus der Variante", self._choose_ids)
         self.ids_field.editingFinished.connect(self._ids_changed)
+        edit_button = QtWidgets.QPushButton("Bearbeiten …")
+        edit_button.clicked.connect(self._edit_ids)
+        grid.addWidget(edit_button, 1, 3)
         return box
 
     def _result_row(self) -> QtWidgets.QHBoxLayout:
@@ -139,6 +149,48 @@ class MainWindow(QtWidgets.QMainWindow):
         text = self.ids_field.text().strip()
         self.panel.set_ids(Path(text) if text else None)
         self._update_buttons()
+
+    def _edit_ids(self) -> None:
+        text = self.ids_field.text().strip()
+        if not text:
+            self._choose_ids()
+            return
+        path = Path(text)
+        if self.ids_editor is None:
+            self.ids_editor = IdsEditor(self)
+            self.ids_editor.saved.connect(lambda _: self._ids_changed())
+            self.ids_editor.copy_requested.connect(self._save_ids_copy)
+        if self.ids_editor.path != path or not self.ids_editor.editor.dirty:
+            if self.ids_editor.isVisible() and not self.ids_editor.confirm_close():
+                return
+            self._load_editor(path)
+        self.ids_editor.show()
+        self.ids_editor.raise_()
+        self.ids_editor.activateWindow()
+
+    def _load_editor(self, path: Path) -> None:
+        try:
+            locked = path.resolve().is_relative_to(VARIANTS_DIR.resolve())
+        except OSError:
+            locked = False
+        if locked:
+            self.ids_editor.load(path, read_only=LOCKED_IDS, copy_text="Kopie speichern unter …")
+        else:
+            self.ids_editor.load(path)
+
+    def _save_ids_copy(self) -> None:
+        source = self.ids_editor.path if self.ids_editor is not None else None
+        if source is None:
+            return
+        DEFAULT_OUT.mkdir(parents=True, exist_ok=True)
+        target, _ = QtWidgets.QFileDialog.getSaveFileName(
+            self, "Kopie der IDS speichern", str(DEFAULT_OUT / source.name), "IDS (*.ids)")
+        if not target:
+            return
+        Path(target).write_text(self.ids_editor.editor.text(), encoding="utf-8")
+        self.ids_field.setText(target)
+        self._ids_changed()
+        self._load_editor(Path(target))
 
     def _load(self) -> None:
         text = self.model_field.text().strip()

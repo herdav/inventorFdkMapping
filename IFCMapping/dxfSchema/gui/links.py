@@ -1,18 +1,28 @@
 """
-LinkPanel: four tabs (switches, separators, sectors, plant).  Every editable
-cell writes into a Field of the schema and reports the change upwards.
+LinkPanel: four tabs to set what the drawing leaves open (switches,
+separators, sectors, plant), and a fifth that shows the port graph derived
+from all of it.  Every editable cell writes into a Field of the schema and
+reports the change upwards.
 """
 
 from __future__ import annotations
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from common.graphview import GraphView
 from common.theme import COLOURS, OPEN_LEVELS, SOURCE_WORDS, STATUS_COLOURS, STATUS_WORDS
 from dxfSchema.fields import Field
 from dxfSchema.model import ROLE_BAY, ROLE_FEED, ROLE_OUT, SUPPLY_ROLES, Schema, Sector, role_word
 from dxfSchema.status import open_counts, sector_status, separator_status, switch_status
+from dxfSchema.wiring import edges_of
 
 TAB_TITLES = ("Schalter", "Trenner", "Sektoren", "Anlage")
+GRAPH_TITLE = "Graph"
+GRAPH_BASIS = ("Grundlage sind die Verbindungen, die dieser Schritt aus der Zeichnung und den Setzungen "
+               "ableitet und als connections in die plant.yaml schreibt; Original oder bearbeitet wie "
+               "links gewählt. Auf der Ebene der Bauteile verbindet eine Kante zwei Bauteile, deren Ports "
+               "verbunden sind. Der Weg durch ein Bauteil hindurch ist keine Verbindung, die Stellung "
+               "der Schalter ändert den Graphen nicht, und die offene Leitung eines Abgangs erscheint nicht.")
 
 
 class LinkPanel(QtWidgets.QTabWidget):
@@ -32,6 +42,10 @@ class LinkPanel(QtWidgets.QTabWidget):
         self.addTab(self.separator_table, TAB_TITLES[1])
         self.addTab(self.sector_table, TAB_TITLES[2])
         self.addTab(self.plant_widget, TAB_TITLES[3])
+        self.graph = GraphView(GRAPH_BASIS)
+        self.addTab(self.graph, GRAPH_TITLE)
+        self.setTabToolTip(4, "Der Graph, den dieser Schritt ableitet: Adjazenzliste und Adjazenzmatrix "
+                              "der Bauteile oder Ports")
 
     @staticmethod
     def _table(headers: list[str]) -> QtWidgets.QTableWidget:
@@ -92,6 +106,7 @@ class LinkPanel(QtWidgets.QTabWidget):
         self._fill_separators()
         self._fill_sectors()
         self._fill_plant()
+        self.graph.set_edges(edges_of(schema, org_only) if schema is not None else None)
         self._badge_tabs()
 
     def _badge_tabs(self) -> None:
@@ -116,11 +131,7 @@ class LinkPanel(QtWidgets.QTabWidget):
     def _sector_choices(self) -> list[tuple[str, str | None]]:
         choices: list[tuple[str, str | None]] = [("(kein Sektor)", None)]
         for sec in self.schema.sectors:
-            title = self.schema.sector_long_name(sec, self.org_only)
-            label = self.schema.sector_label(sec, self.org_only)
-            if label not in title:
-                title += f" ({label})"
-            choices.append((title, sec.id))
+            choices.append((self.schema.sector_caption(sec, self.org_only), sec.id))
         return choices
 
     def _combo(self, choices, current, on_change, field: Field) -> QtWidgets.QComboBox:

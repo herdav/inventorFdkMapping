@@ -16,7 +16,7 @@ from __future__ import annotations
 import math
 
 import numpy as np
-from PySide6 import QtCore, QtGui
+from PySide6 import QtCore, QtGui, QtWidgets
 from PySide6.QtGui import QMatrix4x4, QOpenGLFunctions, QSurfaceFormat, QVector3D, QVector4D
 from PySide6.QtOpenGL import (QOpenGLBuffer, QOpenGLFramebufferObject,
                               QOpenGLFramebufferObjectFormat, QOpenGLShader,
@@ -34,6 +34,7 @@ GL_COLOR_BUFFER_BIT, GL_DEPTH_BUFFER_BIT = 0x4000, 0x0100
 GL_FRAMEBUFFER = 0x8D40
 
 OPAQUE = 0.999                       # opacity at or above this counts as solid
+HOVER_MS = 400                       # pause of the pointer before the designation shows
 
 VERTEX_SHADER = """
 #version 330 core
@@ -117,6 +118,15 @@ class Viewer3D(QOpenGLWidget):
         self._last: QtCore.QPointF | None = None
         self._button = QtCore.Qt.MouseButton.NoButton
 
+        # A pause of the pointer over an element shows its designation.
+        self.setMouseTracking(True)
+        self._names: dict[str, str] = {}
+        self._hover_at: QtCore.QPointF | None = None
+        self._hover = QtCore.QTimer(self)
+        self._hover.setSingleShot(True)
+        self._hover.setInterval(HOVER_MS)
+        self._hover.timeout.connect(self._show_tip)
+
     # ── public ─────────────────────────────────────────────────────────────
 
     def set_geometry(self, geometry: dict[str, Mesh]) -> None:
@@ -145,7 +155,16 @@ class Viewer3D(QOpenGLWidget):
         self._order = []
         self._colours.clear()
         self._highlight = None
+        self._names = {}
         self.update()
+
+    def set_names(self, names: dict[str, str]) -> None:
+        """gid -> what a pause of the pointer over the element shows: its
+        designation, nothing else."""
+        self._names = dict(names)
+
+    def tip_for(self, gid: str | None) -> str:
+        return self._names.get(gid or "", "")
 
     def paint(self, colours: dict[str, tuple[str, float]]) -> None:
         """gid -> (colour, opacity), from a lens."""
@@ -429,14 +448,33 @@ class Viewer3D(QOpenGLWidget):
 
     # ── mouse ──────────────────────────────────────────────────────────────
 
+    def _show_tip(self) -> None:
+        """The designation of the element under the resting pointer."""
+        if self._hover_at is None:
+            return
+        text = self.tip_for(self.pick(self._hover_at))
+        if text:
+            QtWidgets.QToolTip.showText(self.mapToGlobal(self._hover_at.toPoint()), text, self)
+
+    def leaveEvent(self, event: QtCore.QEvent) -> None:               # noqa: N802
+        self._hover.stop()
+        self._hover_at = None
+        QtWidgets.QToolTip.hideText()
+        super().leaveEvent(event)
+
     def mousePressEvent(self, event: QtGui.QMouseEvent) -> None:      # noqa: N802
+        self._hover.stop()
+        QtWidgets.QToolTip.hideText()
         self._press = event.position()
         self._last = event.position()
         self._button = event.button()
         self.setFocus()
 
     def mouseMoveEvent(self, event: QtGui.QMouseEvent) -> None:       # noqa: N802
-        if self._last is None:
+        if self._last is None:                   # no button held: a hover
+            self._hover_at = event.position()
+            QtWidgets.QToolTip.hideText()
+            self._hover.start()
             return
         delta = event.position() - self._last
         self._last = event.position()
