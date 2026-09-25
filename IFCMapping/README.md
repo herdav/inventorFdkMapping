@@ -146,6 +146,13 @@ back to the built-in default of the package, which equals the
 (`fdk-specification-17.0.0-de-DE.xlsx`) is reference material and not part
 of the repository.
 
+The IDS has one rule per FDK object type: whatever carries that
+`ObjectTypeID` must have the IFC class `mapping.csv` gives it.  The
+applicability of such a rule names every class a part of the model can
+have, `IFCBUILDINGELEMENTPROXY` included, and the requirements the one
+demanded, so a part mapped to the wrong class is reported, not skipped.
+`tests/test_contracts.py` keeps the rules and `mapping.csv` in step.
+
 The application never writes into `variants/`.  A project that needs
 something different takes a copy: `Im Projekt anpassen` on the
 *Konfiguration* page puts `variant.yaml`, `mapping.csv` and the IDS into

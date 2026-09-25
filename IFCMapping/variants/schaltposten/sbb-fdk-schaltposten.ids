@@ -5,9 +5,9 @@
      xsi:schemaLocation="http://standards.buildingsmart.org/IDS http://standards.buildingsmart.org/IDS/1.0/ids.xsd">
   <info>
     <title>SBB FDK: Schaltposten Bahnstrom</title>
-    <version>1.0</version>
-    <description>Prüft, ob die Bauteile eines Schaltpostens dem SBB-Fachdatenkatalog folgen: FDK-Objekttyp-ID, Objekttypname, Bezeichnung, die Entity je Objekttyp, das Property des Streckentrenners, SystemType und FlowDirection an den Ports, dazu die zwei Objekte ausserhalb des Katalogs (Sektorperimeter, Wurzelsystem).</description>
-    <date>2026-09-12</date>
+    <version>1.1</version>
+    <description>Prüft, ob die Bauteile eines Schaltpostens dem SBB-Fachdatenkatalog folgen: FDK-Objekttyp-ID, Objekttypname, Bezeichnung, die Entity je Objekttyp, das Property des Streckentrenners, SystemType und FlowDirection an den Ports, dazu die zwei Objekte ausserhalb des Katalogs (Sektorperimeter, Wurzelsystem). Eine Regel je Objekttyp greift bei jeder Entity, die ein Bauteil im Modell haben kann, IFCBUILDINGELEMENTPROXY eingeschlossen, und verlangt dann die Entity des Katalogs; so bleibt ein falsch abgebildetes Bauteil nicht unbemerkt.</description>
+    <date>2026-09-25</date>
     <purpose>Modellprüfung</purpose>
   </info>
   <specifications>
@@ -114,6 +114,25 @@
     <specification name="Leistungsschalter (OBJ_FS_158)" identifier="SBB-FDK-OBJ_FS_158" ifcVersion="IFC4X3_ADD2"
         description="Leistungsschalter wird als IFCSWITCHINGDEVICE, SWITCHDISCONNECTOR abgebildet, die Bezeichnung folgt dem Muster S_[0-9]+.">
       <applicability minOccurs="0" maxOccurs="unbounded">
+        <entity>
+          <name>
+            <xs:restriction base="xs:string">
+              <xs:enumeration value="IFCACTUATOR"/>
+              <xs:enumeration value="IFCBUILDINGELEMENTPROXY"/>
+              <xs:enumeration value="IFCCABLESEGMENT"/>
+              <xs:enumeration value="IFCCOLUMN"/>
+              <xs:enumeration value="IFCDISCRETEACCESSORY"/>
+              <xs:enumeration value="IFCDISTRIBUTIONBOARD"/>
+              <xs:enumeration value="IFCDISTRIBUTIONSYSTEM"/>
+              <xs:enumeration value="IFCELEMENTASSEMBLY"/>
+              <xs:enumeration value="IFCFOOTING"/>
+              <xs:enumeration value="IFCMECHANICALFASTENER"/>
+              <xs:enumeration value="IFCSPATIALZONE"/>
+              <xs:enumeration value="IFCSWITCHINGDEVICE"/>
+              <xs:enumeration value="IFCSYSTEM"/>
+            </xs:restriction>
+          </name>
+        </entity>
         <property dataType="IFCLABEL">
           <propertySet>
             <simpleValue>SBB-CFF-FFS</simpleValue>
@@ -153,6 +172,25 @@
     <specification name="Streckentrenner (OBJ_FS_27)" identifier="SBB-FDK-OBJ_FS_27" ifcVersion="IFC4X3_ADD2"
         description="Streckentrenner wird nach Katalog als IFCSWITCHINGDEVICE, SWITCHDISCONNECTOR abgebildet und trägt in OBJ_FS_27_LO das Property &quot;Trennmesser eingebaut&quot; (IFCBOOLEAN); ohne Trennmesser hat er keine Stellung und leitet nie. Die Bezeichnung folgt dem Muster ST_&lt;Schlüssel a&gt;-&lt;Schlüssel b&gt; der beiden Sektoren.">
       <applicability minOccurs="0" maxOccurs="unbounded">
+        <entity>
+          <name>
+            <xs:restriction base="xs:string">
+              <xs:enumeration value="IFCACTUATOR"/>
+              <xs:enumeration value="IFCBUILDINGELEMENTPROXY"/>
+              <xs:enumeration value="IFCCABLESEGMENT"/>
+              <xs:enumeration value="IFCCOLUMN"/>
+              <xs:enumeration value="IFCDISCRETEACCESSORY"/>
+              <xs:enumeration value="IFCDISTRIBUTIONBOARD"/>
+              <xs:enumeration value="IFCDISTRIBUTIONSYSTEM"/>
+              <xs:enumeration value="IFCELEMENTASSEMBLY"/>
+              <xs:enumeration value="IFCFOOTING"/>
+              <xs:enumeration value="IFCMECHANICALFASTENER"/>
+              <xs:enumeration value="IFCSPATIALZONE"/>
+              <xs:enumeration value="IFCSWITCHINGDEVICE"/>
+              <xs:enumeration value="IFCSYSTEM"/>
+            </xs:restriction>
+          </name>
+        </entity>
         <property dataType="IFCLABEL">
           <propertySet>
             <simpleValue>SBB-CFF-FFS</simpleValue>
@@ -201,6 +239,25 @@
     <specification name="Speiseleitung (OBJ_FS_68)" identifier="SBB-FDK-OBJ_FS_68" ifcVersion="IFC4X3_ADD2"
         description="Die Speiseleitung vom Unterwerk wird als IFCCABLESEGMENT, CONDUCTORSEGMENT abgebildet, die Bezeichnung folgt dem Muster SPL_[0-9]+. Ihr freier Port ist die Einspeisung der Anlage.">
       <applicability minOccurs="0" maxOccurs="unbounded">
+        <entity>
+          <name>
+            <xs:restriction base="xs:string">
+              <xs:enumeration value="IFCACTUATOR"/>
+              <xs:enumeration value="IFCBUILDINGELEMENTPROXY"/>
+              <xs:enumeration value="IFCCABLESEGMENT"/>
+              <xs:enumeration value="IFCCOLUMN"/>
+              <xs:enumeration value="IFCDISCRETEACCESSORY"/>
+              <xs:enumeration value="IFCDISTRIBUTIONBOARD"/>
+              <xs:enumeration value="IFCDISTRIBUTIONSYSTEM"/>
+              <xs:enumeration value="IFCELEMENTASSEMBLY"/>
+              <xs:enumeration value="IFCFOOTING"/>
+              <xs:enumeration value="IFCMECHANICALFASTENER"/>
+              <xs:enumeration value="IFCSPATIALZONE"/>
+              <xs:enumeration value="IFCSWITCHINGDEVICE"/>
+              <xs:enumeration value="IFCSYSTEM"/>
+            </xs:restriction>
+          </name>
+        </entity>
         <property dataType="IFCLABEL">
           <propertySet>
             <simpleValue>SBB-CFF-FFS</simpleValue>
@@ -240,6 +297,25 @@
     <specification name="Motorantrieb (OBJ_FS_56)" identifier="SBB-FDK-OBJ_FS_56" ifcVersion="IFC4X3_ADD2"
         description="Motorantrieb wird als IFCACTUATOR, ELECTRICACTUATOR abgebildet, die Bezeichnung folgt dem Muster MA_[0-9]+.">
       <applicability minOccurs="0" maxOccurs="unbounded">
+        <entity>
+          <name>
+            <xs:restriction base="xs:string">
+              <xs:enumeration value="IFCACTUATOR"/>
+              <xs:enumeration value="IFCBUILDINGELEMENTPROXY"/>
+              <xs:enumeration value="IFCCABLESEGMENT"/>
+              <xs:enumeration value="IFCCOLUMN"/>
+              <xs:enumeration value="IFCDISCRETEACCESSORY"/>
+              <xs:enumeration value="IFCDISTRIBUTIONBOARD"/>
+              <xs:enumeration value="IFCDISTRIBUTIONSYSTEM"/>
+              <xs:enumeration value="IFCELEMENTASSEMBLY"/>
+              <xs:enumeration value="IFCFOOTING"/>
+              <xs:enumeration value="IFCMECHANICALFASTENER"/>
+              <xs:enumeration value="IFCSPATIALZONE"/>
+              <xs:enumeration value="IFCSWITCHINGDEVICE"/>
+              <xs:enumeration value="IFCSYSTEM"/>
+            </xs:restriction>
+          </name>
+        </entity>
         <property dataType="IFCLABEL">
           <propertySet>
             <simpleValue>SBB-CFF-FFS</simpleValue>
@@ -279,6 +355,25 @@
     <specification name="Gestänge (OBJ_FS_176)" identifier="SBB-FDK-OBJ_FS_176" ifcVersion="IFC4X3_ADD2"
         description="Gestänge wird als IFCMECHANICALFASTENER abgebildet, die Bezeichnung folgt dem Muster G_[0-9]+.">
       <applicability minOccurs="0" maxOccurs="unbounded">
+        <entity>
+          <name>
+            <xs:restriction base="xs:string">
+              <xs:enumeration value="IFCACTUATOR"/>
+              <xs:enumeration value="IFCBUILDINGELEMENTPROXY"/>
+              <xs:enumeration value="IFCCABLESEGMENT"/>
+              <xs:enumeration value="IFCCOLUMN"/>
+              <xs:enumeration value="IFCDISCRETEACCESSORY"/>
+              <xs:enumeration value="IFCDISTRIBUTIONBOARD"/>
+              <xs:enumeration value="IFCDISTRIBUTIONSYSTEM"/>
+              <xs:enumeration value="IFCELEMENTASSEMBLY"/>
+              <xs:enumeration value="IFCFOOTING"/>
+              <xs:enumeration value="IFCMECHANICALFASTENER"/>
+              <xs:enumeration value="IFCSPATIALZONE"/>
+              <xs:enumeration value="IFCSWITCHINGDEVICE"/>
+              <xs:enumeration value="IFCSYSTEM"/>
+            </xs:restriction>
+          </name>
+        </entity>
         <property dataType="IFCLABEL">
           <propertySet>
             <simpleValue>SBB-CFF-FFS</simpleValue>
@@ -315,6 +410,25 @@
     <specification name="Mast (OBJ_FS_144)" identifier="SBB-FDK-OBJ_FS_144" ifcVersion="IFC4X3_ADD2"
         description="Mast wird als IFCCOLUMN abgebildet, die Bezeichnung folgt dem Muster M_[0-9]+.">
       <applicability minOccurs="0" maxOccurs="unbounded">
+        <entity>
+          <name>
+            <xs:restriction base="xs:string">
+              <xs:enumeration value="IFCACTUATOR"/>
+              <xs:enumeration value="IFCBUILDINGELEMENTPROXY"/>
+              <xs:enumeration value="IFCCABLESEGMENT"/>
+              <xs:enumeration value="IFCCOLUMN"/>
+              <xs:enumeration value="IFCDISCRETEACCESSORY"/>
+              <xs:enumeration value="IFCDISTRIBUTIONBOARD"/>
+              <xs:enumeration value="IFCDISTRIBUTIONSYSTEM"/>
+              <xs:enumeration value="IFCELEMENTASSEMBLY"/>
+              <xs:enumeration value="IFCFOOTING"/>
+              <xs:enumeration value="IFCMECHANICALFASTENER"/>
+              <xs:enumeration value="IFCSPATIALZONE"/>
+              <xs:enumeration value="IFCSWITCHINGDEVICE"/>
+              <xs:enumeration value="IFCSYSTEM"/>
+            </xs:restriction>
+          </name>
+        </entity>
         <property dataType="IFCLABEL">
           <propertySet>
             <simpleValue>SBB-CFF-FFS</simpleValue>
@@ -351,6 +465,25 @@
     <specification name="Fundament (OBJ_FS_2)" identifier="SBB-FDK-OBJ_FS_2" ifcVersion="IFC4X3_ADD2"
         description="Fundament wird als IFCFOOTING, PAD_FOOTING abgebildet, die Bezeichnung folgt dem Muster F_[0-9]+.">
       <applicability minOccurs="0" maxOccurs="unbounded">
+        <entity>
+          <name>
+            <xs:restriction base="xs:string">
+              <xs:enumeration value="IFCACTUATOR"/>
+              <xs:enumeration value="IFCBUILDINGELEMENTPROXY"/>
+              <xs:enumeration value="IFCCABLESEGMENT"/>
+              <xs:enumeration value="IFCCOLUMN"/>
+              <xs:enumeration value="IFCDISCRETEACCESSORY"/>
+              <xs:enumeration value="IFCDISTRIBUTIONBOARD"/>
+              <xs:enumeration value="IFCDISTRIBUTIONSYSTEM"/>
+              <xs:enumeration value="IFCELEMENTASSEMBLY"/>
+              <xs:enumeration value="IFCFOOTING"/>
+              <xs:enumeration value="IFCMECHANICALFASTENER"/>
+              <xs:enumeration value="IFCSPATIALZONE"/>
+              <xs:enumeration value="IFCSWITCHINGDEVICE"/>
+              <xs:enumeration value="IFCSYSTEM"/>
+            </xs:restriction>
+          </name>
+        </entity>
         <property dataType="IFCLABEL">
           <propertySet>
             <simpleValue>SBB-CFF-FFS</simpleValue>
@@ -390,6 +523,25 @@
     <specification name="Apparatekonsole (OBJ_FS_47)" identifier="SBB-FDK-OBJ_FS_47" ifcVersion="IFC4X3_ADD2"
         description="Apparatekonsole wird als IFCDISCRETEACCESSORY, BRACKET abgebildet, die Bezeichnung folgt dem Muster QS_[0-9]+.">
       <applicability minOccurs="0" maxOccurs="unbounded">
+        <entity>
+          <name>
+            <xs:restriction base="xs:string">
+              <xs:enumeration value="IFCACTUATOR"/>
+              <xs:enumeration value="IFCBUILDINGELEMENTPROXY"/>
+              <xs:enumeration value="IFCCABLESEGMENT"/>
+              <xs:enumeration value="IFCCOLUMN"/>
+              <xs:enumeration value="IFCDISCRETEACCESSORY"/>
+              <xs:enumeration value="IFCDISTRIBUTIONBOARD"/>
+              <xs:enumeration value="IFCDISTRIBUTIONSYSTEM"/>
+              <xs:enumeration value="IFCELEMENTASSEMBLY"/>
+              <xs:enumeration value="IFCFOOTING"/>
+              <xs:enumeration value="IFCMECHANICALFASTENER"/>
+              <xs:enumeration value="IFCSPATIALZONE"/>
+              <xs:enumeration value="IFCSWITCHINGDEVICE"/>
+              <xs:enumeration value="IFCSYSTEM"/>
+            </xs:restriction>
+          </name>
+        </entity>
         <property dataType="IFCLABEL">
           <propertySet>
             <simpleValue>SBB-CFF-FFS</simpleValue>
@@ -429,6 +581,25 @@
     <specification name="Sammelschiene (OBJ_FS_89)" identifier="SBB-FDK-OBJ_FS_89" ifcVersion="IFC4X3_ADD2"
         description="Sammelschiene wird als IFCCABLESEGMENT, BUSBARSEGMENT abgebildet, die Bezeichnung folgt dem Muster SS_[0-9]+.">
       <applicability minOccurs="0" maxOccurs="unbounded">
+        <entity>
+          <name>
+            <xs:restriction base="xs:string">
+              <xs:enumeration value="IFCACTUATOR"/>
+              <xs:enumeration value="IFCBUILDINGELEMENTPROXY"/>
+              <xs:enumeration value="IFCCABLESEGMENT"/>
+              <xs:enumeration value="IFCCOLUMN"/>
+              <xs:enumeration value="IFCDISCRETEACCESSORY"/>
+              <xs:enumeration value="IFCDISTRIBUTIONBOARD"/>
+              <xs:enumeration value="IFCDISTRIBUTIONSYSTEM"/>
+              <xs:enumeration value="IFCELEMENTASSEMBLY"/>
+              <xs:enumeration value="IFCFOOTING"/>
+              <xs:enumeration value="IFCMECHANICALFASTENER"/>
+              <xs:enumeration value="IFCSPATIALZONE"/>
+              <xs:enumeration value="IFCSWITCHINGDEVICE"/>
+              <xs:enumeration value="IFCSYSTEM"/>
+            </xs:restriction>
+          </name>
+        </entity>
         <property dataType="IFCLABEL">
           <propertySet>
             <simpleValue>SBB-CFF-FFS</simpleValue>
@@ -468,6 +639,25 @@
     <specification name="Fahrdraht (OBJ_FS_23)" identifier="SBB-FDK-OBJ_FS_23" ifcVersion="IFC4X3_ADD2"
         description="Fahrdraht wird als IFCCABLESEGMENT, CONTACTWIRESEGMENT abgebildet, die Bezeichnung folgt dem Muster FD_&lt;Schlüssel&gt;; ein weiteres Stück desselben Sektors heisst FD_&lt;Schlüssel&gt;_2.">
       <applicability minOccurs="0" maxOccurs="unbounded">
+        <entity>
+          <name>
+            <xs:restriction base="xs:string">
+              <xs:enumeration value="IFCACTUATOR"/>
+              <xs:enumeration value="IFCBUILDINGELEMENTPROXY"/>
+              <xs:enumeration value="IFCCABLESEGMENT"/>
+              <xs:enumeration value="IFCCOLUMN"/>
+              <xs:enumeration value="IFCDISCRETEACCESSORY"/>
+              <xs:enumeration value="IFCDISTRIBUTIONBOARD"/>
+              <xs:enumeration value="IFCDISTRIBUTIONSYSTEM"/>
+              <xs:enumeration value="IFCELEMENTASSEMBLY"/>
+              <xs:enumeration value="IFCFOOTING"/>
+              <xs:enumeration value="IFCMECHANICALFASTENER"/>
+              <xs:enumeration value="IFCSPATIALZONE"/>
+              <xs:enumeration value="IFCSWITCHINGDEVICE"/>
+              <xs:enumeration value="IFCSYSTEM"/>
+            </xs:restriction>
+          </name>
+        </entity>
         <property dataType="IFCLABEL">
           <propertySet>
             <simpleValue>SBB-CFF-FFS</simpleValue>
@@ -507,6 +697,25 @@
     <specification name="Schalterschrank (OBJ_FS_60)" identifier="SBB-FDK-OBJ_FS_60" ifcVersion="IFC4X3_ADD2"
         description="Schalterschrank wird als IFCDISTRIBUTIONBOARD, SWITCHBOARD abgebildet, die Bezeichnung folgt dem Muster SA_[0-9]+.">
       <applicability minOccurs="0" maxOccurs="unbounded">
+        <entity>
+          <name>
+            <xs:restriction base="xs:string">
+              <xs:enumeration value="IFCACTUATOR"/>
+              <xs:enumeration value="IFCBUILDINGELEMENTPROXY"/>
+              <xs:enumeration value="IFCCABLESEGMENT"/>
+              <xs:enumeration value="IFCCOLUMN"/>
+              <xs:enumeration value="IFCDISCRETEACCESSORY"/>
+              <xs:enumeration value="IFCDISTRIBUTIONBOARD"/>
+              <xs:enumeration value="IFCDISTRIBUTIONSYSTEM"/>
+              <xs:enumeration value="IFCELEMENTASSEMBLY"/>
+              <xs:enumeration value="IFCFOOTING"/>
+              <xs:enumeration value="IFCMECHANICALFASTENER"/>
+              <xs:enumeration value="IFCSPATIALZONE"/>
+              <xs:enumeration value="IFCSWITCHINGDEVICE"/>
+              <xs:enumeration value="IFCSYSTEM"/>
+            </xs:restriction>
+          </name>
+        </entity>
         <property dataType="IFCLABEL">
           <propertySet>
             <simpleValue>SBB-CFF-FFS</simpleValue>
@@ -596,6 +805,25 @@
     <specification name="Sektor (OBJ_FS_86)" identifier="SBB-FDK-OBJ_FS_86" ifcVersion="IFC4X3_ADD2"
         description="Sektor wird als IFCSYSTEM abgebildet, die Bezeichnung folgt dem Muster Sektor &lt;Schlüssel&gt;; der Sammelschienen-Sektor heisst nach seiner Schiene, Sektor SS_1.">
       <applicability minOccurs="0" maxOccurs="unbounded">
+        <entity>
+          <name>
+            <xs:restriction base="xs:string">
+              <xs:enumeration value="IFCACTUATOR"/>
+              <xs:enumeration value="IFCBUILDINGELEMENTPROXY"/>
+              <xs:enumeration value="IFCCABLESEGMENT"/>
+              <xs:enumeration value="IFCCOLUMN"/>
+              <xs:enumeration value="IFCDISCRETEACCESSORY"/>
+              <xs:enumeration value="IFCDISTRIBUTIONBOARD"/>
+              <xs:enumeration value="IFCDISTRIBUTIONSYSTEM"/>
+              <xs:enumeration value="IFCELEMENTASSEMBLY"/>
+              <xs:enumeration value="IFCFOOTING"/>
+              <xs:enumeration value="IFCMECHANICALFASTENER"/>
+              <xs:enumeration value="IFCSPATIALZONE"/>
+              <xs:enumeration value="IFCSWITCHINGDEVICE"/>
+              <xs:enumeration value="IFCSYSTEM"/>
+            </xs:restriction>
+          </name>
+        </entity>
         <property dataType="IFCLABEL">
           <propertySet>
             <simpleValue>SBB-CFF-FFS</simpleValue>
@@ -632,6 +860,25 @@
     <specification name="Schalterantriebssystem (OBJ_FS_175)" identifier="SBB-FDK-OBJ_FS_175" ifcVersion="IFC4X3_ADD2"
         description="Schalterantriebssystem wird als IFCSYSTEM abgebildet, die Bezeichnung folgt dem Muster Schalterantriebssystem .+.">
       <applicability minOccurs="0" maxOccurs="unbounded">
+        <entity>
+          <name>
+            <xs:restriction base="xs:string">
+              <xs:enumeration value="IFCACTUATOR"/>
+              <xs:enumeration value="IFCBUILDINGELEMENTPROXY"/>
+              <xs:enumeration value="IFCCABLESEGMENT"/>
+              <xs:enumeration value="IFCCOLUMN"/>
+              <xs:enumeration value="IFCDISCRETEACCESSORY"/>
+              <xs:enumeration value="IFCDISTRIBUTIONBOARD"/>
+              <xs:enumeration value="IFCDISTRIBUTIONSYSTEM"/>
+              <xs:enumeration value="IFCELEMENTASSEMBLY"/>
+              <xs:enumeration value="IFCFOOTING"/>
+              <xs:enumeration value="IFCMECHANICALFASTENER"/>
+              <xs:enumeration value="IFCSPATIALZONE"/>
+              <xs:enumeration value="IFCSWITCHINGDEVICE"/>
+              <xs:enumeration value="IFCSYSTEM"/>
+            </xs:restriction>
+          </name>
+        </entity>
         <property dataType="IFCLABEL">
           <propertySet>
             <simpleValue>SBB-CFF-FFS</simpleValue>
@@ -668,6 +915,25 @@
     <specification name="Schaltposten (OBJ_FS_90)" identifier="SBB-FDK-OBJ_FS_90" ifcVersion="IFC4X3_ADD2"
         description="Schaltposten wird als IFCELEMENTASSEMBLY, TRACTION_SWITCHING_ASSEMBLY abgebildet, die Bezeichnung folgt dem Muster Schaltposten .+.">
       <applicability minOccurs="0" maxOccurs="unbounded">
+        <entity>
+          <name>
+            <xs:restriction base="xs:string">
+              <xs:enumeration value="IFCACTUATOR"/>
+              <xs:enumeration value="IFCBUILDINGELEMENTPROXY"/>
+              <xs:enumeration value="IFCCABLESEGMENT"/>
+              <xs:enumeration value="IFCCOLUMN"/>
+              <xs:enumeration value="IFCDISCRETEACCESSORY"/>
+              <xs:enumeration value="IFCDISTRIBUTIONBOARD"/>
+              <xs:enumeration value="IFCDISTRIBUTIONSYSTEM"/>
+              <xs:enumeration value="IFCELEMENTASSEMBLY"/>
+              <xs:enumeration value="IFCFOOTING"/>
+              <xs:enumeration value="IFCMECHANICALFASTENER"/>
+              <xs:enumeration value="IFCSPATIALZONE"/>
+              <xs:enumeration value="IFCSWITCHINGDEVICE"/>
+              <xs:enumeration value="IFCSYSTEM"/>
+            </xs:restriction>
+          </name>
+        </entity>
         <property dataType="IFCLABEL">
           <propertySet>
             <simpleValue>SBB-CFF-FFS</simpleValue>
@@ -707,6 +973,25 @@
     <specification name="Sektor trägt eine Darstellungsfarbe" identifier="SBB-FDK-86-FARBE" ifcVersion="IFC4X3_ADD2"
         description='Pset OBJ_FS_86_SPEZ."Darstellungsfarbe Sektor" ist ein Hexwert wie #2E7A4F.'>
       <applicability minOccurs="0" maxOccurs="unbounded">
+        <entity>
+          <name>
+            <xs:restriction base="xs:string">
+              <xs:enumeration value="IFCACTUATOR"/>
+              <xs:enumeration value="IFCBUILDINGELEMENTPROXY"/>
+              <xs:enumeration value="IFCCABLESEGMENT"/>
+              <xs:enumeration value="IFCCOLUMN"/>
+              <xs:enumeration value="IFCDISCRETEACCESSORY"/>
+              <xs:enumeration value="IFCDISTRIBUTIONBOARD"/>
+              <xs:enumeration value="IFCDISTRIBUTIONSYSTEM"/>
+              <xs:enumeration value="IFCELEMENTASSEMBLY"/>
+              <xs:enumeration value="IFCFOOTING"/>
+              <xs:enumeration value="IFCMECHANICALFASTENER"/>
+              <xs:enumeration value="IFCSPATIALZONE"/>
+              <xs:enumeration value="IFCSWITCHINGDEVICE"/>
+              <xs:enumeration value="IFCSYSTEM"/>
+            </xs:restriction>
+          </name>
+        </entity>
         <property dataType="IFCLABEL">
           <propertySet>
             <simpleValue>SBB-CFF-FFS</simpleValue>

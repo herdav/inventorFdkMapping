@@ -793,6 +793,29 @@ class VariantContract(unittest.TestCase):
                 self.assertEqual(row["predefined_type"], entity.predefined_type.values[0], spec.name)
         self.assertGreater(compared, 5)
 
+    def test_a_rule_per_object_type_names_its_entities(self) -> None:
+        """A rule that applies to one FDK object type names in its
+        applicability the entities it looks at, the one it demands among
+        them and the proxy a missing mapping leaves behind.  Without the
+        demanded one a correct part falls outside the rule; without the
+        proxy an unmapped part passes unnoticed."""
+        ids = self.variant.file("simulation", "ids")
+        parsed = parse_ids(ids.read_text(encoding="utf-8"), ids.stem)
+        checked = 0
+        for spec in parsed.specs:
+            by_type = any(f.facet.kind == "property" and f.facet.base_name
+                          and f.facet.base_name.values == ["ObjectTypeID"] for f in spec.applicability)
+            if not by_type:
+                continue
+            checked += 1
+            looked_at = next((f.facet for f in spec.applicability if f.facet.kind == "entity"), None)
+            self.assertIsNotNone(looked_at, spec.name)
+            self.assertIn("IFCBUILDINGELEMENTPROXY", looked_at.name.values, spec.name)
+            demanded = next((f.facet for f in spec.requirements if f.facet.kind == "entity"), None)
+            if demanded is not None:
+                self.assertIn(demanded.name.values[0], looked_at.name.values, spec.name)
+        self.assertGreater(checked, 5)
+
     def test_a_copy_falls_back_to_its_default(self) -> None:
         """Contract D: a variant.yaml with based_on takes every key and
         file it does not carry from the default under variants/."""
