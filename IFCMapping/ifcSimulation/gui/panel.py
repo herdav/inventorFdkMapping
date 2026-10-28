@@ -1,22 +1,22 @@
 """
-SimulationPanel: the switching simulation and the IDS check in one widget.
-Left the views (lenses), the
-switches, the sectors and the check; in the middle the 3D view, and below
-it the logic table when it is docked; right the structure of the IFC and
-the inspector.  The logic table can also live in a window of its own, and
-the report of the check always does; both stay open beside the panel.
+SimulationPanel: die Schaltsimulation und die IDS-Prüfung in einem Widget.
+Links die Ansichten (Linsen), die Schalter, die Sektoren und die Prüfung; in
+der Mitte die 3D-Ansicht, darunter die Logiktabelle, wenn sie angedockt ist;
+rechts die Struktur des IFC und der Inspektor.  Die Logiktabelle kann auch in
+einem eigenen Fenster stehen, der Prüfbericht tut das immer; beide bleiben
+neben dem Panel offen.
 
-It knows files only through load_ifc(), load_json() and set_ids(); the
-standalone window and the IFCMapping app put their own file rows around it
-and decide where a scenario or a report is written and how the IDS is
-opened.  What it tells them:
+Dateien kennt es nur über load_ifc(), load_json() und set_ids(); das
+eigenständige Fenster und die IFCMapping-App legen ihre eigenen Dateizeilen
+darum und entscheiden, wohin ein Szenario oder ein Bericht geschrieben und wie
+die IDS geöffnet wird.  Was es ihnen meldet:
 
-    status(text, level)        one line for a status bar
-    model_loaded(Loaded)       a model was read
-    checked(IdsResult)         the check ran
-    scenario_changed()         a switch moved or the lens changed
-    selection_changed(gid)     the selected element, "" for none
-    ids_requested()            the user wants to open the IDS
+    status(text, level)        eine Zeile für eine Statusleiste
+    model_loaded(Loaded)       ein Modell wurde gelesen
+    checked(IdsResult)         die Prüfung lief
+    scenario_changed()         ein Schalter hat sich bewegt oder die Linse gewechselt
+    selection_changed(gid)     das gewählte Element, "" für keines
+    ids_requested()            der Benutzer will die IDS öffnen
 """
 
 from __future__ import annotations
@@ -44,6 +44,7 @@ from ifcSimulation.simulate import Simulation, simulate
 
 
 class SimulationPanel(QtWidgets.QWidget):
+    """Das Panel von Schritt 3; Signale siehe Moduldokumentation."""
 
     status = QtCore.Signal(str, str)
     model_loaded = QtCore.Signal(object)
@@ -75,9 +76,10 @@ class SimulationPanel(QtWidgets.QWidget):
         self._build()
         self.draw()
 
-    # ── layout ─────────────────────────────────────────────────────────────
+    # ── Aufbau ────────────────────────────────────────────────────────────────
 
     def _build(self) -> None:
+        """Drei Spalten in einem Splitter: Bedienung, 3D-Ansicht, Struktur und Auswahl."""
         layout = QtWidgets.QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
@@ -92,6 +94,7 @@ class SimulationPanel(QtWidgets.QWidget):
         layout.addWidget(self.split, 1)
 
     def _left_column(self) -> QtWidgets.QWidget:
+        """Die linke Spalte: Ansicht, Schaltgeräte, Sektoren und Prüfung, scrollbar."""
         scroll = QtWidgets.QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setMinimumWidth(260)
@@ -134,7 +137,7 @@ class SimulationPanel(QtWidgets.QWidget):
         return scroll
 
     def _centre(self) -> QtWidgets.QWidget:
-        """The 3D view, and below it the place the logic table docks into."""
+        """Die 3D-Ansicht und darunter der Platz, an dem die Logiktabelle andockt."""
         self.centre_split = QtWidgets.QSplitter(QtCore.Qt.Orientation.Vertical)
         box = QtWidgets.QWidget()
         column = QtWidgets.QVBoxLayout(box)
@@ -158,6 +161,7 @@ class SimulationPanel(QtWidgets.QWidget):
         return self.centre_split
 
     def _right_column(self) -> QtWidgets.QWidget:
+        """Die rechte Spalte: Strukturbaum oben, Inspektor unten."""
         split = QtWidgets.QSplitter(QtCore.Qt.Orientation.Vertical)
         split.setMinimumWidth(280)
         top = QtWidgets.QWidget()
@@ -183,9 +187,10 @@ class SimulationPanel(QtWidgets.QWidget):
         split.setSizes([420, 360])
         return split
 
-    # ── configuration ──────────────────────────────────────────────────────
+    # ── Konfiguration ─────────────────────────────────────────────────────────
 
     def set_conventions(self, conv: Conventions) -> None:
+        """Übernimmt neue Konventionen und baut die Linsen danach neu."""
         self.conv = conv
         self.lenses = build_lenses(conv)
         if not any(lens.id == self.lens_id for lens in self.lenses):
@@ -194,7 +199,7 @@ class SimulationPanel(QtWidgets.QWidget):
         self.draw()
 
     def set_ids(self, path: Path | None) -> None:
-        """Loads the IDS to check against; None means no check possible."""
+        """Lädt die IDS, gegen die geprüft wird; None heisst, keine Prüfung möglich."""
         self.ids = None
         self.ids_problem = None
         self.result = None
@@ -210,9 +215,10 @@ class SimulationPanel(QtWidgets.QWidget):
                 self.ids_problem = f"{Path(path).name} ist keine lesbare IDS: {exc}"
         self._render_check()
 
-    # ── loading ────────────────────────────────────────────────────────────
+    # ── Laden ─────────────────────────────────────────────────────────────────
 
     def load_ifc(self, path: Path) -> bool:
+        """Liest ein angereichertes IFC samt Geometrie; False, wenn das misslingt."""
         path = Path(path)
         QtWidgets.QApplication.setOverrideCursor(QtCore.Qt.CursorShape.WaitCursor)
         self.status.emit(f"{path.name} wird gelesen …", "muted")
@@ -231,6 +237,7 @@ class SimulationPanel(QtWidgets.QWidget):
         return True
 
     def load_json(self, path: Path) -> bool:
+        """Liest eine model.json (ohne Geometrie); False, wenn das misslingt."""
         path = Path(path)
         try:
             loaded = load_model_json(path)
@@ -241,6 +248,7 @@ class SimulationPanel(QtWidgets.QWidget):
         return True
 
     def clear(self) -> None:
+        """Vergisst das Modell und leert alle Ansichten."""
         self.current = None
         self.index = None
         self.state = {}
@@ -256,6 +264,7 @@ class SimulationPanel(QtWidgets.QWidget):
         self.draw()
 
     def _apply(self, loaded: Loaded) -> None:
+        """Zeigt ein gelesenes Modell in Grundstellung und meldet model_loaded."""
         self.current = loaded
         self.index = Index(loaded.model)
         self.state = default_state(loaded.model)
@@ -275,15 +284,16 @@ class SimulationPanel(QtWidgets.QWidget):
         self.status.emit(f"Geladen: {self.summary()}", "step")
         self.model_loaded.emit(loaded)
 
-    # ── scenario: switch positions and lens ────────────────────────────────
+    # ── Szenario: Schalterstellungen und Linse ────────────────────────────────
 
     def scenario(self) -> dict:
+        """Was ein Szenario speichert: Modellname, Stellungen, Linse und Palette."""
         return {"model": self.source_name, "state": dict(self.state), "lens": self.lens_id,
                 "palette": self.palette_id}
 
     def apply_scenario(self, data: dict) -> bool:
-        """Takes positions, lens and palette from a saved scenario of the
-        same model."""
+        """Übernimmt Stellungen, Linse und Palette aus einem gespeicherten Szenario
+        desselben Modells."""
         if self.index is None or not data or data.get("model") != self.source_name:
             return False
         for gid, position in (data.get("state") or {}).items():
@@ -300,14 +310,16 @@ class SimulationPanel(QtWidgets.QWidget):
         self.draw()
         return True
 
-    # ── interaction ────────────────────────────────────────────────────────
+    # ── Bedienung ─────────────────────────────────────────────────────────────
 
     def set_lens(self, lens_id: str) -> None:
+        """Wechselt die Ansicht (Linse) und zeichnet neu."""
         self.lens_id = lens_id
         self.draw()
         self.scenario_changed.emit()
 
     def set_palette(self, palette_id: str) -> None:
+        """Wechselt die Farbpalette der Objekttyp-Linse."""
         if palette_id not in PALETTES:
             return
         self.palette_id = palette_id
@@ -316,12 +328,13 @@ class SimulationPanel(QtWidgets.QWidget):
         self.scenario_changed.emit()
 
     def set_focus_type(self, key: str) -> None:
-        """Shows one object type in colour and every other one grey, in the
-        object type view; the same key again, or "", shows all of them."""
+        """Zeigt einen Objekttyp in Farbe und alle anderen grau, in der Ansicht
+        Objekttyp; derselbe Schlüssel noch einmal oder "" zeigt wieder alle."""
         self.focus_type = None if not key or key == self.focus_type else key
         self.draw()
 
     def select(self, gid: str | None) -> None:
+        """Wählt ein Element (ein Port steht für sein Element) in Ansicht, Baum und Inspektor."""
         self.selected = self.index.resolve(gid) if self.index is not None else None
         self.viewer.highlight(self.selected)
         self.tree.select_gid(self.selected)
@@ -329,15 +342,18 @@ class SimulationPanel(QtWidgets.QWidget):
         self.selection_changed.emit(self.selected or "")
 
     def frame(self, gid: str | None) -> None:
+        """Rückt ein Element in der 3D-Ansicht ins Bild."""
         self.viewer.frame_element(self.index.resolve(gid) if self.index is not None else None)
 
     def toggle(self, gid: str, closed: bool) -> None:
+        """Öffnet oder schliesst einen Schalter und rechnet neu."""
         self.state = dict(self.state)
         self.state[gid] = "closed" if closed else "open"
         self.draw()
         self.scenario_changed.emit()
 
     def reset_state(self) -> None:
+        """Setzt alle Schalter zurück in die Grundstellung des Modells."""
         if self.current is None:
             return
         self.state = default_state(self.current.model)
@@ -345,8 +361,8 @@ class SimulationPanel(QtWidgets.QWidget):
         self.scenario_changed.emit()
 
     def apply_state(self, state: dict) -> None:
-        """Sets the positions a state names, a row of the logic table; the
-        other elements keep theirs."""
+        """Setzt die Stellungen, die ein Zustand nennt, eine Zeile der Logiktabelle;
+        die übrigen Elemente behalten ihre."""
         if self.index is None:
             return
         self.state = dict(self.state)
@@ -356,11 +372,11 @@ class SimulationPanel(QtWidgets.QWidget):
         self.draw()
         self.scenario_changed.emit()
 
-    # ── the logic table ────────────────────────────────────────────────────
+    # ── die Logiktabelle ──────────────────────────────────────────────────────
 
     def show_logic_table(self) -> None:
-        """Every combination of positions, docked below the 3D view or in a
-        window of its own, whichever was chosen last."""
+        """Jede Kombination von Stellungen, angedockt unter der 3D-Ansicht oder in
+        einem eigenen Fenster, je nachdem, was zuletzt gewählt wurde."""
         if self.index is None:
             return
         if self.logic_table is None:
@@ -372,7 +388,7 @@ class SimulationPanel(QtWidgets.QWidget):
         self._place_logic_table()
 
     def dock_logic_table(self, docked: bool) -> None:
-        """Puts the logic table below the 3D view, or back into a window."""
+        """Setzt die Logiktabelle unter die 3D-Ansicht oder zurück in ein Fenster."""
         self.logic_docked = docked
         if self.logic_table is None:
             self.show_logic_table()
@@ -380,6 +396,7 @@ class SimulationPanel(QtWidgets.QWidget):
             self._place_logic_table()
 
     def hide_logic_table(self) -> None:
+        """Räumt die Logiktabelle weg, angedockt oder im Fenster."""
         if self.logic_docked:
             self.dock_box.hide()
         elif self.logic_window is not None:
@@ -387,6 +404,7 @@ class SimulationPanel(QtWidgets.QWidget):
 
     @property
     def logic_table_shown(self) -> bool:
+        """True, solange die Logiktabelle sichtbar ist, angedockt oder im Fenster."""
         if self.logic_table is None:
             return False
         if self.logic_docked:
@@ -394,6 +412,7 @@ class SimulationPanel(QtWidgets.QWidget):
         return self.logic_window is not None and self.logic_window.isVisible()
 
     def _place_logic_table(self) -> None:
+        """Setzt die Tabelle an ihren Platz: in den Dock-Bereich oder ins eigene Fenster."""
         table = self.logic_table
         table.set_docked(self.logic_docked)
         if self.logic_docked:
@@ -416,8 +435,8 @@ class SimulationPanel(QtWidgets.QWidget):
         self.logic_window.activateWindow()
 
     def _follow_logic_table(self) -> None:
-        """Another model, or none: a table on screen is built anew for it,
-        one put away is dropped and built when it is asked for again."""
+        """Ein anderes Modell oder keines: Eine sichtbare Tabelle wird dafür neu
+        gebaut, eine weggeräumte verworfen und erst wieder gebaut, wenn man sie verlangt."""
         table = self.logic_table
         if table is None:
             return
@@ -434,14 +453,16 @@ class SimulationPanel(QtWidgets.QWidget):
             self.logic_window.deleteLater()
             self.logic_window = None
 
-    # ── checking ───────────────────────────────────────────────────────────
+    # ── Prüfen ────────────────────────────────────────────────────────────────
 
     @property
     def can_check(self) -> bool:
+        """True, wenn IDS und IFC (mit Entities) geladen sind."""
         return (self.ids is not None and self.current is not None
                 and self.current.entities is not None)
 
     def run_check(self) -> IdsResult | None:
+        """Führt die IDS-Prüfung aus, zeigt das Ergebnis und meldet checked."""
         if not self.can_check:
             return None
         self.result = run_ids(self.ids, self.current.entities)
@@ -452,13 +473,13 @@ class SimulationPanel(QtWidgets.QWidget):
         return self.result
 
     def set_result(self, result: IdsResult | None) -> None:
-        """Shows a result from an earlier run of the same model."""
+        """Zeigt ein Ergebnis aus einem früheren Lauf desselben Modells."""
         self.result = result
         self._render_check()
 
     def show_rules(self) -> None:
-        """The rules of the IDS; from there the IDS itself opens.  Without a
-        readable IDS the host is asked to open it right away."""
+        """Die Regeln der IDS; von dort öffnet sich die IDS selbst.  Ohne lesbare IDS
+        wird der Gastgeber gleich gebeten, sie zu öffnen."""
         if self.ids is None:
             self.ids_requested.emit()
             return
@@ -466,8 +487,8 @@ class SimulationPanel(QtWidgets.QWidget):
                        self.ids_requested.emit).exec()
 
     def show_report(self) -> None:
-        """The report in a window that stays open while objects are chosen
-        from it."""
+        """Der Bericht in einem Fenster, das offen bleibt, während daraus Objekte
+        gewählt werden."""
         if self.result is None or self.index is None:
             return
         self._close_report()
@@ -477,14 +498,16 @@ class SimulationPanel(QtWidgets.QWidget):
         self.report_dialog.raise_()
 
     def _close_report(self) -> None:
+        """Schliesst einen offenen Prüfbericht."""
         if self.report_dialog is not None:
             self.report_dialog.close()
             self.report_dialog.deleteLater()
             self.report_dialog = None
 
-    # ── drawing ────────────────────────────────────────────────────────────
+    # ── Zeichnen ──────────────────────────────────────────────────────────────
 
     def draw(self) -> None:
+        """Simuliert den aktuellen Zustand und bringt alle Ansichten auf diesen Stand."""
         if self.index is None:
             self.switches.render(None, {}, None)
             self.sectors.render(None, {}, None)
@@ -512,6 +535,7 @@ class SimulationPanel(QtWidgets.QWidget):
         self._render_selection()
 
     def _render_selection(self) -> None:
+        """Zeigt das gewählte Element im Inspektor, in der Farbe der aktuellen Linse."""
         if self.index is None or self.sim is None or not self.selected:
             self.inspector.clear()
             return
@@ -522,28 +546,33 @@ class SimulationPanel(QtWidgets.QWidget):
                                     self.current.structure if self.current else [], colour)
 
     def _render_check(self) -> None:
+        """Zeichnet die Prüfkarte; ohne IFC (nur model.json) mit Hinweis."""
         problem = self.ids_problem
         if self.ids is not None and self.current is not None and self.current.entities is None:
             problem = "Für die Prüfung muss ein IFC geladen sein, kein model.json."
         self.check_card.render(self.ids, self.result, self.can_check, problem)
 
-    # ── what the outside wants to know ─────────────────────────────────────
+    # ── was die Umgebung wissen will ──────────────────────────────────────────
 
     @property
     def source_path(self) -> Path | None:
+        """Die Datei des geladenen Modells, oder None."""
         return Path(self.current.source) if self.current and self.current.source else None
 
     @property
     def source_name(self) -> str:
+        """Der Dateiname des geladenen Modells, "" ohne Modell."""
         return self.source_path.name if self.source_path else ""
 
     def summary(self) -> str:
+        """Eine Zeile über das Modell: Bauteile, Sektoren, Schaltgeräte."""
         if self.index is None:
             return "kein Modell"
         return (f"{len(self.index.model['elements'])} Bauteile, "
                 f"{len(self.index.sectors)} Sektoren, {len(self.index.switchable())} Schaltgeräte")
 
     def check_summary(self) -> str:
+        """Eine Zeile über die Prüfung: Sektoren und IDS-Ergebnis."""
         if self.result is None or self.index is None:
             return "nicht geprüft"
         r = self.result
@@ -552,4 +581,5 @@ class SimulationPanel(QtWidgets.QWidget):
                 + (f", {r.untested} ungeprüft" if r.untested else ""))
 
     def snapshot(self) -> QtGui.QImage:
+        """Die 3D-Ansicht als Bild."""
         return self.viewer.snapshot()

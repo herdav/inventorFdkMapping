@@ -1,8 +1,8 @@
 """
-The standalone window of ifcSimulation: a model row and an IDS row above the
-SimulationPanel, report and image buttons below.  The IDS opens in an
-editor of its own; the IDS of a variant stays as it is there, a changed
-copy is saved elsewhere.
+Das eigenständige Fenster von ifcSimulation: eine Modellzeile und eine
+IDS-Zeile über dem SimulationPanel, Knöpfe für Bericht und Bild darunter.  Die
+IDS öffnet in einem eigenen Editor; die IDS einer Variante bleibt dort, wie
+sie ist, eine geänderte Kopie wird anderswo gespeichert.
 """
 
 from __future__ import annotations
@@ -25,6 +25,7 @@ LOCKED_IDS = "Die IDS einer Variante unter variants/, hier schreibgeschützt."
 
 
 class MainWindow(QtWidgets.QMainWindow):
+    """Hauptfenster: Dateizeilen, SimulationPanel und Ergebniszeile."""
 
     def __init__(self, preset: Path | None = None) -> None:
         super().__init__()
@@ -32,6 +33,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.resize(1500, 920)
         self.setAcceptDrops(True)
         self.ids_editor: IdsEditor | None = None
+        # Konventionen aus der ersten Variante; ohne lesbare Variante gelten die Vorgaben
         variant = None
         try:
             variant = default_variant()
@@ -42,14 +44,16 @@ class MainWindow(QtWidgets.QMainWindow):
         if self.conv.ids_path is not None:
             self.ids_field.setText(str(self.conv.ids_path))
         self._ids_changed()
+        # Ohne Vorgabe das neueste angereicherte IFC unter projects/ laden
         model = preset or newest_model(DEFAULT_INPUT)
         if model:
             self.model_field.setText(str(model))
             self._load()
 
-    # ── layout ─────────────────────────────────────────────────────────────
+    # ── Aufbau ────────────────────────────────────────────────────────────────
 
     def _build_ui(self) -> None:
+        """Kopf, Dateizeilen, Panel und Ergebniszeile untereinander."""
         central = QtWidgets.QWidget()
         self.setCentralWidget(central)
         layout = QtWidgets.QVBoxLayout(central)
@@ -67,6 +71,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self._update_buttons()
 
     def _header(self) -> QtWidgets.QWidget:
+        """Titel und Untertitel des Fensters."""
         box = QtWidgets.QWidget()
         column = QtWidgets.QVBoxLayout(box)
         column.setContentsMargins(0, 0, 0, 0)
@@ -82,6 +87,7 @@ class MainWindow(QtWidgets.QMainWindow):
         return box
 
     def _path_row(self, grid, row, label, placeholder, chooser) -> QtWidgets.QLineEdit:
+        """Eine Zeile mit Beschriftung, Pfadfeld und Knopf «Wählen …»; gibt das Feld zurück."""
         grid.addWidget(QtWidgets.QLabel(label), row, 0)
         field = QtWidgets.QLineEdit()
         field.setPlaceholderText(placeholder)
@@ -92,6 +98,7 @@ class MainWindow(QtWidgets.QMainWindow):
         return field
 
     def _paths_box(self) -> QtWidgets.QGroupBox:
+        """Die Dateizeilen für Modell und IDS mit ihren Knöpfen."""
         box = QtWidgets.QGroupBox("Dateien")
         grid = QtWidgets.QGridLayout(box)
         grid.setColumnStretch(1, 1)
@@ -114,6 +121,7 @@ class MainWindow(QtWidgets.QMainWindow):
         return box
 
     def _result_row(self) -> QtWidgets.QHBoxLayout:
+        """Statuszeile und die Knöpfe für Prüfbericht und Bild."""
         row = QtWidgets.QHBoxLayout()
         self.status = QtWidgets.QLabel("Bereit")
         self.status.setObjectName("muted")
@@ -127,9 +135,10 @@ class MainWindow(QtWidgets.QMainWindow):
         row.addWidget(self.image_button)
         return row
 
-    # ── files ──────────────────────────────────────────────────────────────
+    # ── Dateien ───────────────────────────────────────────────────────────────
 
     def _choose_model(self) -> None:
+        """Fragt nach einem Modell und lädt es."""
         start = self.model_field.text() or str(DEFAULT_INPUT)
         path, _ = QtWidgets.QFileDialog.getOpenFileName(
             self, "Modell wählen", start, "IFC oder model.json (*.ifc *.json);;Alle Dateien (*)")
@@ -138,6 +147,7 @@ class MainWindow(QtWidgets.QMainWindow):
             self._load()
 
     def _choose_ids(self) -> None:
+        """Fragt nach einer IDS und übernimmt sie."""
         start = self.ids_field.text() or str(DEFAULT_INPUT)
         path, _ = QtWidgets.QFileDialog.getOpenFileName(
             self, "IDS wählen", start, "IDS (*.ids *.xml);;Alle Dateien (*)")
@@ -146,11 +156,13 @@ class MainWindow(QtWidgets.QMainWindow):
             self._ids_changed()
 
     def _ids_changed(self) -> None:
+        """Gibt die IDS im Feld an das Panel weiter."""
         text = self.ids_field.text().strip()
         self.panel.set_ids(Path(text) if text else None)
         self._update_buttons()
 
     def _edit_ids(self) -> None:
+        """Öffnet die IDS im Editor; ohne Pfad zuerst die Dateiauswahl."""
         text = self.ids_field.text().strip()
         if not text:
             self._choose_ids()
@@ -160,6 +172,7 @@ class MainWindow(QtWidgets.QMainWindow):
             self.ids_editor = IdsEditor(self)
             self.ids_editor.saved.connect(lambda _: self._ids_changed())
             self.ids_editor.copy_requested.connect(self._save_ids_copy)
+        # Neu laden, wenn eine andere Datei verlangt ist oder nichts ungespeichert ist
         if self.ids_editor.path != path or not self.ids_editor.editor.dirty:
             if self.ids_editor.isVisible() and not self.ids_editor.confirm_close():
                 return
@@ -169,6 +182,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.ids_editor.activateWindow()
 
     def _load_editor(self, path: Path) -> None:
+        """Lädt eine IDS in den Editor; die IDS einer Variante schreibgeschützt."""
         try:
             locked = path.resolve().is_relative_to(VARIANTS_DIR.resolve())
         except OSError:
@@ -179,6 +193,7 @@ class MainWindow(QtWidgets.QMainWindow):
             self.ids_editor.load(path)
 
     def _save_ids_copy(self) -> None:
+        """Speichert die IDS aus dem Editor als Kopie und arbeitet mit der Kopie weiter."""
         source = self.ids_editor.path if self.ids_editor is not None else None
         if source is None:
             return
@@ -193,6 +208,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self._load_editor(Path(target))
 
     def _load(self) -> None:
+        """Lädt die Datei aus der Modellzeile: .json als model.json, sonst als IFC."""
         text = self.model_field.text().strip()
         if not text:
             return
@@ -207,11 +223,13 @@ class MainWindow(QtWidgets.QMainWindow):
         self._update_buttons()
 
     def dragEnterEvent(self, event: QtGui.QDragEnterEvent) -> None:    # noqa: N802
+        """Nimmt gezogene IFC-, JSON- und IDS-Dateien an."""
         urls = event.mimeData().urls()
         if urls and urls[0].toLocalFile().lower().endswith((".ifc", ".json", ".ids")):
             event.acceptProposedAction()
 
     def dropEvent(self, event: QtGui.QDropEvent) -> None:              # noqa: N802
+        """Eine gezogene IDS kommt in die IDS-Zeile, alles andere wird als Modell geladen."""
         path = event.mimeData().urls()[0].toLocalFile()
         if path.lower().endswith(".ids"):
             self.ids_field.setText(path)
@@ -220,19 +238,22 @@ class MainWindow(QtWidgets.QMainWindow):
             self.model_field.setText(path)
             self._load()
 
-    # ── results ────────────────────────────────────────────────────────────
+    # ── Ergebnisse ────────────────────────────────────────────────────────────
 
     def _set_status(self, text: str, level: str) -> None:
+        """Zeigt eine Statuszeile in der Farbe der Stufe und führt den Fenstertitel nach."""
         self.status.setText(text)
         self.status.setStyleSheet(f"color: {COLOURS.get(level, COLOURS['muted'])};")
         self.setWindowTitle(f"ifcSimulation: {self.panel.source_name}" if self.panel.source_name
                             else "ifcSimulation: Schaltsimulation")
 
     def _update_buttons(self) -> None:
+        """Bericht und Bild gehen nur, wenn es ein Ergebnis bzw. ein Modell gibt."""
         self.report_button.setEnabled(self.panel.result is not None)
         self.image_button.setEnabled(self.panel.current is not None)
 
     def _save_report(self) -> None:
+        """Speichert den Prüfbericht als Markdown."""
         if self.panel.result is None or self.panel.index is None:
             return
         DEFAULT_OUT.mkdir(parents=True, exist_ok=True)
@@ -245,6 +266,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self._set_status(f"Prüfbericht gespeichert: {path}", "step")
 
     def _save_image(self) -> None:
+        """Speichert die 3D-Ansicht als PNG."""
         if self.panel.current is None:
             return
         DEFAULT_OUT.mkdir(parents=True, exist_ok=True)
@@ -254,6 +276,8 @@ class MainWindow(QtWidgets.QMainWindow):
 
 
 def main() -> int:
+    # OpenGL 3.3 Core für die 3D-Ansicht, gesetzt bevor die Anwendung entsteht
+    """Startet das Fenster; ein erstes Argument ist das Modell, das geladen wird."""
     fmt = QtGui.QSurfaceFormat()
     fmt.setVersion(3, 3)
     fmt.setProfile(QtGui.QSurfaceFormat.OpenGLContextProfile.CoreProfile)

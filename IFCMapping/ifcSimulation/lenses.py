@@ -1,16 +1,16 @@
 """
-A lens answers one question: what colour is this element right now?
+Eine Linse beantwortet eine Frage: Welche Farbe hat dieses Element gerade?
 
     lens.paint(element, context) -> (colour, opacity)
 
-The 3D view knows nothing about sectors or states, it asks a lens.  Every
-new use case is a new lens, not a new application.  On screen a lens is
-called "Ansicht".  Two lenses: the switching state, which paints a live
-element in the colour of its sector, and the object type, which takes its
-colours from one of the palettes below and can show one type alone, in
-its colour, with every other one grey.  The state colour is also what the
-lists and the inspector show next to a name, so one rule holds
-everywhere: sector colour means live, grey means dead.
+Die 3D-Ansicht weiss nichts von Sektoren oder Zuständen, sie fragt eine
+Linse.  Jeder neue Anwendungsfall ist eine neue Linse, keine neue Anwendung.
+Am Bildschirm heisst eine Linse «Ansicht».  Zwei Linsen: der Schaltzustand,
+der ein Element unter Spannung in der Farbe seines Sektors malt, und der
+Objekttyp, der seine Farben aus einer der Paletten unten nimmt und einen Typ
+allein zeigen kann, in seiner Farbe, alle anderen grau.  Die Zustandsfarbe
+zeigen auch die Listen und der Inspektor neben einem Namen, damit überall
+dieselbe Regel gilt: Sektorfarbe heisst unter Spannung, grau heisst spannungslos.
 """
 
 from __future__ import annotations
@@ -24,11 +24,11 @@ from ifcSimulation.model import origin_ports
 from ifcSimulation.simulate import DEAD, LIVE
 
 GREY = "#8c8f93"
-FOCUS_OTHERS = 0.3            # opacity of the other types while one is shown alone
+FOCUS_OTHERS = 0.3            # Deckkraft der anderen Typen, während einer allein gezeigt wird
 
-# The palettes of the object type lens: id -> (name on screen, colours).
-# One colour per FDK object type, in the sorted order of the ids, so the
-# same type keeps its colour across models of the same variant.
+# Die Paletten der Objekttyp-Linse: id -> (Name am Bildschirm, Farben).
+# Eine Farbe pro FDK-Objekttyp, in der sortierten Reihenfolge der ids, damit
+# derselbe Typ über Modelle derselben Variante seine Farbe behält.
 PALETTES: dict[str, tuple[str, list[str]]] = {
     "okabe-ito": ("Farbsicher (Okabe-Ito)", [
         "#e69f00", "#56b4e9", "#009e73", "#f0e442", "#0072b2", "#d55e00",
@@ -47,48 +47,52 @@ DEFAULT_PALETTE = "okabe-ito"
 
 
 def palette(palette_id: str | None) -> list[str]:
+    """Die Farben einer Palette; unbekannte id ergibt die Vorgabe."""
     return PALETTES.get(palette_id or "", PALETTES[DEFAULT_PALETTE])[1]
 
 
 @dataclass
 class Context:
+    """Was eine Linse zum Malen braucht: Index, Zustand, Simulation, Farben."""
     index: object
     state: dict
     sim: object
     conv: Conventions = field(default_factory=Conventions)
     colours: list[str] = field(default_factory=lambda: palette(DEFAULT_PALETTE))
     fdk_types: list[str] | None = None
-    sectors_of: dict[str, dict] | None = None      # gid -> sector, built once
-    focus: str | None = None                       # the object type shown alone, None for all
+    sectors_of: dict[str, dict] | None = None      # gid -> Sektor, einmal aufgebaut
+    focus: str | None = None                       # der allein gezeigte Objekttyp, None für alle
 
     def sector_of(self, gid: str) -> dict | None:
-        """The sector an element belongs to: as the device that feeds it
-        (the owner of one of the sector's origin ports), as a member, as
-        the zone it serves, or as a device whose port is wired to a part of
-        exactly one sector.  A feeding bay is also a member of the busbar
-        sector; the sector it feeds wins, so the bay carries that colour
-        while the busbar sector, which has none, keeps its members in the
-        plain live colour.  A busbar wired to bays of several sectors and
-        an insulator between two sectors keep the plain live colour too."""
+        """Der Sektor, zu dem ein Element gehört: als das Gerät, das ihn speist (der
+        Besitzer eines seiner Ursprungsports), als Mitglied, als versorgte Zone oder
+        als Gerät, dessen Port an ein Teil genau eines Sektors angeschlossen ist.  Ein
+        Einspeisefeld ist auch Mitglied des Sammelschienensektors; der Sektor, den es
+        speist, gewinnt, so trägt das Feld dessen Farbe, während der
+        Sammelschienensektor, der keine hat, seine Mitglieder in der einfachen
+        Spannungsfarbe zeigt.  Eine Sammelschiene, die an Felder mehrerer Sektoren
+        angeschlossen ist, und ein Isolator zwischen zwei Sektoren behalten ebenfalls
+        die einfache Spannungsfarbe."""
         if self.sectors_of is None:
             found: dict[str, dict] = {}
-            parts: dict[str, dict] = {}                 # members and zones only
+            parts: dict[str, dict] = {}                 # nur Mitglieder und Zonen
             for s in self.index.sectors:
                 for member in (s.get("members") or []) + (s.get("serves") or []):
                     if s.get("busbar"):
                         parts.setdefault(member, s)
                     else:
-                        parts[member] = s               # a coloured sector wins over the busbar
+                        parts[member] = s               # ein farbiger Sektor gewinnt gegen die Sammelschiene
                 for port_id in origin_ports(s):
                     origin = self.index.ports.get(port_id)
                     owner = origin.get("el") if origin else None
                     if not owner:
                         continue
-                    # a bay switches its own sector and, from the other side,
-                    # the busbar sector of a second frame: its own sector wins
+                    # ein Feld schaltet seinen eigenen Sektor und, von der anderen Seite, den
+                    # Sammelschienensektor eines zweiten Gerüsts: sein eigener Sektor gewinnt
                     if owner not in found or (found[owner].get("busbar") and not s.get("busbar")):
                         found[owner] = s
             found = {**parts, **found}
+            # übrige Geräte: der Sektor der Teile, an die ihre Ports angeschlossen sind, wenn es genau einer ist
             neighbours: dict[str, set[str]] = {}
             for c in self.index.model.get("connections", []):
                 if (c.get("systemType") or POWER) != POWER:
@@ -111,14 +115,15 @@ class Context:
         return self.sectors_of.get(gid)
 
     def types(self) -> list[str]:
-        """The object types in the model, sorted, built once: the FDK id, or
-        the type name of an object outside the catalogue (the perimeter)."""
+        """Die Objekttypen im Modell, sortiert, einmal aufgebaut: die FDK-id oder der
+        Typname eines Objekts ausserhalb des Katalogs (der Perimeter)."""
         if self.fdk_types is None:
             self.fdk_types = sorted({type_key(e) for e in self.index.model.get("elements", [])
                                      if type_key(e)})
         return self.fdk_types
 
     def type_colour(self, key: str | None) -> str | None:
+        """Die Farbe eines Objekttyps aus der gewählten Palette; None, wenn unbekannt."""
         if not key:
             return None
         types = self.types()
@@ -126,22 +131,24 @@ class Context:
 
 
 def type_key(el: dict) -> str | None:
-    """What the object type lens keys an element by."""
+    """Wonach die Objekttyp-Linse ein Element einordnet."""
     return el.get("fdk") or el.get("type") or None
 
 
 @dataclass(frozen=True)
 class Lens:
+    """Eine Linse: id, Name am Bildschirm und die Malfunktion."""
     id: str
     label: str
     paint: Callable[[dict, Context], tuple[str, float]]
 
 
 def state_colour(el: dict, ctx: Context) -> tuple[str, float]:
-    """Live in the colour of its sector; in the plain live colour when it
-    belongs to no sector (busbar, feeder bay) or its sector is dead (an
-    open bay that is still under tension on the busbar side); grey when
-    dead; faint when it has no power ports at all."""
+    """Unter Spannung in der Farbe seines Sektors; in der einfachen Spannungsfarbe,
+    wenn es zu keinem Sektor gehört (Sammelschiene, Einspeisefeld) oder sein
+    Sektor spannungslos ist (ein offenes Feld, das auf der Seite der Sammelschiene
+    noch unter Spannung steht); grau, wenn spannungslos; blass, wenn es gar keine
+    Leistungsports hat."""
     state = ctx.sim.element_state.get(el["gid"])
     if state == LIVE:
         sector = ctx.sector_of(el["gid"])
@@ -154,6 +161,7 @@ def state_colour(el: dict, ctx: Context) -> tuple[str, float]:
 
 
 def build_lenses(conv: Conventions | None = None) -> list[Lens]:
+    """Die beiden Linsen der Simulation: Schaltzustand und Objekttyp."""
     conv = conv or Conventions()
 
     def objekttyp(el: dict, ctx: Context) -> tuple[str, float]:

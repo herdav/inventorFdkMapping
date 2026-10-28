@@ -1,6 +1,6 @@
 """
-The dialogs of the simulation: the rules of an IDS before anything is
-checked, the report afterwards, and saving the view as an image.
+Die Dialoge der Simulation: die Regeln einer IDS, bevor etwas geprüft wird,
+der Bericht danach und das Speichern der Ansicht als Bild.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ CARDINALITY = {"required": "required", "prohibited": "prohibited", "optional": "
 
 
 def word(text: str) -> QtWidgets.QLabel:
-    """A muted word between chips; unlike muted() it does not wrap."""
+    """Ein gedämpftes Wort zwischen Chips; anders als muted() bricht es nicht um."""
     label = QtWidgets.QLabel(text)
     label.setObjectName("muted")
     return label
@@ -26,8 +26,8 @@ MARK_COLOUR = {"pass": COLOURS["step"], "fail": COLOURS["error"], "untested": CO
 
 
 class IdsRulesDialog(ScrollDialog):
-    """What the IDS asks, rule by rule, before anything is checked.  on_run
-    starts the check, on_open opens the IDS itself; either may be None."""
+    """Was die IDS verlangt, Regel für Regel, bevor etwas geprüft wird.  on_run
+    startet die Prüfung, on_open öffnet die IDS selbst; beide dürfen None sein."""
 
     def __init__(self, parent, ids: Ids, on_run, on_open=None) -> None:
         super().__init__(parent, ids.title, ids.description or "")
@@ -56,6 +56,9 @@ class IdsRulesDialog(ScrollDialog):
             self.add_footer_button("Prüfung starten", lambda: (self.accept(), on_run()), primary=True)
 
     def _rule_card(self, number: int, spec) -> QtWidgets.QFrame:
+        """Eine Karte pro Regel: Nummer, Name, Beschreibung, darunter Applicability und
+        Requirements nebeneinander.
+        """
         card = QtWidgets.QFrame()
         card.setObjectName("card")
         column = QtWidgets.QVBoxLayout(card)
@@ -81,8 +84,8 @@ class IdsRulesDialog(ScrollDialog):
 
     @staticmethod
     def _constraint_parts(facet, d: dict) -> list[QtWidgets.QWidget]:
-        """One line: a word that says how the values apply, then the values
-        as chips.  Nothing is said twice."""
+        """Eine Zeile: ein Wort, das sagt, wie die Werte gelten, dann die Werte als
+        Chips.  Nichts wird doppelt gesagt."""
         if d["type"] == "broken":
             return [word(d["constraint"])]
         if d["type"] == "exists":
@@ -94,7 +97,7 @@ class IdsRulesDialog(ScrollDialog):
         if d["values"]:
             parts += [chip(v, mono=d["type"] == "pattern") for v in d["values"]]
         else:
-            parts.append(word(d["constraint"]))          # a range: "mindestens 3 und höchstens 10"
+            parts.append(word(d["constraint"]))          # ein Bereich: «mindestens 3 und höchstens 10»
         if facet.kind == "entity" and facet.predefined_type is not None:
             parts.append(word("mit PredefinedType"))
             values = facet.predefined_type.values
@@ -103,6 +106,7 @@ class IdsRulesDialog(ScrollDialog):
 
     @staticmethod
     def _occurrence(spec) -> str | None:
+        """minOccurs / maxOccurs in Worten; None, wenn es keine Grenze gibt."""
         parts = []
         if spec.min_occurs > 0:
             parts.append(f"mindestens {spec.min_occurs}")
@@ -112,6 +116,9 @@ class IdsRulesDialog(ScrollDialog):
 
     def _facet_column(self, heading_text: str, entries, with_cardinality: bool,
                       note: str | None) -> QtWidgets.QWidget:
+        """Eine Spalte mit Überschrift und einer Zeile pro Facet, bei Requirements mit
+        cardinality.
+        """
         box = QtWidgets.QWidget()
         column = QtWidgets.QVBoxLayout(box)
         column.setContentsMargins(0, 0, 0, 0)
@@ -143,8 +150,8 @@ class IdsRulesDialog(ScrollDialog):
 
 
 class IdsReportDialog(ScrollDialog):
-    """The result, rule by rule.  A click on a name selects the object in
-    the window behind; the report stays open, the panel shows it modeless."""
+    """Das Ergebnis, Regel für Regel.  Ein Klick auf einen Namen wählt das Objekt
+    im Fenster dahinter; der Bericht bleibt offen, das Panel zeigt ihn nicht-modal."""
 
     def __init__(self, parent, result: IdsResult, model_name: str, on_select) -> None:
         super().__init__(parent, "Prüfbericht", f"{result.title}, geprüft an {model_name}")
@@ -186,12 +193,13 @@ class IdsReportDialog(ScrollDialog):
         self.add_footer_button("Schliessen", self.accept, primary=True)
 
     def choose(self, gid: str) -> None:
-        """Selects an object in the window behind; the report stays open."""
+        """Wählt ein Objekt im Fenster dahinter; der Bericht bleibt offen."""
         if self.on_select is not None:
             self.on_select(gid)
 
 
 def save_image_dialog(parent, image: QtGui.QImage, suggested: Path) -> Path | None:
+    """Fragt nach einem Dateinamen und speichert das Bild als PNG; None bei Abbruch."""
     path, _ = QtWidgets.QFileDialog.getSaveFileName(
         parent, "Ansicht speichern", str(suggested), "PNG-Bild (*.png)")
     if not path:

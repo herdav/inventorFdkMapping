@@ -1,22 +1,24 @@
 """
-IDS 1.0: reads a buildingSMART Information Delivery Specification and holds
-the loaded IFC against it.
+IDS 1.0: liest eine buildingSMART Information Delivery Specification und
+prüft das geladene IFC dagegen.
 
-The supported subset, stated here so nobody has to guess from the code:
+Der unterstützte Umfang, hier festgehalten, damit niemand ihn aus dem Code
+erraten muss:
 
     facets        entity, attribute, property
     restrictions  simpleValue, xs:enumeration, xs:pattern, xs:length,
                   xs:minLength, xs:maxLength, xs:minInclusive, xs:maxInclusive,
                   xs:minExclusive, xs:maxExclusive
     cardinality   required, prohibited, optional
-    applicability minOccurs / maxOccurs on the number of matching objects
+    applicability minOccurs / maxOccurs auf die Anzahl passender Objekte
 
-classification, material and partOf are not implemented.  A specification
-that uses one is reported as untested, never as passed: a green tick for a
-rule nobody checked is worse than no rule at all.
+classification, material und partOf sind nicht umgesetzt.  Eine
+Specification, die eine davon braucht, gilt als ungeprüft, nie als erfüllt:
+Ein grünes Häkchen für eine Regel, die niemand geprüft hat, ist schlimmer als
+gar keine Regel.
 
-What it checks against is `entities` from ifcSimulation.ifc: IFC class,
-PredefinedType, plain attributes and property sets, all as written.
+Geprüft wird gegen `entities` aus ifcSimulation.ifc: IFC-Klasse,
+PredefinedType, einfache Attribute und Property Sets, alles wie geschrieben.
 """
 
 from __future__ import annotations
@@ -33,18 +35,20 @@ UNSUPPORTED = ("classification", "material", "partOf")
 FACET_TAGS = ("entity", "attribute", "property") + UNSUPPORTED
 
 
-# ── data ─────────────────────────────────────────────────────────────────
+# ── Daten ─────────────────────────────────────────────────────────────────
 
 @dataclass
 class Matcher:
+    """Ein idsValue als Prüffunktion plus Satz, der sagt, was verlangt ist."""
     type: str                       # simple | enum | pattern | range
     values: list[str]
-    wanted: str                     # the sentence that says what was wanted
+    wanted: str                     # der Satz, der sagt, was verlangt war
     test: Callable[[object], bool]
 
 
 @dataclass
 class Facet:
+    """Eine Facet der IDS; broken nennt, warum sie nicht prüfbar ist."""
     kind: str                       # entity | attribute | property | unsupported
     name: Matcher | None = None
     predefined_type: Matcher | None = None
@@ -57,6 +61,7 @@ class Facet:
 
 @dataclass
 class Requirement:
+    """Eine Facet unter requirements mit ihrer cardinality."""
     facet: Facet
     cardinality: str = "required"
     instructions: str | None = None
@@ -64,6 +69,7 @@ class Requirement:
 
 @dataclass
 class Spec:
+    """Eine Specification: Applicability, Requirements und was davon ungeprüft bleibt."""
     name: str
     description: str | None
     instructions: str | None
@@ -77,6 +83,7 @@ class Spec:
 
 @dataclass
 class Ids:
+    """Eine ganze IDS-Datei: die Angaben aus <info> und die Specifications."""
     title: str
     description: str | None
     version: str | None
@@ -91,6 +98,7 @@ class Ids:
 
 @dataclass
 class SpecResult:
+    """Das Ergebnis einer Specification; failures nennt Objekt und Grund."""
     name: str
     description: str | None
     instructions: str | None
@@ -103,6 +111,7 @@ class SpecResult:
 
 @dataclass
 class IdsResult:
+    """Das Ergebnis einer ganzen IDS mit den Zählern über alle Specifications."""
     title: str
     description: str | None
     entities: int
@@ -114,29 +123,34 @@ class IdsResult:
     scope: dict = field(default_factory=dict)
 
 
-# ── parsing ──────────────────────────────────────────────────────────────
+# ── Lesen ─────────────────────────────────────────────────────────────────
 
 def local(tag: str) -> str:
+    """Der Tagname ohne XML-Namespace."""
     return tag.split("}")[-1]
 
 
 def kids(el: ET.Element | None, name: str) -> list[ET.Element]:
+    """Die direkten Kinder mit diesem Tagnamen."""
     if el is None:
         return []
     return [c for c in el if local(c.tag) == name]
 
 
 def kid(el: ET.Element | None, name: str) -> ET.Element | None:
+    """Das erste direkte Kind mit diesem Tagnamen."""
     found = kids(el, name)
     return found[0] if found else None
 
 
 def text_of(el: ET.Element | None) -> str | None:
+    """Der getrimmte Text eines Elements; None, wenn leer."""
     t = (el.text or "").strip() if el is not None else ""
     return t or None
 
 
 def parse_ids(xml: str, fallback_title: str) -> Ids:
+    """Liest den Text einer IDS-Datei; wirft ValueError, wenn er keine IDS ist."""
     try:
         root = ET.fromstring(xml)
     except ET.ParseError as exc:
@@ -169,6 +183,7 @@ def parse_ids(xml: str, fallback_title: str) -> Ids:
 
 
 def read_spec(node: ET.Element) -> Spec:
+    """Liest eine <specification>; nicht prüfbare Facets landen in untested."""
     applicability_node = kid(node, "applicability")
     untested: list[str] = []
     applicability = [Requirement(facet=f, cardinality="required")
@@ -188,6 +203,7 @@ def read_spec(node: ET.Element) -> Spec:
 
 
 def read_facets(parent: ET.Element | None, untested: list[str]) -> list[tuple[Facet, ET.Element]]:
+    """Die Facets unter parent; jede nicht prüfbare wird in untested vermerkt."""
     if parent is None:
         return []
     out = []
@@ -211,6 +227,7 @@ def read_facets(parent: ET.Element | None, untested: list[str]) -> list[tuple[Fa
 
 
 def read_facet(node: ET.Element) -> Facet:
+    """Eine Facet-Node als Facet; nicht unterstützte Arten sind broken."""
     tag = local(node.tag)
     if tag in UNSUPPORTED:
         return Facet(kind=tag, broken=f"Facet <{tag}> wird nicht geprüft")
@@ -230,14 +247,15 @@ def read_facet(node: ET.Element) -> Facet:
 
 
 def cardinality_of(node: ET.Element) -> str:
+    """Die cardinality einer Requirement; fehlt sie oder ist sie unbekannt, required."""
     raw = node.get("cardinality")
     return raw if raw in CARDINALITIES else "required"
 
 
 def matcher(node: ET.Element | None, label: str, upper: bool = False):
-    """An idsValue becomes a predicate plus a sentence that says what it
-    wanted, so a failing object can be told why.  Returns a Matcher, None
-    when the node is absent, or a str naming what is broken."""
+    """Ein idsValue wird zur Prüffunktion plus einem Satz, der sagt, was verlangt
+    war, damit ein fehlerhaftes Objekt den Grund erfährt.  Gibt einen Matcher
+    zurück, None, wenn die Node fehlt, oder einen str, der nennt, was kaputt ist."""
     if node is None:
         return None
 
@@ -309,10 +327,10 @@ def is_number(v) -> bool:
         return False
 
 
-# ── describing ───────────────────────────────────────────────────────────
+# ── Beschreiben ───────────────────────────────────────────────────────────
 
 def describe_facet(facet: Facet) -> dict:
-    """A facet in words: subject, constraint, concrete values, type."""
+    """Eine Facet in Worten: Gegenstand, Einschränkung, konkrete Werte, Typ."""
     if facet.broken:
         return {"subject": f"<{facet.kind}>", "constraint": "wird nicht geprüft",
                 "values": [], "type": "broken"}
@@ -334,14 +352,16 @@ def describe_facet(facet: Facet) -> dict:
 
 
 def plain(m: Matcher | None) -> str:
+    """Der Wert eines Matchers für den Fliesstext: der einfache Wert oder der Satz."""
     if m is None:
         return "?"
     return m.values[0] if m.type == "simple" else m.wanted
 
 
-# ── checking ─────────────────────────────────────────────────────────────
+# ── Prüfen ────────────────────────────────────────────────────────────────
 
 def run_ids(ids: Ids, entities: list[dict]) -> IdsResult:
+    """Prüft alle Specifications gegen die Entities und zählt die Ergebnisse."""
     specs = [run_spec(spec, entities) for spec in ids.specs]
     result = IdsResult(title=ids.title, description=ids.description,
                        entities=len(entities), specs=specs)
@@ -353,6 +373,9 @@ def run_ids(ids: Ids, entities: list[dict]) -> IdsResult:
 
 
 def run_spec(spec: Spec, entities: list[dict]) -> SpecResult:
+    """Prüft eine Specification: erst Applicability filtern, dann jede Requirement
+    pro Objekt, zuletzt minOccurs / maxOccurs.
+    """
     head = dict(name=spec.name, description=spec.description, instructions=spec.instructions)
     if spec.untested:
         return SpecResult(**head, status="untested", applicable=0, passed=0,
@@ -387,6 +410,9 @@ def run_spec(spec: Spec, entities: list[dict]) -> SpecResult:
 
 
 def check(facet: Facet, e: dict) -> dict:
+    """Prüft eine Facet an einem Objekt: present (gefunden), ok (Wert passt),
+    found (was gefunden wurde) und satisfied (beides).
+    """
     def out(present: bool, ok: bool, found: str | None) -> dict:
         return {"present": present, "ok": ok, "found": found, "satisfied": present and ok}
 
@@ -422,6 +448,7 @@ def check(facet: Facet, e: dict) -> dict:
 
 
 def reason(req: Requirement, r: dict) -> str:
+    """Der Satz, warum ein Objekt eine Requirement verletzt."""
     f = req.facet
     what = ("Entity" if f.kind == "entity"
             else f"Attribute {f.name.wanted if f.name else ''}" if f.kind == "attribute"
@@ -438,6 +465,7 @@ def reason(req: Requirement, r: dict) -> str:
 
 
 def result_markdown(result: IdsResult, model_name: str) -> str:
+    """Das Ergebnis als Markdown-Prüfbericht."""
     lines = [f"# Prüfbericht {result.title}", "",
              f"Geprüft an: `{model_name}`, {result.entities} Objekte", "",
              f"{result.passed} von {result.total} Regeln erfüllt"
@@ -459,26 +487,27 @@ def result_markdown(result: IdsResult, model_name: str) -> str:
     return "\n".join(lines)
 
 
-# ── persistence ──────────────────────────────────────────────────────────
+# ── Speichern ─────────────────────────────────────────────────────────────
 
 def result_to_json(result: IdsResult) -> dict:
-    """The result as plain data, so a window can show it again later."""
+    """Das Ergebnis als einfache Daten, damit ein Fenster es später wieder zeigen kann."""
     return asdict(result)
 
 
 def result_from_json(data: dict) -> IdsResult:
+    """Das Gegenstück zu result_to_json; unbekannte Felder werden übergangen."""
     specs = [SpecResult(**{k: v for k, v in s.items() if k in SpecResult.__dataclass_fields__})
              for s in data.get("specs", [])]
     rest = {k: v for k, v in data.items() if k in IdsResult.__dataclass_fields__ and k != "specs"}
     return IdsResult(specs=specs, **rest)
 
 
-# ── a new IDS ────────────────────────────────────────────────────────────
+# ── Eine neue IDS ─────────────────────────────────────────────────────────
 
 def new_ids_text(title: str, pset: str, key: str) -> str:
-    """The text of a small IDS to start from, with one rule: every switching
-    device carries `key` in the property set `pset` (the designation, as
-    the conventions name it).  parse_ids reads it."""
+    """Der Text einer kleinen IDS als Ausgangspunkt, mit einer Regel: Jedes
+    Schaltgerät trägt `key` im Property Set `pset` (die Bezeichnung, wie die
+    Konventionen sie nennen).  parse_ids liest ihn."""
     rule = f"Jedes Schaltgerät trägt {pset}.{key}"
     return f"""<?xml version="1.0" encoding="UTF-8"?>
 <ids xmlns="http://standards.buildingsmart.org/IDS"

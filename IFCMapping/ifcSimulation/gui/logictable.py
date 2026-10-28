@@ -1,13 +1,13 @@
 """
-The logic table: every combination of switch positions, one row each, with
-what the simulation makes of it for every sector.  A row chosen here is
-set in the panel; when a switch moves in the panel, the table follows, so
-the marked row is always the state on screen.  A 1 stands out: a live
-sector on a light shade of its colour, a closed switch bold on a lighter
-ground.
+Die Logiktabelle: jede Kombination von Schalterstellungen, eine Zeile pro
+Kombination, mit dem, was die Simulation daraus für jeden Sektor macht.  Eine
+hier gewählte Zeile wird im Panel eingestellt; bewegt sich ein Schalter im
+Panel, folgt die Tabelle, so ist die markierte Zeile immer der Zustand am
+Bildschirm.  Eine 1 fällt auf: ein Sektor unter Spannung auf einem hellen Ton
+seiner Farbe, ein geschlossener Schalter fett auf hellerem Grund.
 
-LogicTable is the widget; the panel puts it below the 3D view or into a
-LogicTableWindow of its own and moves it between the two on request.
+LogicTable ist das Widget; das Panel setzt es unter die 3D-Ansicht oder in ein
+eigenes LogicTableWindow und verschiebt es auf Wunsch zwischen beiden.
 """
 
 from __future__ import annotations
@@ -23,26 +23,26 @@ from ifcSimulation.simulate import LIVE, combinations, row_of, simulate
 
 DEFAULT_MARK = "Grundstellung"
 Role = QtCore.Qt.ItemDataRole
-SHADE = 0.45               # how far a live sector's colour is lightened towards white
+SHADE = 0.45               # wie weit die Farbe eines Sektors unter Spannung Richtung Weiss aufgehellt wird
 CLOSED_GROUND = blend(COLOURS["surface"], COLOURS["text"], 0.16)
 
 
 class LogicTableModel(QtCore.QAbstractTableModel):
-    """One row per combination.  Columns: the mark of the default
-    positions, one per switching device (1 closed, 0 open), one per sector
-    (1 live, 0 dead)."""
+    """Eine Zeile pro Kombination.  Spalten: die Marke der Grundstellung, eine pro
+    Schaltgerät (1 geschlossen, 0 offen), eine pro Sektor (1 unter Spannung,
+    0 spannungslos)."""
 
     def __init__(self) -> None:
         super().__init__()
         self.devices: list[dict] = []
         self.sectors: list[dict] = []
-        self.live: list[tuple[bool, ...]] = []        # per row, per sector
+        self.live: list[tuple[bool, ...]] = []        # pro Zeile, pro Sektor
         self.default_row = -1
         self._bold = QtGui.QFont()
         self._bold.setBold(True)
 
     def build(self, index: Index | None) -> str | None:
-        """The rows of a model.  Returns why there are none, or None."""
+        """Die Zeilen eines Modells.  Gibt zurück, warum es keine gibt, oder None."""
         self.beginResetModel()
         self.devices, self.sectors, self.live, self.default_row = [], [], [], -1
         problem = None
@@ -63,10 +63,11 @@ class LogicTableModel(QtCore.QAbstractTableModel):
         return problem
 
     def closed(self, row: int, device: int) -> bool:
+        """Ob das Gerät device in Zeile row geschlossen ist: das passende Bit der Zeilennummer."""
         return bool((row >> (len(self.devices) - 1 - device)) & 1)
 
     def state(self, row: int) -> dict[str, str]:
-        """The positions of one row, every switching device named."""
+        """Die Stellungen einer Zeile, jedes Schaltgerät genannt."""
         return {d["gid"]: "closed" if self.closed(row, i) else "open"
                 for i, d in enumerate(self.devices)}
 
@@ -79,10 +80,10 @@ class LogicTableModel(QtCore.QAbstractTableModel):
         return "sector", column - 1 - len(self.devices)
 
     def sector_ground(self, i: int) -> QtGui.QColor:
-        """The light shade of a sector's colour a live cell sits on."""
+        """Der helle Ton der Sektorfarbe, auf dem eine Zelle unter Spannung liegt."""
         return blend(self.sectors[i].get("colour") or GREY, "#ffffff", SHADE)
 
-    # ── the Qt model ───────────────────────────────────────────────────────
+    # ── das Qt-Modell ─────────────────────────────────────────────────────────
 
     def rowCount(self, parent=QtCore.QModelIndex()) -> int:             # noqa: N802
         return 0 if parent.isValid() else len(self.live)
@@ -93,6 +94,7 @@ class LogicTableModel(QtCore.QAbstractTableModel):
         return 1 + len(self.devices) + len(self.sectors)
 
     def data(self, index: QtCore.QModelIndex, role: int = Role.DisplayRole):
+        """Inhalt und Aussehen einer Zelle: 1/0, zentriert, Farben und Fettdruck für eine 1."""
         if not index.isValid():
             return None
         kind, i = self.column_kind(index.column())
@@ -134,11 +136,11 @@ class LogicTableModel(QtCore.QAbstractTableModel):
 
 
 class LogicTable(QtWidgets.QWidget):
-    """The table with its caption and two buttons: move it between the
-    main window and a window of its own, and put it away."""
+    """Die Tabelle mit Beschriftung und zwei Knöpfen: zwischen Hauptfenster und
+    eigenem Fenster verschieben und wegräumen."""
 
-    chosen = QtCore.Signal(dict)              # the positions of the chosen row
-    dock_toggled = QtCore.Signal()            # into the main window, or out of it
+    chosen = QtCore.Signal(dict)              # die Stellungen der gewählten Zeile
+    dock_toggled = QtCore.Signal()            # ins Hauptfenster oder heraus
     close_requested = QtCore.Signal()
 
     def __init__(self) -> None:
@@ -176,6 +178,7 @@ class LogicTable(QtWidgets.QWidget):
         self.set_docked(False)
 
     def set_docked(self, docked: bool) -> None:
+        """Merkt sich, wo die Tabelle steht, und beschriftet den Knopf passend."""
         self.docked = docked
         if docked:
             self.dock_button.setText("Als Fenster lösen")
@@ -185,7 +188,7 @@ class LogicTable(QtWidgets.QWidget):
             self.dock_button.setToolTip("Die Logiktabelle unter der 3D-Ansicht einfügen")
 
     def set_model(self, index: Index | None, state: dict[str, str]) -> None:
-        """Builds the rows for a model and marks the row of `state`."""
+        """Baut die Zeilen für ein Modell und markiert die Zeile von `state`."""
         QtWidgets.QApplication.setOverrideCursor(QtCore.Qt.CursorShape.WaitCursor)
         try:
             problem = self.model.build(index)
@@ -206,7 +209,7 @@ class LogicTable(QtWidgets.QWidget):
         self.set_state(state)
 
     def set_state(self, state: dict[str, str]) -> None:
-        """Marks the row of these positions without sending it back."""
+        """Markiert die Zeile dieser Stellungen, ohne sie zurückzusenden."""
         if not self.model.live:
             return
         self._quiet = True
@@ -216,10 +219,11 @@ class LogicTable(QtWidgets.QWidget):
             self._quiet = False
 
     def select_row(self, row: int) -> None:
-        """Chooses a row the way a click does."""
+        """Wählt eine Zeile so, wie es ein Klick tut."""
         self._select(row)
 
     def current_row(self) -> int:
+        """Die gewählte Zeile; -1, wenn keine gewählt ist."""
         current = self.table.selectionModel().currentIndex()
         return current.row() if current.isValid() else -1
 
@@ -231,13 +235,14 @@ class LogicTable(QtWidgets.QWidget):
         self.table.scrollTo(index)
 
     def _on_row(self, current: QtCore.QModelIndex, _previous: QtCore.QModelIndex) -> None:
+        """Meldet die Stellungen einer vom Benutzer gewählten Zeile."""
         if self._quiet or not current.isValid():
             return
         self.chosen.emit(self.model.state(current.row()))
 
 
 class LogicTableWindow(QtWidgets.QDialog):
-    """A window of its own for the logic table while it is not docked."""
+    """Ein eigenes Fenster für die Logiktabelle, solange sie nicht angedockt ist."""
 
     def __init__(self, parent: QtWidgets.QWidget | None = None) -> None:
         super().__init__(parent)
@@ -248,5 +253,6 @@ class LogicTableWindow(QtWidgets.QDialog):
         layout.setContentsMargins(18, 14, 18, 12)
 
     def hold(self, table: LogicTable) -> None:
+        """Nimmt die Tabelle in dieses Fenster auf."""
         if table.parentWidget() is not self:
             self.layout().addWidget(table)

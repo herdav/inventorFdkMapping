@@ -1,7 +1,7 @@
 """
-Conventions of the simulation step: which property sets carry catalogue
-reference, designation and sector colour, what the power network is called,
-the colours of the state lens, the IDS of the variant.
+Konventionen des Simulationsschritts: welche Property Sets Katalogreferenz,
+Bezeichnung und Sektorfarbe tragen, wie das Leistungsnetz heisst, die Farben
+der Zustandslinse, die IDS der Variante.
 """
 
 from __future__ import annotations
@@ -13,22 +13,24 @@ from typing import Any
 
 @dataclass(frozen=True)
 class Conventions:
+    """Die Konventionen von Schritt 3; die Vorgaben gelten für den Schaltposten."""
     pset_catalogue: str = "SBB-CFF-FFS"
     pset_designation: str = "SBB-CFF-FFS_LO"
     designation_key: str = "Bezeichnung"
     colour_pset: str = "OBJ_FS_86_SPEZ"
     colour_key: str = "Darstellungsfarbe Sektor"
-    knife_pset: str = "OBJ_FS_27_LO"          # a section insulator with "Trennmesser eingebaut"
-    knife_key: str = "Trennmesser eingebaut"  # = FALSE never conducts and has no position
-    feed_types: frozenset[str] = frozenset({"OBJ_FS_68"})   # the feeder line: its free port is the feed-in
+    knife_pset: str = "OBJ_FS_27_LO"          # ein Streckentrenner mit «Trennmesser eingebaut»
+    knife_key: str = "Trennmesser eingebaut"  # = FALSE leitet nie und hat keine Stellung
+    feed_types: frozenset[str] = frozenset({"OBJ_FS_68"})   # die Speiseleitung: ihr freier Port ist die Einspeisung
     power: str = "ELECTRICAL"
-    colour_live: str = "#d64541"         # under tension, in no sector: the feed colour of step 1
+    colour_live: str = "#d64541"         # unter Spannung, in keinem Sektor: die Einspeisefarbe von Schritt 1
     colour_dead: str = "#7e8388"
     colour_outside: str = "#b9bcc0"
     ids_path: Path | None = None
 
     @classmethod
     def from_variant(cls, variant: Any | None) -> "Conventions":
+        """Liest die Abschnitte mapping und simulation der Variante; was fehlt, bleibt Vorgabe."""
         if variant is None:
             return cls()
         m = variant.section("mapping")

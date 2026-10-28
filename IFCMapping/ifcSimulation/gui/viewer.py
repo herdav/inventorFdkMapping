@@ -1,14 +1,15 @@
 """
-Viewer3D: the 3D view of the simulation, a QOpenGLWidget with one small
-shader.  Everything above this file addresses elements by gid and asks for
-a colour: set_geometry() takes the meshes, paint() the colours, highlight()
-the selection, and a click reports the gid under the cursor.
+Viewer3D: die 3D-Ansicht der Simulation, ein QOpenGLWidget mit einem kleinen
+Shader.  Alles oberhalb dieser Datei spricht Elemente über die gid an und
+verlangt eine Farbe: set_geometry() nimmt die Netze, paint() die Farben,
+highlight() die Auswahl, und ein Klick meldet die gid unter dem Mauszeiger.
 
-The scene is Z-up in metres, like the IFC.  Orbit with the left mouse
-button, pan with the right or middle one, zoom with the wheel, Home or F
-frames everything.  Picking renders the ids into an offscreen buffer and
-reads one pixel back; opaque elements win over translucent ones, so a click
-goes through a see-through mast to the switch behind it.
+Die Szene steht wie das IFC in Metern mit Z nach oben.  Drehen mit der linken
+Maustaste, verschieben mit der rechten oder mittleren, zoomen mit dem Rad,
+Pos1 oder F zeigt alles.  Die Auswahl zeichnet die IDs in einen unsichtbaren
+Puffer und liest ein Pixel zurück; undurchsichtige Elemente gewinnen gegen
+durchscheinende, so geht ein Klick durch einen durchsichtigen Mast hindurch
+auf den Schalter dahinter.
 """
 
 from __future__ import annotations
@@ -26,6 +27,7 @@ from PySide6.QtOpenGLWidgets import QOpenGLWidget
 from common.theme import COLOURS
 from ifcSimulation.model import Mesh
 
+# Die wenigen OpenGL-Konstanten, die hier gebraucht werden
 GL_LINES, GL_TRIANGLES = 0x0001, 0x0004
 GL_FLOAT, GL_UNSIGNED_BYTE, GL_RGBA = 0x1406, 0x1401, 0x1908
 GL_DEPTH_TEST, GL_BLEND, GL_MULTISAMPLE = 0x0B71, 0x0BE2, 0x809D
@@ -33,8 +35,8 @@ GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA = 0x0302, 0x0303
 GL_COLOR_BUFFER_BIT, GL_DEPTH_BUFFER_BIT = 0x4000, 0x0100
 GL_FRAMEBUFFER = 0x8D40
 
-OPAQUE = 0.999                       # opacity at or above this counts as solid
-HOVER_MS = 400                       # pause of the pointer before the designation shows
+OPAQUE = 0.999                       # Deckkraft ab diesem Wert gilt als undurchsichtig
+HOVER_MS = 400                       # Pause des Mauszeigers, bevor die Bezeichnung erscheint
 
 VERTEX_SHADER = """
 #version 330 core
@@ -67,7 +69,7 @@ void main() {
 
 
 class GpuMesh:
-    """One element on the graphics card."""
+    """Ein Element auf der Grafikkarte."""
 
     def __init__(self, vao, vbo, count: int, primitive: int,
                  lo: np.ndarray, hi: np.ndarray) -> None:
@@ -79,13 +81,15 @@ class GpuMesh:
         self.hi = hi
 
     def release(self) -> None:
+        """Gibt Puffer und Vertex Array auf der Grafikkarte frei."""
         self.vbo.destroy()
         self.vao.destroy()
 
 
 class Viewer3D(QOpenGLWidget):
+    """Die 3D-Ansicht; meldet picked(gid) bei einem Klick."""
 
-    picked = QtCore.Signal(str)          # gid, or "" for empty space
+    picked = QtCore.Signal(str)          # gid, oder "" für leeren Raum
 
     def __init__(self) -> None:
         super().__init__()
@@ -118,7 +122,7 @@ class Viewer3D(QOpenGLWidget):
         self._last: QtCore.QPointF | None = None
         self._button = QtCore.Qt.MouseButton.NoButton
 
-        # A pause of the pointer over an element shows its designation.
+        # Eine Pause des Mauszeigers über einem Element zeigt seine Bezeichnung.
         self.setMouseTracking(True)
         self._names: dict[str, str] = {}
         self._hover_at: QtCore.QPointF | None = None
@@ -127,10 +131,10 @@ class Viewer3D(QOpenGLWidget):
         self._hover.setInterval(HOVER_MS)
         self._hover.timeout.connect(self._show_tip)
 
-    # ── public ─────────────────────────────────────────────────────────────
+    # ── öffentlich ────────────────────────────────────────────────────────────
 
     def set_geometry(self, geometry: dict[str, Mesh]) -> None:
-        """Replaces every mesh.  Safe to call before the context exists."""
+        """Ersetzt alle Netze.  Darf aufgerufen werden, bevor der Kontext existiert."""
         self.clear()
         self._pending = dict(geometry)
         self._order = list(geometry.keys())
@@ -142,6 +146,7 @@ class Viewer3D(QOpenGLWidget):
         self.update()
 
     def clear(self) -> None:
+        """Entfernt alle Netze, Farben und die Auswahl, auch auf der Grafikkarte."""
         if self.gl is not None and self._meshes:
             self.makeCurrent()
             for mesh in self._meshes.values():
@@ -159,15 +164,16 @@ class Viewer3D(QOpenGLWidget):
         self.update()
 
     def set_names(self, names: dict[str, str]) -> None:
-        """gid -> what a pause of the pointer over the element shows: its
-        designation, nothing else."""
+        """gid -> was eine Pause des Mauszeigers über dem Element zeigt: seine
+        Bezeichnung, sonst nichts."""
         self._names = dict(names)
 
     def tip_for(self, gid: str | None) -> str:
+        """Der Tooltip-Text für eine gid; leer, wenn keiner bekannt ist."""
         return self._names.get(gid or "", "")
 
     def paint(self, colours: dict[str, tuple[str, float]]) -> None:
-        """gid -> (colour, opacity), from a lens."""
+        """gid -> (Farbe, Deckkraft), aus einer Linse."""
         self._colours = {}
         for gid, (colour, opacity) in colours.items():
             c = QtGui.QColor(colour)
@@ -175,10 +181,12 @@ class Viewer3D(QOpenGLWidget):
         self.update()
 
     def highlight(self, gid: str | None) -> None:
+        """Hebt ein Element hervor; None hebt die Hervorhebung auf."""
         self._highlight = gid or None
         self.update()
 
     def frame_all(self) -> None:
+        """Rückt das ganze Modell ins Bild und baut das Bodenraster passend neu."""
         boxes = [(m.lo, m.hi) for m in self._meshes.values()]
         if not boxes and self._pending:
             boxes = [(m.positions.min(axis=0), m.positions.max(axis=0))
@@ -196,7 +204,7 @@ class Viewer3D(QOpenGLWidget):
         self.update()
 
     def frame_element(self, gid: str | None) -> None:
-        """Brings one element into the middle of the view, close up."""
+        """Holt ein Element in die Mitte der Ansicht, aus der Nähe."""
         mesh = self._meshes.get(gid) if gid else None
         if mesh is None:
             return
@@ -207,9 +215,10 @@ class Viewer3D(QOpenGLWidget):
         self.update()
 
     def snapshot(self) -> QtGui.QImage:
+        """Die Ansicht, wie sie gerade gezeichnet ist, als Bild."""
         return self.grabFramebuffer()
 
-    # ── GL setup ───────────────────────────────────────────────────────────
+    # ── OpenGL einrichten ─────────────────────────────────────────────────────
 
     def initializeGL(self) -> None:                       # noqa: N802
         self.gl = QOpenGLFunctions(self.context())
@@ -219,9 +228,9 @@ class Viewer3D(QOpenGLWidget):
         self.program.addShaderFromSourceCode(QOpenGLShader.ShaderTypeBit.Fragment, FRAGMENT_SHADER)
         if not self.program.link():
             raise RuntimeError("Shader liess sich nicht binden: " + self.program.log())
-        # The scalar goes through glUniform1f by location: PySide6 has no
-        # unambiguous scalar overload of setUniformValue, a wrong pick leaves
-        # the uniform at 0 and the id buffer lit, which breaks picking.
+        # Der Skalar geht per Location über glUniform1f: PySide6 hat keine eindeutige
+        # Skalar-Überladung von setUniformValue; eine falsche Wahl lässt das Uniform
+        # auf 0 und den ID-Puffer beleuchtet, das macht die Auswahl kaputt.
         self._flat = self.program.uniformLocation("flat_")
         self.gl.glEnable(GL_DEPTH_TEST)
         self.gl.glEnable(GL_MULTISAMPLE)
@@ -229,6 +238,9 @@ class Viewer3D(QOpenGLWidget):
         self._rebuild_grid()
 
     def _upload(self, positions: np.ndarray, normals: np.ndarray, primitive: int) -> GpuMesh:
+        """Lädt Positionen und Normalen in einen Puffer auf der Grafikkarte; misst die
+        Hülle (lo, hi) für das Einpassen.
+        """
         data = np.hstack([positions.astype(np.float32), normals.astype(np.float32)])
         data = np.ascontiguousarray(data, dtype=np.float32)
         vao = QOpenGLVertexArrayObject()
@@ -250,13 +262,14 @@ class Viewer3D(QOpenGLWidget):
         return GpuMesh(vao, vbo, len(positions), primitive, lo, hi)
 
     def _upload_pending(self) -> None:
+        """Lädt die Netze, die vor dem OpenGL-Kontext gesetzt wurden, auf die Grafikkarte."""
         for gid, mesh in self._pending.items():
             if len(mesh.positions):
                 self._meshes[gid] = self._upload(mesh.positions, mesh.normals, GL_TRIANGLES)
         self._pending.clear()
 
     def _rebuild_grid(self) -> None:
-        """A ground grid under the model, spacing 1, 2, 5 or 10 metres."""
+        """Ein Bodenraster unter dem Modell, Abstand 1, 2, 5 oder 10 Meter."""
         if self.gl is None:
             return
         if self._grid is not None:
@@ -290,15 +303,17 @@ class Viewer3D(QOpenGLWidget):
         self._grid = self._upload(positions, normals, GL_LINES)
         self.doneCurrent()
 
-    # ── drawing ────────────────────────────────────────────────────────────
+    # ── Zeichnen ──────────────────────────────────────────────────────────────
 
     def _eye(self) -> QVector3D:
+        """Die Kameraposition aus Ziel, Abstand, Drehwinkel (yaw) und Neigung (pitch)."""
         cp = math.cos(self.pitch)
         return self.target + QVector3D(self.distance * cp * math.cos(self.yaw),
                                        self.distance * cp * math.sin(self.yaw),
                                        self.distance * math.sin(self.pitch))
 
     def _mvp(self, width: int, height: int) -> QMatrix4x4:
+        """Projektion mal Ansicht: die Matrix, die der Vertex-Shader bekommt."""
         projection = QMatrix4x4()
         near = max(self.distance * 0.01, 0.01)
         far = self.distance * 20.0 + self.radius * 4.0
@@ -308,10 +323,14 @@ class Viewer3D(QOpenGLWidget):
         return projection * view
 
     def _is_translucent(self, gid: str) -> bool:
+        """True, wenn das Element gerade durchscheinend gemalt wird (nie das hervorgehobene)."""
         colour = self._colours.get(gid)
         return colour is not None and colour.w() < OPAQUE and gid != self._highlight
 
     def paintGL(self) -> None:                            # noqa: N802
+        """Zeichnet Raster, undurchsichtige Elemente und zuletzt die durchscheinenden
+        ohne Tiefenschreiben, damit sie nichts dahinter verdecken.
+        """
         gl = self.gl
         gl.glClearColor(self.background.redF(), self.background.greenF(),
                         self.background.blueF(), 1.0)
@@ -354,6 +373,7 @@ class Viewer3D(QOpenGLWidget):
 
     def _draw_coloured(self, mesh: GpuMesh, colour: QVector4D, highlighted: bool,
                        accent: QtGui.QColor) -> None:
+        """Zeichnet ein Netz in seiner Farbe; hervorgehoben leuchtet es in der Akzentfarbe."""
         if highlighted:
             self.program.setUniformValue("emissive", QVector3D(accent.redF() * 0.45,
                                                                accent.greenF() * 0.45,
@@ -370,12 +390,12 @@ class Viewer3D(QOpenGLWidget):
         self.gl.glDrawArrays(mesh.primitive, 0, mesh.count)
         mesh.vao.release()
 
-    # ── picking ────────────────────────────────────────────────────────────
+    # ── Auswahl per Klick ─────────────────────────────────────────────────────
 
     def _render_ids(self, w: int, h: int) -> None:
-        """Every element in a colour that encodes its index, translucent
-        ones first and opaque ones over them with a fresh depth buffer: an
-        opaque element covers a translucent one no matter which is closer."""
+        """Jedes Element in einer Farbe, die seinen Index kodiert, durchscheinende
+        zuerst und undurchsichtige darüber mit frischem Tiefenpuffer: Ein
+        undurchsichtiges Element verdeckt ein durchscheinendes, egal welches näher ist."""
         gl = self.gl
         gl.glViewport(0, 0, w, h)
         gl.glDisable(GL_BLEND)
@@ -385,7 +405,7 @@ class Viewer3D(QOpenGLWidget):
         self.program.bind()
         self.program.setUniformValue("mvp", self._mvp(self.width(), self.height()))
         self.gl.glUniform1f(self._flat, 1.0)
-        passes: tuple[list, list] = ([], [])             # translucent, opaque
+        passes: tuple[list, list] = ([], [])             # durchscheinend, undurchsichtig
         for i, gid in enumerate(self._order, 1):
             mesh = self._meshes.get(gid)
             if mesh is not None:
@@ -400,9 +420,8 @@ class Viewer3D(QOpenGLWidget):
         self.program.release()
 
     def _read_ids(self, x: int, y: int, w: int, h: int) -> np.ndarray:
-        """Renders the id buffer and reads w x h pixels from (x, y), lower
-        left origin.  Returns indices, 0 for nothing, shape (h, w), top row
-        first."""
+        """Zeichnet den ID-Puffer und liest w x h Pixel ab (x, y), Ursprung unten links.
+        Gibt Indizes zurück, 0 für nichts, Form (h, w), oberste Zeile zuerst."""
         dpr = self.devicePixelRatioF()
         full_w, full_h = max(int(self.width() * dpr), 1), max(int(self.height() * dpr), 1)
         self.makeCurrent()
@@ -423,7 +442,7 @@ class Viewer3D(QOpenGLWidget):
         return ids[::-1]
 
     def pick(self, pos: QtCore.QPointF) -> str | None:
-        """The gid under a widget position, or None."""
+        """Die gid unter einer Widget-Position, oder None."""
         if self.gl is None or not self._meshes:
             return None
         dpr = self.devicePixelRatioF()
@@ -436,9 +455,9 @@ class Viewer3D(QOpenGLWidget):
         return None
 
     def id_map(self) -> dict[str, np.ndarray]:
-        """The whole id buffer as a boolean mask per gid, in device pixels,
-        top row first.  For tests and for anyone who wants to know what a
-        click would hit anywhere."""
+        """Der ganze ID-Puffer als boolesche Maske pro gid, in Gerätepixeln, oberste
+        Zeile zuerst.  Für Tests und für alle, die wissen wollen, was ein Klick
+        irgendwo treffen würde."""
         if self.gl is None or not self._meshes:
             return {}
         dpr = self.devicePixelRatioF()
@@ -446,10 +465,10 @@ class Viewer3D(QOpenGLWidget):
         ids = self._read_ids(0, 0, w, h)
         return {gid: ids == i for i, gid in enumerate(self._order, 1) if gid in self._meshes}
 
-    # ── mouse ──────────────────────────────────────────────────────────────
+    # ── Maus ──────────────────────────────────────────────────────────────────
 
     def _show_tip(self) -> None:
-        """The designation of the element under the resting pointer."""
+        """Die Bezeichnung des Elements unter dem ruhenden Mauszeiger."""
         if self._hover_at is None:
             return
         text = self.tip_for(self.pick(self._hover_at))
@@ -471,11 +490,12 @@ class Viewer3D(QOpenGLWidget):
         self.setFocus()
 
     def mouseMoveEvent(self, event: QtGui.QMouseEvent) -> None:       # noqa: N802
-        if self._last is None:                   # no button held: a hover
+        if self._last is None:                   # keine Taste gedrückt: nur darüberfahren
             self._hover_at = event.position()
             QtWidgets.QToolTip.hideText()
             self._hover.start()
             return
+        # Linke Taste dreht um das Ziel, rechte oder mittlere verschiebt es
         delta = event.position() - self._last
         self._last = event.position()
         if self._button == QtCore.Qt.MouseButton.LeftButton:
@@ -492,6 +512,7 @@ class Viewer3D(QOpenGLWidget):
         self.update()
 
     def mouseReleaseEvent(self, event: QtGui.QMouseEvent) -> None:    # noqa: N802
+        # Ein Klick ohne nennenswerte Bewegung wählt das Element unter dem Zeiger
         moved = (self._press is not None
                  and (event.position() - self._press).manhattanLength() > 4)
         if event.button() == QtCore.Qt.MouseButton.LeftButton and not moved:

@@ -1,24 +1,24 @@
 """
-ifcSimulation — the switching simulation as a Python package.  Reads the enriched IFC (or a model.json), builds
-the port graph, runs the two-valued reachability, colours through lenses and
-checks the model against an IDS.
+ifcSimulation — die Schaltsimulation als Python-Paket.  Liest das angereicherte
+IFC (oder eine model.json), baut den Portgraph, berechnet die zweiwertige
+Erreichbarkeit, färbt über Linsen ein und prüft das Modell gegen eine IDS.
 
-    conventions   property set names, the power network, the colours, the IDS
-    model         Index: the model indexed once, everything else works on it
-    ifc           enriched IFC -> model, geometry, flat entities, structure
-    modeljson     model.json -> model; defaultState from the sidecar
-    graph         adjacency per network, breadth-first reach
-    simulate      LIVE / DEAD / AUSSERHALB, feeders of a sector, islands,
-                  the combinations of the logic table
-    lenses        (element, context) -> colour
-    ids           IDS 1.0: parse, describe, run, report, a new IDS
+    conventions   Property-Set-Namen, das Leistungsnetz, die Farben, die IDS
+    model         Index: das Modell einmal indexiert, alles andere arbeitet darauf
+    ifc           angereichertes IFC -> Modell, Geometrie, flache Entities, Struktur
+    modeljson     model.json -> Modell; defaultState aus der Begleitdatei
+    graph         Adjazenz pro Netz, Erreichbarkeit per Breitensuche
+    simulate      LIVE / DEAD / AUSSERHALB, Einspeiser eines Sektors, Inseln,
+                  die Kombinationen der Logiktabelle
+    lenses        (Element, Kontext) -> Farbe
+    ids           IDS 1.0: lesen, beschreiben, ausführen, berichten, neue IDS
     cli           python -m ifcSimulation model.ifc [--ids rules.ids]
-    gui/          SimulationPanel and the standalone window (ifcSimulationGui.py)
-    tests/        the simulation tests against testanlage.json
+    gui/          SimulationPanel und das eigenständige Fenster (ifcSimulationGui.py)
+    tests/        die Simulationstests gegen testanlage.json
 
-The graph rules: gid is the only key, power and
-control never touch, the simulation is two-valued, a sector is live exactly
-when its origin port is reachable, an insulator never conducts.
+Die Graphregeln: gid ist der einzige Schlüssel, Leistungs- und Steuernetz
+berühren sich nie, die Simulation ist zweiwertig, ein Sektor steht genau dann
+unter Spannung, wenn sein Ursprungsport erreichbar ist, ein Isolator leitet nie.
 """
 
 from ifcSimulation.conventions import Conventions

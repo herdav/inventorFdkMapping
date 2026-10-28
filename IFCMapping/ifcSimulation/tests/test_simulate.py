@@ -1,11 +1,11 @@
 """
-The simulation tests against testanlage.json: the hand-written twin of the
-enriched IFC, the same 26 components.  The section insulator ST_AD is an
-IfcSwitchingDevice / SWITCHDISCONNECTOR as the catalogue maps OBJ_FS_27,
-but without a knife ("Trennmesser eingebaut" = FALSE), as the mapping
-writes it: `insulating`, no position, never conducts.
+Die Simulationstests gegen testanlage.json: das von Hand geschriebene Abbild
+des angereicherten IFC, dieselben 26 Bauteile.  Der Streckentrenner ST_AD ist
+ein IfcSwitchingDevice / SWITCHDISCONNECTOR, wie der Katalog OBJ_FS_27
+abbildet, aber ohne Messer («Trennmesser eingebaut» = FALSE), so wie das
+Mapping ihn schreibt: `insulating`, keine Stellung, leitet nie.
 
-    python -m unittest ifcSimulation.tests.test_simulate      (from IFCMapping/)
+    python -m unittest ifcSimulation.tests.test_simulate      (aus IFCMapping/)
 """
 
 from __future__ import annotations
@@ -28,10 +28,12 @@ INDEX = Index(MODEL)
 
 
 def by_name(name: str) -> str:
+    """Die gid des Elements mit dieser Bezeichnung."""
     return INDEX.by_name[name]["gid"]
 
 
 def sector(name: str) -> str:
+    """Die gid des Sektors mit diesem Namen."""
     return next(s["gid"] for s in INDEX.sectors if s["name"] == name)
 
 
@@ -51,10 +53,10 @@ class SimulateTests(unittest.TestCase):
         self.assertEqual(sim.element_state[by_name("FD_A")], DEAD)
 
     def test_separator_without_knife_never_conducts(self):
-        """S_4 open takes sector B off tension although FD_A next to it is
-        live: the separator between them is a switching device by class
-        but has no knife, so it has no position and never bridges,
-        whatever a state says about it."""
+        """S_4 offen nimmt Sektor B ausser Spannung, obwohl FD_A daneben unter
+        Spannung steht: Der Trenner dazwischen ist der Klasse nach ein Schaltgerät,
+        hat aber kein Messer, also keine Stellung, und überbrückt nie, egal was ein
+        Zustand über ihn sagt."""
         separator = INDEX.by_name["ST_AD"]
         self.assertEqual(separator["class"], "IfcSwitchingDevice")
         self.assertTrue(separator["insulating"])
@@ -83,9 +85,9 @@ class SimulateTests(unittest.TestCase):
         self.assertEqual(islands(INDEX), [])
 
     def test_logic_table_has_every_combination_once(self):
-        """One row per combination of the switching devices, in counting
-        order: all open first, all closed last.  The separator without a
-        knife has no position and so no column."""
+        """Eine Zeile pro Kombination der Schaltgeräte, in Zählreihenfolge: zuerst
+        alles offen, zuletzt alles geschlossen.  Der Trenner ohne Messer hat keine
+        Stellung und darum keine Spalte."""
         devices, states = combinations(INDEX)
         names = [d["name"] for d in devices]
         self.assertEqual(names, sorted(names, key=natural_key))

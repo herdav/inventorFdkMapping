@@ -1,12 +1,12 @@
 """
-The windows of ifcSimulation: SimulationPanel (viewer, controls, structure tree,
-inspector) and the standalone MainWindow around it.
+Die Fenster von ifcSimulation: SimulationPanel (3D-Ansicht, Bedienelemente,
+Strukturbaum, Inspektor) und das eigenständige MainWindow darum herum.
 
-    viewer      Viewer3D, QOpenGLWidget with colour-id picking
-    tree        StructureTree, the IFC as it decomposes
-    inspector   Inspector, one element in detail
+    viewer      Viewer3D, QOpenGLWidget mit Auswahl über Farb-IDs
+    tree        StructureTree, das IFC, wie es zerfällt
+    inspector   Inspector, ein Element im Detail
     controls    LensBar, SwitchList, SectorList, CheckCard
     dialogs     IdsRulesDialog, IdsReportDialog, save_image_dialog
-    panel       SimulationPanel, what the app embeds
+    panel       SimulationPanel, das die App einbettet
     window      MainWindow, ifcSimulationGui.py
 """

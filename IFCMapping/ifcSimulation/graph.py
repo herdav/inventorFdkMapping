@@ -1,7 +1,7 @@
 """
-The port graph.  Two networks live in the same model, ELECTRICAL (power) and
-CONTROL, and they must never touch: an edge is only ever drawn between ports
-of the same systemType, including the internal edge inside a component.
+Der Portgraph.  Im selben Modell leben zwei Netze, ELECTRICAL (Leistung) und
+CONTROL, und sie dürfen sich nie berühren: Eine Kante verbindet immer nur Ports
+desselben systemType, auch die interne Kante innerhalb eines Bauteils.
 """
 
 from __future__ import annotations
@@ -14,20 +14,21 @@ POWER = "ELECTRICAL"
 
 
 def default_state(model: dict) -> dict[str, str]:
-    """The switch positions the model ships with.  Anything unnamed is closed."""
+    """Die Schalterstellungen, die das Modell mitbringt.  Was fehlt, ist geschlossen."""
     return dict(model.get("defaultState") or {})
 
 
 def is_open(state: dict[str, str], gid: str) -> bool:
+    """True, wenn der Schalter gid in diesem Zustand offen ist."""
     return state.get(gid) == "open"
 
 
 def adjacency(index: Index, state: dict[str, str],
               system_type: str = POWER) -> dict[str, set[str]]:
     """
-    Adjacency for one network.  Nodes are port ids plus one synthetic node
-    per element ("el:<gid>"), so a busbar with four ports has four edges
-    instead of six.
+    Adjazenz für ein Netz.  Knoten sind die Port-IDs plus ein künstlicher Knoten
+    pro Element («el:<gid>»), so hat eine Sammelschiene mit vier Ports vier Kanten
+    statt sechs.
     """
     adj: dict[str, set[str]] = defaultdict(set)
 
@@ -35,22 +36,22 @@ def adjacency(index: Index, state: dict[str, str],
         adj[a].add(b)
         adj[b].add(a)
 
-    # external edges: the wiring from plant.yaml
+    # externe Kanten: die Verdrahtung aus plant.yaml
     for c in index.model.get("connections", []):
         if (c.get("systemType") or POWER) != system_type:
             continue
         link(c["a"], c["b"])
 
-    # internal edges: the component itself
+    # interne Kanten: das Bauteil selbst
     for gid, ports in index.ports_of.items():
         el = index.elements.get(gid)
         own = [p for p in ports if (p.get("systemType") or POWER) == system_type]
         if len(own) < 2:
             continue
         if el and (el.get("insulating") or el.get("predefined") == "INSULATOR"):
-            continue                                    # never conducts, whatever a state says
+            continue                                    # leitet nie, egal was ein Zustand sagt
         if el and el.get("switchable") and is_open(state, gid):
-            continue                                    # open = edge missing
+            continue                                    # offen = Kante fehlt
         for p in own:
             link(p["id"], "el:" + gid)
 
@@ -58,7 +59,7 @@ def adjacency(index: Index, state: dict[str, str],
 
 
 def reach(adj: dict[str, set[str]], starts) -> set[str]:
-    """Breadth-first search from a set of start nodes."""
+    """Breitensuche ab einer Menge von Startknoten."""
     seen: set[str] = set()
     queue: list[str] = []
     for s in starts:

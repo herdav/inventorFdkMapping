@@ -1,6 +1,6 @@
 """
-Where ifcSimulation looks for things when nobody tells it: the projects folder
-of IFCMapping for models, its own out/ for what the command line writes.
+Wo ifcSimulation sucht, wenn niemand etwas vorgibt: im Ordner projects von
+IFCMapping nach Modellen, im eigenen out/ für das, was die Kommandozeile schreibt.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ DEFAULT_OUT = HERE / "out"
 
 
 def newest_model(folder: Path = DEFAULT_INPUT) -> Path | None:
-    """The newest enriched IFC under the folder, else the newest model.json."""
+    """Das neueste angereicherte IFC unter dem Ordner, sonst die neueste model.json."""
     folder = Path(folder)
     if not folder.exists():
         return None

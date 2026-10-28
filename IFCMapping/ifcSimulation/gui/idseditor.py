@@ -1,10 +1,11 @@
 """
-IdsEditor: one IDS as text, in a window of its own that stays open next to
-the simulation.  The text must read as an IDS before it is saved, and its
-rules are a click away.  A file that must not be written here, the default
-of a variant, opens read-only; copy_requested() lets the host put a
-writable copy in its place (the app copies it into the project, the
-standalone window asks where to save it) and load that.
+IdsEditor: eine IDS als Text, in einem eigenen Fenster, das neben der
+Simulation offen bleibt.  Der Text muss sich als IDS lesen lassen, bevor er
+gespeichert wird, und seine Regeln sind einen Klick entfernt.  Eine Datei,
+die hier nicht geschrieben werden darf, die Vorgabe einer Variante, öffnet
+schreibgeschützt; copy_requested() lässt den Gastgeber eine beschreibbare
+Kopie an ihre Stelle setzen (die App kopiert sie ins Projekt, das
+eigenständige Fenster fragt, wo speichern) und diese laden.
 """
 
 from __future__ import annotations
@@ -20,11 +21,12 @@ from ifcSimulation.ids import parse_ids
 
 
 def ids_validator(text: str) -> None:
-    """Raises when the text is not an IDS ifcSimulation can read."""
+    """Wirft eine Ausnahme, wenn der Text keine IDS ist, die ifcSimulation lesen kann."""
     parse_ids(text, "IDS")
 
 
 class IdsEditor(QtWidgets.QDialog):
+    """Der Editor-Dialog für eine IDS; meldet saved(Pfad) und copy_requested()."""
 
     saved = QtCore.Signal(Path)
     copy_requested = QtCore.Signal()
@@ -67,12 +69,13 @@ class IdsEditor(QtWidgets.QDialog):
 
     @property
     def path(self) -> Path | None:
+        """Der Pfad der geladenen Datei; None, solange keine geladen ist."""
         return self.editor.path
 
     def load(self, path: Path | None, read_only: str | None = None, note: str = "",
              copy_text: str = "Kopie bearbeiten") -> None:
-        """Shows a file.  read_only says why it stays as it is; None makes
-        it editable.  note is the line under the title, the path by default."""
+        """Zeigt eine Datei.  read_only sagt, warum sie bleibt, wie sie ist; None macht
+        sie bearbeitbar.  note ist die Zeile unter dem Titel, vorgegeben der Pfad."""
         self.editor.load(path)
         self.editor.set_read_only(read_only is not None, read_only or "")
         self.copy_button.setVisible(read_only is not None)
@@ -83,6 +86,7 @@ class IdsEditor(QtWidgets.QDialog):
         self.where.setText(note or (str(path) if path else ""))
 
     def show_rules(self) -> None:
+        """Zeigt die Regeln des Texts im Editor, so wie die Prüfung sie liest."""
         text = self.editor.text()
         if not text.strip():
             return
@@ -94,7 +98,7 @@ class IdsEditor(QtWidgets.QDialog):
         IdsRulesDialog(self, ids, None).exec()
 
     def confirm_close(self) -> bool:
-        """Asks about unsaved changes.  False means the user wants to stay."""
+        """Fragt nach ungespeicherten Änderungen.  False heisst, der Benutzer will bleiben."""
         editor = self.editor
         if not editor.dirty or editor.read_only:
             return True

@@ -1,8 +1,8 @@
 """
-StructureTree: the IFC as it decomposes, project down to the ports, with a
-filter line above.  Selecting a row selects the element in the rest of the
-panel (a port stands for the element it belongs to), a double click frames
-it in the 3D view.  The rows carry the lens colour as a small square.
+StructureTree: das IFC, wie es zerfällt, vom Projekt bis zu den Ports, mit
+einer Filterzeile darüber.  Eine gewählte Zeile wählt das Element im übrigen
+Panel (ein Port steht für sein Element), ein Doppelklick rückt es in der
+3D-Ansicht ins Bild.  Die Zeilen tragen die Farbe der Linse als kleines Quadrat.
 """
 
 from __future__ import annotations
@@ -14,13 +14,14 @@ from ifcSimulation.model import Node
 
 GID, KIND = QtCore.Qt.ItemDataRole.UserRole, QtCore.Qt.ItemDataRole.UserRole + 1
 EXPANDED = ("spatial", "assembly", "group", "system")
-QUIET = ("port", "spatial", "group")           # drawn muted
+QUIET = ("port", "spatial", "group")           # gedämpft gezeichnet
 
 
 class StructureTree(QtWidgets.QWidget):
+    """Der Strukturbaum mit Filter; meldet selected(gid) und framed(gid)."""
 
-    selected = QtCore.Signal(str)              # gid of the clicked row (element or port)
-    framed = QtCore.Signal(str)                # double click
+    selected = QtCore.Signal(str)              # gid der angeklickten Zeile (Element oder Port)
+    framed = QtCore.Signal(str)                # Doppelklick
 
     def __init__(self) -> None:
         super().__init__()
@@ -63,9 +64,10 @@ class StructureTree(QtWidgets.QWidget):
         self._icons: dict[str, QtGui.QIcon] = {}
         self._quiet = False
 
-    # ── content ────────────────────────────────────────────────────────────
+    # ── Inhalt ────────────────────────────────────────────────────────────────
 
     def set_structure(self, roots: list[Node]) -> None:
+        """Füllt den Baum neu mit diesen Wurzeln, ohne Auswahlsignale."""
         self._quiet = True
         self.tree.clear()
         self._items.clear()
@@ -74,6 +76,7 @@ class StructureTree(QtWidgets.QWidget):
         self._quiet = False
 
     def _add(self, parent: QtWidgets.QTreeWidgetItem | None, node: Node) -> None:
+        """Fügt einen Knoten mit allen Kindern unter parent ein."""
         item = QtWidgets.QTreeWidgetItem([node.name, node.label])
         item.setData(0, GID, node.gid)
         item.setData(0, KIND, node.kind)
@@ -96,7 +99,7 @@ class StructureTree(QtWidgets.QWidget):
         item.setExpanded(node.kind in EXPANDED)
 
     def paint(self, colours: dict[str, tuple[str, float]]) -> None:
-        """A coloured square in front of every element, from the lens."""
+        """Ein farbiges Quadrat vor jedem Element, aus der Linse."""
         for gid, items in self._items.items():
             entry = colours.get(gid)
             if entry is None:
@@ -106,6 +109,7 @@ class StructureTree(QtWidgets.QWidget):
                 item.setIcon(0, icon)
 
     def _icon(self, colour: str, opacity: float) -> QtGui.QIcon:
+        """Das Quadrat für Farbe und Deckkraft, einmal gezeichnet und zwischengespeichert."""
         key = f"{colour}/{opacity:.2f}"
         if key not in self._icons:
             pixmap = QtGui.QPixmap(10, 10)
@@ -120,10 +124,10 @@ class StructureTree(QtWidgets.QWidget):
             self._icons[key] = QtGui.QIcon(pixmap)
         return self._icons[key]
 
-    # ── selection ──────────────────────────────────────────────────────────
+    # ── Auswahl ───────────────────────────────────────────────────────────────
 
     def select_gid(self, gid: str | None) -> None:
-        """Selects the first row with this gid without emitting selected()."""
+        """Wählt die erste Zeile mit dieser gid, ohne selected() auszulösen."""
         self._quiet = True
         self.tree.clearSelection()
         items = self._items.get(gid or "", [])
@@ -150,23 +154,23 @@ class StructureTree(QtWidgets.QWidget):
         if gid:
             self.framed.emit(gid)
 
-    # ── folding ────────────────────────────────────────────────────────────
+    # ── Auf- und Zuklappen ────────────────────────────────────────────────────
 
     def tree_expand_all(self) -> None:
         self.tree.expandAll()
 
     def tree_collapse_all(self) -> None:
-        """Everything closed except the roots, so the tree stays readable."""
+        """Alles zu ausser den Wurzeln, damit der Baum lesbar bleibt."""
         self.tree.collapseAll()
         for i in range(self.tree.topLevelItemCount()):
             self.tree.topLevelItem(i).setExpanded(True)
 
-    # ── filter ─────────────────────────────────────────────────────────────
+    # ── Filter ────────────────────────────────────────────────────────────────
 
     def _apply_filter(self, text: str) -> None:
-        """Shows every row that matches, with its ancestors; every other row
-        is hidden.  Each child is visited, whether an earlier one matched or
-        not, so a stale hidden state never survives."""
+        """Zeigt jede passende Zeile mit ihren Vorfahren; jede andere Zeile wird
+        versteckt.  Jedes Kind wird besucht, ob ein früheres passte oder nicht, damit
+        kein alter Versteckt-Zustand überlebt."""
         needle = text.strip().lower()
 
         def visit(item: QtWidgets.QTreeWidgetItem) -> bool:

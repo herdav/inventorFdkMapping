@@ -1,10 +1,10 @@
 """
-model.json in the ifcSimulation-model/1 contract, as fdkMapping writes it.  No
-geometry comes with it; a window then shows the graph without a 3D view.
+model.json im Contract ifcSimulation-model/1, wie fdkMapping sie schreibt.
+Geometrie kommt keine mit; ein Fenster zeigt dann den Graphen ohne 3D-Ansicht.
 
-The same file, lying next to the enriched IFC, is also where the switch
-positions come from: the IFC has no place for them, model.json has
-defaultState, and both share the GlobalIds.
+Dieselbe Datei, neben dem angereicherten IFC abgelegt, liefert auch die
+Schalterstellungen: Das IFC hat keinen Platz dafür, model.json hat
+defaultState, und beide teilen die GlobalIds.
 """
 
 from __future__ import annotations
@@ -20,21 +20,22 @@ SIDECAR = "model.json"
 
 
 def load_model_json(path: Path) -> Loaded:
+    """Liest eine model.json; fehlende Pflichtfelder oder ein anderes Schema sind ein Fehler."""
     path = Path(path)
     data = json.loads(path.read_text(encoding="utf-8"))
     missing = [k for k in REQUIRED if k not in data]
     if missing:
         raise ValueError(f"{path.name}: es fehlen die Felder {', '.join(missing)}")
-    warnings = []
     if data.get("schema") not in (None, SCHEMA):
-        warnings.append(f"{path.name} nennt das Schema {data.get('schema')}, erwartet {SCHEMA}")
+        raise ValueError(f"{path.name} nennt das Schema {data.get('schema')}, erwartet {SCHEMA}")
+    warnings = []
     if not data.get("groups") or not any(g.get("kind") == "sector" for g in data["groups"]):
         warnings.append("Keine Sektoren im Modell, ohne originPort bleibt es eine Farbtabelle")
     if not data.get("feeds"):
         warnings.append("Keine Einspeisung, die Anlage bleibt spannungsfrei")
     data.setdefault("defaultState", {})
     data.setdefault("model", {"name": path.stem})
-    for g in data.get("groups") or []:                  # an older file: one originPort
+    for g in data.get("groups") or []:                  # eine ältere Datei: ein einzelner originPort
         if g.get("kind") == "sector" and not g.get("originPorts"):
             g["originPorts"] = [g["originPort"]] if g.get("originPort") else []
     return Loaded(model=data, geometry={}, entities=None, warnings=warnings,
@@ -42,9 +43,9 @@ def load_model_json(path: Path) -> Loaded:
 
 
 def adopt_default_state(loaded: Loaded, ifc_path: Path) -> list[str]:
-    """Takes defaultState from the model.json next to the IFC, when there is
-    one and it describes the same model.  Returns the names of the switches
-    that start open; an empty list when nothing was adopted."""
+    """Übernimmt defaultState aus der model.json neben dem IFC, wenn es eine gibt
+    und sie dasselbe Modell beschreibt.  Gibt die Namen der Schalter zurück, die
+    offen starten; eine leere Liste, wenn nichts übernommen wurde."""
     sidecar = Path(ifc_path).parent / SIDECAR
     if not sidecar.exists():
         return []
@@ -65,8 +66,8 @@ def adopt_default_state(loaded: Loaded, ifc_path: Path) -> list[str]:
 
 
 def structure_from_model(model: dict) -> list[Node]:
-    """A tree for a model without IFC: the plant, its elements by object
-    type, and the groups with their members."""
+    """Ein Baum für ein Modell ohne IFC: die Anlage, ihre Elemente nach
+    Objekttyp und die Gruppen mit ihren Mitgliedern."""
     name = str((model.get("model") or {}).get("name") or "Modell")
     by_type: dict[str, list[dict]] = {}
     for e in model.get("elements", []):

@@ -1,44 +1,44 @@
 """
-The IFC reader: turns the enriched IFC into the same structure fdkMapping
-writes as model.json, plus the meshes that belong to it, a flat view of
-every entity for the IDS check, and the structure tree.
+Der IFC-Leser: macht aus dem angereicherten IFC dieselbe Struktur, die
+fdkMapping als model.json schreibt, dazu die zugehörigen Netze (Meshes), eine
+flache Sicht jeder Entity für die IDS-Prüfung und den Strukturbaum.
 
-Where every field comes from:
+Woher jedes Feld kommt:
 
-    elements     IfcElement and IfcSpatialZone, without assemblies and
-                 feature elements.  The assembly is the plant, not a part of
-                 it; its designation becomes the model name.
-    gid          GlobalId, and nothing else
-    name         Pset SBB-CFF-FFS_LO.Bezeichnung, else the IFC Name
+    elements     IfcElement und IfcSpatialZone, ohne Baugruppen und
+                 Feature-Elemente.  Die Baugruppe ist die Anlage, nicht ein
+                 Teil davon; ihre Bezeichnung wird zum Modellnamen.
+    gid          GlobalId, und nichts anderes
+    name         Pset SBB-CFF-FFS_LO.Bezeichnung, sonst der IFC-Name
     type / fdk   Pset SBB-CFF-FFS.ObjectTypeName / .ObjectTypeID
-    insulating   PredefinedType INSULATOR, or a switching device whose
-                 Pset OBJ_FS_27_LO."Trennmesser eingebaut" is FALSE: the
-                 section insulator without a knife never conducts
-    switchable   IfcSwitchingDevice that is not insulating
-    ports        IfcRelNests, element -> IfcDistributionPort
+    insulating   PredefinedType INSULATOR, oder ein Schaltgerät, dessen
+                 Pset OBJ_FS_27_LO."Trennmesser eingebaut" FALSE ist: Der
+                 Streckentrenner ohne Messer leitet nie
+    switchable   IfcSwitchingDevice, das nicht isoliert
+    ports        IfcRelNests, Element -> IfcDistributionPort
     connections  IfcRelConnectsPorts
-    feeds        the ELECTRICAL ports that no IfcRelConnectsPorts touches,
-                 in this order of preference: those of a feeder line
-                 (ObjectTypeID in feed_types), else those marked SOURCE,
-                 else all of them.  The feed-in is where the plant hangs on
-                 the outside world; a port that hangs on nothing inside the
-                 model is fed from outside it.
-    groups       IfcSystem: a Sektor is switched at the ports its
-                 IfcRelAssignsToProduct point at (originPorts, one per
-                 feed); a Schalterantriebssystem holds the actuator whose
-                 IfcRelFlowControlElements names the switch it moves
-                 (`drives`); an IfcDistributionSystem is the network over
-                 the sectors (kind "network")
-    serves       IfcRelReferencedInSpatialStructure with the sector as
-                 related element -> IfcSpatialZone (an older file:
+    feeds        die ELECTRICAL-Ports, die kein IfcRelConnectsPorts berührt,
+                 in dieser Rangfolge: die einer Speiseleitung (ObjectTypeID
+                 in feed_types), sonst die mit SOURCE markierten, sonst alle.
+                 Die Einspeisung ist, wo die Anlage an der Aussenwelt hängt;
+                 ein Port, der im Modell an nichts hängt, wird von ausserhalb
+                 gespeist.
+    groups       IfcSystem: Ein Sektor wird an den Ports geschaltet, auf die
+                 seine IfcRelAssignsToProduct zeigen (originPorts, einer pro
+                 Einspeisung); ein Schalterantriebssystem enthält den Antrieb,
+                 dessen IfcRelFlowControlElements den bewegten Schalter nennt
+                 (`drives`); ein IfcDistributionSystem ist das Netz über den
+                 Sektoren (kind "network")
+    serves       IfcRelReferencedInSpatialStructure mit dem Sektor als
+                 Related Element -> IfcSpatialZone (eine ältere Datei:
                  IfcRelServicesBuildings)
     colour       Pset OBJ_FS_86_SPEZ."Darstellungsfarbe Sektor"
-    structure    IfcRelAggregates, IfcRelContainedInSpatialStructure and
-                 IfcRelNests from the IfcProject down, plus the systems
+    structure    IfcRelAggregates, IfcRelContainedInSpatialStructure und
+                 IfcRelNests vom IfcProject abwärts, dazu die Systeme
 
-Not in the IFC, and therefore not invented here: switch positions.  Every
-switch starts closed; ifcSimulation.modeljson.adopt_default_state takes them
-from a model.json next to the file when there is one.
+Nicht im IFC und darum hier auch nicht erfunden: Schalterstellungen.  Jeder
+Schalter startet geschlossen; ifcSimulation.modeljson.adopt_default_state
+übernimmt sie aus einer model.json neben der Datei, wenn es eine gibt.
 """
 
 from __future__ import annotations
@@ -57,7 +57,8 @@ except ImportError as exc:                           # pragma: no cover
 
 def read_ifc(path: Path, conv: Conventions | None = None,
              with_geometry: bool = True, progress=None) -> Loaded:
-    """progress(text) is called a few times with a German status line."""
+    """Liest das angereicherte IFC.  progress(text) wird ein paar Mal mit einer
+    deutschen Statuszeile aufgerufen."""
     conv = conv or Conventions()
     path = Path(path)
     say = progress or (lambda _: None)
@@ -67,17 +68,19 @@ def read_ifc(path: Path, conv: Conventions | None = None,
     psets = read_psets(f)
 
     def prop(entity, pset: str, name: str):
+        """Der Wert einer Property des Objekts, wie read_psets ihn liefert; None, wenn sie fehlt."""
         return psets.get(entity.id(), {}).get(pset, {}).get(name)
 
     def designation(entity) -> str | None:
+        """Die Bezeichnung nach den Konventionen (Pset SBB-CFF-FFS_LO.Bezeichnung)."""
         return prop(entity, conv.pset_designation, conv.designation_key)
 
-    # ── elements ──
+    # ── Elemente ──
     assemblies = {e.id() for e in f.by_type("IfcElementAssembly")}
     features = {e.id() for e in f.by_type("IfcFeatureElement")}
     candidates = list(f.by_type("IfcElement")) + list(f.by_type("IfcSpatialZone"))
     elements: list[dict] = []
-    element_of: dict[int, dict] = {}          # express id -> element dict
+    element_of: dict[int, dict] = {}          # Express-ID -> Element-dict
     seen: set[int] = set()
     for e in candidates:
         eid = e.id()
@@ -104,15 +107,15 @@ def read_ifc(path: Path, conv: Conventions | None = None,
         }
         if cls == "IfcSpatialZone" and getattr(e, "ObjectType", None) \
                 and not prop(e, conv.pset_catalogue, "ObjectTypeName"):
-            el["type"] = str(e.ObjectType)             # a zone outside the catalogue
+            el["type"] = str(e.ObjectType)             # eine Zone ausserhalb des Katalogs
         elements.append(el)
         element_of[eid] = el
     if not elements:
         raise ValueError("keine Bauteile im IFC gefunden")
 
-    # ── ports, hanging under their element by IfcRelNests ──
+    # ── Ports, per IfcRelNests unter ihrem Element ──
     ports: list[dict] = []
-    port_of: dict[int, dict] = {}             # express id -> port dict
+    port_of: dict[int, dict] = {}             # Express-ID -> Port-dict
     taken_ids: set[str] = set()
     for rel in f.by_type("IfcRelNests"):
         owner = element_of.get(rel.RelatingObject.id()) if rel.RelatingObject else None
@@ -121,6 +124,7 @@ def read_ifc(path: Path, conv: Conventions | None = None,
         for p in rel.RelatedObjects or []:
             if not p.is_a("IfcDistributionPort") or not p.GlobalId:
                 continue
+            # Port-ID «Bezeichnung.Portname»; bei Doppelungen die GlobalId
             pid = f"{owner['name']}.{p.Name or p.GlobalId[:6]}"
             if pid in taken_ids:
                 pid = p.GlobalId
@@ -138,7 +142,7 @@ def read_ifc(path: Path, conv: Conventions | None = None,
         warnings.append(f"{len(blind)} Port(s) ohne SystemType, als Leistungsnetz gelesen: "
                         + ", ".join(p["name"] for p in blind))
 
-    # ── connections, and from their absence the feed-in ──
+    # ── Verbindungen, und aus ihrem Fehlen die Einspeisung ──
     connections: list[dict] = []
     wired: set[str] = set()
     for rel in f.by_type("IfcRelConnectsPorts"):
@@ -153,10 +157,10 @@ def read_ifc(path: Path, conv: Conventions | None = None,
             warnings.append(f"{a['name']} und {b['name']} sind verbunden, führen aber "
                             f"verschiedene Netze ({sa} / {sb})")
         connections.append({"a": a["id"], "b": b["id"], "systemType": sa or sb or conv.power})
-    # The feed-in is a power port nothing connects to: the free end of the
-    # feeder line when the model has one, else the port marked SOURCE (an
-    # outgoing line ends in an unconnected SINK), else every unconnected
-    # power port.
+    # Die Einspeisung ist ein Leistungsport, an den nichts angeschlossen ist: das
+    # freie Ende der Speiseleitung, wenn das Modell eine hat, sonst der mit SOURCE
+    # markierte Port (ein Abgang endet in einem unverbundenen SINK), sonst jeder
+    # unverbundene Leistungsport.
     by_gid = {el["gid"]: el for el in elements}
     loose = [p for p in ports
              if (p["systemType"] or conv.power) == conv.power and p["id"] not in wired]
@@ -166,8 +170,8 @@ def read_ifc(path: Path, conv: Conventions | None = None,
     if not feeds:
         warnings.append("Kein offener Leistungsport, ohne Einspeisung bleibt die Anlage spannungsfrei")
 
-    # ── systems: sectors, switch drives and the network over the sectors ──
-    origins: dict[int, list[int]] = defaultdict(list)   # system express id -> product express ids
+    # ── Systeme: Sektoren, Schalterantriebe und das Netz über den Sektoren ──
+    origins: dict[int, list[int]] = defaultdict(list)   # System-Express-ID -> Produkt-Express-IDs
     for rel in f.by_type("IfcRelAssignsToProduct"):
         if not rel.RelatingProduct:
             continue
@@ -181,7 +185,7 @@ def read_ifc(path: Path, conv: Conventions | None = None,
     for rel in f.by_type("IfcRelAggregates"):
         if rel.RelatingObject:
             aggregated[rel.RelatingObject.id()] += [o.id() for o in rel.RelatedObjects or []]
-    controls: dict[int, int] = {}             # actuator express id -> the switch it moves
+    controls: dict[int, int] = {}             # Antriebs-Express-ID -> der Schalter, den er bewegt
     for rel in f.by_type("IfcRelFlowControlElements"):
         if rel.RelatingFlowElement:
             for c in rel.RelatedControlElements or []:
@@ -194,11 +198,12 @@ def read_ifc(path: Path, conv: Conventions | None = None,
             for obj in rel.RelatedElements or []:
                 if obj.id() in system_ids:
                     serves[obj.id()].append(rel.RelatingStructure.id())
-    for rel in f.by_type("IfcRelServicesBuildings"):          # older files
+    for rel in f.by_type("IfcRelServicesBuildings"):          # ältere Dateien
         if rel.RelatingSystem:
             serves[rel.RelatingSystem.id()] += [b.id() for b in rel.RelatedBuildings or []]
 
     groups: list[dict] = []
+    # Jedes IfcSystem wird Netz, Sektor oder Antrieb, je nachdem, was es trägt
     for sys_ in systems:
         sid = sys_.id()
         label = designation(sys_) or sys_.Name or f"System {sid}"
@@ -232,7 +237,7 @@ def read_ifc(path: Path, conv: Conventions | None = None,
     if not any(g["kind"] == "sector" for g in groups):
         warnings.append("Keine Sektoren im Modell, ohne originPort bleibt es eine Farbtabelle")
 
-    # ── the flat view for the IDS check ──
+    # ── die flache Sicht für die IDS-Prüfung ──
     checked = (list(element_of.keys()) + [s.id() for s in systems] + list(assemblies)
                + list(port_of.keys()))
     entities = []
@@ -245,10 +250,10 @@ def read_ifc(path: Path, conv: Conventions | None = None,
             record["name"] = port_of[eid]["name"]
         entities.append(record)
 
-    # ── the structure tree ──
+    # ── der Strukturbaum ──
     structure = read_structure(f, element_of, port_of, assemblies, systems, members, designation)
 
-    # ── geometry ──
+    # ── Geometrie ──
     geometry: dict[str, Mesh] = {}
     if with_geometry:
         say("Geometrie wird aufbereitet")
@@ -269,15 +274,15 @@ def read_ifc(path: Path, conv: Conventions | None = None,
                   warnings=warnings, source=str(path), structure=structure)
 
 
-# ── helpers ──────────────────────────────────────────────────────────────
+# ── Hilfsfunktionen ───────────────────────────────────────────────────────
 
 def is_false(value: str) -> bool:
-    """An IfcBoolean as read_psets renders it, or a word for it."""
+    """Ein IfcBoolean, wie read_psets ihn ausgibt, oder ein Wort dafür."""
     return str(value).strip().lower() in ("false", "f", ".f.", "0", "nein", "no")
 
 
 def read_psets(f) -> dict[int, dict[str, dict[str, str]]]:
-    """product express id -> {pset name -> {property name -> value}}"""
+    """Produkt-Express-ID -> {Pset-Name -> {Property-Name -> Wert}}"""
     out: dict[int, dict[str, dict[str, str]]] = defaultdict(dict)
     for rel in f.by_type("IfcRelDefinesByProperties"):
         pset = rel.RelatingPropertyDefinition
@@ -293,8 +298,8 @@ def read_psets(f) -> dict[int, dict[str, dict[str, str]]]:
 
 
 def entity_record(entity, psets, designation) -> dict | None:
-    """One object as an IDS check sees it: IFC class, plain attributes and
-    every property set as written.  No interpretation, no defaults."""
+    """Ein Objekt, wie eine IDS-Prüfung es sieht: IFC-Klasse, einfache Attribute
+    und jedes Property Set wie geschrieben.  Keine Deutung, keine Vorgaben."""
     gid = getattr(entity, "GlobalId", None)
     if not gid:
         return None
@@ -317,7 +322,7 @@ def entity_record(entity, psets, designation) -> dict | None:
 
 
 def plant_name(f, assemblies: set[int], designation) -> str | None:
-    """The name in the header: the assembly, else the project, else the file."""
+    """Der Name in der Kopfzeile: die Baugruppe, sonst das Projekt, sonst die Datei."""
     for eid in assemblies:
         entity = f.by_id(eid)
         name = designation(entity) or entity.Name
@@ -332,11 +337,11 @@ def plant_name(f, assemblies: set[int], designation) -> str | None:
 def read_structure(f, element_of: dict[int, dict], port_of: dict[int, dict],
                    assemblies: set[int], systems: list, members: dict[int, list[int]],
                    designation) -> list[Node]:
-    """The tree as the IFC decomposes: the project, its sites, buildings and
-    storeys, what each contains or aggregates, the ports under their
-    element.  An element that is both contained in a storey and aggregated
-    into an assembly is shown once, under the assembly.  The systems follow
-    as a second root, orphans as a third."""
+    """Der Baum, wie das IFC zerfällt: das Projekt, seine Sites, Gebäude und
+    Geschosse, was jedes enthält oder aggregiert, die Ports unter ihrem Element.
+    Ein Element, das sowohl in einem Geschoss enthalten als auch in eine
+    Baugruppe aggregiert ist, erscheint einmal, unter der Baugruppe.  Die Systeme
+    folgen als zweite Wurzel, Verwaiste als dritte."""
     children: dict[int, list[int]] = defaultdict(list)
     for rel in f.by_type("IfcRelAggregates"):
         if rel.RelatingObject:
@@ -350,6 +355,7 @@ def read_structure(f, element_of: dict[int, dict], port_of: dict[int, dict],
     placed: set[int] = set()
 
     def node(eid: int) -> Node | None:
+        """Der Knoten für eine Express-ID mit allen Kindern; None, wenn schon platziert."""
         if eid in placed:
             return None
         entity = f.by_id(eid)
@@ -368,7 +374,7 @@ def read_structure(f, element_of: dict[int, dict], port_of: dict[int, dict],
             n = Node(gid, entity.LongName or entity.Name or cls, cls, "spatial")
         else:
             n = Node(gid, entity.Name or cls, cls, "other")
-        # assemblies first, so their parts land under them and not next to them
+        # Baugruppen zuerst, damit ihre Teile unter ihnen landen und nicht daneben
         kids = sorted(children.get(eid, []), key=lambda i: (0 if i in assemblies else 1, i))
         for cid in kids:
             child = node(cid)
@@ -393,8 +399,8 @@ def read_structure(f, element_of: dict[int, dict], port_of: dict[int, dict],
 
 
 def read_geometry(f, element_of: dict[int, dict]) -> dict[str, Mesh]:
-    """Triangles per element, in metres and Z-up, with one flat normal per
-    vertex.  Elements without a body are skipped."""
+    """Dreiecke pro Element, in Metern und Z nach oben, mit einer flachen Normalen
+    pro Eckpunkt.  Elemente ohne Körper werden übersprungen."""
     import numpy as np
     import ifcopenshell.geom as geom
 
@@ -409,6 +415,7 @@ def read_geometry(f, element_of: dict[int, dict]) -> dict[str, Mesh]:
             shape = geom.create_shape(settings, entity)
         except Exception:                            # noqa: BLE001
             continue
+        # Netz in einzelne Dreiecke auflösen und pro Dreieck die Flächennormale bilden
         verts = np.asarray(shape.geometry.verts, dtype=np.float32).reshape(-1, 3)
         faces = np.asarray(shape.geometry.faces, dtype=np.int64).reshape(-1, 3)
         if not len(faces):

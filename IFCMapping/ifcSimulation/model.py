@@ -1,20 +1,20 @@
 """
-The model as the simulation sees it: a dict in the ifcSimulation-model/1 contract,
-indexed once.
+Das Modell, wie die Simulation es sieht: ein dict im Contract
+ifcSimulation-model/1, einmal indexiert.
 
     model.elements[]     gid, name, type, fdk, class, predefined, switchable,
                          insulating
-    model.ports[]        id, gid, name, el (element gid), flow, systemType
-    model.connections[]  a, b (port ids), systemType
-    model.feeds[]        port ids
+    model.ports[]        id, gid, name, el (gid des Elements), flow, systemType
+    model.connections[]  a, b (Port-IDs), systemType
+    model.feeds[]        Port-IDs
     model.defaultState   gid -> "open"
     model.groups[]       kind "sector" (originPorts, members, serves, colour),
-                         "drive" (drives, members) or "network" (members,
+                         "drive" (drives, members) oder "network" (members,
                          sectors)
 
-Next to the graph a Loaded carries what the graph does not need but a
-window does: the meshes, the flat entities for the IDS check, and the
-structure tree of the IFC.
+Neben dem Graphen trägt ein Loaded, was der Graph nicht braucht, ein Fenster
+aber schon: die Netze (Meshes), die flachen Entities für die IDS-Prüfung und
+den Strukturbaum des IFC.
 """
 
 from __future__ import annotations
@@ -26,30 +26,31 @@ from typing import Any
 
 @dataclass
 class Mesh:
-    """One element's triangles, already in metres and Z-up, not indexed:
-    three vertices per triangle, one normal per vertex."""
-    positions: Any            # numpy float32, shape (n, 3)
-    normals: Any              # numpy float32, shape (n, 3)
+    """Die Dreiecke eines Elements, schon in Metern und Z nach oben, nicht
+    indexiert: drei Eckpunkte pro Dreieck, eine Normale pro Eckpunkt."""
+    positions: Any            # numpy float32, Form (n, 3)
+    normals: Any              # numpy float32, Form (n, 3)
 
 
 @dataclass
 class Node:
-    """One row of the structure tree: what the IFC decomposes into.
+    """Eine Zeile des Strukturbaums: das, worin das IFC zerfällt.
 
     kind    spatial   IfcProject, IfcSite, IfcBuilding, IfcBuildingStorey, ...
             assembly  IfcElementAssembly
-            element   an element of the model (has a gid in model.elements)
-            port      IfcDistributionPort under its element
-            system    IfcSystem with its members as children
-            group     a synthetic folder ("Systeme", "Ohne Zuordnung"), gid None
+            element   ein Element des Modells (hat eine gid in model.elements)
+            port      IfcDistributionPort unter seinem Element
+            system    IfcSystem mit seinen Mitgliedern als Kindern
+            group     ein künstlicher Ordner («Systeme», «Ohne Zuordnung»), gid None
     """
     gid: str | None
     name: str
-    label: str                                    # IFC class, or a hint
+    label: str                                    # IFC-Klasse oder ein Hinweis
     kind: str
     children: list["Node"] = field(default_factory=list)
 
     def walk(self):
+        """Dieser Knoten und alle darunter, in Baumreihenfolge."""
         yield self
         for child in self.children:
             yield from child.walk()
@@ -57,17 +58,18 @@ class Node:
 
 @dataclass
 class Loaded:
+    """Ein gelesenes Modell: der Graph plus, was nur ein Fenster braucht."""
     model: dict
     geometry: dict[str, Mesh] = field(default_factory=dict)   # gid -> Mesh
-    entities: list[dict] | None = None                        # for the IDS check
+    entities: list[dict] | None = None                        # für die IDS-Prüfung
     warnings: list[str] = field(default_factory=list)
     source: str = ""
-    structure: list[Node] = field(default_factory=list)       # the tree, roots first
+    structure: list[Node] = field(default_factory=list)       # der Baum, Wurzeln zuerst
 
 
 def origin_ports(sector: dict) -> list[str]:
-    """The ports a sector is switched at.  `originPorts` is the field; an
-    older file carries a single `originPort`."""
+    """Die Ports, an denen ein Sektor geschaltet wird.  `originPorts` ist das Feld;
+    eine ältere Datei trägt einen einzelnen `originPort`."""
     ports = sector.get("originPorts")
     if ports:
         return list(ports)
@@ -76,7 +78,7 @@ def origin_ports(sector: dict) -> list[str]:
 
 
 def natural_key(name: str) -> tuple:
-    """S_2 before S_10."""
+    """S_2 vor S_10."""
     parts: list[tuple[int, object]] = []
     number = ""
     for ch in str(name):
@@ -93,7 +95,7 @@ def natural_key(name: str) -> tuple:
 
 
 class Index:
-    """Index the model once.  Everything else works on this."""
+    """Das Modell einmal indexieren.  Alles andere arbeitet darauf."""
 
     def __init__(self, model: dict) -> None:
         self.model = model
@@ -119,12 +121,14 @@ class Index:
         return el["name"] if el else gid
 
     def sector_of(self, gid: str) -> dict | None:
+        """Der Sektor, zu dem gid gehört oder den es versorgt; None ausserhalb."""
         for s in self.sectors:
             if gid in (s.get("members") or []) or gid in (s.get("serves") or []):
                 return s
         return None
 
     def drive_of(self, gid: str) -> dict | None:
+        """Die Antriebsgruppe, die das Schaltgerät gid antreibt."""
         for d in self.drives:
             if d.get("drives") == gid:
                 return d
@@ -134,7 +138,7 @@ class Index:
         return [e for e in self.model.get("elements", []) if e.get("switchable")]
 
     def resolve(self, gid: str | None) -> str | None:
-        """The element a gid stands for: itself, or the owner of a port."""
+        """Das Element, für das eine gid steht: es selbst oder der Besitzer eines Ports."""
         if not gid:
             return None
         if gid in self.elements:

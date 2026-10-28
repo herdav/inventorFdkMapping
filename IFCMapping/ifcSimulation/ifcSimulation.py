@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 """
-ifcSimulation.py — command line launcher, runnable from anywhere.
+ifcSimulation.py — Starter für die Kommandozeile, von überall aufrufbar.
 
     python ifcSimulation/ifcSimulation.py model_fdk.ifc --ids rules.ids
 
-Same as `python -m ifcSimulation` from the IFCMapping folder.
+Dasselbe wie `python -m ifcSimulation` aus dem Ordner IFCMapping.
 """
 
 import sys
 from pathlib import Path
 
+# Der Ordner IFCMapping kommt zuerst in den Suchpfad, damit «ifcSimulation» das
+# Paket meint und nicht diese Datei.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from ifcSimulation.cli import main  # noqa: E402

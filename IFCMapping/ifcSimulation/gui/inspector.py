@@ -1,6 +1,6 @@
 """
-Inspector: one element, as a table that keeps apart what the IFC says from
-what the simulation computes and the user has done.
+Inspector: ein Element als Tabelle, die trennt, was das IFC sagt, und was die
+Simulation berechnet und der Benutzer getan hat.
 """
 
 from __future__ import annotations
@@ -12,12 +12,12 @@ from ifcSimulation.graph import POWER, is_open
 from ifcSimulation.model import Index, Node
 from ifcSimulation.simulate import DEAD, LIVE, Simulation
 
-DOT = "●"          # a text glyph, not an emoji: it takes the colour it is given
+DOT = "●"          # ein Textzeichen, kein Emoji: es nimmt die Farbe an, die es bekommt
 EMPTY = "Nichts ausgewählt. Klick auf ein Bauteil in der 3D-Ansicht oder in der Struktur."
 
 
 def path_to(roots: list[Node], gid: str) -> list[Node]:
-    """The chain of nodes from a root down to the first row with this gid."""
+    """Die Kette der Knoten von einer Wurzel bis zur ersten Zeile mit dieser gid."""
     for root in roots:
         stack: list[tuple[Node, list[Node]]] = [(root, [root])]
         while stack:
@@ -29,6 +29,7 @@ def path_to(roots: list[Node], gid: str) -> list[Node]:
 
 
 class Inspector(QtWidgets.QScrollArea):
+    """Zeigt ein Element als HTML-Tabelle: oben aus dem IFC, unten aus der Simulation."""
 
     def __init__(self) -> None:
         super().__init__()
@@ -42,13 +43,14 @@ class Inspector(QtWidgets.QScrollArea):
         self.setWidget(self.label)
 
     def clear(self, text: str = EMPTY) -> None:
+        """Leert die Anzeige und zeigt stattdessen einen gedämpften Hinweis."""
         self.label.setObjectName("muted")
         self.label.setText(text)
 
     def show_element(self, index: Index, state: dict, sim: Simulation, gid: str,
                      structure: list[Node], colour: str | None = None) -> None:
-        """colour is what the 3D view paints this element in right now; the
-        live dot takes it so the inspector agrees with the picture."""
+        """Zeigt ein Element.  colour ist die Farbe, in der die 3D-Ansicht es gerade
+        malt; der Spannungspunkt übernimmt sie, damit der Inspektor zum Bild passt."""
         el = index.elements.get(gid)
         if el is None:
             self.clear()

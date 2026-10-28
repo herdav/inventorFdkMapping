@@ -1,14 +1,14 @@
 """
-Command line of ifcSimulation.
+Kommandozeile von ifcSimulation.
 
-    python -m ifcSimulation model_fdk.ifc                       # every switch in Grundstellung
-    python -m ifcSimulation model_fdk.ifc --open S_2 S_3        # with these switches open
+    python -m ifcSimulation model_fdk.ifc                       # jeder Schalter in Grundstellung
+    python -m ifcSimulation model_fdk.ifc --open S_2 S_3        # mit diesen Schaltern offen
     python -m ifcSimulation model_fdk.ifc --ids rules.ids --report pruefbericht.md
-    python -m ifcSimulation model_fdk.ifc --dump model.json     # the graph as ifcSimulation reads it
-    python -m ifcSimulation model.json                          # without IFC and geometry
+    python -m ifcSimulation model_fdk.ifc --dump model.json     # der Graph, wie ifcSimulation ihn liest
+    python -m ifcSimulation model.json                          # ohne IFC und Geometrie
 
-Exit code 1 when the model cannot be read or a named switch does not
-exist, 2 when the IDS check finds violations.
+Exit-Code 1, wenn das Modell nicht lesbar ist oder ein genannter Schalter
+nicht existiert, 2, wenn die IDS-Prüfung Verletzungen findet.
 """
 
 from __future__ import annotations
@@ -31,6 +31,7 @@ MARK = {"pass": "ok ", "fail": "x  ", "untested": "?  "}
 
 
 def resolve_variant(variant_arg: str | None):
+    """Die Variante aus --variant, sonst die erste unter variants/; None, wenn sie nicht lesbar ist."""
     try:
         return load_variant(variant_arg) if variant_arg else default_variant()
     except Exception as exc:                          # noqa: BLE001
@@ -39,6 +40,8 @@ def resolve_variant(variant_arg: str | None):
 
 
 def main(argv: list[str] | None = None) -> int:
+    # Umlaute auch in einer Windows-Konsole mit Codepage 1252 ausgeben
+    """Liest das Modell, simuliert, druckt Schaltgeräte und Sektoren, prüft optional die IDS."""
     for stream in (sys.stdout, sys.stderr):
         try:
             stream.reconfigure(encoding="utf-8", errors="replace")
@@ -79,6 +82,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{args.model.name} konnte nicht gelesen werden: {exc}")
         return 1
 
+    # Zustand aufbauen: Grundstellung des Modells, dazu die mit --open genannten Schalter
     index = Index(loaded.model)
     state = default_state(loaded.model)
     for name in args.open:
@@ -117,6 +121,7 @@ def main(argv: list[str] | None = None) -> int:
                              encoding="utf-8")
         print(f"-> {args.dump}")
 
+    # IDS-Prüfung: nur mit IFC, weil sie die flachen Entities braucht
     ids_path = None if args.no_ids else (args.ids or conv.ids_path)
     if ids_path is None:
         return 0

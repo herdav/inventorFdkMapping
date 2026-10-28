@@ -1,9 +1,9 @@
 """
-The controls of the left column: the lens buttons, the switches as toggle
-switches, the sectors with their feeders, and the check card.  Each one
-renders from (index, state, sim) and reports what the user did through
-signals; none of them changes the model itself.  Live is shown as a
-filled dot in the colour the 3D view uses, dead as an outline.
+Die Bedienelemente der linken Spalte: die Knöpfe der Linsen, die Schalter als
+Kippschalter, die Sektoren mit ihren Einspeisern und die Prüfkarte.  Jedes
+zeichnet sich aus (index, state, sim) und meldet über Signale, was der
+Benutzer getan hat; keines ändert das Modell selbst.  Unter Spannung erscheint
+als gefüllter Punkt in der Farbe der 3D-Ansicht, spannungslos als Umriss.
 """
 
 from __future__ import annotations
@@ -20,8 +20,8 @@ from ifcSimulation.simulate import LIVE, Simulation, switches_feeding
 
 
 class StateDot(QtWidgets.QWidget):
-    """A small circle next to a name: filled in a colour when the thing is
-    live, an outline when it is not."""
+    """Ein kleiner Kreis neben einem Namen: gefüllt in einer Farbe, wenn das Ding
+    unter Spannung steht, sonst nur als Umriss."""
 
     def __init__(self, size: int = 10) -> None:
         super().__init__()
@@ -31,6 +31,7 @@ class StateDot(QtWidgets.QWidget):
         self.live = False
 
     def set_state(self, colour: str | None, live: bool, tip: str = "") -> None:
+        """Setzt Farbe, Zustand und Tooltip und zeichnet neu."""
         self.colour = colour or GREY
         self.live = live
         self.setToolTip(tip)
@@ -51,7 +52,7 @@ class StateDot(QtWidgets.QWidget):
 
 
 class LensBar(QtWidgets.QWidget):
-    """One checkable button per lens."""
+    """Ein ankreuzbarer Knopf pro Linse."""
 
     chosen = QtCore.Signal(str)
 
@@ -64,6 +65,7 @@ class LensBar(QtWidgets.QWidget):
         self.buttons: dict[str, QtWidgets.QPushButton] = {}
 
     def set_lenses(self, lenses: list[Lens], current: str) -> None:
+        """Baut die Knöpfe für die Linsen neu auf; current ist gedrückt."""
         clear_layout(self.row)
         for button in list(self.buttons.values()):
             self.group.removeButton(button)
@@ -86,8 +88,8 @@ class LensBar(QtWidgets.QWidget):
 
 
 class LegendRow(QtWidgets.QWidget):
-    """One object type in the legend: its dot, its name and count.  A click
-    on it asks to show this type alone."""
+    """Ein Objekttyp in der Legende: sein Punkt, sein Name und seine Anzahl.  Ein
+    Klick darauf verlangt, diesen Typ allein zu zeigen."""
 
     clicked = QtCore.Signal(str)
 
@@ -121,12 +123,12 @@ class LegendRow(QtWidgets.QWidget):
 
 
 class PaletteChooser(QtWidgets.QWidget):
-    """The colour palette of the object type lens, and a legend: one row
-    per FDK object type in the model with its colour and count.  A click on
-    a row shows that type alone.  Shown only while that lens is active."""
+    """Die Farbpalette der Objekttyp-Linse und eine Legende: eine Zeile pro
+    FDK-Objekttyp im Modell mit Farbe und Anzahl.  Ein Klick auf eine Zeile zeigt
+    diesen Typ allein.  Nur sichtbar, solange diese Linse aktiv ist."""
 
-    chosen = QtCore.Signal(str)               # palette id
-    focused = QtCore.Signal(str)              # object type key of the clicked row
+    chosen = QtCore.Signal(str)               # Paletten-id
+    focused = QtCore.Signal(str)              # Objekttyp der angeklickten Zeile
 
     def __init__(self) -> None:
         super().__init__()
@@ -148,6 +150,7 @@ class PaletteChooser(QtWidgets.QWidget):
         column.addLayout(self.legend)
 
     def set_current(self, palette_id: str) -> None:
+        """Wählt die Palette in der Liste, ohne das Signal auszulösen."""
         index = self.combo.findData(palette_id)
         if index >= 0 and index != self.combo.currentIndex():
             self.combo.blockSignals(True)
@@ -155,6 +158,7 @@ class PaletteChooser(QtWidgets.QWidget):
             self.combo.blockSignals(False)
 
     def render(self, index: Index | None, ctx: Context | None) -> None:
+        """Baut die Legende neu: eine Zeile pro Objekttyp mit Farbe und Anzahl."""
         clear_layout(self.legend)
         if index is None or ctx is None:
             return
@@ -177,11 +181,11 @@ class PaletteChooser(QtWidgets.QWidget):
 
 
 class SwitchList(QtWidgets.QWidget):
-    """The switching devices, one toggle switch each: on means closed.  The
-    dot shows whether the device is under tension, in the colour of the
-    sector it feeds."""
+    """Die Schaltgeräte, je ein Kippschalter: ein heisst geschlossen.  Der Punkt
+    zeigt, ob das Gerät unter Spannung steht, in der Farbe des Sektors, den es
+    speist."""
 
-    toggled = QtCore.Signal(str, bool)         # gid, closed
+    toggled = QtCore.Signal(str, bool)         # gid, geschlossen
     reset = QtCore.Signal()
     logic_table = QtCore.Signal()
 
@@ -195,6 +199,7 @@ class SwitchList(QtWidgets.QWidget):
 
     def render(self, index: Index | None, state: dict, sim: Simulation | None,
                ctx: Context | None = None) -> None:
+        """Aktualisiert Schalter, Punkte und Wörter; baut neu, wenn sich die Geräte ändern."""
         devices = sorted(index.switchable(), key=lambda d: natural_key(d["name"])) if index else []
         order = [d["gid"] for d in devices]
         if order != self._order:
@@ -212,6 +217,7 @@ class SwitchList(QtWidgets.QWidget):
             word.setText("geschlossen" if closed else "offen")
 
     def _rebuild(self, devices: list[dict]) -> None:
+        """Baut die Liste neu: Geräte nach Typ gruppiert, darunter die beiden Knöpfe."""
         clear_layout(self.column)
         self.rows = {}
         self._order = [d["gid"] for d in devices]
@@ -242,6 +248,7 @@ class SwitchList(QtWidgets.QWidget):
         self.column.addLayout(buttons)
 
     def _row(self, d: dict) -> None:
+        """Eine Zeile: Kippschalter, Zustandspunkt und das Wort für die Stellung."""
         row = QtWidgets.QHBoxLayout()
         row.setSpacing(8)
         switch = ToggleSwitch(d["name"])
@@ -258,8 +265,8 @@ class SwitchList(QtWidgets.QWidget):
 
 
 class SectorList(QtWidgets.QWidget):
-    """The sectors: a filled dot in the sector's colour when it is live, an
-    outline when it is dead, and the switches that feed it."""
+    """Die Sektoren: ein gefüllter Punkt in der Sektorfarbe, wenn er unter Spannung
+    steht, ein Umriss, wenn spannungslos, und die Schalter, die ihn speisen."""
 
     def __init__(self) -> None:
         super().__init__()
@@ -268,6 +275,7 @@ class SectorList(QtWidgets.QWidget):
         self.column.setSpacing(2)
 
     def render(self, index: Index | None, state: dict, sim: Simulation | None) -> None:
+        """Baut die Liste der Sektoren für den aktuellen Zustand neu."""
         clear_layout(self.column)
         if index is None or sim is None:
             self.column.addWidget(muted("Kein Modell geladen."))
@@ -296,7 +304,7 @@ class SectorList(QtWidgets.QWidget):
 
 
 class CheckCard(QtWidgets.QFrame):
-    """The IDS: its title, the result bar when there is one, the buttons."""
+    """Die IDS: ihr Titel, der Ergebnisbalken, wenn es einen gibt, die Knöpfe."""
 
     run = QtCore.Signal()
     rules = QtCore.Signal()
@@ -311,6 +319,7 @@ class CheckCard(QtWidgets.QFrame):
 
     def render(self, ids: Ids | None, result: IdsResult | None, can_run: bool,
                problem: str | None) -> None:
+        """Baut die Karte neu: ohne IDS nur den Knopf, sonst Titel, Ergebnis und Knöpfe."""
         clear_layout(self.column)
         if ids is None:
             self.column.addWidget(muted(problem or "Keine IDS geladen."))
@@ -325,6 +334,7 @@ class CheckCard(QtWidgets.QFrame):
         self.column.addWidget(title)
         self.column.addWidget(muted(f"{len(ids.specs)} Regeln"))
         if result is not None:
+            # Ergebnisbalken: erfüllt, verletzt, ungeprüft, jeweils so breit wie ihre Anzahl
             bar = QtWidgets.QHBoxLayout()
             bar.setSpacing(1)
             for colour, n in ((COLOURS["step"], result.passed),
@@ -367,6 +377,7 @@ class CheckCard(QtWidgets.QFrame):
             self.column.addWidget(muted(problem))
 
     def _ids_button(self) -> QtWidgets.QPushButton:
+        """Der Knopf «IDS», der den Regeldialog öffnet."""
         button = QtWidgets.QPushButton("IDS")
         button.setObjectName("small")
         button.setToolTip("Die Regeln der IDS ansehen; von dort die IDS öffnen und ändern")
