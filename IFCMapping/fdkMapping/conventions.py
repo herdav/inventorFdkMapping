@@ -1,7 +1,7 @@
 """
-Conventions — what fdkMapping writes into the IFC and how it derives what
-plant.yaml leaves unsaid.  Defaults describe the Schaltposten variant; a
-Variant (variants/<name>/variant.yaml) overrides them.
+Conventions — was fdkMapping ins IFC schreibt und wie es herleitet, was
+plant.yaml offen lässt.  Die Vorgaben beschreiben die Variante Schaltposten;
+eine Variante (variants/<name>/variant.yaml) überschreibt sie.
 """
 
 from __future__ import annotations
@@ -12,36 +12,37 @@ from typing import Any
 
 @dataclass(frozen=True)
 class Conventions:
-    # FDK identifiers the mapping creates itself rather than reading from mapping.csv
+    """Die Konventionen von Schritt 2, gruppiert nach FDK, Property Sets, Netzen und Namen."""
+    # FDK-Kennungen, die das Mapping selbst anlegt, statt sie aus mapping.csv zu lesen
     fdk_sector: tuple[str, str] = ("OBJ_FS_86", "Sektor")
     fdk_post: tuple[str, str] = ("OBJ_FS_90", "Schaltposten (FS)")
     fdk_drive: tuple[str, str] = ("OBJ_FS_175", "Schalterantriebssystem")
-    fdk_separator: str = "OBJ_FS_27"         # a switching device by catalogue; without a knife it never conducts
-    fdk_feed_types: frozenset[str] = frozenset({"OBJ_FS_68"})   # the feeder line: its free port is the feed-in
+    fdk_separator: str = "OBJ_FS_27"         # laut Katalog ein Schaltgerät; ohne Messer leitet es nie
+    fdk_feed_types: frozenset[str] = frozenset({"OBJ_FS_68"})   # die Speiseleitung: ihr freier Port ist die Einspeisung
     fdk_live: frozenset[str] = frozenset({"OBJ_FS_23", "OBJ_FS_89", "OBJ_FS_158", "OBJ_FS_27", "OBJ_FS_68"})
     fdk_contact_wire: str = "OBJ_FS_23"
 
-    # the root of the electrical systems and the perimeter zone, both outside the catalogue
-    root_system: str = "Bahnstrom 15 kV 16,7 Hz"   # IfcDistributionSystem ELECTRICAL over the sectors (R1)
-    perimeter_object_type: str = "Sektorperimeter"  # ObjectType of the USERDEFINED IfcSpatialZone (R2)
+    # die Wurzel der elektrischen Systeme und die Perimeterzone, beide ausserhalb des Katalogs
+    root_system: str = "Bahnstrom 15 kV 16,7 Hz"   # IfcDistributionSystem ELECTRICAL über den Sektoren (R1)
+    perimeter_object_type: str = "Sektorperimeter"  # ObjectType der USERDEFINED IfcSpatialZone (R2)
 
-    # the property sets
+    # die Property Sets
     pset_catalogue: str = "SBB-CFF-FFS"
     pset_designation: str = "SBB-CFF-FFS_LO"
     designation_key: str = "Bezeichnung"
     colour_pset_suffix: str = "_SPEZ"
     colour_key: str = "Darstellungsfarbe Sektor"
-    busbar_function_key: str = "Sammelschienenfunktion"   # in OBJ_FS_86_SPEZ, "Ja" on the busbar sector
-    knife_pset: str = "OBJ_FS_27_LO"                       # IfcBoolean "Trennmesser eingebaut", always FALSE here
+    busbar_function_key: str = "Sammelschienenfunktion"   # in OBJ_FS_86_SPEZ, «Ja» beim Sammelschienensektor
+    knife_pset: str = "OBJ_FS_27_LO"                       # IfcBoolean «Trennmesser eingebaut», hier immer FALSE
     knife_key: str = "Trennmesser eingebaut"
 
-    # the two port networks, {plant.yaml key: IfcDistributionSystemEnum value}
+    # die beiden Portnetze, {Schlüssel in plant.yaml: Wert von IfcDistributionSystemEnum}
     networks: tuple[tuple[str, str], ...] = (("connections", "ELECTRICAL"),
                                              ("control", "CONTROL"))
     power: str = "ELECTRICAL"
     port_predefined_type: str = "CABLE"
 
-    # names, for deriving members and drives from the suffix
+    # Namen, um Mitglieder und Antriebe aus dem Suffix herzuleiten
     contact_wire_prefix: str = "FD_"
     perimeter_prefix: str = "FS_"
     drive_prefix: str = "MA_"
@@ -54,20 +55,25 @@ class Conventions:
 
     @property
     def network_map(self) -> dict[str, str]:
+        """Die Netze als dict: Schlüssel in plant.yaml -> SystemType."""
         return dict(self.networks)
 
     @property
     def colour_pset(self) -> str:
+        """Der Name des Property Sets mit der Sektorfarbe, z. B. OBJ_FS_86_SPEZ."""
         return f"{self.fdk_sector[0]}{self.colour_pset_suffix}"
 
     def is_true(self, value: str | None) -> bool:
+        """True für «yes», «ja», «true» oder «1», gross oder klein geschrieben."""
         return (value or "").strip().lower() in self.true_words
 
     def long_name(self, key: str) -> str:
+        """Der lange Name eines Sektors, z. B. «Sektor A»."""
         return self.sector_long_name.format(key=key)
 
     @classmethod
     def from_variant(cls, variant: Any | None) -> "Conventions":
+        """Liest die Abschnitte mapping und naming der Variante; was fehlt, bleibt Vorgabe."""
         if variant is None:
             return cls()
         m = variant.section("mapping")
@@ -77,6 +83,7 @@ class Conventions:
         base = cls()
 
         def pair(key: str, default: tuple[str, str]) -> tuple[str, str]:
+            """Ein Paar (FDK-id, FDK-Name) aus der Variante, sonst die Vorgabe."""
             value = fdk.get(key)
             return (str(value[0]), str(value[1])) if value else default
 

@@ -1,5 +1,5 @@
 """
-Command line of fdkMapping.
+Kommandozeile von fdkMapping.
 
     python -m fdkMapping model.ifc --plant projects/X/config/plant.yaml --dry-run
     python -m fdkMapping model.ifc --plant projects/X/config/plant.yaml
@@ -18,6 +18,7 @@ from fdkMapping.pipeline import DEFAULT_OUT, run_mapping
 
 
 def resolve_variant(variant_arg: str | None):
+    """Die Variante aus --variant, sonst die erste unter variants/; None, wenn sie nicht lesbar ist."""
     try:
         return load_variant(variant_arg) if variant_arg else default_variant()
     except Exception as exc:                          # noqa: BLE001
@@ -26,8 +27,9 @@ def resolve_variant(variant_arg: str | None):
 
 
 def main(argv: list[str] | None = None) -> int:
-    # The report carries umlauts, and a redirected stdout would otherwise die
-    # on the Windows default code page.
+    """Prüft die Eingaben und führt das Mapping aus; 1 bei Fehlern im Bericht."""
+    # Der Bericht enthält Umlaute, und eine umgeleitete Standardausgabe würde
+    # sonst an der Windows-Standard-Codepage scheitern.
     for stream in (sys.stdout, sys.stderr):
         try:
             stream.reconfigure(encoding="utf-8", errors="replace")

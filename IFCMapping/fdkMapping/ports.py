@@ -1,17 +1,17 @@
 """
-Step 4: ports and connections.  Exactly the ports plant.yaml mentions are
-created, nested into their components and connected pairwise.  Two networks
-are read: connections carry power, control carries the wiring from the
-switchboard to the actuators.  Each port records which one it belongs to, so
-the reachability search can stay inside the power network.
+Schritt 4: Ports und Verbindungen.  Es entstehen genau die Ports, die
+plant.yaml nennt, verschachtelt in ihre Bauteile und paarweise verbunden.
+Zwei Netze werden gelesen: connections führen Leistung, control trägt die
+Verdrahtung von der Schalttafel zu den Antrieben.  Jeder Port merkt sich, zu
+welchem er gehört, damit die Erreichbarkeitssuche im Leistungsnetz bleiben kann.
 
-FlowDirection (R8): a connected port is SOURCEANDSINK, because at 15 kV
-16,7 Hz power flows both ways and the feed direction is stated by
-IfcRelAssignsToProduct, not by the port.  Only the free ends of the plant
-carry a direction: a port in `feeds` is the SOURCE the plant is fed from,
-a port in `ports` (the outgoing line of a supply bay that leaves the
-drawing) is a SINK, so the switch keeps two terminals and ifcSimulation does not
-mistake the loose end for a feed-in.
+FlowDirection (R8): Ein verbundener Port ist SOURCEANDSINK, weil bei 15 kV
+16,7 Hz die Leistung in beide Richtungen fliesst und die Speiserichtung durch
+IfcRelAssignsToProduct angegeben wird, nicht durch den Port.  Nur die freien
+Enden der Anlage tragen eine Richtung: Ein Port in `feeds` ist die SOURCE, von
+der die Anlage gespeist wird, ein Port in `ports` (der Abgang eines
+Speisefelds, der die Zeichnung verlässt) ist ein SINK, so behält der Schalter
+zwei Anschlüsse, und ifcSimulation hält das lose Ende nicht für eine Einspeisung.
 """
 
 from __future__ import annotations
@@ -27,14 +27,18 @@ BOTH_WAYS = "SOURCEANDSINK"
 
 
 def build_ports(f, by_designation, plant: dict, conv: Conventions, r: Report):
+    """Legt die Ports an, verbindet sie paarweise pro Netz und nestet sie in ihre
+    Bauteile.  Gibt (ports, ports_per_component, port_system) zurück.
+    """
     ports: dict[str, object] = {}
     port_system: dict[str, str] = {}
     ports_per_component: dict[str, list] = defaultdict(list)
-    resolved: dict[str, object] = {}     # plant name -> element, a piece when the plant names the family
+    resolved: dict[str, object] = {}     # Anlagenname -> Element; ein Stück, wenn die Anlage die Familie nennt
     feeds = plant.get("feeds") or []
     networks = conv.network_map
 
     def component_for(component_name: str):
+        """Das Element zu einem Anlagennamen, einmal aufgelöst und gemerkt."""
         if component_name not in resolved:
             element, actual = resolve_designation(by_designation, component_name)
             if element is not None and actual != component_name:
@@ -44,6 +48,7 @@ def build_ports(f, by_designation, plant: dict, conv: Conventions, r: Report):
         return resolved[component_name]
 
     def port(key: str, system: str):
+        """Der Port zu einem Schlüssel «Bauteil.Port», beim ersten Mal angelegt."""
         if key in ports:
             if port_system[key] != system:
                 r.warn(f"Port '{key}' steht in zwei Netzen "
@@ -76,7 +81,7 @@ def build_ports(f, by_designation, plant: dict, conv: Conventions, r: Report):
                        RelatingPort=source_port, RelatedPort=sink_port)
             pairs += 1
 
-    # The free ends: where the plant is fed from, and where a line leaves it.
+    # Die freien Enden: wo die Anlage gespeist wird und wo eine Leitung sie verlässt.
     for feed_key in feeds:
         entity = port(feed_key, conv.power)
         if entity is not None:

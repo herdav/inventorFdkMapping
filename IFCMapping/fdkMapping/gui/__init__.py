@@ -1,9 +1,11 @@
 """
-The Qt side of fdkMapping.
+Die Qt-Seite von fdkMapping.
 
-    worker.py    the mapping runs off the UI thread and streams its report
-    yamledit.py  a small editor for plant.yaml with syntax check and save
-    panel.py     MappingPanel: run controls, report pane, plant.yaml editor,
-                 used by the standalone window and by the IFCMapping app
-    window.py    the standalone window around MappingPanel
+    worker.py         das Mapping läuft neben dem UI-Thread und meldet seinen Bericht laufend
+    yamledit.py       ein kleiner Editor für plant.yaml mit Syntaxprüfung und Speichern
+    panel.py          MappingPanel: Bedienung, Bericht, plant.yaml-Editor,
+                      genutzt vom eigenständigen Fenster und von der IFCMapping-App
+    modeltree.py      ModelTree: das Eingangs-IFC als Baum, für die Fehlersuche
+    modeljsonview.py  ModelJsonView: die geschriebene model.json, roh und als Graph
+    window.py         das eigenständige Fenster um MappingPanel
 """

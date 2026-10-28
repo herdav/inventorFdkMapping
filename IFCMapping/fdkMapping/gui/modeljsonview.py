@@ -1,8 +1,9 @@
 """
-ModelJsonView: the model.json the mapping wrote, raw as it is on disk, and
-its wiring as a graph (common.graphview.GraphView): adjacency list and
-adjacency matrix, of the parts or of the ports, per network.  Read again
-when the file changed and the tab is shown, or on "Neu lesen".
+ModelJsonView: die model.json, die das Mapping geschrieben hat, roh wie auf
+der Festplatte, und ihre Verdrahtung als Graph (common.graphview.GraphView):
+Adjazenzliste und Adjazenzmatrix, der Bauteile oder der Ports, pro Netz.  Neu
+gelesen, wenn sich die Datei geändert hat und der Reiter gezeigt wird, oder
+mit «Neu lesen».
 """
 
 from __future__ import annotations
@@ -17,7 +18,7 @@ from fdkMapping.adjacency import edges_of
 from fdkMapping.gui.modeltree import stamp
 
 INTRO = ("Das Ergebnis des letzten Laufs (kein Probelauf): der Graph aus Bauteilen, Ports und "
-         "Verbindungen, den Schritt 3 und die Web-App lesen. Der Reiter „Modell (IFC-Eingang)“ "
+         "Verbindungen, den Schritt 3 liest. Der Reiter „Modell (IFC-Eingang)“ "
          "zeigt dagegen das IFC aus Revit, wie es vor dem Mapping ankommt.")
 BASIS = ("Grundlage sind die Verbindungen in connections[] der model.json. Auf der Ebene der Bauteile "
          "verbindet eine Kante zwei Bauteile, deren Ports verbunden sind. Der Weg durch ein Bauteil "
@@ -26,6 +27,7 @@ BASIS = ("Grundlage sind die Verbindungen in connections[] der model.json. Auf d
 
 
 class ModelJsonView(QtWidgets.QWidget):
+    """Der Reiter «model.json (Ergebnis)»: roh und als Graph."""
 
     def __init__(self) -> None:
         super().__init__()
@@ -35,6 +37,7 @@ class ModelJsonView(QtWidgets.QWidget):
         self._build()
 
     def _build(self) -> None:
+        """Hinweis, Pfadzeile mit «Neu lesen» und die Reiter Roh und Graph."""
         column = QtWidgets.QVBoxLayout(self)
         column.setContentsMargins(0, 6, 0, 0)
         column.setSpacing(6)
@@ -67,19 +70,20 @@ class ModelJsonView(QtWidgets.QWidget):
         column.addWidget(self.tabs, 1)
 
     def set_path(self, path: Path | None) -> None:
-        """Where the model.json is expected; read at once when the tab is
-        shown, else when it is shown next."""
+        """Wo die model.json erwartet wird; sofort gelesen, wenn der Reiter sichtbar
+        ist, sonst beim nächsten Zeigen."""
         self.path = Path(path) if path else None
         if self.isVisible():
             self.refresh()
 
     def showEvent(self, event: QtGui.QShowEvent) -> None:      # noqa: N802
+        """Liest neu, wenn sich die Datei seit dem letzten Zeigen geändert hat."""
         super().showEvent(event)
         if self._shown != stamp(self.path):
             QtCore.QTimer.singleShot(0, self.refresh)
 
     def refresh(self) -> bool:
-        """Reads the file again.  False when there is no readable model.json."""
+        """Liest die Datei neu.  False, wenn es keine lesbare model.json gibt."""
         self._shown = stamp(self.path)
         self.model = None
         if self.path is None or not self.path.is_file():

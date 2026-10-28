@@ -1,17 +1,17 @@
 """
-Step 8: the three graph rules with the highest yield.
+Schritt 8: die drei Graphregeln mit dem höchsten Ertrag.
 
-    B1  every sector has at least one feed assignment; a sector fed from
-        two frames has two
-    B2  every switching device has at least two power ports
-    B3  island search: with every switch closed, every live conductor is
-        reachable from the feed
+    B1  jeder Sektor hat mindestens eine Speisezuweisung; ein Sektor, der von
+        zwei Gerüsten gespeist wird, hat zwei
+    B2  jedes Schaltgerät hat mindestens zwei Leistungsports
+    B3  Inselsuche: Mit jedem Schalter geschlossen ist jeder spannungsführende
+        Leiter von der Einspeisung aus erreichbar
 
-The search walks the power network only.  Ports of different system types
-are never joined, not even inside one component, or the control cabling
-would count as a live path.  A section insulator without a knife
-("Trennmesser eingebaut" = FALSE, the only kind this variant knows) is no
-edge either: it never conducts, whatever its class says.
+Die Suche geht nur über das Leistungsnetz.  Ports verschiedener SystemTypes
+werden nie verbunden, auch nicht innerhalb eines Bauteils, sonst zählte die
+Steuerverkabelung als Spannungsweg.  Ein Streckentrenner ohne Messer
+(«Trennmesser eingebaut» = FALSE, die einzige Art, die diese Variante kennt)
+ist ebenfalls keine Kante: Er leitet nie, egal was seine Klasse sagt.
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ from fdkMapping.conventions import Conventions
 
 
 def power_ports_of(name: str, ports, port_system, power: str) -> set[str]:
-    """The power ports of one component, control wiring left out."""
+    """Die Leistungsports eines Bauteils, ohne Steuerverdrahtung."""
     return {k for k in ports
             if k.startswith(f"{name}.") and port_system.get(k) == power}
 
@@ -32,11 +32,12 @@ def power_ports_of(name: str, ports, port_system, power: str) -> set[str]:
 def reachable_ports(plant: dict, ports_per_component, ports, port_system,
                     power: str, insulating: frozenset | set = frozenset(),
                     stop_at: frozenset | set = frozenset()) -> set[str]:
-    """Breadth-first search from the feed ports with every switch closed.
-    Components in `insulating` get no internal edge; a port in `stop_at`
-    (the origin port of a sector) is reached but not walked through, so
-    the search can stay upstream of the sectors."""
+    """Breitensuche ab den Einspeiseports mit jedem Schalter geschlossen.
+    Bauteile in `insulating` bekommen keine interne Kante; ein Port in `stop_at`
+    (der Ursprungsport eines Sektors) wird erreicht, aber nicht durchlaufen, so
+    kann die Suche oberhalb der Sektoren bleiben."""
     neighbours: dict[str, set[str]] = defaultdict(set)
+    # Externe Kanten aus der Verdrahtung, interne Kanten durch jedes leitende Bauteil
     for source_key, sink_key in (plant.get("connections") or []):
         neighbours[source_key].add(sink_key)
         neighbours[sink_key].add(source_key)
@@ -64,10 +65,11 @@ def reachable_ports(plant: dict, ports_per_component, ports, port_system,
 
 def run_checks(f, rows, plant: dict, ports, ports_per_component, port_system,
                sector_systems, conv: Conventions, r: Report) -> dict:
+    """Prüft B1 bis B3, schreibt Warnungen in den Bericht und gibt die Fehlerzahlen zurück."""
     power = conv.power
 
-    # B1  Only the sector systems are checked; the drive systems and the
-    #     root carry no feed assignment.
+    # B1  Nur die Sektorsysteme werden geprüft; die Antriebssysteme und die
+    #     Wurzel tragen keine Speisezuweisung.
     assignments = f.by_type("IfcRelAssignsToProduct")
     failed_b1 = 0
     for system in sector_systems.values():
@@ -88,8 +90,8 @@ def run_checks(f, rows, plant: dict, ports, ports_per_component, port_system,
             r.warn(f"B2  Schaltgerät '{name}' hat {len(own)} Leistungsports, "
                    f"erwartet mindestens zwei")
 
-    # A position in plant.yaml for something that is not operable (a
-    # section insulator without a knife) has no place in the model.
+    # Eine Stellung in plant.yaml für etwas, das nicht schaltbar ist (ein
+    # Streckentrenner ohne Messer), hat im Modell keinen Platz.
     for name in (plant.get("default_states") or {}):
         row = rows.get(name)
         if row is not None and not conv.is_true(row.get("switchable")):
@@ -97,9 +99,9 @@ def run_checks(f, rows, plant: dict, ports, ports_per_component, port_system,
                    f"({row.get('ifc_class')}/{row.get('predefined_type') or 'NOTDEFINED'}); "
                    f"die Stellung wird nicht ins Modell übernommen")
 
-    # B3  A live-type element without ports of its own is in order when it
-    #     is a piece of a sector one of whose feed ports is reached (FD_A:2
-    #     next to FD_A); it takes the state of its sector.
+    # B3  Ein spannungsführendes Element ohne eigene Ports ist in Ordnung, wenn
+    #     es ein Stück eines Sektors ist, von dem ein Einspeiseport erreicht wird
+    #     (FD_A:2 neben FD_A); es übernimmt den Zustand seines Sektors.
     insulating = {name for name, row in rows.items() if row["fdk_id"] == conv.fdk_separator}
     reached = reachable_ports(plant, ports_per_component, ports, port_system, power,
                               insulating=insulating)
@@ -108,6 +110,7 @@ def run_checks(f, rows, plant: dict, ports, ports_per_component, port_system,
                     if any(source in reached for source in sources_of(cfg))}
 
     def piece_of_reached_sector(name: str) -> bool:
+        """True, wenn name zu einem Sektor gehört, dessen Einspeisung erreicht wird."""
         return any(of_sector(name, key) or name in ((sectors.get(key) or {}).get("members") or [])
                    for key in reached_keys)
 

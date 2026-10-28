@@ -1,6 +1,6 @@
 """
-run_mapping(): the whole mapping in nine steps, shared by the command line,
-the standalone window and the IFCMapping app.
+run_mapping(): das ganze Mapping in neun Schritten, gemeinsam genutzt von der
+Kommandozeile, dem eigenständigen Fenster und der IFCMapping-App.
 """
 
 from __future__ import annotations
@@ -28,6 +28,7 @@ DEFAULT_INPUT = ROOT / "projects"
 
 @dataclass
 class MappingResult:
+    """Was ein Lauf ergibt: Bericht, Schema, Zielpfade, geschriebene Dateien und Prüfergebnisse."""
     report: Report
     dry_run: bool
     schema: str = ""
@@ -38,6 +39,7 @@ class MappingResult:
 
 
 def output_targets(input_path: Path, out_dir: Path) -> dict[str, Path]:
+    """Die drei Ausgabedateien eines Laufs: angereichertes IFC, model.json, bericht.md."""
     out_dir = Path(out_dir)
     return {
         "ifc": out_dir / f"{Path(input_path).stem}_fdk.ifc",
@@ -51,8 +53,9 @@ def run_mapping(input_path: Path, mapping_path: Path, plant_path: Path,
                 report: Report | None = None,
                 conv: Conventions | None = None) -> MappingResult:
     """
-    The caller supplies the Report, so a window can watch the messages arrive
-    instead of reading them off stdout afterwards.
+    Führt das Mapping aus und schreibt, ausser im Probelauf, die drei Dateien.
+    Der Aufrufer liefert den Report, damit ein Fenster die Meldungen eintreffen
+    sehen kann, statt sie danach von stdout abzulesen.
     """
     r = report or Report()
     conv = conv or Conventions()
@@ -74,6 +77,7 @@ def run_mapping(input_path: Path, mapping_path: Path, plant_path: Path,
                f"In Revit als IFC4X3_ADD2 exportieren, sonst bleibt das "
                f"Mapping unvollständig")
 
+    # Die Schritte 1 bis 8, in der Reihenfolge, in der sie aufeinander aufbauen
     by_designation, rows = reclassify_occurrences(f, mapping, conv, r)
     reclassify_types(f, mapping, r)
     detach_zones(f, by_designation, rows, r)

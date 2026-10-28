@@ -1,21 +1,22 @@
 """
-model.json: the port graph in the ifcSimulation contract ("ifcSimulation-model/1"), the
-same structure the ifcSimulation reader derives from the enriched IFC.  The web
-app and the simulation step of IFCMapping read it as they read the IFC.
+model.json: der Portgraph im Contract von ifcSimulation
+(«ifcSimulation-model/1»), dieselbe Struktur, die der IFC-Leser von
+ifcSimulation aus dem angereicherten IFC herleitet.  Der Simulationsschritt
+von IFCMapping liest sie, wie er das IFC liest.
 
-    model         name, units, geometry ("ifc": the meshes come from the IFC)
+    model         name, units, geometry ("ifc": die Netze kommen aus dem IFC)
     elements[]    gid, name, type, fdk, class, predefined, switchable,
-                  insulating (a part that never conducts: the section
-                  insulator without a knife), pos
-    ports[]       id ("S_1.in"), gid, name, el (element gid), flow, systemType
-    connections[] a, b (port ids), systemType
-    feeds[]       port ids, roots of the reachability
-    defaultState  switching device gid -> "open"; anything unnamed is closed
-    groups[]      sectors (kind "sector": originPorts, the ports the sector
-                  is switched at, originPort the first of them for older
-                  readers; members, serves, colour), drive systems (kind
-                  "drive": drives, members) and the root (kind "network":
-                  members upstream of the sectors, sectors)
+                  insulating (ein Teil, das nie leitet: der Streckentrenner
+                  ohne Messer), pos
+    ports[]       id ("S_1.in"), gid, name, el (gid des Elements), flow, systemType
+    connections[] a, b (Port-IDs), systemType
+    feeds[]       Port-IDs, Wurzeln der Erreichbarkeit
+    defaultState  gid eines Schaltgeräts -> "open"; was fehlt, ist geschlossen
+    groups[]      Sektoren (kind "sector": originPorts, die Ports, an denen
+                  der Sektor geschaltet wird, originPort der erste davon für
+                  ältere Leser; members, serves, colour), Antriebssysteme
+                  (kind "drive": drives, members) und die Wurzel (kind
+                  "network": Mitglieder oberhalb der Sektoren, sectors)
 """
 
 from __future__ import annotations
@@ -30,7 +31,7 @@ SCHEMA = "ifcSimulation-model/1"
 
 
 def placement_offset(placement) -> list[float]:
-    """Sums the local placement chain up to the spatial structure."""
+    """Summiert die Kette der lokalen Platzierungen bis zur räumlichen Struktur."""
     offset = [0.0, 0.0, 0.0]
     while placement is not None and placement.is_a("IfcLocalPlacement"):
         location = placement.RelativePlacement.Location.Coordinates
@@ -42,9 +43,9 @@ def placement_offset(placement) -> list[float]:
 
 def location_of(element) -> list[float] | None:
     """
-    Best effort position of a component in project coordinates.  Revit
-    leaves the object placement at the origin here and carries the real
-    coordinates in the swept solid, so the representation is added on top.
+    Ungefähre Position eines Bauteils in Projektkoordinaten.  Revit lässt die
+    Objektplatzierung hier im Ursprung und trägt die echten Koordinaten im
+    Extrusionskörper, darum wird die Darstellung obendrauf addiert.
     """
     try:
         offset = placement_offset(element.ObjectPlacement)
@@ -61,10 +62,9 @@ def location_of(element) -> list[float] | None:
 
 
 def default_positions(plant: dict, rows: dict, gid_of: dict, conv: Conventions) -> dict[str, str]:
-    """defaultState from plant.yaml: a switching device that starts open,
-    nothing else.  plant.yaml may name other things (an older file names
-    the section insulator); those have no position in the model,
-    run_checks says so."""
+    """defaultState aus plant.yaml: ein Schaltgerät, das offen startet, sonst
+    nichts.  plant.yaml darf anderes nennen (eine ältere Datei nennt den
+    Streckentrenner); das hat im Modell keine Stellung, run_checks sagt es."""
     out: dict[str, str] = {}
     for name, state in (plant.get("default_states") or {}).items():
         gid = gid_of.get(name)
@@ -76,7 +76,7 @@ def default_positions(plant: dict, rows: dict, gid_of: dict, conv: Conventions) 
 
 
 def members_of(f, system) -> list[str]:
-    """GlobalIds grouped into a system by IfcRelAssignsToGroup."""
+    """GlobalIds, die per IfcRelAssignsToGroup in einem System gruppiert sind."""
     for relation in f.by_type("IfcRelAssignsToGroup"):
         if relation.RelatingGroup == system:
             return [o.GlobalId for o in relation.RelatedObjects]
@@ -86,6 +86,9 @@ def members_of(f, system) -> list[str]:
 def build_model_json(f, by_designation, rows, plant: dict, ports, port_system,
                      systems, perimeters, drives, source: str,
                      conv: Conventions, root=None) -> dict:
+    """Baut die model.json aus dem angereicherten Modell: Elemente, Ports,
+    Verbindungen, Einspeisungen, Grundstellung und Gruppen.
+    """
     gid_of = {name: element.GlobalId for name, element in by_designation.items()}
 
     elements = []
@@ -105,6 +108,7 @@ def build_model_json(f, by_designation, rows, plant: dict, ports, port_system,
         })
 
     def element_gid(name: str) -> str | None:
+        """Die GlobalId zu einer Bezeichnung, auch über ein gezähltes Stück."""
         actual = known_as(name, gid_of)              # FD_Blau -> FD_Blau:1
         return gid_of.get(actual) if actual else None
 

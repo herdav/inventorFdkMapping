@@ -1,6 +1,6 @@
 """
-Steps 1 to 3: reclassify the occurrences, reclassify the type entities, take
-the spatial zones out of the element containment.
+Schritte 1 bis 3: die Vorkommen umklassieren, die Typ-Entities umklassieren,
+die räumlichen Zonen aus der Bauteilenthaltung nehmen.
 """
 
 from __future__ import annotations
@@ -15,14 +15,14 @@ from fdkMapping.ifc import (attach_fdk_psets, attach_pset, designation_of,
 
 def reclassify_occurrences(f, mapping: dict[str, dict], conv: Conventions, r: Report):
     """
-    Replaces every IfcBuildingElementProxy by the class mapping.csv assigns.
-    Returns {designation: entity} and {designation: mapping row}.
+    Ersetzt jeden IfcBuildingElementProxy durch die Klasse, die mapping.csv
+    zuweist.  Gibt {Bezeichnung: Entity} und {Bezeichnung: Mapping-Zeile} zurück.
     """
     by_designation: dict[str, object] = {}
     rows: dict[str, dict] = {}
     unmapped: set[str] = set()
     counted: set[str] = set()
-    outside: set[str] = set()          # types outside the catalogue (an empty fdk_id)
+    outside: set[str] = set()          # Typen ausserhalb des Katalogs (leere fdk_id)
     degraded: list[str] = []
     converted = 0
     separators = 0
@@ -33,8 +33,8 @@ def reclassify_occurrences(f, mapping: dict[str, dict], conv: Conventions, r: Re
                       or type_name_of(proxy.Name))
         designation = designation_of(proxy.Name)
 
-        # 'FD_A:2' is Inventor counting a further occurrence of FD_A; it is
-        # a piece of the same thing and belongs where FD_A belongs.
+        # 'FD_A:2' ist Inventor, der ein weiteres Vorkommen von FD_A zählt; es ist
+        # ein Stück desselben Dings und gehört dorthin, wo FD_A hingehört.
         base, counter = split_counter(designation)
         if counter and base != revit_type and "_" in base:
             r.note(f"'{designation}' ist ein weiteres Vorkommnis von {base} "
@@ -45,8 +45,8 @@ def reclassify_occurrences(f, mapping: dict[str, dict], conv: Conventions, r: Re
                    f"In Inventor umbenennen, sonst hängt die Anlagenlogik an "
                    f"einer Zählnummer")
 
-        # Two components must never share a designation, the whole switching
-        # logic is keyed by it.  Keep both, make the collision visible.
+        # Zwei Bauteile dürfen nie eine Bezeichnung teilen, die ganze Schaltlogik
+        # hängt daran.  Beide behalten, die Kollision sichtbar machen.
         key = designation
         if key in by_designation:
             suffix = 2
@@ -79,19 +79,19 @@ def reclassify_occurrences(f, mapping: dict[str, dict], conv: Conventions, r: Re
         if issue:
             degraded.append(f"{key}: {issue}")
 
-        # Outside the catalogue (R2): no ObjectTypeID, the fdk_name column
-        # is the ObjectType of the USERDEFINED entity.  The perimeter zone
-        # is the case: the catalogue's Fahrleitungszone OBJ_FS_116 is a
-        # maintenance perimeter over several sectors, the opposite of one
-        # body per sector, so that reference must not be written.
+        # Ausserhalb des Katalogs (R2): keine ObjectTypeID, die Spalte fdk_name ist
+        # der ObjectType der USERDEFINED-Entity.  Die Perimeterzone ist der Fall: Die
+        # Fahrleitungszone OBJ_FS_116 des Katalogs ist ein Unterhaltsperimeter über
+        # mehrere Sektoren, das Gegenteil eines Körpers pro Sektor, darum darf diese
+        # Referenz nicht geschrieben werden.
         if not row["fdk_id"]:
             set_optional(element, "ObjectType", row["fdk_name"])
             outside.add(revit_type)
         attach_fdk_psets(f, element, conv, row["fdk_id"], row["fdk_name"], designation)
 
-        # A section insulator is a switching device by catalogue (R7).  This
-        # variant knows only the kind without a knife: the property says so,
-        # and with it the part has no position and never conducts.
+        # Ein Streckentrenner ist laut Katalog ein Schaltgerät (R7).  Diese Variante
+        # kennt nur die Art ohne Messer: Die Property sagt es, und damit hat das Teil
+        # keine Stellung und leitet nie.
         if row["fdk_id"] == conv.fdk_separator:
             attach_pset(f, element, conv.knife_pset, {conv.knife_key: False})
             separators += 1
@@ -100,6 +100,7 @@ def reclassify_occurrences(f, mapping: dict[str, dict], conv: Conventions, r: Re
         rows[key] = row
         converted += 1
 
+    # Zusammenfassung für den Bericht
     r.step(f"{converted} Bauteile umklassiert und mit FDK-Psets versehen")
     if separators:
         r.note(f"{separators} Streckentrenner als IfcSwitchingDevice mit "
@@ -126,10 +127,10 @@ def reclassify_occurrences(f, mapping: dict[str, dict], conv: Conventions, r: Re
 
 def reclassify_types(f, mapping: dict[str, dict], r: Report) -> int:
     """
-    Replaces every IfcBuildingElementProxyType by the type class the FDK names
-    in its column IFC4x3-Mapping_Type, so occurrence and type match.  No FDK
-    property sets on the type: a viewer merges type and occurrence sets into
-    one list and would show the catalogue reference twice.
+    Ersetzt jeden IfcBuildingElementProxyType durch die Typklasse, die der FDK in
+    seiner Spalte IFC4x3-Mapping_Type nennt, damit Vorkommen und Typ passen.
+    Keine FDK-Property-Sets am Typ: Ein Viewer führt Typ- und Vorkommens-Sets in
+    einer Liste zusammen und zeigte die Katalogreferenz doppelt.
     """
     converted = 0
     for proxy_type in list(f.by_type("IfcBuildingElementProxyType")):
@@ -151,8 +152,8 @@ def reclassify_types(f, mapping: dict[str, dict], r: Report) -> int:
             continue
         if issue:
             r.warn(f"Typ {revit_type}: {issue}")
-        if not row.get("fdk_id"):                    # outside the catalogue: the
-            set_optional(replacement, "ElementType", row["fdk_name"])   # type's own escape hatch
+        if not row.get("fdk_id"):                    # ausserhalb des Katalogs: der
+            set_optional(replacement, "ElementType", row["fdk_name"])   # eigene Ausweg des Typs
         converted += 1
 
     if converted:
@@ -162,10 +163,10 @@ def reclassify_types(f, mapping: dict[str, dict], r: Report) -> int:
 
 def detach_zones(f, by_designation, rows, r: Report):
     """
-    IfcSpatialZone is a spatial element and must not appear in
-    IfcRelContainedInSpatialStructure.RelatedElements.  It is a
-    non-hierarchical overlay and gets declared in the project context instead,
-    which happens together with the sectors.
+    IfcSpatialZone ist ein räumliches Element und darf nicht in
+    IfcRelContainedInSpatialStructure.RelatedElements erscheinen.  Es ist eine
+    nicht hierarchische Überlagerung und wird stattdessen im Projektkontext
+    deklariert, was zusammen mit den Sektoren geschieht.
     """
     zones = [by_designation[name] for name, row in rows.items()
              if row["ifc_class"] == "IfcSpatialZone" and name in by_designation]

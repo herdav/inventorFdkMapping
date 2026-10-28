@@ -1,6 +1,6 @@
 """
-MappingWorker: runs one mapping in a QThread and forwards every report
-message as it happens.
+MappingWorker: führt ein Mapping in einem QThread aus und leitet jede
+Meldung des Berichts weiter, sobald sie entsteht.
 """
 
 from __future__ import annotations
@@ -16,8 +16,9 @@ from fdkMapping.pipeline import MappingResult, run_mapping
 
 
 class MappingWorker(QtCore.QObject):
+    """Das Mapping als QObject für einen eigenen Thread; meldet message, finished, failed."""
 
-    message = QtCore.Signal(str, str)                # level, text
+    message = QtCore.Signal(str, str)                # Stufe, Text
     finished = QtCore.Signal(object)                 # MappingResult
     failed = QtCore.Signal(str)
 
@@ -33,6 +34,7 @@ class MappingWorker(QtCore.QObject):
 
     @QtCore.Slot()
     def run(self) -> None:
+        """Führt das Mapping aus; eine Ausnahme kommt als Traceback über failed."""
         try:
             report = Report(sink=self.message.emit)
             result: MappingResult = run_mapping(
@@ -44,7 +46,7 @@ class MappingWorker(QtCore.QObject):
 
 
 class WorkerHandle:
-    """Owns the thread and the worker, so a window only keeps one attribute."""
+    """Besitzt Thread und Worker, damit ein Fenster nur ein Attribut braucht."""
 
     def __init__(self, parent: QtCore.QObject, worker: MappingWorker) -> None:
         self.thread = QtCore.QThread(parent)
@@ -53,8 +55,10 @@ class WorkerHandle:
         self.thread.started.connect(self.worker.run)
 
     def start(self) -> None:
+        """Startet den Thread und damit das Mapping."""
         self.thread.start()
 
     def stop(self) -> None:
+        """Beendet den Thread und wartet, bis er fertig ist."""
         self.thread.quit()
         self.thread.wait()

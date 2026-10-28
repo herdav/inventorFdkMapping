@@ -1,6 +1,6 @@
 """
-The standalone window of fdkMapping: file rows above the MappingPanel,
-report and output folder buttons below.
+Das eigenständige Fenster von fdkMapping: Dateizeilen über dem MappingPanel,
+Knöpfe für Bericht und Ausgabeordner darunter.
 """
 
 from __future__ import annotations
@@ -18,6 +18,7 @@ from fdkMapping.pipeline import DEFAULT_INPUT, DEFAULT_OUT, MappingResult
 
 
 def newest(folder: Path, pattern: str) -> Path | None:
+    """Die neueste Datei nach Muster unter folder, ohne schon angereicherte (*_fdk)."""
     candidates = sorted((p for p in Path(folder).rglob(pattern)
                          if not p.stem.endswith("_fdk")),
                         key=lambda p: p.stat().st_mtime, reverse=True)
@@ -25,6 +26,7 @@ def newest(folder: Path, pattern: str) -> Path | None:
 
 
 class MainWindow(QtWidgets.QMainWindow):
+    """Hauptfenster: Dateizeilen, MappingPanel und Ergebniszeile."""
 
     def __init__(self, preset: Path | None = None) -> None:
         super().__init__()
@@ -38,6 +40,7 @@ class MainWindow(QtWidgets.QMainWindow):
             pass
         self.conv = Conventions.from_variant(self.variant)
         self._build_ui()
+        # Vorbelegung: das übergebene oder neueste IFC, die neueste plant.yaml, die mapping.csv der Variante
         if preset:
             self.input_field.setText(str(preset))
         else:
@@ -52,9 +55,10 @@ class MainWindow(QtWidgets.QMainWindow):
             self.mapping_field.setText(str(mapping))
         self._configure()
 
-    # ── layout ─────────────────────────────────────────────────────────────
+    # ── Aufbau ────────────────────────────────────────────────────────────────
 
     def _build_ui(self) -> None:
+        """Kopf, Dateizeilen, Panel und Ergebniszeile untereinander."""
         central = QtWidgets.QWidget()
         self.setCentralWidget(central)
         layout = QtWidgets.QVBoxLayout(central)
@@ -69,6 +73,7 @@ class MainWindow(QtWidgets.QMainWindow):
         layout.addLayout(self._result_row())
 
     def _header(self) -> QtWidgets.QWidget:
+        """Titel und Untertitel des Fensters."""
         box = QtWidgets.QWidget()
         column = QtWidgets.QVBoxLayout(box)
         column.setContentsMargins(0, 0, 0, 0)
@@ -84,6 +89,7 @@ class MainWindow(QtWidgets.QMainWindow):
         return box
 
     def _path_row(self, grid, row, label, placeholder, chooser) -> QtWidgets.QLineEdit:
+        """Eine Zeile mit Beschriftung, Pfadfeld und Knopf «Wählen …»; gibt das Feld zurück."""
         grid.addWidget(QtWidgets.QLabel(label), row, 0)
         field = QtWidgets.QLineEdit()
         field.setPlaceholderText(placeholder)
@@ -95,6 +101,7 @@ class MainWindow(QtWidgets.QMainWindow):
         return field
 
     def _paths_box(self) -> QtWidgets.QGroupBox:
+        """Die Dateizeilen für IFC, plant.yaml, mapping.csv und Ausgabeordner."""
         box = QtWidgets.QGroupBox("Dateien")
         grid = QtWidgets.QGridLayout(box)
         grid.setColumnStretch(1, 1)
@@ -114,6 +121,7 @@ class MainWindow(QtWidgets.QMainWindow):
         return box
 
     def _result_row(self) -> QtWidgets.QHBoxLayout:
+        """Statuszeile und die Knöpfe für Bericht und Ausgabeordner."""
         row = QtWidgets.QHBoxLayout()
         self.status = QtWidgets.QLabel("Bereit")
         self.status.setObjectName("muted")
@@ -130,23 +138,26 @@ class MainWindow(QtWidgets.QMainWindow):
         row.addWidget(self.open_out_button)
         return row
 
-    # ── files ──────────────────────────────────────────────────────────────
+    # ── Dateien ───────────────────────────────────────────────────────────────
 
     def _choose_file(self, field: QtWidgets.QLineEdit, title: str, filt: str) -> None:
+        """Fragt nach einer Datei und schreibt sie ins Feld."""
         start = field.text() or str(DEFAULT_INPUT)
         path, _ = QtWidgets.QFileDialog.getOpenFileName(self, title, start, filt)
         if path:
             field.setText(path)
 
     def _choose_out(self) -> None:
+        """Fragt nach dem Ausgabeordner."""
         path = QtWidgets.QFileDialog.getExistingDirectory(
             self, "Ausgabeordner wählen", self.out_field.text())
         if path:
             self.out_field.setText(path)
 
     def _configure(self) -> None:
+        """Gibt die Pfade aus den Feldern an das Panel weiter."""
         if not hasattr(self, "panel"):
-            return                                     # still building the rows
+            return                                     # die Zeilen werden noch gebaut
 
         def p(field: QtWidgets.QLineEdit) -> Path | None:
             text = field.text().strip()
@@ -155,26 +166,31 @@ class MainWindow(QtWidgets.QMainWindow):
                              p(self.plant_field), p(self.out_field), self.conv)
 
     def dragEnterEvent(self, event: QtGui.QDragEnterEvent) -> None:
+        """Nimmt gezogene IFC- und YAML-Dateien an."""
         urls = event.mimeData().urls()
         if urls and urls[0].toLocalFile().lower().endswith((".ifc", ".yaml", ".yml")):
             event.acceptProposedAction()
 
     def dropEvent(self, event: QtGui.QDropEvent) -> None:
+        """Ein gezogenes IFC kommt in die Modellzeile, alles andere in die plant.yaml-Zeile."""
         path = event.mimeData().urls()[0].toLocalFile()
         (self.input_field if path.lower().endswith(".ifc") else self.plant_field).setText(path)
 
-    # ── results ────────────────────────────────────────────────────────────
+    # ── Ergebnisse ────────────────────────────────────────────────────────────
 
     def _set_status(self, text: str, level: str) -> None:
+        """Zeigt eine Statuszeile in der Farbe der Stufe."""
         self.status.setText(text)
         self.status.setStyleSheet(f"color: {COLOURS.get(level, COLOURS['muted'])};")
 
     def _on_finished(self, result: MappingResult) -> None:
+        """Nach einem Lauf, der geschrieben hat, lassen sich Bericht und Ordner öffnen."""
         wrote = bool(result.written)
         self.open_out_button.setEnabled(wrote)
         self.open_report_button.setEnabled(wrote)
 
     def _open(self, path: Path) -> None:
+        """Öffnet eine Datei oder einen Ordner mit dem Standardprogramm."""
         if not path.exists():
             QtWidgets.QMessageBox.information(
                 self, "Nicht vorhanden", f"Es gibt noch kein\n{path}")
@@ -182,11 +198,13 @@ class MainWindow(QtWidgets.QMainWindow):
         QtGui.QDesktopServices.openUrl(QtCore.QUrl.fromLocalFile(str(path)))
 
     def closeEvent(self, event: QtGui.QCloseEvent) -> None:
+        """Beendet einen laufenden Lauf, bevor das Fenster schliesst."""
         self.panel.shutdown()
         super().closeEvent(event)
 
 
 def main() -> int:
+    """Startet das Fenster; ein erstes Argument ist das IFC, das vorgewählt wird."""
     app = QtWidgets.QApplication(sys.argv)
     app.setApplicationName("fdkMapping")
     apply_dark_theme(app)

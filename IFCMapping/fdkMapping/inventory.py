@@ -1,10 +1,10 @@
 """
-Inventory: what the input IFC holds before any mapping, laid out for
-troubleshooting.  Every element grouped by its Revit type, the mapping row
-that type resolves to, the designation of every occurrence with what is
-wrong about it, and the names plant.yaml uses that the model does not
-have.  Nothing here changes the model; it is what the window shows next to
-the report so a finding can be traced to a part.
+Inventar: was das Eingangs-IFC vor jedem Mapping enthält, aufbereitet für die
+Fehlersuche.  Jedes Element nach seinem Revit-Typ gruppiert, die
+Mapping-Zeile, auf die dieser Typ führt, die Bezeichnung jedes Vorkommens mit
+dem, was daran nicht stimmt, und die Namen, die plant.yaml verwendet, das
+Modell aber nicht hat.  Nichts hier ändert das Modell; es ist, was das Fenster
+neben dem Bericht zeigt, damit sich ein Befund zu einem Teil zurückverfolgen lässt.
 """
 
 from __future__ import annotations
@@ -26,28 +26,30 @@ PORT_SECTIONS = ("feeds", "connections", "ports", "control")
 
 @dataclass
 class Occurrence:
+    """Ein Vorkommen im Eingangs-IFC mit Status und Hinweis."""
     gid: str
-    full_name: str                 # the IFC Name as exported
-    designation: str               # what the plant calls it
-    ifc_class: str                 # what it is now, before the mapping
+    full_name: str                 # der IFC-Name wie exportiert
+    designation: str               # wie die Anlage es nennt
+    ifc_class: str                 # was es jetzt ist, vor dem Mapping
     status: str = OK
     text: str = ""
-    wired: list[str] = field(default_factory=list)   # plant.yaml sections naming it
+    wired: list[str] = field(default_factory=list)   # Abschnitte von plant.yaml, die es nennen
 
 
 @dataclass
 class TypeGroup:
+    """Alle Vorkommen eines Revit-Typs mit der Mapping-Zeile, auf die er führt."""
     revit_type: str
     ifc_class: str
-    row: dict | None               # the mapping row, when there is one
-    via_base: bool                 # found through the base name (Fahrdraht-2)
+    row: dict | None               # die Mapping-Zeile, wenn es eine gibt
+    via_base: bool                 # über den Grundnamen gefunden (Fahrdraht-2)
     occurrences: list[Occurrence]
     status: str = OK
     text: str = ""
 
     @property
     def target(self) -> str:
-        """What the mapping makes of this type, as one line."""
+        """Was das Mapping aus diesem Typ macht, als eine Zeile."""
         if not self.row:
             return ""
         out = f"{self.row.get('fdk_id', '')} {self.row.get('fdk_name', '')}".strip()
@@ -59,16 +61,18 @@ class TypeGroup:
 
 @dataclass
 class Inventory:
+    """Das ganze Inventar: Typgruppen und die Namen aus plant.yaml, die im Modell fehlen."""
     source: str
     groups: list[TypeGroup]
-    missing: list[tuple[str, str]]     # (name plant.yaml uses, sections)
+    missing: list[tuple[str, str]]     # (Name, den plant.yaml verwendet, Abschnitte)
 
     @property
     def occurrences(self) -> list[Occurrence]:
+        """Alle Vorkommen aller Gruppen in einer Liste."""
         return [o for g in self.groups for o in g.occurrences]
 
     def counts(self) -> dict[str, int]:
-        """The numbers the summary line shows."""
+        """Die Zahlen, die die Zusammenfassungszeile zeigt."""
         occ = self.occurrences
         return {
             "types": len(self.groups),
@@ -83,7 +87,7 @@ class Inventory:
 
 
 def natural(text: str) -> tuple:
-    """S_2 before S_10."""
+    """S_2 vor S_10."""
     parts: list[tuple[int, object]] = []
     number = ""
     for ch in str(text):
@@ -100,7 +104,7 @@ def natural(text: str) -> tuple:
 
 
 def names_in_plant(plant: dict | None) -> dict[str, set[str]]:
-    """designation -> the sections of plant.yaml that name it."""
+    """Bezeichnung -> die Abschnitte von plant.yaml, die sie nennen."""
     out: dict[str, set[str]] = defaultdict(set)
     plant = plant or {}
     for section in PORT_SECTIONS:
@@ -124,8 +128,8 @@ def names_in_plant(plant: dict | None) -> dict[str, set[str]]:
 
 
 def designation_from(element, conv: Conventions) -> str:
-    """The designation property when the model already carries it (an
-    enriched IFC), else the middle part of the exported name."""
+    """Die Bezeichnungs-Property, wenn das Modell sie schon trägt (ein
+    angereichertes IFC), sonst der mittlere Teil des exportierten Namens."""
     for relation in getattr(element, "IsDefinedBy", None) or []:
         if not relation.is_a("IfcRelDefinesByProperties"):
             continue
@@ -140,18 +144,21 @@ def designation_from(element, conv: Conventions) -> str:
 
 
 def products(f) -> list:
-    """The parts: every IfcElement, plus the spatial zones an enriched model
-    already carries (a Revit export has them as proxies anyway)."""
+    """Die Teile: jedes IfcElement, dazu die räumlichen Zonen, die ein angereichertes
+    Modell schon trägt (ein Revit-Export hat sie ohnehin als Proxies)."""
     out = list(f.by_type("IfcElement"))
     try:
         out += list(f.by_type("IfcSpatialZone"))
-    except RuntimeError:                              # a schema without zones
+    except RuntimeError:                              # ein Schema ohne Zonen
         pass
     return out
 
 
 def inventory_of(f, source: str, mapping: dict | None = None, plant: dict | None = None,
                  conv: Conventions | None = None) -> Inventory:
+    """Baut das Inventar einer geöffneten Datei: Typgruppen, Status jedes Vorkommens
+    und die Namen aus plant.yaml, die im Modell fehlen.
+    """
     mapping = mapping or {}
     conv = conv or Conventions()
     wired = names_in_plant(plant)
@@ -167,6 +174,7 @@ def inventory_of(f, source: str, mapping: dict | None = None, plant: dict | None
             gid=element.GlobalId, full_name=element.Name or "",
             designation=designation_from(element, conv), ifc_class=element.is_a()))
 
+    # Status jedes Vorkommens: ohne Bezeichnung, doppelt vergeben oder ein gezähltes Stück
     seen = Counter(o.designation for occs in by_type.values() for o in occs)
     for (revit_type, _), occs in by_type.items():
         for o in occs:
@@ -180,6 +188,7 @@ def inventory_of(f, source: str, mapping: dict | None = None, plant: dict | None
             elif counter:
                 o.status, o.text = NOTE, f"weiteres Vorkommnis von {base}, zählt als Teil davon"
 
+    # Status jeder Typgruppe: über mapping.csv, den Grundnamen oder schon klassiert
     groups: list[TypeGroup] = []
     for (revit_type, ifc_class), occs in sorted(by_type.items(), key=lambda kv: natural(kv[0][0])):
         row, via_base = lookup_type(mapping, revit_type)
@@ -205,4 +214,5 @@ def inventory_of(f, source: str, mapping: dict | None = None, plant: dict | None
 
 def read_inventory(ifc_path: Path, mapping: dict | None = None, plant: dict | None = None,
                    conv: Conventions | None = None) -> Inventory:
+    """Öffnet das IFC und baut sein Inventar."""
     return inventory_of(open_ifc(ifc_path), Path(ifc_path).name, mapping, plant, conv)

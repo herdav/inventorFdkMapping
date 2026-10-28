@@ -1,10 +1,10 @@
 """
-ModelTree: the input IFC as a tree, before any mapping, for troubleshooting.
-Types with their occurrences, each with a status; the names plant.yaml uses
-that the model lacks; a filter, a switch to show only what needs attention,
-and a detail pane for the selected row.  The IFC is read once per file
-state and kept; plant.yaml and mapping.csv are cheap and read again on
-every refresh.
+ModelTree: das Eingangs-IFC als Baum, vor jedem Mapping, für die Fehlersuche.
+Typen mit ihren Vorkommen, jedes mit einem Status; die Namen, die plant.yaml
+verwendet, das Modell aber nicht hat; ein Filter, ein Schalter, der nur zeigt,
+was Aufmerksamkeit braucht, und ein Detailbereich für die gewählte Zeile.  Das
+IFC wird pro Dateistand einmal gelesen und behalten; plant.yaml und
+mapping.csv sind billig und werden bei jedem Auffrischen neu gelesen.
 """
 
 from __future__ import annotations
@@ -27,6 +27,7 @@ KIND, LEVEL, DETAIL = (QtCore.Qt.ItemDataRole.UserRole, QtCore.Qt.ItemDataRole.U
 
 
 def stamp(path: Path | None) -> tuple:
+    """Pfad und Änderungszeit einer Datei, um zu merken, ob sie neu gelesen werden muss."""
     try:
         return (str(path), path.stat().st_mtime_ns) if path else (None, 0)
     except OSError:
@@ -34,6 +35,7 @@ def stamp(path: Path | None) -> tuple:
 
 
 class ModelTree(QtWidgets.QWidget):
+    """Der Reiter «Modell (IFC-Eingang)»: Inventar des Eingangs-IFC als Baum."""
 
     def __init__(self) -> None:
         super().__init__()
@@ -42,13 +44,14 @@ class ModelTree(QtWidgets.QWidget):
         self.plant_path: Path | None = None
         self.conv = Conventions()
         self.inventory: Inventory | None = None
-        self._ifc: tuple[tuple, object] | None = None     # (stamp, ifcopenshell file)
-        self._shown: tuple | None = None                  # stamps the tree was built from
+        self._ifc: tuple[tuple, object] | None = None     # (Stempel, ifcopenshell-Datei)
+        self._shown: tuple | None = None                  # Stempel, aus denen der Baum gebaut wurde
         self._build()
 
-    # ── layout ─────────────────────────────────────────────────────────────
+    # ── Aufbau ────────────────────────────────────────────────────────────────
 
     def _build(self) -> None:
+        """Hinweis, Filterzeile, Zusammenfassung, Baum und Detailbereich."""
         column = QtWidgets.QVBoxLayout(self)
         column.setContentsMargins(0, 6, 0, 0)
         column.setSpacing(6)
@@ -91,8 +94,8 @@ class ModelTree(QtWidgets.QWidget):
         self.tree.setHeaderLabels(["Bezeichnung", "Zuordnung", "Status", "GUID"])
         self.tree.setAlternatingRowColors(True)
         self.tree.setUniformRowHeights(True)
-        # Every column is drawn wider or narrower by hand; the last one takes
-        # what is left, and a tree wider than the pane scrolls sideways.
+        # Jede Spalte wird von Hand breiter oder schmaler gezogen; die letzte nimmt,
+        # was übrig bleibt, und ein Baum, der breiter ist als der Bereich, scrollt seitwärts.
         header = self.tree.header()
         header.setStretchLastSection(True)
         header.setSectionsMovable(True)
@@ -111,12 +114,12 @@ class ModelTree(QtWidgets.QWidget):
         self.detail.setTextInteractionFlags(QtCore.Qt.TextInteractionFlag.TextSelectableByMouse)
         column.addWidget(self.detail)
 
-    # ── sources ────────────────────────────────────────────────────────────
+    # ── Quellen ───────────────────────────────────────────────────────────────
 
     def set_sources(self, ifc_path: Path | None, mapping_path: Path | None,
                     plant_path: Path | None, conv: Conventions | None = None) -> None:
-        """Remembers where to read from; the tree follows when it is shown
-        or refreshed, so a page switch stays quick."""
+        """Merkt sich, woraus gelesen wird; der Baum folgt, wenn er gezeigt oder
+        aufgefrischt wird, so bleibt ein Seitenwechsel schnell."""
         self.ifc_path = Path(ifc_path) if ifc_path else None
         self.mapping_path = Path(mapping_path) if mapping_path else None
         self.plant_path = Path(plant_path) if plant_path else None
@@ -125,15 +128,17 @@ class ModelTree(QtWidgets.QWidget):
             self.refresh()
 
     def showEvent(self, event: QtGui.QShowEvent) -> None:      # noqa: N802
+        """Frischt auf, wenn sich eine der Dateien seit dem letzten Zeigen geändert hat."""
         super().showEvent(event)
         if self._shown != self._stamps():
             QtCore.QTimer.singleShot(0, self.refresh)
 
     def _stamps(self) -> tuple:
+        """Die Stempel der drei Quelldateien."""
         return (stamp(self.ifc_path), stamp(self.mapping_path), stamp(self.plant_path))
 
     def _file(self):
-        """The opened IFC, read again only when the file changed."""
+        """Das geöffnete IFC, neu gelesen nur, wenn sich die Datei geändert hat."""
         if self.ifc_path is None or not self.ifc_path.is_file():
             self._ifc = None
             return None
@@ -143,8 +148,8 @@ class ModelTree(QtWidgets.QWidget):
         return self._ifc[1]
 
     def refresh(self) -> bool:
-        """Reads everything that changed and rebuilds the tree.  Returns
-        False when there is no readable model."""
+        """Liest alles, was sich geändert hat, und baut den Baum neu.  Gibt False
+        zurück, wenn es kein lesbares Modell gibt."""
         self._shown = self._stamps()
         try:
             f = self._file()
@@ -178,18 +183,23 @@ class ModelTree(QtWidgets.QWidget):
         return True
 
     def clear(self) -> None:
+        """Vergisst das Inventar und zeigt einen leeren Baum."""
         self.inventory = None
         self._shown = None
         self._show_empty("Kein IFC-Modell gewählt.")
 
-    # ── filling ────────────────────────────────────────────────────────────
+    # ── Füllen ────────────────────────────────────────────────────────────────
 
     def _show_empty(self, text: str) -> None:
+        """Leert den Baum und zeigt stattdessen einen Hinweis."""
         self.tree.clear()
         self.summary.setText(text)
         self.detail.setText("")
 
     def _fill(self, problems: list[str]) -> None:
+        """Baut den Baum: eine Zeile pro Typ mit seinen Vorkommen, zuletzt die
+        fehlenden Namen aus plant.yaml.
+        """
         inv = self.inventory
         self.tree.clear()
         self.detail.setText("")
@@ -250,11 +260,13 @@ class ModelTree(QtWidgets.QWidget):
 
     @staticmethod
     def _status_text(level: str, text: str) -> str:
+        """Der Text der Statusspalte: Stufenwort und Hinweis."""
         word = LEVEL_WORD.get(level, "")
         return f"{word}: {text}" if word and text else (text or word)
 
     @staticmethod
     def _paint(item: QtWidgets.QTreeWidgetItem, level: str) -> None:
+        """Färbt die Statusspalte nach Stufe, Warnungen und Fehler fett."""
         colour = QtGui.QColor(LEVEL_COLOUR.get(level, COLOURS["muted"]))
         item.setForeground(2, colour)
         if level in (WARN, ERROR):
@@ -263,6 +275,7 @@ class ModelTree(QtWidgets.QWidget):
             item.setFont(2, font)
 
     def _summarise(self, problems: list[str]) -> None:
+        """Die Zusammenfassungszeile über dem Baum."""
         inv = self.inventory
         c = inv.counts()
         parts = [f"<b>{inv.source}</b>: {c['types']} Typen, {c['occurrences']} Vorkommnisse."]
@@ -288,11 +301,13 @@ class ModelTree(QtWidgets.QWidget):
 
     @staticmethod
     def _span(level: str, text: str) -> str:
+        """Ein Text in der Farbe einer Stufe, als HTML."""
         return f'<span style="color:{LEVEL_COLOUR[level]}">{text}</span>'
 
-    # ── details ────────────────────────────────────────────────────────────
+    # ── Details ───────────────────────────────────────────────────────────────
 
     def _type_detail(self, group) -> str:
+        """Der Detailtext zu einer Typzeile: Export-Klasse und Mapping-Zeile."""
         lines = [f"<b>{group.revit_type}</b>, {len(group.occurrences)} Vorkommnisse, "
                  f"im Export {group.ifc_class}"]
         if group.row:
@@ -306,6 +321,7 @@ class ModelTree(QtWidgets.QWidget):
         return "<br>".join(lines)
 
     def _occurrence_detail(self, group, occ) -> str:
+        """Der Detailtext zu einem Vorkommen: Name im Export, Klasse vorher und nachher."""
         lines = [f"<b>{occ.designation or '(ohne Bezeichnung)'}</b> &nbsp; GUID {occ.gid}",
                  f"Name im Export: {occ.full_name}",
                  f"Typ {group.revit_type}, jetzt {occ.ifc_class}"
@@ -318,12 +334,16 @@ class ModelTree(QtWidgets.QWidget):
         return "<br>".join(lines)
 
     def _on_selection(self) -> None:
+        """Zeigt den Detailtext der gewählten Zeile."""
         items = self.tree.selectedItems()
         self.detail.setText(items[0].data(0, DETAIL) or "" if items else "")
 
-    # ── filter ─────────────────────────────────────────────────────────────
+    # ── Filter ────────────────────────────────────────────────────────────────
 
     def _apply_filter(self) -> None:
+        """Zeigt nur Zeilen, die zum Filtertext (und allenfalls «nur Auffälligkeiten»)
+        passen, mit ihren Vorfahren.
+        """
         needle = self.filter.text().strip().lower()
         issues_only = self.only_issues.isChecked()
 
@@ -350,7 +370,7 @@ class ModelTree(QtWidgets.QWidget):
             self.tree.expandAll()
 
     def select_gid(self, gid: str) -> bool:
-        """Selects the row of an element, for a jump from elsewhere."""
+        """Wählt die Zeile eines Elements, für einen Sprung von anderswo."""
         for i in range(self.tree.topLevelItemCount()):
             top = self.tree.topLevelItem(i)
             for j in range(top.childCount()):

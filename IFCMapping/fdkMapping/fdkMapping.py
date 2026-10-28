@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 """
-fdkMapping.py — command line launcher, runnable from anywhere.
+fdkMapping.py — Starter für die Kommandozeile, von überall aufrufbar.
 
     python fdkMapping/fdkMapping.py model.ifc --plant plant.yaml --dry-run
 
-Same as `python -m fdkMapping` from the IFCMapping folder.
+Dasselbe wie `python -m fdkMapping` aus dem Ordner IFCMapping.
 """
 
 import sys
 from pathlib import Path
 
+# Der Ordner IFCMapping kommt zuerst in den Suchpfad, damit «fdkMapping» das
+# Paket meint und nicht diese Datei.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from fdkMapping.cli import main  # noqa: E402

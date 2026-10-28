@@ -1,9 +1,9 @@
 """
-Adjacency of a model.json: its connections[] as the edges of a port graph
-(common.graph), of the ports as they are named and of the parts they
-belong to.  The path through a part, from in to out of a closed switch, is
-not a connection and does not appear; neither does a part that touches no
-connection.
+Adjazenz einer model.json: ihre connections[] als Kanten eines Portgraphen
+(common.graph), einmal mit den Ports, wie sie heissen, einmal mit den
+Bauteilen, zu denen sie gehören.  Der Weg durch ein Bauteil, von in nach out
+eines geschlossenen Schalters, ist keine Verbindung und erscheint nicht;
+ebenso wenig ein Bauteil, das keine Verbindung berührt.
 """
 
 from __future__ import annotations
@@ -12,12 +12,13 @@ from common.graph import Adjacency, Edge, adjacency_of, networks_of
 
 
 def edges_of(model: dict) -> dict[str, list[Edge]]:
-    """The connections as edges per level: "port" as written, "element"
-    with each port replaced by the part it belongs to."""
+    """Die Verbindungen als Kanten pro Ebene: "port" wie geschrieben, "element"
+    mit jedem Port ersetzt durch das Bauteil, zu dem er gehört."""
     names = {e["gid"]: e["name"] for e in model.get("elements", [])}
     owner = {p["id"]: names.get(p.get("el")) for p in model.get("ports", [])}
 
     def part(port_id: str) -> str:
+        """Das Bauteil eines Ports; unbekannt: der Teil der Port-ID vor dem Punkt."""
         return owner.get(port_id) or port_id.split(".")[0]
 
     ports = [(c["a"], c["b"], c.get("systemType") or "") for c in model.get("connections", [])]
@@ -25,12 +26,12 @@ def edges_of(model: dict) -> dict[str, list[Edge]]:
 
 
 def systems_of(model: dict) -> list[str]:
-    """The networks the connections name, the known ones first."""
+    """Die Netze, die die Verbindungen nennen, die bekannten zuerst."""
     return networks_of(edges_of(model)["port"])
 
 
 def adjacency(model: dict, level: str = "element", system: str | None = None,
               directed: bool = False) -> Adjacency:
-    """The adjacency of one network (None: all of them) at the level of
-    parts ("element") or ports ("port")."""
+    """Die Adjazenz eines Netzes (None: aller) auf der Ebene der Bauteile
+    ("element") oder der Ports ("port")."""
     return adjacency_of(edges_of(model)[level], system, directed)

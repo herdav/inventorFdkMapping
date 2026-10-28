@@ -1,28 +1,28 @@
 """
-fdkMapping — enriches an IFC coming out of the Inventor to Revit chain with
-the switching semantics of an SBB traction power switching post.
+fdkMapping — reichert ein IFC aus der Kette Inventor → Revit mit der
+Schaltsemantik eines SBB-Fahrstrom-Schaltpostens an.
 
-Revit exports every component as IfcBuildingElementProxy: geometry and
-identity survive the chain, semantics do not.  This package restores them
-from two configuration files, following the SBB Fachdatenkatalog (FDK
+Revit exportiert jedes Bauteil als IfcBuildingElementProxy: Geometrie und
+Identität überstehen die Kette, die Semantik nicht.  Dieses Paket stellt sie
+aus zwei Konfigurationsdateien wieder her, nach dem SBB-Fachdatenkatalog (FDK
 R17.0.0, Fachbereich 03 Fahrstrom).
 
-Modules, in the order a run passes through them:
+Module, in der Reihenfolge, in der ein Lauf sie durchgeht:
 
-    conventions   FDK identifiers, property set names, networks, name prefixes
-    config        mapping.csv and plant.yaml
-    ifc           helpers on ifcopenshell: reclassify, property sets, names
-    reclassify    steps 1 to 3: occurrences, types, spatial zones
-    ports         step 4: ports and connections, two networks
-    systems       steps 5 and 6: sectors and drive systems
-    assembly      step 7: the switching post as IfcElementAssembly
-    checks        step 8: B1, B2, B3
-    modeljson     the port graph as model.json (ifcSimulation contract)
+    conventions   FDK-Kennungen, Property-Set-Namen, Netze, Namenspräfixe
+    config        mapping.csv und plant.yaml
+    ifc           Hilfsfunktionen auf ifcopenshell: umklassieren, Property Sets, Namen
+    reclassify    Schritte 1 bis 3: Vorkommen, Typen, räumliche Zonen
+    ports         Schritt 4: Ports und Verbindungen, zwei Netze
+    systems       Schritte 5 und 6: Sektoren und Antriebssysteme
+    assembly      Schritt 7: der Schaltposten als IfcElementAssembly
+    checks        Schritt 8: B1, B2, B3
+    modeljson     der Portgraph als model.json (Contract von ifcSimulation)
     pipeline      run_mapping()
-    cli           the command line
-    inventory     the input IFC as types and occurrences, for the window
-    adjacency     a model.json as adjacency list and matrix, for the window
-    gui/          the Qt panel and the standalone window
+    cli           die Kommandozeile
+    inventory     das Eingangs-IFC als Typen und Vorkommen, für das Fenster
+    adjacency     eine model.json als Adjazenzliste und -matrix, für das Fenster
+    gui/          das Qt-Panel und das eigenständige Fenster
 """
 
 from fdkMapping.conventions import Conventions

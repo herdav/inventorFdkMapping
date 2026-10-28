@@ -1,7 +1,7 @@
 """
-The two configuration files: mapping.csv (Revit type -> FDK object type ->
-IFC class, technical and stable per variant) and plant.yaml (feed, wiring,
-sectors, specific to one plant).
+Die beiden Konfigurationsdateien: mapping.csv (Revit-Typ -> FDK-Objekttyp ->
+IFC-Klasse, technisch und pro Variante stabil) und plant.yaml (Einspeisung,
+Verdrahtung, Sektoren, eigen für eine Anlage).
 """
 
 from __future__ import annotations
@@ -21,18 +21,18 @@ MAPPING_COLUMNS = ("revit_type", "fdk_id", "fdk_name", "ifc_class",
                    "ifc_type_class", "predefined_type", "role", "switchable", "note")
 
 
-# ── what the names Inventor hands over may look like ──────────────────────
+# ── wie die Namen aussehen können, die Inventor übergibt ─────────────────
 
 def base_type(revit_type: str) -> str:
-    """'Fahrdraht-2' -> 'Fahrdraht': the counted copy of a part in Inventor
-    becomes a type of its own in the IFC, but it is the same object type."""
+    """'Fahrdraht-2' -> 'Fahrdraht': Die gezählte Kopie eines Teils in Inventor
+    wird im IFC zu einem eigenen Typ, ist aber derselbe Objekttyp."""
     match = re.fullmatch(r"(.+?)-\d+", revit_type or "")
     return match.group(1) if match else revit_type
 
 
 def lookup_type(mapping: dict[str, dict], revit_type: str) -> tuple[dict | None, bool]:
-    """The mapping row for a type name: exact, or through its base name.
-    The flag says the base name was needed."""
+    """Die Mapping-Zeile für einen Typnamen: genau, oder über seinen Grundnamen.
+    Das Flag sagt, dass der Grundname nötig war."""
     row = mapping.get(revit_type)
     if row is not None:
         return row, False
@@ -43,8 +43,8 @@ def lookup_type(mapping: dict[str, dict], revit_type: str) -> tuple[dict | None,
 
 
 def split_counter(designation: str) -> tuple[str, int | None]:
-    """'FD_A:2' -> ('FD_A', 2): Inventor counts a further occurrence of the
-    same part with a colon; 'FD_A' -> ('FD_A', None)."""
+    """'FD_A:2' -> ('FD_A', 2): Inventor zählt ein weiteres Vorkommen desselben
+    Teils mit einem Doppelpunkt; 'FD_A' -> ('FD_A', None)."""
     match = re.fullmatch(r"(.+?):(\d+)", designation or "")
     if match:
         return match.group(1), int(match.group(2))
@@ -52,10 +52,10 @@ def split_counter(designation: str) -> tuple[str, int | None]:
 
 
 def resolve_designation(by_designation: dict, name: str) -> tuple[object | None, str]:
-    """The model element a plant name stands for: the one with that
-    designation, else its first counted piece (FD_Blau -> FD_Blau:1), so a
-    plant may speak of the family while the model has only pieces.  Returns
-    (element or None, the designation actually used)."""
+    """Das Modellelement, für das ein Anlagenname steht: das mit dieser
+    Bezeichnung, sonst sein erstes gezähltes Stück (FD_Blau -> FD_Blau:1), damit
+    eine Anlage von der Familie sprechen darf, während das Modell nur Stücke hat.
+    Gibt (Element oder None, die tatsächlich verwendete Bezeichnung) zurück."""
     actual = known_as(name, by_designation)
     if actual is None:
         return None, name
@@ -63,17 +63,18 @@ def resolve_designation(by_designation: dict, name: str) -> tuple[object | None,
 
 
 def of_sector(name: str, key: str) -> bool:
-    """True when a designation belongs to sector <key>: FD_A, and also a
-    further piece FD_A_2 or Inventor's counted occurrence FD_A:2."""
+    """True, wenn eine Bezeichnung zu Sektor <key> gehört: FD_A, und auch ein
+    weiteres Stück FD_A_2 oder Inventors gezähltes Vorkommen FD_A:2."""
     if name.endswith(f"_{key}"):
         return True
     return re.fullmatch(rf"(.+_{re.escape(key)})[_:]\d+", name) is not None
 
 
 def sources_of(config: dict | None) -> list[str]:
-    """The feed ports of a sector from its plant.yaml entry: `source` may be
-    one port id or a list of them (a sector fed from both frames), and an
-    older file may say `sources`.  Empty when nothing feeds it."""
+    """Die Einspeiseports eines Sektors aus seinem Eintrag in plant.yaml: `source`
+    darf eine Port-ID oder eine Liste davon sein (ein Sektor, der von beiden
+    Gerüsten gespeist wird), und eine ältere Datei sagt vielleicht `sources`.
+    Leer, wenn nichts ihn speist."""
     config = config or {}
     raw = config.get("source")
     if raw in (None, ""):
@@ -86,11 +87,13 @@ def sources_of(config: dict | None) -> list[str]:
 
 
 def load_mapping(path: Path) -> dict[str, dict]:
+    """Liest mapping.csv (Semikolon-getrennt) als dict Revit-Typ -> Zeile."""
     with Path(path).open(encoding="utf-8") as handle:
         rows = csv.DictReader(handle, delimiter=";")
         return {row["revit_type"].strip(): row for row in rows}
 
 
 def load_plant(path: Path) -> dict:
+    """Liest plant.yaml; eine leere Datei ergibt ein leeres dict."""
     with Path(path).open(encoding="utf-8") as handle:
         return yaml.safe_load(handle) or {}

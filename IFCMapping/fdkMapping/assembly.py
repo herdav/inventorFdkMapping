@@ -1,11 +1,11 @@
 """
-Step 7: one IfcElementAssembly with PredefinedType TRACTION_SWITCHING_ASSEMBLY
-over everything belonging to the post (FDK OBJ_FS_90).  The concept
-template "Spatial Containment" of IFC4.3 locates the parts through the
-assembly, so they are removed from IfcRelContainedInSpatialStructure and
-the assembly takes their place there.  The overhead line (plant.yaml
-`exclude_types`) and the feeder line from the substation stay outside and
-keep their own place in the spatial structure.
+Schritt 7: eine IfcElementAssembly mit PredefinedType
+TRACTION_SWITCHING_ASSEMBLY über allem, was zum Posten gehört (FDK OBJ_FS_90).
+Die Concept Template «Spatial Containment» von IFC4.3 verortet die Teile über
+die Baugruppe, darum werden sie aus IfcRelContainedInSpatialStructure
+genommen, und die Baugruppe tritt dort an ihre Stelle.  Die Fahrleitung
+(plant.yaml `exclude_types`) und die Speiseleitung vom Unterwerk bleiben
+aussen vor und behalten ihren eigenen Platz in der räumlichen Struktur.
 """
 
 from __future__ import annotations
@@ -17,6 +17,9 @@ from fdkMapping.ifc import (apply_predefined, attach_fdk_psets,
 
 
 def build_assembly(f, by_designation, rows, plant: dict, conv: Conventions, r: Report):
+    """Legt die Baugruppe über alle Teile des Postens an und gibt sie zurück;
+    None, wenn keine Teile übrig bleiben.
+    """
     config = plant.get("assembly") or {}
     excluded = set(config.get("exclude_types") or [])
     parts = [by_designation[name] for name, row in rows.items()

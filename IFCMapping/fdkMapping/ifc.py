@@ -1,10 +1,10 @@
 """
-IFC helpers on top of ifcopenshell: create entities with owner history,
-reclassify an entity into another class while keeping every reference,
-build and attach property sets, read names.
+IFC-Hilfsfunktionen auf ifcopenshell: Entities mit Owner History anlegen, eine
+Entity in eine andere Klasse umklassieren und dabei jede Referenz behalten,
+Property Sets bauen und anhängen, Namen lesen.
 
-ifcopenshell hands out a fresh wrapper per access, so two wrappers for the
-same entity are never the same object.  Compare with ==, never with "is".
+ifcopenshell gibt bei jedem Zugriff einen neuen Wrapper heraus, zwei Wrapper
+derselben Entity sind also nie dasselbe Objekt.  Mit == vergleichen, nie mit «is».
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ except ImportError as exc:                           # pragma: no cover
 
 
 def new_entity(f, ifc_class: str, **kwargs):
-    """Creates an entity with a fresh GlobalId and the file's owner history."""
+    """Legt eine Entity mit neuer GlobalId und der Owner History der Datei an."""
     kwargs.setdefault("GlobalId", guid.new())
     if "OwnerHistory" not in kwargs:
         history = f.by_type("IfcOwnerHistory")
@@ -29,7 +29,7 @@ def new_entity(f, ifc_class: str, **kwargs):
 
 
 def set_optional(entity, attribute: str, value) -> bool:
-    """Sets an attribute the target class may or may not know."""
+    """Setzt ein Attribut, das die Zielklasse kennen kann oder nicht."""
     if value is None:
         return False
     try:
@@ -41,13 +41,13 @@ def set_optional(entity, attribute: str, value) -> bool:
 
 def apply_predefined(entity, value: str | None) -> str | None:
     """
-    Sets PredefinedType and falls back to USERDEFINED where the enumeration
-    does not know the value.
+    Setzt PredefinedType und weicht auf USERDEFINED aus, wo die Aufzählung den
+    Wert nicht kennt.
 
-    Several FDK values are rail additions of IFC4.3, such as
-    CONTACTWIRESEGMENT or TRACTION_SWITCHING_ASSEMBLY.  On an IFC4 file they
-    do not exist, and the schema's own escape hatch is USERDEFINED plus the
-    literal in ObjectType.  Returns a German note when that happened.
+    Mehrere FDK-Werte sind Bahn-Ergänzungen von IFC4.3, etwa CONTACTWIRESEGMENT
+    oder TRACTION_SWITCHING_ASSEMBLY.  In einer IFC4-Datei gibt es sie nicht, und
+    der vorgesehene Ausweg des Schemas ist USERDEFINED plus das Literal in
+    ObjectType.  Gibt einen deutschen Hinweis zurück, wenn das geschah.
     """
     if not value:
         return None
@@ -63,12 +63,13 @@ def apply_predefined(entity, value: str | None) -> str | None:
 def reclassify(f, old, ifc_class: str, predefined: str | None = None,
                long_name: str | None = None):
     """
-    Replaces an entity by the same thing in a different IFC class.
+    Ersetzt eine Entity durch dasselbe Ding in einer anderen IFC-Klasse.
 
-    Every attribute the target class also knows is carried over, so GlobalId,
-    name, placement and geometry survive.  All references in the file are bent
-    onto the new entity before the old one is removed.  Returns the new entity
-    and, where the predefined type had to be degraded, a note about it.
+    Jedes Attribut, das auch die Zielklasse kennt, wird übernommen, so überleben
+    GlobalId, Name, Platzierung und Geometrie.  Alle Referenzen in der Datei
+    werden auf die neue Entity umgebogen, bevor die alte entfernt wird.  Gibt die
+    neue Entity zurück und, wo der PredefinedType herabgestuft werden musste,
+    einen Hinweis dazu.
     """
     values = old.get_info(include_identifier=False, recursive=False)
     values.pop("type", None)
@@ -94,9 +95,9 @@ def reclassify(f, old, ifc_class: str, predefined: str | None = None,
 
 
 def make_pset(f, name: str, properties: dict[str, object]):
-    """Builds an IfcPropertySet, or None if nothing is set.  A str becomes
-    an IfcLabel, a bool an IfcBoolean (the catalogue types "Trennmesser
-    eingebaut" so)."""
+    """Baut ein IfcPropertySet, oder None, wenn nichts gesetzt ist.  Ein str wird
+    zu IfcLabel, ein bool zu IfcBoolean (so typisiert der Katalog «Trennmesser
+    eingebaut»)."""
     single_values = [
         f.create_entity("IfcPropertySingleValue", Name=key,
                         NominalValue=f.create_entity("IfcBoolean" if isinstance(value, bool)
@@ -110,7 +111,7 @@ def make_pset(f, name: str, properties: dict[str, object]):
 
 
 def attach_pset(f, occurrence, name: str, properties: dict[str, str]) -> None:
-    """Attaches a property set to an occurrence via IfcRelDefinesByProperties."""
+    """Hängt ein Property Set über IfcRelDefinesByProperties an ein Vorkommen."""
     pset = make_pset(f, name, properties)
     if pset is None:
         return
@@ -120,7 +121,7 @@ def attach_pset(f, occurrence, name: str, properties: dict[str, str]) -> None:
 
 def attach_type_pset(f, type_entity, name: str,
                      properties: dict[str, str]) -> None:
-    """Attaches a property set to a type through its HasPropertySets attribute."""
+    """Hängt ein Property Set über das Attribut HasPropertySets an einen Typ."""
     pset = make_pset(f, name, properties)
     if pset is None:
         return
@@ -131,11 +132,11 @@ def attach_type_pset(f, type_entity, name: str,
 def attach_fdk_psets(f, entity, conv: Conventions, fdk_id: str, fdk_name: str,
                      designation: str, is_type: bool = False) -> None:
     """
-    Writes the two cross-domain FDK property sets: the catalogue reference
-    and the plant designation.  FDK R17.0.0 defines both for every object
-    type used here.  An object outside the catalogue (an empty fdk_id, the
-    perimeter zone) gets the designation only: a catalogue reference it
-    does not have would be a lie a checker believes.
+    Schreibt die beiden fachbereichsübergreifenden FDK-Property-Sets: die
+    Katalogreferenz und die Anlagenbezeichnung.  FDK R17.0.0 definiert beide für
+    jeden hier verwendeten Objekttyp.  Ein Objekt ausserhalb des Katalogs (leere
+    fdk_id, die Perimeterzone) bekommt nur die Bezeichnung: Eine Katalogreferenz,
+    die es nicht hat, wäre eine Lüge, die ein Prüfprogramm glaubt.
     """
     attach = attach_type_pset if is_type else attach_pset
     if fdk_id:
@@ -145,7 +146,7 @@ def attach_fdk_psets(f, entity, conv: Conventions, fdk_id: str, fdk_name: str,
 
 
 def type_of(element):
-    """Returns the linked type: IFC4 (IsTypedBy) or IFC2x3 (IsDefinedBy)."""
+    """Gibt den verknüpften Typ zurück: IFC4 (IsTypedBy) oder IFC2x3 (IsDefinedBy)."""
     for relation in getattr(element, "IsTypedBy", None) or []:
         return relation.RelatingType
     for relation in getattr(element, "IsDefinedBy", None) or []:
@@ -156,10 +157,10 @@ def type_of(element):
 
 def designation_of(full_name: str | None) -> str:
     """
-    '<assembly>:<designation>:<RevitId>'  ->  '<designation>'
+    '<Baugruppe>:<Bezeichnung>:<RevitId>'  ->  '<Bezeichnung>'
 
-    An occurrence that was never renamed in Inventor yields something like
-    'Gestaenge:4', which still contains a colon and is reported as such.
+    Ein Vorkommen, das in Inventor nie umbenannt wurde, ergibt etwa
+    'Gestaenge:4', das noch einen Doppelpunkt enthält und als solches gemeldet wird.
     """
     if not full_name:
         return ""
@@ -170,17 +171,17 @@ def designation_of(full_name: str | None) -> str:
 
 
 def type_name_of(full_name: str | None) -> str:
-    """'<assembly>:<type>'  ->  '<type>'"""
+    """'<Baugruppe>:<Typ>'  ->  '<Typ>'"""
     return (full_name or "").split(":")[-1]
 
 
 def drop_proxy_psets(f) -> int:
     """
-    Removes Pset_BuildingElementProxyCommon wherever nothing is a proxy anymore.
+    Entfernt Pset_BuildingElementProxyCommon überall, wo nichts mehr ein Proxy ist.
 
-    The property set is bound to IfcBuildingElementProxy.  Once the occurrence
-    has become an IfcSwitchingDevice or an IfcColumn, the set no longer applies
-    and every checker flags it.
+    Das Property Set ist an IfcBuildingElementProxy gebunden.  Sobald das
+    Vorkommen ein IfcSwitchingDevice oder eine IfcColumn geworden ist, gilt das Set
+    nicht mehr, und jedes Prüfprogramm meldet es.
     """
     removed = 0
     for relation in list(f.by_type("IfcRelDefinesByProperties")):
@@ -200,9 +201,9 @@ def drop_proxy_psets(f) -> int:
 
 def drop_from_spatial_containment(f, elements) -> int:
     """
-    Removes elements from IfcRelContainedInSpatialStructure.  IfcSpatialZone
-    must not be contained at all, and the parts of an IfcElementAssembly are
-    located through the assembly.
+    Nimmt Elemente aus IfcRelContainedInSpatialStructure.  IfcSpatialZone darf
+    gar nicht enthalten sein, und die Teile einer IfcElementAssembly werden über
+    die Baugruppe verortet.
     """
     dropped = 0
     unwanted = set(elements)
@@ -215,4 +216,5 @@ def drop_from_spatial_containment(f, elements) -> int:
 
 
 def open_ifc(path):
+    """Öffnet eine IFC-Datei mit ifcopenshell."""
     return ifcopenshell.open(str(path))

@@ -1,9 +1,9 @@
 """
-MappingPanel: the run controls, the report pane, the plant.yaml editor,
-the model tree (the input IFC as it arrives, for tracing a finding to a
-part) and the model.json the run wrote, raw and as adjacency.  It knows
-files only through configure(); the standalone window and the IFCMapping
-app put their own file rows around it.
+MappingPanel: die Bedienung des Laufs, der Bericht, der plant.yaml-Editor,
+der Modellbaum (das Eingangs-IFC, wie es ankommt, um einen Befund zu einem
+Teil zurückzuverfolgen) und die model.json, die der Lauf schrieb, roh und als
+Adjazenz.  Dateien kennt es nur über configure(); das eigenständige Fenster
+und die IFCMapping-App legen ihre eigenen Dateizeilen darum.
 """
 
 from __future__ import annotations
@@ -22,10 +22,11 @@ from fdkMapping.pipeline import MappingResult, output_targets
 
 
 class MappingPanel(QtWidgets.QWidget):
+    """Das Panel von Schritt 2; meldet finished, failed, status und busy_changed."""
 
     finished = QtCore.Signal(object)     # MappingResult
     failed = QtCore.Signal(str)
-    status = QtCore.Signal(str, str)     # text, level
+    status = QtCore.Signal(str, str)     # Text, Stufe
     busy_changed = QtCore.Signal(bool)
 
     def __init__(self) -> None:
@@ -40,6 +41,7 @@ class MappingPanel(QtWidgets.QWidget):
         self._build()
 
     def _build(self) -> None:
+        """Oben Probelauf, Fortschritt und «Ausführen», darunter die vier Reiter."""
         layout = QtWidgets.QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(8)
@@ -80,11 +82,12 @@ class MappingPanel(QtWidgets.QWidget):
                                    "und als Adjazenzmatrix")
         layout.addWidget(self.tabs, 1)
 
-    # ── configuration ──────────────────────────────────────────────────────
+    # ── Konfiguration ─────────────────────────────────────────────────────────
 
     def configure(self, input_path: Path | None, mapping_path: Path | None,
                   plant_path: Path | None, out_dir: Path | None,
                   conv: Conventions | None = None) -> None:
+        """Setzt die Dateien eines Laufs und lädt Editor, Modellbaum und model.json neu."""
         self.input_path = Path(input_path) if input_path else None
         self.mapping_path = Path(mapping_path) if mapping_path else None
         self.plant_path = Path(plant_path) if plant_path else None
@@ -97,13 +100,13 @@ class MappingPanel(QtWidgets.QWidget):
         self.update_buttons()
 
     def model_json_path(self) -> Path | None:
-        """Where a run writes model.json: the output folder, or out/ next
-        to the IFC, as start() does."""
+        """Wohin ein Lauf die model.json schreibt: der Ausgabeordner oder out/ neben
+        dem IFC, wie start() es macht."""
         out = self.out_dir or (self.input_path.parent / "out" if self.input_path else None)
         return output_targets(self.input_path or Path("model.ifc"), out)["json"] if out else None
 
     def missing(self) -> list[str]:
-        """What has to exist before a run, as German lines."""
+        """Was vor einem Lauf existieren muss, als deutsche Zeilen."""
         out = []
         for path, what in ((self.input_path, "IFC-Modell"),
                            (self.mapping_path, "mapping.csv"),
@@ -113,11 +116,13 @@ class MappingPanel(QtWidgets.QWidget):
         return out
 
     def update_buttons(self) -> None:
+        """«Ausführen» geht nur, wenn alle Dateien da sind und nichts läuft."""
         self.run_button.setEnabled(not self.missing() and self.handle is None)
 
-    # ── running ────────────────────────────────────────────────────────────
+    # ── Ausführen ─────────────────────────────────────────────────────────────
 
     def start(self, dry_run: bool | None = None) -> None:
+        """Startet einen Lauf im Hintergrund; fragt vorher nach ungespeicherter plant.yaml."""
         problems = self.missing()
         if problems:
             QtWidgets.QMessageBox.warning(self, "Datei fehlt", "\n".join(problems))
@@ -144,22 +149,26 @@ class MappingPanel(QtWidgets.QWidget):
         self.handle.start()
 
     def _set_busy(self, busy: bool) -> None:
+        """Schaltet Fortschrittsbalken und Knöpfe für die Dauer eines Laufs um."""
         self.run_button.setEnabled(not busy)
         self.progress.setVisible(busy)
         self.dry_run_box.setEnabled(not busy)
         self.busy_changed.emit(busy)
 
     def _stop(self) -> None:
+        """Beendet den Worker-Thread eines Laufs."""
         if self.handle is not None:
             self.handle.stop()
             self.handle = None
 
     @QtCore.Slot(str, str)
     def append(self, level: str, text: str) -> None:
+        """Hängt eine Meldung in der Farbe ihrer Stufe an den Bericht."""
         append_log(self.log, level, text)
 
     @QtCore.Slot(object)
     def _on_finished(self, result: MappingResult) -> None:
+        """Ende eines Laufs: Status melden, model.json neu zeigen, finished senden."""
         self._stop()
         self._set_busy(False)
         self.last_result = result
@@ -174,6 +183,7 @@ class MappingPanel(QtWidgets.QWidget):
 
     @QtCore.Slot(str)
     def _on_failed(self, trace: str) -> None:
+        """Ein Lauf ist mit einer Ausnahme abgebrochen: Traceback in den Bericht."""
         self._stop()
         self._set_busy(False)
         self.append("error", "Der Lauf ist abgebrochen:")
@@ -183,8 +193,10 @@ class MappingPanel(QtWidgets.QWidget):
         self.failed.emit(trace)
 
     def shutdown(self) -> None:
+        """Beendet einen laufenden Lauf, etwa beim Schliessen des Fensters."""
         self._stop()
 
     @staticmethod
     def colour(level: str) -> str:
+        """Die Farbe einer Meldungsstufe."""
         return COLOURS.get(level, COLOURS["muted"])
