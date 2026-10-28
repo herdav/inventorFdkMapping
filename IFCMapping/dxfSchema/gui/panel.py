@@ -1,8 +1,9 @@
 """
-SchemaPanel: the schema canvas, the link tables, the simulation line and the
-report in one widget, with undo and redo over the manual settings.  It knows
-files only through load(); the standalone window and the IFCMapping app put
-their own file rows and buttons around it.
+SchemaPanel: die Zeichenfläche des Schemas, die Verknüpfungstabellen, die
+Simulationszeile und der Bericht in einem Widget, mit Rückgängig und
+Wiederholen über die manuellen Setzungen.  Dateien kennt es nur über load();
+das eigenständige Fenster und die IFCMapping-App legen ihre eigenen
+Dateizeilen und Knöpfe darum.
 """
 
 from __future__ import annotations
@@ -26,34 +27,39 @@ from dxfSchema.status import open_items
 
 
 class EditHistory:
-    """Undo and redo over the edits dict of a schema."""
+    """Rückgängig und Wiederholen über das Bearbeitungs-dict eines Schemas."""
 
     def __init__(self) -> None:
         self.undo_stack: list[dict] = []
         self.redo_stack: list[dict] = []
 
     def clear(self) -> None:
+        """Leert beide Stapel."""
         self.undo_stack.clear()
         self.redo_stack.clear()
 
     def push(self, before: dict) -> None:
+        """Legt den Stand vor einer Änderung ab; ein neuer Schritt löscht das Wiederholen."""
         self.undo_stack.append(before)
         self.redo_stack.clear()
 
     @property
     def can_undo(self) -> bool:
+        """True, wenn es etwas zurückzunehmen gibt."""
         return bool(self.undo_stack)
 
     @property
     def can_redo(self) -> bool:
+        """True, wenn es etwas zu wiederholen gibt."""
         return bool(self.redo_stack)
 
 
 class SchemaPanel(QtWidgets.QWidget):
+    """Das Panel von Schritt 1; meldet changed, loaded und status."""
 
-    changed = QtCore.Signal()          # edits changed, dirty state may have changed
-    loaded = QtCore.Signal(bool)       # a schema is (not) loaded
-    status = QtCore.Signal(str, str)   # text, level
+    changed = QtCore.Signal()          # Setzungen geändert, der ungespeichert-Zustand kann sich geändert haben
+    loaded = QtCore.Signal(bool)       # ein Schema ist (nicht) geladen
+    status = QtCore.Signal(str, str)   # Text, Stufe
 
     def __init__(self) -> None:
         super().__init__()
@@ -67,9 +73,10 @@ class SchemaPanel(QtWidgets.QWidget):
         self._last_edits: dict | None = None
         self._build()
 
-    # ── layout ─────────────────────────────────────────────────────────────
+    # ── Aufbau ────────────────────────────────────────────────────────────────
 
     def _build(self) -> None:
+        """Schema und Verknüpfungen nebeneinander, darunter der Bericht."""
         layout = QtWidgets.QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(8)
@@ -90,6 +97,7 @@ class SchemaPanel(QtWidgets.QWidget):
         layout.addWidget(outer, 1)
 
     def _schema_box(self) -> QtWidgets.QGroupBox:
+        """Die Zeichenfläche mit Umschaltern, Simulationszeile, Schaltknöpfen und Legende."""
         box = QtWidgets.QGroupBox("Schema: Klick auf einen Schalter schaltet, ein Trenner leitet nie")
         column = QtWidgets.QVBoxLayout(box)
         column.setSpacing(8)
@@ -149,6 +157,7 @@ class SchemaPanel(QtWidgets.QWidget):
         return box
 
     def _links_box(self) -> QtWidgets.QGroupBox:
+        """Die Verknüpfungstabellen mit offenen Punkten, Rückgängig, Verwerfen und Speichern."""
         box = QtWidgets.QGroupBox("Verknüpfungen: was die Zeichnung nicht sagt, hier setzen")
         column = QtWidgets.QVBoxLayout(box)
         column.setSpacing(8)
@@ -188,23 +197,26 @@ class SchemaPanel(QtWidgets.QWidget):
         return box
 
     def _log_box(self) -> QtWidgets.QGroupBox:
+        """Der Bereich für den Bericht."""
         box = QtWidgets.QGroupBox("Bericht")
         column = QtWidgets.QVBoxLayout(box)
         self.log = make_log_pane("Noch nichts gelesen. DXF wählen und auf Einlesen klicken.")
         column.addWidget(self.log)
         return box
 
-    # ── loading ────────────────────────────────────────────────────────────
+    # ── Laden ─────────────────────────────────────────────────────────────────
 
     def report(self) -> Report:
+        """Ein Report, der seine Meldungen in den Bericht dieses Panels schreibt."""
         return Report(sink=self.append)
 
     def append(self, level: str, text: str) -> None:
+        """Hängt eine Meldung in der Farbe ihrer Stufe an den Bericht."""
         append_log(self.log, level, text)
 
     def load(self, dxf_path: Path, edits_path: Path | None = None,
              model_path: Path | None = None, conv: Conventions | None = None) -> bool:
-        """Reads the drawing.  Returns False when it could not be read."""
+        """Liest die Zeichnung.  Gibt False zurück, wenn sie nicht lesbar war."""
         self.dxf_path = Path(dxf_path)
         self.edits_path = Path(edits_path) if edits_path else edits_path_for(self.dxf_path)
         self.model_path = Path(model_path) if model_path else None
@@ -233,7 +245,7 @@ class SchemaPanel(QtWidgets.QWidget):
         return True
 
     def set_model(self, model_path: Path | None) -> None:
-        """Attaches (or detaches) the IFC whose designations are checked."""
+        """Hängt das IFC an (oder löst es), dessen Bezeichnungen abgeglichen werden."""
         self.model_path = Path(model_path) if model_path else None
         if self.schema is None:
             return
@@ -248,6 +260,7 @@ class SchemaPanel(QtWidgets.QWidget):
         self.refresh()
 
     def clear(self) -> None:
+        """Vergisst das Schema und leert alle Ansichten."""
         self.schema = None
         self.dirty = False
         self.history.clear()
@@ -255,15 +268,16 @@ class SchemaPanel(QtWidgets.QWidget):
         self.refresh(recheck=False)
         self.loaded.emit(False)
 
-    # ── refreshing ─────────────────────────────────────────────────────────
+    # ── Auffrischen ───────────────────────────────────────────────────────────
 
     @property
     def org_only(self) -> bool:
+        """True, wenn «Original (org)» gewählt ist: nur die Zeichnung, ohne Setzungen."""
         return self.view_org.isChecked()
 
     def refresh(self, recheck: bool = True) -> None:
-        """Re-runs the checks, refills the tables and redraws the canvas.  The
-        report pane always shows the findings for the current state."""
+        """Führt die Prüfungen erneut aus, füllt die Tabellen neu und zeichnet die
+        Zeichenfläche neu.  Der Bericht zeigt immer die Befunde zum aktuellen Stand."""
         if self.schema is not None and recheck:
             self.log.clear()
             check(self.schema, self.report())
@@ -277,10 +291,12 @@ class SchemaPanel(QtWidgets.QWidget):
             button.setEnabled(has)
 
     def redraw(self) -> None:
+        """Zeichnet die Zeichenfläche und die Simulationszeile neu."""
         self.view.render(self.schema, self.org_only, self.show_raw.isChecked())
         self._update_sim_label()
 
     def _update_sim_label(self) -> None:
+        """Die Zeile unter der Zeichnung: Sektoren unter Spannung, spannungslos, offene Schalter."""
         if self.schema is None:
             self.sim_label.setText("")
             return
@@ -301,6 +317,7 @@ class SchemaPanel(QtWidgets.QWidget):
         self.sim_label.setText(" &nbsp; &nbsp; ".join(parts))
 
     def _update_status(self) -> None:
+        """Die Zeile mit den offenen Punkten und die Statusmeldung nach aussen."""
         if self.schema is None:
             self.open_label.setText("")
             self.status.emit("Bereit", "muted")
@@ -320,11 +337,11 @@ class SchemaPanel(QtWidgets.QWidget):
             self.status.emit("Vollständig verknüpft"
                              + (", ungespeicherte Setzungen" if self.dirty else ""), "step")
 
-    # ── interaction ────────────────────────────────────────────────────────
+    # ── Bedienung ─────────────────────────────────────────────────────────────
 
     @QtCore.Slot(str, str)
     def _toggle_device(self, kind: str, ident: str) -> None:
-        """Only a switch has a position; a separator never conducts."""
+        """Nur ein Schalter hat eine Stellung; ein Trenner leitet nie."""
         if self.schema is None or kind != "switch":
             return
         obj = self.schema.switch(ident)
@@ -335,33 +352,38 @@ class SchemaPanel(QtWidgets.QWidget):
 
     @QtCore.Slot(str, str)
     def _on_selected(self, kind: str, ident: str) -> None:
+        """Wählt das angeklickte Element auch in den Tabellen."""
         self.panel.select(kind, ident)
 
     def _reset_states(self) -> None:
+        """Alle Schalter zurück auf geschlossen."""
         if self.schema:
             reset_states(self.schema)
             self.redraw()
 
     def _set_all(self, state: str) -> None:
+        """Alle Schalter auf state."""
         if self.schema:
             set_all_states(self.schema, state)
             self.redraw()
 
     def fit(self) -> None:
+        """Passt die Zeichnung ins Fenster ein."""
         self.view.reset_zoom()
 
     def _on_edit(self) -> None:
-        """A cell changed a Field.  The state before it is on _last_edits."""
+        """Eine Zelle hat ein Field geändert.  Der Stand davor liegt in _last_edits."""
         if self.schema is None:
             return
         self.history.push(self._last_edits or collect_edits(self.schema))
         self._last_edits = collect_edits(self.schema)
         self.dirty = True
         self.changed.emit()
-        # The change arrives from a widget the refresh is about to replace.
+        # Die Änderung kommt von einem Widget, das das Auffrischen gleich ersetzt.
         QtCore.QTimer.singleShot(0, self.refresh)
 
     def undo(self) -> None:
+        """Nimmt die letzte Setzung zurück."""
         if self.schema is None or not self.history.can_undo:
             return
         self.history.redo_stack.append(collect_edits(self.schema))
@@ -369,6 +391,7 @@ class SchemaPanel(QtWidgets.QWidget):
         self._after_history_step()
 
     def redo(self) -> None:
+        """Wiederholt die zuletzt zurückgenommene Setzung."""
         if self.schema is None or not self.history.can_redo:
             return
         self.history.undo_stack.append(collect_edits(self.schema))
@@ -376,12 +399,14 @@ class SchemaPanel(QtWidgets.QWidget):
         self._after_history_step()
 
     def _after_history_step(self) -> None:
+        """Nach Rückgängig oder Wiederholen: Stand merken, als ungespeichert melden, neu zeichnen."""
         self._last_edits = collect_edits(self.schema)
         self.dirty = True
         self.changed.emit()
         self.refresh()
 
     def discard_edits(self) -> None:
+        """Setzt nach Rückfrage alle Setzungen auf die Zeichnung zurück (rückgängig machbar)."""
         if self.schema is None or not self.schema.has_edits():
             return
         answer = QtWidgets.QMessageBox.question(
@@ -394,7 +419,7 @@ class SchemaPanel(QtWidgets.QWidget):
             self._after_history_step()
 
     def save_edits(self) -> bool:
-        """Writes the edits file, or removes it when there is nothing left."""
+        """Schreibt die Bearbeitungsdatei, oder entfernt sie, wenn nichts mehr übrig ist."""
         if self.schema is None or self.edits_path is None:
             return False
         path = self.edits_path
@@ -410,7 +435,7 @@ class SchemaPanel(QtWidgets.QWidget):
         return True
 
     def confirm_discard(self) -> bool:
-        """True when it is fine to drop the current schema."""
+        """True, wenn das aktuelle Schema verworfen werden darf."""
         if not self.dirty:
             return True
         box = QtWidgets.QMessageBox(self)
@@ -427,4 +452,5 @@ class SchemaPanel(QtWidgets.QWidget):
         return True
 
     def open_items(self) -> list[str]:
+        """Die offenen Punkte des Schemas, eine Zeile pro Punkt."""
         return open_items(self.schema) if self.schema else []

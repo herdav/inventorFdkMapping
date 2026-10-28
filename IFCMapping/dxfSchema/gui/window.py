@@ -1,6 +1,6 @@
 """
-The standalone window of dxfSchema: file rows above the SchemaPanel, write
-and export buttons below.
+Das eigenständige Fenster von dxfSchema: Dateizeilen über dem SchemaPanel,
+Knöpfe zum Schreiben und Exportieren darunter.
 """
 
 from __future__ import annotations
@@ -21,6 +21,7 @@ from dxfSchema.export.plantyaml import export_plant_yaml, template_candidates
 
 
 class MainWindow(QtWidgets.QMainWindow):
+    """Hauptfenster: Dateizeilen, SchemaPanel und Ergebniszeile."""
 
     def __init__(self, preset: Path | None = None) -> None:
         super().__init__()
@@ -38,9 +39,10 @@ class MainWindow(QtWidgets.QMainWindow):
             self._read()
         self._update_buttons()
 
-    # ── layout ─────────────────────────────────────────────────────────────
+    # ── Aufbau ────────────────────────────────────────────────────────────────
 
     def _build_ui(self) -> None:
+        """Kopf, Dateizeilen, Panel und Ergebniszeile untereinander."""
         central = QtWidgets.QWidget()
         self.setCentralWidget(central)
         layout = QtWidgets.QVBoxLayout(central)
@@ -57,6 +59,7 @@ class MainWindow(QtWidgets.QMainWindow):
         layout.addLayout(self._result_row())
 
     def _header(self) -> QtWidgets.QWidget:
+        """Titel und Untertitel des Fensters."""
         box = QtWidgets.QWidget()
         column = QtWidgets.QVBoxLayout(box)
         column.setContentsMargins(0, 0, 0, 0)
@@ -72,6 +75,7 @@ class MainWindow(QtWidgets.QMainWindow):
         return box
 
     def _path_row(self, grid, row, label, placeholder, chooser) -> QtWidgets.QLineEdit:
+        """Eine Zeile mit Beschriftung, Pfadfeld und Knopf «Wählen …»; gibt das Feld zurück."""
         grid.addWidget(QtWidgets.QLabel(label), row, 0)
         field = QtWidgets.QLineEdit()
         field.setPlaceholderText(placeholder)
@@ -82,6 +86,7 @@ class MainWindow(QtWidgets.QMainWindow):
         return field
 
     def _paths_box(self) -> QtWidgets.QGroupBox:
+        """Die Dateizeilen für DXF, IFC-Modell und Ausgabeordner mit «Einlesen»."""
         box = QtWidgets.QGroupBox("Dateien")
         grid = QtWidgets.QGridLayout(box)
         grid.setColumnStretch(1, 1)
@@ -109,6 +114,7 @@ class MainWindow(QtWidgets.QMainWindow):
         return box
 
     def _result_row(self) -> QtWidgets.QHBoxLayout:
+        """Statuszeile und die Knöpfe Schreiben, Exportieren, Bericht und Ausgabeordner."""
         row = QtWidgets.QHBoxLayout()
         self.status = QtWidgets.QLabel("Bereit")
         self.status.setObjectName("muted")
@@ -133,9 +139,10 @@ class MainWindow(QtWidgets.QMainWindow):
         row.addWidget(self.open_out_button)
         return row
 
-    # ── file selection ─────────────────────────────────────────────────────
+    # ── Dateiwahl ─────────────────────────────────────────────────────────────
 
     def _choose_input(self) -> None:
+        """Fragt nach einer DXF und liest sie ein."""
         start = self.input_field.text() or str(DEFAULT_INPUT)
         path, _ = QtWidgets.QFileDialog.getOpenFileName(
             self, "Schema wählen", start, "DXF-Zeichnungen (*.dxf)")
@@ -144,12 +151,14 @@ class MainWindow(QtWidgets.QMainWindow):
             self._read()
 
     def _choose_out(self) -> None:
+        """Fragt nach dem Ausgabeordner."""
         path = QtWidgets.QFileDialog.getExistingDirectory(
             self, "Ausgabeordner wählen", self.out_field.text())
         if path:
             self.out_field.setText(path)
 
     def _choose_model(self) -> None:
+        """Fragt nach dem Modell für den Namensabgleich."""
         start = self.model_field.text() or str(DEFAULT_INPUT)
         path, _ = QtWidgets.QFileDialog.getOpenFileName(
             self, "IFC-Modell wählen", start,
@@ -159,24 +168,29 @@ class MainWindow(QtWidgets.QMainWindow):
             self._model_changed()
 
     def _model_path(self) -> Path | None:
+        """Der Pfad aus der Modellzeile, oder None."""
         text = self.model_field.text().strip()
         return Path(text) if text else None
 
     def _model_changed(self) -> None:
+        """Gibt das Modell an das Panel weiter, das die Bezeichnungen neu abgleicht."""
         self.panel.set_model(self._model_path())
 
     def dragEnterEvent(self, event: QtGui.QDragEnterEvent) -> None:
+        """Nimmt gezogene DXF-Dateien an."""
         urls = event.mimeData().urls()
         if urls and urls[0].toLocalFile().lower().endswith(".dxf"):
             event.acceptProposedAction()
 
     def dropEvent(self, event: QtGui.QDropEvent) -> None:
+        """Liest eine gezogene DXF ein."""
         self.input_field.setText(event.mimeData().urls()[0].toLocalFile())
         self._read()
 
-    # ── reading and writing ────────────────────────────────────────────────
+    # ── Lesen und Schreiben ───────────────────────────────────────────────────
 
     def _update_buttons(self) -> None:
+        """Schaltet die Knöpfe nach Dateilage und geladenem Schema."""
         text = self.input_field.text().strip()
         self.read_button.setEnabled(bool(text) and Path(text).is_file())
         loaded = self.panel.schema is not None
@@ -188,6 +202,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self._update_title()
 
     def _read(self) -> None:
+        """Liest die DXF neu, nach Rückfrage bei ungespeicherten Setzungen."""
         if not self.panel.confirm_discard():
             return
         path = Path(self.input_field.text().strip())
@@ -198,15 +213,18 @@ class MainWindow(QtWidgets.QMainWindow):
         self._update_buttons()
 
     def _set_status(self, text: str, level: str) -> None:
+        """Zeigt eine Statuszeile in der Farbe der Stufe."""
         self.status.setText(text)
         self.status.setStyleSheet(f"color: {COLOURS.get(level, COLOURS['muted'])};")
 
     def _update_title(self) -> None:
+        """Fenstertitel mit Dateiname und Stern bei ungespeicherten Setzungen."""
         name = self.panel.schema.source if self.panel.schema else ""
         star = " *" if self.panel.dirty else ""
         self.setWindowTitle(f"dxfSchema: {name}{star}" if name else "dxfSchema: Anlagenschema")
 
     def _write(self) -> None:
+        """Speichert die Setzungen und schreibt alle Ausgaben in den Ausgabeordner."""
         if self.panel.schema is None:
             return
         self.panel.save_edits()
@@ -221,6 +239,9 @@ class MainWindow(QtWidgets.QMainWindow):
         self._update_buttons()
 
     def _export(self) -> None:
+        """Exportiert plant.yaml in einen gewählten Ordner, nach Rückfrage bei offenen
+        Verknüpfungen und mit der gewählten Vorlage für die Handabschnitte.
+        """
         schema = self.panel.schema
         if schema is None:
             return
@@ -254,12 +275,14 @@ class MainWindow(QtWidgets.QMainWindow):
         self._set_status(f"plant.yaml exportiert nach {folder}", "step")
 
     def _open(self, path: Path) -> None:
+        """Öffnet eine Datei oder einen Ordner mit dem Standardprogramm."""
         if not path.exists():
             QtWidgets.QMessageBox.information(self, "Nicht vorhanden", f"Es gibt noch kein\n{path}")
             return
         QtGui.QDesktopServices.openUrl(QtCore.QUrl.fromLocalFile(str(path)))
 
     def closeEvent(self, event: QtGui.QCloseEvent) -> None:
+        """Schliesst nur, wenn ungespeicherte Setzungen gespeichert oder verworfen sind."""
         if self.panel.confirm_discard():
             event.accept()
         else:
@@ -267,8 +290,8 @@ class MainWindow(QtWidgets.QMainWindow):
 
 
 def ask_template(parent, folder: Path, target: Path, has_model: bool):
-    """Which file supplies control, drives and assembly.  Returns a Path,
-    None for "derive them", or False when the user cancelled."""
+    """Welche Datei control, drives und assembly liefert.  Gibt einen Path
+    zurück, None für «herleiten» oder False, wenn der Benutzer abgebrochen hat."""
     candidates = template_candidates(folder)
     dialog = QtWidgets.QDialog(parent)
     dialog.setWindowTitle("plant.yaml exportieren")
@@ -310,6 +333,7 @@ def ask_template(parent, folder: Path, target: Path, has_model: bool):
 
 
 def main() -> int:
+    """Startet das Fenster; ein erstes Argument ist die DXF, die eingelesen wird."""
     app = QtWidgets.QApplication(sys.argv)
     app.setApplicationName("dxfSchema")
     apply_dark_theme(app)

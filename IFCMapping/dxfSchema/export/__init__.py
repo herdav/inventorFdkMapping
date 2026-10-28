@@ -1,4 +1,4 @@
 """
-What a run writes: plant.yaml for fdkMapping (plantyaml.py) and the
-files for the record, schema.json, schema.svg and bericht.md (outputs.py).
+Was ein Lauf schreibt: plant.yaml für fdkMapping (plantyaml.py) und die
+Dateien zur Dokumentation, schema.json, schema.svg und bericht.md (outputs.py).
 """

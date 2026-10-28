@@ -1,7 +1,8 @@
 """
-SchemaView: the drawing, coloured by what the simulation says.  A click on a
-switch toggles it, a click on anything selects it.  A separator has no
-position, it is drawn as the insulating stretch it is.
+SchemaView: die Zeichnung, eingefärbt nach dem, was die Simulation sagt.  Ein
+Klick auf einen Schalter schaltet ihn um, ein Klick auf irgendetwas wählt es.
+Ein Trenner hat keine Stellung, er wird als die isolierende Strecke
+gezeichnet, die er ist.
 """
 
 from __future__ import annotations
@@ -16,16 +17,17 @@ from dxfSchema.export.outputs import line_end
 from dxfSchema.simulate import simulate
 from dxfSchema.status import sector_status, separator_status, switch_status
 
-S = 10.0                       # drawing units to scene units
-KIND, IDENT = 0, 1             # QGraphicsItem data keys
+S = 10.0                       # Zeichnungseinheiten zu Szeneneinheiten
+KIND, IDENT = 0, 1             # Datenschlüssel der QGraphicsItems
 
 
 def P(x: float, y: float) -> QtCore.QPointF:
-    """Drawing coordinates to scene coordinates; y goes up on paper."""
+    """Zeichnungskoordinaten zu Szenenkoordinaten; y zeigt auf dem Papier nach oben."""
     return QtCore.QPointF(x * S, -y * S)
 
 
 def pen(colour: str, width: float = 2.0, dashed: bool = False) -> QtGui.QPen:
+    """Ein Stift in Farbe und Breite, unabhängig vom Zoom, auf Wunsch gestrichelt."""
     p = QtGui.QPen(QtGui.QColor(colour), width)
     p.setCosmetic(True)
     p.setCapStyle(QtCore.Qt.PenCapStyle.RoundCap)
@@ -36,9 +38,10 @@ def pen(colour: str, width: float = 2.0, dashed: bool = False) -> QtGui.QPen:
 
 
 class SchemaView(QtWidgets.QGraphicsView):
+    """Die Zeichenfläche von Schritt 1; meldet Klicks auf Geräte und Auswahl."""
 
-    device_clicked = QtCore.Signal(str, str)          # kind, id
-    element_selected = QtCore.Signal(str, str)        # kind, id
+    device_clicked = QtCore.Signal(str, str)          # Art, id
+    element_selected = QtCore.Signal(str, str)        # Art, id
 
     def __init__(self) -> None:
         super().__init__()
@@ -52,9 +55,12 @@ class SchemaView(QtWidgets.QGraphicsView):
         self._user_zoomed = False
         self.selected: tuple[str, str] | None = None
 
-    # ── building ───────────────────────────────────────────────────────────
+    # ── Aufbau ────────────────────────────────────────────────────────────────
 
     def render(self, schema: Schema | None, org_only: bool, show_raw: bool) -> None:
+        """Zeichnet die Szene neu: Leiter, Sammelschienen, Sektoren, Schalter, Trenner.
+        show_raw zeigt die Leiter der Zeichnung statt der vereinfachten Darstellung.
+        """
         scene = self.scene()
         scene.clear()
         if schema is None:
@@ -70,8 +76,8 @@ class SchemaView(QtWidgets.QGraphicsView):
         any_live = any(bus_live.values())
 
         def supply_on(sw) -> bool:
-            """A feed is always under tension; an outgoing line only when its
-            switch is closed and the busbar live."""
+            """Eine Einspeisung steht immer unter Spannung; ein Abgang nur, wenn sein
+            Schalter geschlossen ist und die Sammelschiene unter Spannung steht."""
             return schema.switch_role(sw, org_only) == ROLE_FEED or sim.switches[sw.id]
 
         if show_raw:
@@ -147,6 +153,9 @@ class SchemaView(QtWidgets.QGraphicsView):
             self.fitInView(rect, QtCore.Qt.AspectRatioMode.KeepAspectRatio)
 
     def _switch(self, scene, schema, sim, sw, bus_live, org_only, show_raw) -> None:
+        """Zeichnet einen Schalter: Stich zur Sammelschiene, Anschlüsse, Messer in der
+        aktuellen Stellung, Verbindung zum Sektor oder zur Speiseleitung, Name und Status.
+        """
         x, y = sw.at
         top = sw.upper[1] if sw.upper else y + 7.5
         level, text = switch_status(schema, sw)
@@ -211,8 +220,8 @@ class SchemaView(QtWidgets.QGraphicsView):
                 stub.setZValue(3)
                 self._marker(scene, P(x, top + 6), "?", colour)
         if role in SUPPLY_ROLES:
-            # An arrow at the sheet edge: pointing in for a feed, out for an
-            # outgoing line.
+            # Ein Pfeil am Blattrand: nach innen für eine Einspeisung, nach aussen für
+            # einen Abgang.
             fx, fy, side = line_end(schema, sw)
             inward = role == ROLE_FEED
             tip, base = ((fx - side * 1.6, fx) if inward else (fx, fx - side * 1.6))
@@ -244,6 +253,7 @@ class SchemaView(QtWidgets.QGraphicsView):
             self._highlight(scene, hit.rect())
 
     def _separator(self, scene, schema, sim, sep, org_only) -> None:
+        """Zeichnet einen Trenner als zwei kurze Striche mit Name und Status."""
         x, y = sep.at
         level, text = separator_status(schema, sep)
         name = schema.separator_name(sep, org_only)
@@ -269,6 +279,7 @@ class SchemaView(QtWidgets.QGraphicsView):
             self._highlight(scene, hit.rect())
 
     def _highlight(self, scene, rect: QtCore.QRectF) -> None:
+        """Ein gestrichelter Rahmen um das gewählte Element."""
         box = scene.addRect(rect.adjusted(-4, -4, 4, 4), pen(COLOURS["accent"], 1.5, dashed=True),
                             QtGui.QBrush(QtCore.Qt.BrushStyle.NoBrush))
         box.setZValue(7)
@@ -277,9 +288,9 @@ class SchemaView(QtWidgets.QGraphicsView):
     def _label(scene, anchor: QtCore.QPointF, text: str, colour: str, size: int,
                bold: bool = False, dx: float = 0.0, dy: float = 0.0,
                align: str = "left") -> QtWidgets.QGraphicsItem:
-        """A label pinned to a drawing point.  It keeps its pixel size at every
-        zoom, so dx and dy are pixels too, and a dark backdrop keeps it
-        readable where it crosses a conductor."""
+        """Eine Beschriftung, an einen Zeichnungspunkt geheftet.  Sie behält bei jedem
+        Zoom ihre Pixelgrösse, darum sind auch dx und dy Pixel, und ein dunkler
+        Hintergrund hält sie lesbar, wo sie einen Leiter kreuzt."""
         font = QtGui.QFont()
         font.setPointSize(size)
         font.setBold(bold)
@@ -304,7 +315,7 @@ class SchemaView(QtWidgets.QGraphicsView):
 
     @staticmethod
     def _marker(scene, anchor: QtCore.QPointF, text: str, colour: str) -> None:
-        """A ring with a letter, pixel sized, for an open end."""
+        """Ein Ring mit einem Buchstaben, in Pixelgrösse, für ein offenes Ende."""
         ring = scene.addEllipse(QtCore.QRectF(-11, -11, 22, 22), pen(colour, 2),
                                 QtGui.QBrush(QtGui.QColor(COLOURS["canvas"])))
         ring.setPos(anchor)
@@ -319,10 +330,11 @@ class SchemaView(QtWidgets.QGraphicsView):
         item.setBrush(QtGui.QBrush(QtGui.QColor(colour)))
         item.setPos(-metrics.horizontalAdvance(text) / 2, -metrics.height() / 2)
 
-    # ── tooltips ───────────────────────────────────────────────────────────
+    # ── Tooltips ──────────────────────────────────────────────────────────────
 
     @staticmethod
     def _switch_tip(schema, sw, level, text, org_only) -> str:
+        """Der Tooltip eines Schalters: Rolle, gespeister Sektor, Herkunft, Status."""
         sec = schema.switch_feeds(sw, org_only)
         role = schema.switch_role(sw, org_only)
         lines = [f"<b>{schema.switch_name(sw, org_only)}</b>, Block {sw.block}, "
@@ -341,6 +353,7 @@ class SchemaView(QtWidgets.QGraphicsView):
 
     @staticmethod
     def _separator_tip(schema, sep, level, text, org_only) -> str:
+        """Der Tooltip eines Trenners: beide Seiten mit Herkunft und Status."""
         a, b = schema.separator_sides(sep, org_only)
         lines = [f"<b>{schema.separator_name(sep, org_only)}</b>, Block {sep.block}",
                  "Seite 1: " + (schema.sector_long_name(a, org_only) if a else "offen")
@@ -353,6 +366,7 @@ class SchemaView(QtWidgets.QGraphicsView):
 
     @staticmethod
     def _sector_tip(schema, sec, org_only) -> str:
+        """Der Tooltip eines Sektors: Layer, Schlüssel, Einspeiser, Anzahl Leiter."""
         feeders = ", ".join(schema.switch_name(s, org_only) for s in schema.fed_by(sec, org_only))
         return "<br>".join([
             f"<b>{schema.sector_long_name(sec, org_only)}</b>, Layer {sec.layer}, ACI {sec.aci}",
@@ -360,9 +374,10 @@ class SchemaView(QtWidgets.QGraphicsView):
             f"gespeist von: {feeders or 'offen'}",
             f"Leiter: {sec.segments}"])
 
-    # ── interaction ────────────────────────────────────────────────────────
+    # ── Bedienung ─────────────────────────────────────────────────────────────
 
     def _device_at(self, pos: QtCore.QPoint):
+        """(Art, id) des obersten Elements unter dem Mauszeiger, oder None."""
         for item in self.items(pos):
             kind = item.data(KIND)
             if kind:
@@ -370,6 +385,7 @@ class SchemaView(QtWidgets.QGraphicsView):
         return None
 
     def mousePressEvent(self, event: QtGui.QMouseEvent) -> None:
+        """Ein Klick auf ein Element wählt es, auf einen Schalter schaltet er ihn zudem um."""
         hit = self._device_at(event.position().toPoint())
         if hit and event.button() == QtCore.Qt.MouseButton.LeftButton:
             kind, ident = hit
@@ -382,16 +398,19 @@ class SchemaView(QtWidgets.QGraphicsView):
         super().mousePressEvent(event)
 
     def wheelEvent(self, event: QtGui.QWheelEvent) -> None:
+        """Zoomen mit dem Mausrad; danach passt sich die Ansicht nicht mehr selbst an."""
         factor = 1.15 if event.angleDelta().y() > 0 else 1 / 1.15
         self.scale(factor, factor)
         self._user_zoomed = True
 
     def reset_zoom(self) -> None:
+        """Zurück zur Gesamtansicht, die sich wieder an die Fenstergrösse anpasst."""
         self._user_zoomed = False
         self.resetTransform()
         self.fitInView(self.sceneRect(), QtCore.Qt.AspectRatioMode.KeepAspectRatio)
 
     def resizeEvent(self, event: QtGui.QResizeEvent) -> None:
+        """Ohne eigenen Zoom bleibt die ganze Zeichnung im Bild."""
         super().resizeEvent(event)
         if not self._user_zoomed and self.scene().items():
             self.fitInView(self.sceneRect(), QtCore.Qt.AspectRatioMode.KeepAspectRatio)

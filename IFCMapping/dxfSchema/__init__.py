@@ -1,31 +1,31 @@
 """
-dxfSchema — derives the plant topology from a single-line diagram in DXF.
+dxfSchema — leitet die Topologie der Anlage aus einem Einlinienschema im DXF ab.
 
-The drawing carries its semantics in the layer names: the conductors of one
-sector live on one "Sektor -*" layer, switches are block references on
-"Schalter", separators on "Streckentrenner", everything inside the switching
-post on "Schaltposten".  Geometry supplies what the layers cannot: which
-switch feeds which sector.  Out of that comes plant.yaml, the configuration
-fdkMapping reads.
+Die Zeichnung trägt ihre Semantik in den Layernamen: Die Leiter eines Sektors
+liegen auf einem Layer «Sektor -*», Schalter sind Blockreferenzen auf
+«Schalter», Trenner auf «Streckentrenner», alles im Schaltposten auf
+«Schaltposten».  Die Geometrie liefert, was die Layer nicht können: welcher
+Schalter welchen Sektor speist.  Daraus entsteht plant.yaml, die
+Konfiguration, die fdkMapping liest.
 
-Modules, in the order a run passes through them:
+Module, in der Reihenfolge, in der ein Lauf sie durchgeht:
 
-    conventions   what the drawing looks like and how things are named
-    dxf           the DXF reader
-    geometry      points with tolerance, union-find
-    extract       geometry -> segments, symbols, components
-    derive        components -> switches, separators, sectors (Schema)
-    edits         manual settings, stored as JSON and applied on every read
-    modelcheck    designations of the IFC, for the name check
-    status        what is still open, per object
-    wiring        the port graph
-    simulate      two-valued reachability over the port graph
-    checks        the German findings
-    plantyaml     plant.yaml with provenance comments
+    conventions   wie die Zeichnung aussieht und wie Dinge heissen
+    dxf           der DXF-Leser
+    geometry      Punkte mit Toleranz, Union-Find
+    extract       Geometrie -> Segmente, Symbole, Komponenten
+    derive        Komponenten -> Schalter, Trenner, Sektoren (Schema)
+    edits         manuelle Einstellungen, als JSON gespeichert und bei jedem Lesen angewendet
+    modelcheck    Bezeichnungen des IFC, für den Namensabgleich
+    status        was noch offen ist, pro Objekt
+    wiring        der Portgraph
+    simulate      zweiwertige Erreichbarkeit über den Portgraphen
+    checks        die deutschen Befunde
+    plantyaml     plant.yaml mit Herkunftskommentaren
     outputs       schema.json, schema.svg, bericht.md
-    pipeline      load_schema() and run()
-    cli           the command line
-    gui/          the Qt panel and the standalone window
+    pipeline      load_schema() und run()
+    cli           die Kommandozeile
+    gui/          das Qt-Panel und das eigenständige Fenster
 """
 
 from dxfSchema.conventions import Conventions, slug

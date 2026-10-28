@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
 """
-dxfSchema.py — command line launcher, runnable from anywhere.
+dxfSchema.py — Starter für die Kommandozeile, von überall aufrufbar.
 
     python dxfSchema/dxfSchema.py input/plan.dxf
     python dxfSchema/dxfSchema.py --help
 
-Same as `python -m dxfSchema` from the IFCMapping folder.
+Dasselbe wie `python -m dxfSchema` aus dem Ordner IFCMapping.
 """
 
 import sys
 from pathlib import Path
 
+# Der Ordner IFCMapping kommt zuerst in den Suchpfad, damit «dxfSchema» das
+# Paket meint und nicht diese Datei.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from dxfSchema.cli import main  # noqa: E402

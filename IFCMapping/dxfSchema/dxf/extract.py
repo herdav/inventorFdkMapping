@@ -1,18 +1,20 @@
 """
-Extraction: pure geometry, no interpretation yet.
+Herauslösen: reine Geometrie, noch keine Deutung.
 
-  1. every LINE / LWPOLYLINE becomes a segment, every INSERT a symbol
-  2. union-find over the segment endpoints yields the electrical components;
-     a point lying ON a segment is joined to it as well (T-junction), because
-     a bay taps the busbar mid-span, not at its end
-  3. a switch body and a separator gap break the network by construction
-  4. for each switch: its lower and upper terminal in its own column
-  5. for each separator: the conductor ends on either side of its gap, along
-     the axis the symbol is rotated to (a cross-connection runs diagonally)
-  6. a busbar is the component the lower terminals of switches share; a
-     drawing with two frames has two of them, counted from the left
-  7. a post-layer text such as SPL_1 sitting at the conductor above a
-     switch names that conductor: the feeder line from the substation
+  1. jede LINE / LWPOLYLINE wird ein Segment, jeder INSERT ein Symbol
+  2. Union-Find über die Segmentendpunkte ergibt die elektrischen
+     Komponenten; ein Punkt, der AUF einem Segment liegt, wird ebenfalls
+     damit verbunden (T-Stoss), weil ein Feld die Sammelschiene in der
+     Spannweite abgreift, nicht an ihrem Ende
+  3. ein Schalterkörper und eine Trennerlücke unterbrechen das Netz von selbst
+  4. pro Schalter: sein unterer und oberer Anschluss in seiner eigenen Spalte
+  5. pro Trenner: die Leiterenden beidseits seiner Lücke, entlang der Achse,
+     in die das Symbol gedreht ist (eine Querverbindung läuft schräg)
+  6. eine Sammelschiene ist die Komponente, die die unteren Anschlüsse der
+     Schalter teilen; eine Zeichnung mit zwei Gerüsten hat zwei davon, von
+     links gezählt
+  7. ein Text auf dem Posten-Layer wie SPL_1 am Leiter oberhalb eines
+     Schalters benennt diesen Leiter: die Speiseleitung vom Unterwerk
 """
 
 from __future__ import annotations
@@ -25,17 +27,20 @@ from dxfSchema.conventions import Conventions
 from dxfSchema.dxf.reader import many, one, read_entities
 from dxfSchema.dxf.geometry import Nodes, point_on_segment
 
-ACROSS = 1.0        # how far a conductor end may sit beside the separator axis
-LINE_TEXT = 3.0     # how far a feeder line text may sit outside its conductor's extent
+ACROSS = 1.0        # wie weit ein Leiterende neben der Trennerachse liegen darf
+LINE_TEXT = 3.0     # wie weit ein Speiseleitungstext ausserhalb der Ausdehnung seines Leiters liegen darf
 
 
 def is_line_text(text: dict, conv: Conventions) -> bool:
-    """A post-layer text that names a feeder line, SPL_1."""
+    """Ein Text auf dem Posten-Layer, der eine Speiseleitung benennt, SPL_1."""
     return (text["layer"] == conv.layer_post
             and text["text"].startswith(conv.feed_line_prefix))
 
 
 def extract(path: Path, conv: Conventions) -> dict:
+    """Liest die DXF und gibt die Rohdaten zurück: Segmente, Symbole, Texte,
+    Komponenten, Schalter, Trenner, Sammelschienen und Sektoren.
+    """
     entities, layers = read_entities(path)
     segments, symbols, texts = [], [], []
     tol = conv.tol
@@ -51,7 +56,7 @@ def extract(path: Path, conv: Conventions) -> dict:
         elif t == "LWPOLYLINE":
             pts = [(float(x), float(y)) for x, y in zip(many(e, 10), many(e, 20))]
             if one(e, 70, "0").strip() in ("1", "129") and len(pts) > 2:
-                pts.append(pts[0])                       # closed polyline
+                pts.append(pts[0])                       # geschlossene Polylinie
             for p, q in zip(pts, pts[1:]):
                 segments.append({"layer": lay, "a": p, "b": q})
         elif t == "INSERT":
@@ -69,11 +74,11 @@ def extract(path: Path, conv: Conventions) -> dict:
                 "at": (float(one(e, 10)), float(one(e, 20))),
             })
 
-    # very short segments are connection dots, not conductors
+    # sehr kurze Segmente sind Verbindungspunkte, keine Leiter
     dots = [s for s in segments if math.dist(s["a"], s["b"]) < conv.dot]
     conductors = [s for s in segments if math.dist(s["a"], s["b"]) >= conv.dot]
 
-    # ── electrical components ──
+    # ── elektrische Komponenten ──
     nodes = Nodes(tol)
     for s in conductors:
         nodes.union(nodes.id(s["a"]), nodes.id(s["b"]))
@@ -90,25 +95,28 @@ def extract(path: Path, conv: Conventions) -> dict:
     comp_pts: dict[int, list] = defaultdict(list)
     for s in conductors:
         root = nodes.find(nodes.id(s["a"]))
-        s["comp"] = root                              # for the GUI colouring
+        s["comp"] = root                              # für die Einfärbung in der GUI
         comp_layers[root][s["layer"]] += 1
         comp_pts[root] += [s["a"], s["b"]]
 
     def component_at(p) -> int | None:
+        """Die Komponente (Union-Find-Wurzel) an einem Punkt, oder None."""
         i = nodes.lookup(p) if p else None
         return nodes.find(i) if i is not None else None
 
     def sector_layer(root) -> str | None:
+        """Der erste Sektorlayer, auf dem die Komponente Leiter hat."""
         for lay in comp_layers.get(root, {}):
             if conv.is_sector_layer(lay):
                 return lay
         return None
 
     def extent(pts) -> dict:
+        """Das umschliessende Rechteck einer Punktliste."""
         return {"xmin": min(p[0] for p in pts), "xmax": max(p[0] for p in pts),
                 "ymin": min(p[1] for p in pts), "ymax": max(p[1] for p in pts)}
 
-    # ── switches ──
+    # ── Schalter ──
     switches = []
     for sym in symbols:
         if sym["layer"] != conv.layer_switch:
@@ -120,11 +128,11 @@ def extract(path: Path, conv: Conventions) -> dict:
         above = [p for p in col if p[1] > y + tol]
         lower = max(below, key=lambda p: p[1]) if below else None
         upper = min(above, key=lambda p: p[1]) if above else None
-        # the label is the switch-layer text just right of the symbol
+        # die Beschriftung ist der Text auf dem Schalterlayer gleich rechts vom Symbol
         cands = [t for t in texts if t["layer"] == conv.layer_switch
                  and t["at"][0] >= x - 0.2 and t["text"]]
         label = min(cands, key=lambda t: t["at"][0] - x)["text"] if cands else None
-        # a feeder line text (SPL_1) on the post layer at the conductor above
+        # ein Speiseleitungstext (SPL_1) auf dem Posten-Layer am Leiter oberhalb
         comp_upper = component_at(upper)
         line_label = None
         if comp_upper is not None and comp_pts.get(comp_upper):
@@ -142,7 +150,7 @@ def extract(path: Path, conv: Conventions) -> dict:
         })
     switches.sort(key=lambda s: s["at"][0])
 
-    # ── separators: the nearest conductor end on either side of the gap ──
+    # ── Trenner: das nächste Leiterende beidseits der Lücke ──
     separators = []
     for sym in symbols:
         if sym["layer"] != conv.layer_separator:
@@ -154,8 +162,8 @@ def extract(path: Path, conv: Conventions) -> dict:
         for s in conductors:
             for p in (s["a"], s["b"]):
                 px, py = p[0] - x, p[1] - y
-                along = px * dx + py * dy              # signed, on the symbol axis
-                across = abs(px * dy - py * dx)        # off the axis
+                along = px * dx + py * dy              # mit Vorzeichen, auf der Symbolachse
+                across = abs(px * dy - py * dx)        # neben der Achse
                 if along == 0 or abs(along) > conv.gap or across > ACROSS:
                     continue
                 (before if along < 0 else after).append((abs(along), p))
@@ -167,7 +175,7 @@ def extract(path: Path, conv: Conventions) -> dict:
         })
     separators.sort(key=lambda s: s["at"][0])
 
-    # ── feed hints: an arrow symbol sitting on a component ──
+    # ── Einspeisehinweise: ein Pfeilsymbol auf einer Komponente ──
     arrow_comps = set()
     for sym in symbols:
         if any(h in sym["block"].lower() for h in conv.feed_block_hints):
@@ -175,8 +183,9 @@ def extract(path: Path, conv: Conventions) -> dict:
             if root is not None:
                 arrow_comps.add(root)
 
-    # ── busbars: what the lower terminals of the switches hang on ──
+    # ── Sammelschienen: woran die unteren Anschlüsse der Schalter hängen ──
     def longest_horizontal(pool) -> dict | None:
+        """Das längste waagrechte Segment, bevorzugt auf dem Posten-Layer."""
         flat = [s for s in pool if abs(s["a"][1] - s["b"][1]) < tol]
         post = [s for s in flat if s["layer"] == conv.layer_post]
         flat = post or flat
@@ -187,9 +196,9 @@ def extract(path: Path, conv: Conventions) -> dict:
         seg = longest_horizontal([s for s in conductors if s["comp"] == root])
         if seg is not None:
             busbars.append({"layer": seg["layer"], "a": seg["a"], "b": seg["b"], "comp": root})
-    if not busbars:                                   # no switch reaches one: take the
+    if not busbars:                                   # kein Schalter erreicht eine: den
         seg = longest_horizontal([s for s in conductors if s["layer"] == conv.layer_post])
-        if seg is not None:                           # longest post-layer conductor
+        if seg is not None:                           # längsten Leiter auf dem Posten-Layer nehmen
             busbars.append({"layer": seg["layer"], "a": seg["a"], "b": seg["b"],
                             "comp": seg["comp"]})
     busbars.sort(key=lambda bus: min(bus["a"][0], bus["b"][0]))
@@ -197,13 +206,13 @@ def extract(path: Path, conv: Conventions) -> dict:
     for s in switches:
         s["busbar"] = index_of.get(s["comp_lower"])
 
-    # ── sectors: one per component that carries a sector layer ──
+    # ── Sektoren: einer pro Komponente, die einen Sektorlayer trägt ──
     sectors = {}
     for root, lays in comp_layers.items():
         lay = sector_layer(root)
         if not lay:
             continue
-        if lay in sectors:                            # two components, one layer
+        if lay in sectors:                            # zwei Komponenten, ein Layer
             sectors[lay]["split"] = sectors[lay].get("split", 1) + 1
             continue
         pts = comp_pts[root]

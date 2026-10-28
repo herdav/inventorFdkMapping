@@ -1,18 +1,20 @@
 """
-The schema: switches, separators, sectors, busbars and the plant, every
-derived value as a Field with its provenance.  Schema also answers the
-effective values (drawing plus edits, or the drawing alone with
-org_only=True).
+Das Schema: Schalter, Trenner, Sektoren, Sammelschienen und die Anlage, jeder
+hergeleitete Wert als Field mit seiner Herkunft.  Schema liefert auch die
+geltenden Werte (Zeichnung plus Bearbeitungen, oder mit org_only=True die
+Zeichnung allein).
 
-A switch has one of three roles.  A bay feeds a sector.  A supply bay
-carries a feeder line that leaves the sheet: incoming (feed, the root of
-the reachability) or outgoing (a line onwards, fed from the busbar).  The
-drawing cannot tell the two apart, so an outgoing one is always a setting.
-When the feeder line carries a text (SPL_1) it is a part of its own and
-the feed-in moves onto its free port.  A separator has two sides and no
-position: it is an insulating stretch that never conducts.  Every busbar
-is a sector too, with the switches on it as members and the supply bay as
-its feed; it has no layer and no colour and appears only in the wiring.
+Ein Schalter hat eine von drei Rollen.  Ein Abgangsfeld speist einen Sektor.
+Ein Speisefeld trägt eine Speiseleitung, die das Blatt verlässt: hereinkommend
+(Einspeisung, die Wurzel der Erreichbarkeit) oder hinausgehend (eine Leitung
+weiter, von der Sammelschiene gespeist).  Die Zeichnung kann die beiden nicht
+unterscheiden, ein Abgang ist darum immer eine Einstellung.  Trägt die
+Speiseleitung einen Text (SPL_1), ist sie ein eigenes Bauteil, und die
+Einspeisung wandert auf ihren freien Port.  Ein Trenner hat zwei Seiten und
+keine Stellung: Er ist eine isolierende Strecke, die nie leitet.  Jede
+Sammelschiene ist auch ein Sektor, mit den Schaltern darauf als Mitgliedern
+und dem Speisefeld als Einspeisung; sie hat keinen Layer und keine Farbe und
+erscheint nur in der Verdrahtung.
 """
 
 from __future__ import annotations
@@ -24,25 +26,27 @@ from dxfSchema.fields import Field
 
 ROLE_FEED, ROLE_BAY, ROLE_OUT = "feed", "bay", "outgoing"
 ROLES = (ROLE_FEED, ROLE_BAY, ROLE_OUT)
-SUPPLY_ROLES = (ROLE_FEED, ROLE_OUT)          # the line leaves the sheet
+SUPPLY_ROLES = (ROLE_FEED, ROLE_OUT)          # die Leitung verlässt das Blatt
 ROLE_WORDS = {ROLE_FEED: "Speisung, Zugang", ROLE_OUT: "Speisung, Abgang",
               ROLE_BAY: "Abgangsfeld"}
 OPEN, CLOSED = "open", "closed"
 
 
 def role_word(role: str | None) -> str:
+    """Das deutsche Wort für eine Rolle; ohne Rolle «offen»."""
     return ROLE_WORDS.get(role, "offen")
 
 
 def label_adds(label: str, title: str) -> bool:
-    """Whether a sector label says something its long name does not: the
-    layer's "Grün" adds nothing to "Sektor Gruen", "Cyan" does to "Sektor A"."""
+    """Ob eine Sektorbeschriftung etwas sagt, das ihr langer Name nicht sagt: Das
+    «Grün» des Layers fügt «Sektor Gruen» nichts hinzu, «Cyan» zu «Sektor A» schon."""
     return bool(label) and label not in title and slug(label) not in title
 
 
 @dataclass
 class Switch:
-    id: str                       # stable: org name, used as key in the edits
+    """Ein Schaltgerät aus der Zeichnung mit Name, Rolle, gespeistem Sektor und Speiseleitung."""
+    id: str                       # stabil: der Name aus der Zeichnung, Schlüssel in den Bearbeitungen
     at: tuple[float, float]
     block: str
     label: str | None
@@ -52,27 +56,29 @@ class Switch:
     comp_upper: int | None
     name: Field
     role: Field                   # ROLE_FEED | ROLE_BAY | ROLE_OUT
-    feeds: Field                  # sector id, only meaningful for a bay
-    line: Field                   # name of the feeder line (SPL_1), only for a supply bay
-    busbar: int | None = None     # index into Schema.busbars
-    state: str = CLOSED           # simulation only, never stored
+    feeds: Field                  # Sektor-id, nur bei einem Abgangsfeld sinnvoll
+    line: Field                   # Name der Speiseleitung (SPL_1), nur bei einem Speisefeld
+    busbar: int | None = None     # Index in Schema.busbars
+    state: str = CLOSED           # nur für die Simulation, nie gespeichert
 
 
 @dataclass
 class Separator:
+    """Ein Streckentrenner mit den Sektoren auf seinen beiden Seiten."""
     id: str
     at: tuple[float, float]
     block: str
     ends: tuple[tuple | None, tuple | None]
     comps: tuple[int | None, int | None]
-    a: Field                      # sector id left
-    b: Field                      # sector id right
+    a: Field                      # Sektor-id links
+    b: Field                      # Sektor-id rechts
     name: Field
 
 
 @dataclass
 class Sector:
-    id: str                       # the layer name, stable across reads
+    """Ein Sektor: ein Layer der Zeichnung mit Beschriftung, Schlüssel und Farbe."""
+    id: str                       # der Layername, stabil über mehrere Lesevorgänge
     layer: str
     aci: int
     component: int
@@ -85,24 +91,26 @@ class Sector:
 
 @dataclass
 class Plant:
+    """Name und Kilometrierung der Anlage."""
     name: Field
     chainage: Field
 
 
 @dataclass
 class Schema:
+    """Das ganze Schema einer Zeichnung mit Konventionen, Befunden und Modellabgleich."""
     source: str
     plant: Plant
-    busbars: list[dict]           # from the left: {"layer", "a", "b", "comp"}
+    busbars: list[dict]           # von links: {"layer", "a", "b", "comp"}
     switches: list[Switch]
     separators: list[Separator]
     sectors: list[Sector]
-    raw: dict                     # conductors, dots, texts, symbols, extents
+    raw: dict                     # Leiter, Punkte, Texte, Symbole, Ausdehnungen
     conv: Conventions = field(default_factory=Conventions)
     findings: list[str] = field(default_factory=list)
-    model: dict | None = None     # {"source": name, "designations": set}
+    model: dict | None = None     # {"source": Name, "designations": Menge}
 
-    # ── lookups ──
+    # ── Nachschlagen ──
     def sector(self, sector_id: str | None) -> Sector | None:
         for sec in self.sectors:
             if sec.id == sector_id:
@@ -115,28 +123,30 @@ class Schema:
     def separator(self, sep_id: str) -> Separator | None:
         return next((s for s in self.separators if s.id == sep_id), None)
 
-    # ── busbars ──
+    # ── Sammelschienen ──
     @property
     def busbar(self) -> dict | None:
-        """The first busbar, for everything that needs just one."""
+        """Die erste Sammelschiene, für alles, was nur eine braucht."""
         return self.busbars[0] if self.busbars else None
 
     def busbar_of(self, sw: Switch) -> dict | None:
+        """Die Sammelschiene, an der ein Schalter hängt."""
         if sw.busbar is not None and sw.busbar < len(self.busbars):
             return self.busbars[sw.busbar]
         return self.busbar
 
     def busbar_name(self, sw: Switch) -> str:
-        """SS_1 for a switch on the first busbar, SS_2 on the second."""
+        """SS_1 für einen Schalter an der ersten Sammelschiene, SS_2 an der zweiten."""
         return self.conv.busbar_name((sw.busbar or 0) + 1)
 
     def busbar_names(self) -> list[str]:
         return [self.conv.busbar_name(i + 1) for i in range(len(self.busbars))]
 
     def switches_on(self, index: int) -> list[Switch]:
+        """Die Schalter an der Sammelschiene mit diesem Index."""
         return [sw for sw in self.switches if (sw.busbar or 0) == index]
 
-    # ── effective values, org_only switches the view to the drawing alone ──
+    # ── geltende Werte; org_only schaltet auf die Zeichnung allein um ──
     def switch_name(self, sw: Switch, org_only: bool = False) -> str:
         return sw.name.get(org_only) or sw.id
 
@@ -144,26 +154,27 @@ class Schema:
         return sw.role.get(org_only)
 
     def switch_feeds(self, sw: Switch, org_only: bool = False) -> Sector | None:
+        """Der Sektor, den ein Abgangsfeld speist; None für alle anderen Rollen."""
         if self.switch_role(sw, org_only) != ROLE_BAY:
             return None
         return self.sector(sw.feeds.get(org_only))
 
     def line_name(self, sw: Switch, org_only: bool = False) -> str | None:
-        """The feeder line of a supply bay, when the drawing or a setting
-        names one; None means the bay itself is the end of the plant."""
+        """Die Speiseleitung eines Speisefelds, wenn die Zeichnung oder eine
+        Einstellung eine nennt; None heisst, das Feld selbst ist das Ende der Anlage."""
         if self.switch_role(sw, org_only) not in SUPPLY_ROLES:
             return None
         return sw.line.get(org_only) or None
 
     def busbar_sector_key(self, index: int) -> str:
-        """The key of the busbar sector: the busbar's own name."""
+        """Der Schlüssel des Sammelschienensektors: der eigene Name der Sammelschiene."""
         return self.conv.busbar_name(index + 1)
 
     def busbar_sector_sources(self, index: int, org_only: bool = False) -> list[str]:
-        """The ports the busbar sector is switched at: the outgoing port of
-        every supply bay on it; without one, the incoming port of every bay
-        on it whose sector is fed from another busbar as well, because that
-        is where tension reaches this frame."""
+        """Die Ports, an denen der Sammelschienensektor geschaltet wird: der abgehende
+        Port jedes Speisefelds daran; ohne Speisefeld der eingehende Port jedes
+        Felds daran, dessen Sektor auch von einer anderen Sammelschiene gespeist
+        wird, weil dort die Spannung dieses Gerüst erreicht."""
         conv = self.conv
         on_it = self.switches_on(index)
         feeds = [sw for sw in on_it if self.switch_role(sw, org_only) == ROLE_FEED]
@@ -189,22 +200,22 @@ class Schema:
         return sec.colour.get(org_only) or self.conv.default_colour
 
     def sector_long_name(self, sec: Sector, org_only: bool = False) -> str:
-        """Follows the key, so that key A yields "Sektor A" like FD_A and
-        FS_A in the model, unless somebody typed a label by hand."""
+        """Folgt dem Schlüssel, damit Schlüssel A wie FD_A und FS_A im Modell
+        «Sektor A» ergibt, ausser jemand hat eine Beschriftung von Hand getippt."""
         if sec.label.edited and not org_only:
             return self.conv.long_name(sec.label.edit)
         return self.conv.long_name(self.sector_key(sec, org_only))
 
     def sector_caption(self, sec: Sector, org_only: bool = False, gap: str = " ") -> str:
-        """The long name, and the label in brackets only when it adds
-        something: "Sektor A  (Cyan)", but "Sektor Gruen" for "Grün"."""
+        """Der lange Name und die Beschriftung in Klammern nur, wenn sie etwas
+        hinzufügt: «Sektor A  (Cyan)», aber «Sektor Gruen» für «Grün»."""
         title = self.sector_long_name(sec, org_only)
         label = self.sector_label(sec, org_only)
         return f"{title}{gap}({label})" if label_adds(label, title) else title
 
     def fed_by(self, sec: Sector, org_only: bool = False) -> list[Switch]:
-        """The bays feeding this sector, from the left; the first one is the
-        sector's source port in plant.yaml."""
+        """Die Felder, die diesen Sektor speisen, von links; das erste ist der
+        Speiseport des Sektors in plant.yaml."""
         return [sw for sw in self.switches
                 if self.switch_feeds(sw, org_only) is sec]
 
@@ -217,12 +228,13 @@ class Schema:
                 if self.switch_role(sw, org_only) == ROLE_OUT]
 
     def separator_sides(self, sep: Separator, org_only: bool = False):
+        """Die Sektoren auf beiden Seiten eines Trenners."""
         return self.sector(sep.a.get(org_only)), self.sector(sep.b.get(org_only))
 
     def separator_name(self, sep: Separator, org_only: bool = False) -> str:
-        """ST_<a>-<b> from the two sector keys (the pattern of the variant),
-        unless set by hand.  The drawing decides the order of the sides;
-        when the model knows only the other order, that one is used."""
+        """ST_<a>-<b> aus den beiden Sektorschlüsseln (das Muster der Variante),
+        ausser von Hand gesetzt.  Die Zeichnung bestimmt die Reihenfolge der Seiten;
+        kennt das Modell nur die andere Reihenfolge, gilt diese."""
         if sep.name.edited and not org_only:
             return sep.name.edit
         a, b = self.separator_sides(sep, org_only)
@@ -240,6 +252,7 @@ class Schema:
         return self.plant.name.get(org_only) or self.conv.default_plant_name
 
     def has_edits(self) -> bool:
+        """True, wenn irgendein Feld von Hand gesetzt ist."""
         from dxfSchema.edits import collect_edits
         edits = collect_edits(self)
         return any(edits[k] for k in ("plant", "sectors", "switches", "separators"))

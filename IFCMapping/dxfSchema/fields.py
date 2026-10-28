@@ -1,10 +1,10 @@
 """
-Field — a derived value and where it comes from.
+Field — ein hergeleiteter Wert und woher er kommt.
 
-    org      what the drawing says; None when it says nothing
-    edit     what somebody set by hand; counts only while edited is True
-    assumed  org is a guess the script had to make, not a fact of the drawing
-    note     one line saying why org is what it is
+    org      was die Zeichnung sagt; None, wenn sie nichts sagt
+    edit     was jemand von Hand gesetzt hat; zählt nur, solange edited True ist
+    assumed  org ist eine Vermutung, die das Skript treffen musste, keine Tatsache der Zeichnung
+    note     eine Zeile, die sagt, warum org ist, was es ist
 """
 
 from __future__ import annotations
@@ -13,6 +13,7 @@ from typing import Any
 
 
 class Field:
+    """Ein Wert mit Herkunft: aus der Zeichnung, angenommen oder von Hand gesetzt."""
 
     __slots__ = ("org", "edit", "edited", "assumed", "note")
 
@@ -25,12 +26,14 @@ class Field:
         self.note = note
 
     def get(self, org_only: bool = False) -> Any:
+        """Der geltende Wert: von Hand gesetzt, wenn bearbeitet, sonst der aus der Zeichnung."""
         if self.edited and not org_only:
             return self.edit
         return self.org
 
     @property
     def value(self) -> Any:
+        """Der geltende Wert, wie get()."""
         return self.get()
 
     @property
@@ -43,8 +46,9 @@ class Field:
         return "assumed" if self.assumed else "org"
 
     def set(self, value: Any) -> None:
-        """Setting a fact back to what the drawing says is no edit at all;
-        confirming an assumption is one, it turns the guess into a decision."""
+        """Einen Wert zurück auf das zu setzen, was die Zeichnung sagt, ist gar keine
+        Bearbeitung; eine Annahme zu bestätigen schon, sie macht aus der Vermutung
+        einen Entscheid."""
         if value == self.org and not self.assumed:
             self.reset()
         else:
@@ -52,10 +56,12 @@ class Field:
             self.edited = True
 
     def reset(self) -> None:
+        """Verwirft die Bearbeitung; es gilt wieder die Zeichnung."""
         self.edit = None
         self.edited = False
 
     def as_json(self) -> dict:
+        """Der Wert mit Herkunft und Hinweis, für schema.json."""
         out = {"value": self.value, "source": self.source}
         if self.edited:
             out["org"] = self.org

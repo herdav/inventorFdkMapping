@@ -1,15 +1,16 @@
 """
-Derivation: from geometry to a named, checkable schema.
+Herleitung: von der Geometrie zu einem benannten, prüfbaren Schema.
 
-The component above a switch names the sector it feeds, via its layer.  A
-component that lies on no sector layer and leaves the sheet is a supply
-bay; whether the line comes in (feed) or goes out is not in the drawing, so
-it is assumed incoming until somebody says otherwise.  An arrow symbol on
-it makes the feed a fact; a text SPL_1 at that conductor names the feeder
-line, which then becomes a part of its own in plant.yaml.  A separator
-sits between the two components on either side of its gap, each named by
-its layer; it has no position, it never conducts.  Every value records
-where it came from.
+Die Komponente oberhalb eines Schalters nennt über ihren Layer den Sektor,
+den er speist.  Eine Komponente, die auf keinem Sektorlayer liegt und das
+Blatt verlässt, ist ein Speisefeld; ob die Leitung hereinkommt (Einspeisung)
+oder hinausgeht, steht nicht in der Zeichnung, darum gilt sie als
+hereinkommend, bis jemand anderes sagt.  Ein Pfeilsymbol daran macht die
+Einspeisung zur Tatsache; ein Text SPL_1 an diesem Leiter benennt die
+Speiseleitung, die dann in plant.yaml ein eigenes Bauteil wird.  Ein Trenner
+sitzt zwischen den beiden Komponenten beidseits seiner Lücke, jede über ihren
+Layer benannt; er hat keine Stellung, er leitet nie.  Jeder Wert hält fest,
+woher er kommt.
 """
 
 from __future__ import annotations
@@ -23,11 +24,14 @@ from dxfSchema.model import (ROLE_BAY, ROLE_FEED, SUPPLY_ROLES, Plant, Schema, S
 
 
 def derive(raw: dict, source: str, conv: Conventions) -> Schema:
-    # The layer says which sector a conductor belongs to, whether or not it
-    # is joined to the sector's main run; a loose stub is reported apart.
+    """Baut aus den Rohdaten der Zeichnung das Schema: Sektoren, Schalter, Trenner, Anlage."""
+    # Der Layer sagt, zu welchem Sektor ein Leiter gehört, ob er mit dem
+    # Hauptzug des Sektors verbunden ist oder nicht; ein loser Stich wird
+    # gesondert gemeldet.
     comp_sector = {root: lay for root, lay in raw["sector_of_component"].items()
                    if lay in raw["sectors"]}
 
+    # Sektoren, von links nach rechts
     sectors: list[Sector] = []
     for lay, info in sorted(raw["sectors"].items(),
                             key=lambda kv: kv[1]["extent"]["xmin"]):
@@ -46,6 +50,7 @@ def derive(raw: dict, source: str, conv: Conventions) -> Schema:
                          note='ACI %d aus Layer "%s"' % (info["aci"], lay)),
         ))
 
+    # Schalter: Name aus der Beschriftung, Rolle und Sektor aus dem Leiter oberhalb
     switches: list[Switch] = []
     seen: Counter = Counter()
     for i, s in enumerate(raw["switches"], 1):
@@ -87,6 +92,7 @@ def derive(raw: dict, source: str, conv: Conventions) -> Schema:
             comp_lower=s["comp_lower"], comp_upper=s["comp_upper"],
             name=name, role=role, feeds=feeds, line=line, busbar=s.get("busbar")))
 
+    # Streckentrenner: die Sektoren beidseits der Lücke
     separators: list[Separator] = []
     for i, p in enumerate(raw["separators"], 1):
         a = comp_sector.get(p["comp_a"])
@@ -102,6 +108,7 @@ def derive(raw: dict, source: str, conv: Conventions) -> Schema:
             name=Field(sid, note="aus den beiden Sektorschluesseln"),
         ))
 
+    # Anlage: Name und Kilometrierung aus den Texten auf dem Schaltposten-Layer
     post = raw["post_texts"]
     name = next((t for t in post if not t.lower().startswith("km")), None)
     km = next((t for t in post if t.lower().startswith("km")), None)

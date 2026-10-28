@@ -1,8 +1,8 @@
 """
-LinkPanel: four tabs to set what the drawing leaves open (switches,
-separators, sectors, plant), and a fifth that shows the port graph derived
-from all of it.  Every editable cell writes into a Field of the schema and
-reports the change upwards.
+LinkPanel: vier Reiter, um zu setzen, was die Zeichnung offen lässt (Schalter,
+Trenner, Sektoren, Anlage), und ein fünfter, der den daraus hergeleiteten
+Portgraphen zeigt.  Jede bearbeitbare Zelle schreibt in ein Field des Schemas
+und meldet die Änderung nach oben.
 """
 
 from __future__ import annotations
@@ -26,6 +26,7 @@ GRAPH_BASIS = ("Grundlage sind die Verbindungen, die dieser Schritt aus der Zeic
 
 
 class LinkPanel(QtWidgets.QTabWidget):
+    """Die Reiter der Verknüpfungen; meldet changed nach jeder Änderung."""
 
     changed = QtCore.Signal()
 
@@ -49,6 +50,7 @@ class LinkPanel(QtWidgets.QTabWidget):
 
     @staticmethod
     def _table(headers: list[str]) -> QtWidgets.QTableWidget:
+        """Eine leere Tabelle mit diesen Spaltenköpfen, zeilenweise wählbar."""
         table = QtWidgets.QTableWidget(0, len(headers))
         table.setHorizontalHeaderLabels(headers)
         table.verticalHeader().hide()
@@ -63,10 +65,12 @@ class LinkPanel(QtWidgets.QTabWidget):
 
     @staticmethod
     def _widths(table: QtWidgets.QTableWidget, widths: list[int]) -> None:
+        """Setzt die Spaltenbreiten einer Tabelle."""
         for i, w in enumerate(widths):
             table.setColumnWidth(i, w)
 
     def _plant_form(self) -> QtWidgets.QWidget:
+        """Das Formular des Reiters Anlage: Name und Kilometrierung."""
         box = QtWidgets.QWidget()
         form = QtWidgets.QFormLayout(box)
         form.setContentsMargins(12, 12, 12, 12)
@@ -90,6 +94,7 @@ class LinkPanel(QtWidgets.QTabWidget):
 
     @staticmethod
     def _with_badge(widget, badge) -> QtWidgets.QWidget:
+        """Ein Eingabefeld mit der Herkunftsangabe rechts daneben."""
         row = QtWidgets.QWidget()
         lay = QtWidgets.QHBoxLayout(row)
         lay.setContentsMargins(0, 0, 0, 0)
@@ -97,9 +102,10 @@ class LinkPanel(QtWidgets.QTabWidget):
         lay.addWidget(badge)
         return row
 
-    # ── filling ────────────────────────────────────────────────────────────
+    # ── Füllen ────────────────────────────────────────────────────────────────
 
     def load(self, schema: Schema | None, org_only: bool) -> None:
+        """Füllt alle Reiter neu aus dem Schema; org_only zeigt die Zeichnung allein."""
         self.schema = schema
         self.org_only = org_only
         self._fill_switches()
@@ -110,6 +116,7 @@ class LinkPanel(QtWidgets.QTabWidget):
         self._badge_tabs()
 
     def _badge_tabs(self) -> None:
+        """Schreibt die Zahl der offenen Punkte in die Reitertitel."""
         if not self.schema:
             for i, title in enumerate(TAB_TITLES):
                 self.setTabText(i, title)
@@ -119,6 +126,7 @@ class LinkPanel(QtWidgets.QTabWidget):
         self.setTabText(3, TAB_TITLES[3])
 
     def _status_item(self, level: str, text: str) -> QtWidgets.QTableWidgetItem:
+        """Die Statuszelle in der Farbe ihrer Stufe, offene Punkte fett."""
         item = QtWidgets.QTableWidgetItem(("!  " if level in OPEN_LEVELS else "") + text)
         item.setForeground(QtGui.QColor(STATUS_COLOURS[level]))
         item.setToolTip(STATUS_WORDS[level] + "\n" + text)
@@ -129,12 +137,14 @@ class LinkPanel(QtWidgets.QTabWidget):
         return item
 
     def _sector_choices(self) -> list[tuple[str, str | None]]:
+        """Die Auswahl für eine Sektorspalte: «(kein Sektor)» und jeder Sektor."""
         choices: list[tuple[str, str | None]] = [("(kein Sektor)", None)]
         for sec in self.schema.sectors:
             choices.append((self.schema.sector_caption(sec, self.org_only), sec.id))
         return choices
 
     def _combo(self, choices, current, on_change, field: Field) -> QtWidgets.QComboBox:
+        """Ein Auswahlfeld für ein Field, eingefärbt nach Herkunft."""
         combo = QtWidgets.QComboBox()
         for label, value in choices:
             combo.addItem(label, value)
@@ -147,6 +157,7 @@ class LinkPanel(QtWidgets.QTabWidget):
         return combo
 
     def _line(self, text: str, placeholder: str, on_done, field: Field) -> QtWidgets.QLineEdit:
+        """Ein Eingabefeld für ein Field; leer heisst, die Zeichnung gilt."""
         edit = QtWidgets.QLineEdit(text)
         edit.setPlaceholderText(placeholder)
         edit.setEnabled(not self.org_only)
@@ -157,6 +168,7 @@ class LinkPanel(QtWidgets.QTabWidget):
 
     @staticmethod
     def _field_tip(field: Field) -> str:
+        """Der Tooltip eines Field: was die Zeichnung sagt und was von Hand gesetzt ist."""
         tip = f"Zeichnung: {field.org if field.org is not None else 'nichts'}  ({field.note})"
         if field.edited:
             tip += f"\nmanuell: {field.edit}"
@@ -164,12 +176,14 @@ class LinkPanel(QtWidgets.QTabWidget):
 
     @staticmethod
     def _colour_by_source(widget, field: Field) -> None:
+        """Färbt ein Eingabeelement nach Herkunft: von Hand, vermutet oder fehlend."""
         colour = {"edit": COLOURS["accent"], "assumed": COLOURS["warn"],
                   "missing": COLOURS["missing"]}.get(field.source)
         if colour:
             widget.setStyleSheet(f"border-color: {colour}; color: {colour};")
 
     def _set_text(self, field: Field, edit: QtWidgets.QLineEdit) -> None:
+        """Übernimmt den Text eines Eingabefelds ins Field; leer setzt zurück."""
         value = edit.text().strip() or None
         before = (field.edited, field.edit)
         if value is None:
@@ -180,12 +194,14 @@ class LinkPanel(QtWidgets.QTabWidget):
             self.changed.emit()
 
     def _set(self, field: Field, value) -> None:
+        """Setzt ein Field und meldet changed, wenn sich etwas geändert hat."""
         before = (field.edited, field.edit)
         field.set(value)
         if (field.edited, field.edit) != before:
             self.changed.emit()
 
     def _fill_switches(self) -> None:
+        """Die Tabelle der Schalter: Name, Sammelschiene, Rolle, Sektor, Speiseleitung, Status."""
         t = self.switch_table
         t.setRowCount(0)
         if not self.schema:
@@ -226,6 +242,7 @@ class LinkPanel(QtWidgets.QTabWidget):
         self._widths(t, [70, 56, 150, 170, 90])
 
     def _fill_separators(self) -> None:
+        """Die Tabelle der Trenner: Name, beide Seiten, Status."""
         t = self.separator_table
         t.setRowCount(0)
         if not self.schema:
@@ -248,6 +265,7 @@ class LinkPanel(QtWidgets.QTabWidget):
         self._widths(t, [80, 150, 150])
 
     def _fill_sectors(self) -> None:
+        """Die Tabelle der Sektoren: Layer, Schlüssel, Bezeichnung, Farbe, Einspeiser, Status."""
         t = self.sector_table
         t.setRowCount(0)
         if not self.schema:
@@ -274,6 +292,7 @@ class LinkPanel(QtWidgets.QTabWidget):
         self._widths(t, [120, 70, 110, 84, 90])
 
     def _colour_button(self, sec: Sector) -> QtWidgets.QPushButton:
+        """Ein Knopf in der Sektorfarbe, der einen Farbdialog öffnet."""
         colour = self.schema.sector_colour(sec, self.org_only)
         button = QtWidgets.QPushButton(colour)
         button.setObjectName("small")
@@ -284,6 +303,7 @@ class LinkPanel(QtWidgets.QTabWidget):
                              f"border: 2px solid {border}; padding: 3px 10px; }}")
 
         def pick() -> None:
+            """Fragt nach einer neuen Farbe und setzt sie."""
             chosen = QtWidgets.QColorDialog.getColor(
                 QtGui.QColor(colour), self, f"Farbe für {self.schema.sector_long_name(sec)}")
             if chosen.isValid():
@@ -292,6 +312,7 @@ class LinkPanel(QtWidgets.QTabWidget):
         return button
 
     def _fill_plant(self) -> None:
+        """Füllt das Formular der Anlage mit Wert, Platzhalter und Herkunft."""
         if not self.schema:
             for w in (self.plant_name, self.plant_chainage):
                 w.clear()
@@ -311,9 +332,10 @@ class LinkPanel(QtWidgets.QTabWidget):
             badge.setText(SOURCE_WORDS[field.source])
             badge.setStyleSheet(f"color: {STATUS_COLOURS.get(field.source, COLOURS['muted'])};")
 
-    # ── selection from the canvas ──────────────────────────────────────────
+    # ── Auswahl aus der Zeichenfläche ─────────────────────────────────────────
 
     def select(self, kind: str, ident: str) -> None:
+        """Wechselt auf den passenden Reiter und wählt die Zeile des Elements."""
         if not self.schema:
             return
         table, items, index = {

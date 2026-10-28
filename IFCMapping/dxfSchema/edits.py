@@ -1,6 +1,6 @@
 """
-Edits: what somebody set by hand, stored as JSON next to the drawing (or
-wherever the caller says) and applied again on every read.
+Bearbeitungen: was jemand von Hand gesetzt hat, als JSON neben der Zeichnung
+gespeichert (oder wo der Aufrufer es sagt) und bei jedem Lesen wieder angewendet.
 """
 
 from __future__ import annotations
@@ -17,17 +17,20 @@ EDIT_FIELDS = {
     "switches": ("name", "role", "feeds", "line"),
     "separators": ("name", "a", "b"),
 }
-# Fields an older edits.json may carry that mean nothing any more: a
-# separator has no position, it never conducts.
+# Felder, die eine ältere edits.json tragen kann und die nichts mehr bedeuten:
+# Ein Trenner hat keine Stellung, er leitet nie.
 OBSOLETE_FIELDS = {"separators": ("default_state",)}
 
 
 def edits_path_for(dxf_path: Path) -> Path:
+    """Die Bearbeitungen einer Zeichnung liegen daneben als <name>.edits.json."""
     return Path(dxf_path).with_suffix(".edits.json")
 
 
 def collect_edits(schema: Schema) -> dict:
+    """Sammelt alle von Hand gesetzten Felder des Schemas als dict für die JSON-Datei."""
     def fields(obj, names):
+        """Die bearbeiteten Felder eines Objekts als dict Feldname -> Wert."""
         return {n: getattr(obj, n).edit for n in names if getattr(obj, n).edited}
 
     out = {"source": schema.source,
@@ -46,12 +49,14 @@ def collect_edits(schema: Schema) -> dict:
 
 
 def apply_edits(schema: Schema, edits: dict, report: Report | None = None) -> int:
-    """Applies a stored edits dict.  Returns how many fields were set; every
-    reference to something the drawing no longer has is reported and dropped."""
+    """Wendet ein gespeichertes Bearbeitungs-dict an.  Gibt zurück, wie viele Felder
+    gesetzt wurden; jeder Verweis auf etwas, das die Zeichnung nicht mehr hat,
+    wird gemeldet und verworfen."""
     r = report or Report(sink=silent_sink)
     applied = 0
 
     def put(obj, names, values, what, obsolete=()):
+        """Setzt die Felder eines Objekts; Unbekanntes und Veraltetes wird gemeldet und übergangen."""
         nonlocal applied
         for n, v in (values or {}).items():
             if n in obsolete:
@@ -88,13 +93,14 @@ def apply_edits(schema: Schema, edits: dict, report: Report | None = None) -> in
 
 
 def replace_edits(schema: Schema, edits: dict | None) -> None:
-    """Drops every edit and applies the given ones; the undo stack uses it."""
+    """Verwirft jede Bearbeitung und wendet die gegebenen an; der Rückgängig-Stapel braucht das."""
     clear_edits(schema)
     if edits:
         apply_edits(schema, edits)
 
 
 def load_edits(path: Path) -> dict | None:
+    """Liest die Bearbeitungen; None, wenn es die Datei nicht gibt."""
     path = Path(path)
     if not path.exists():
         return None
@@ -102,6 +108,7 @@ def load_edits(path: Path) -> dict | None:
 
 
 def save_edits(schema: Schema, path: Path) -> Path:
+    """Schreibt die Bearbeitungen des Schemas als JSON und gibt den Pfad zurück."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(collect_edits(schema), indent=2,
@@ -110,6 +117,7 @@ def save_edits(schema: Schema, path: Path) -> Path:
 
 
 def clear_edits(schema: Schema) -> None:
+    """Setzt jedes bearbeitbare Feld auf den Wert der Zeichnung zurück."""
     for kind, names in EDIT_FIELDS.items():
         objs = [schema.plant] if kind == "plant" else getattr(schema, kind)
         for obj in objs:

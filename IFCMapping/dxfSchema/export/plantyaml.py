@@ -1,10 +1,11 @@
 """
-plant.yaml in the form fdkMapping reads, written by hand so that every line
-can carry its provenance as a comment (a YAML library would drop them).
+plant.yaml in der Form, die fdkMapping liest, von Hand geschrieben, damit
+jede Zeile ihre Herkunft als Kommentar tragen kann (eine YAML-Bibliothek
+würde die Kommentare verwerfen).
 
-The sections the drawing knows nothing about (control, drives, assembly by
-default) are carried over from a template, usually the plant.yaml being
-replaced, or derived from the model and the conventions.
+Die Abschnitte, von denen die Zeichnung nichts weiss (vorgegeben control,
+drives, assembly), werden aus einer Vorlage übernommen, meist der plant.yaml,
+die ersetzt wird, oder aus dem Modell und den Konventionen hergeleitet.
 """
 
 from __future__ import annotations
@@ -19,16 +20,20 @@ from dxfSchema.wiring import wiring
 
 try:
     import yaml
-except ImportError:                                  # optional, see export
+except ImportError:                                  # optional, siehe Export
     yaml = None
 
 
 def yaml_str(text: str) -> str:
+    """Ein Text als YAML-String in doppelten Anführungszeichen."""
     return '"' + str(text).replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
 def plant_yaml(schema: Schema, kept: dict | None = None,
                kept_from: str | None = None, edits_name: str | None = None) -> str:
+    """Der ganze Text der plant.yaml: Kopf, Einspeisung, Verbindungen, Grundstellung,
+    Sektoren, dann die übernommenen oder hergeleiteten Handabschnitte.
+    """
     w = wiring(schema)
     stamp = datetime.now().strftime("%Y-%m-%d %H:%M")
     edits_name = edits_name or edits_path_for(Path(schema.source)).name
@@ -130,15 +135,16 @@ def plant_yaml(schema: Schema, kept: dict | None = None,
 
 
 def default_sections(schema: Schema, have: set[str]) -> list[str]:
-    """control, drives and assembly for an export without a template.  The
-    model, when known, says which drives and which control cabling exist;
-    without it the rule of one drive per switch stands as an assumption."""
+    """control, drives und assembly für einen Export ohne Vorlage.  Das Modell
+    sagt, wenn bekannt, welche Antriebe und welche Steuerverkabelung es gibt;
+    ohne Modell steht die Regel «ein Antrieb pro Schalter» als Annahme da."""
     conv = schema.conv
     L = []
     names = [schema.switch_name(sw) for sw in schema.switches]
     known = schema.model["designations"] if schema.model else None
 
     def control_pair(suffix: str) -> str:
+        """Ein Paar der Steuerverkabelung: Schalterschrank-Ausgang -> Antrieb-Eingang."""
         return "[%s.%s, %s%s.%s]" % (conv.switchboard,
                                      conv.port_control_out.format(n=suffix),
                                      conv.drive_prefix, suffix, conv.port_control_in)
@@ -201,7 +207,7 @@ def default_sections(schema: Schema, have: set[str]) -> list[str]:
 
 
 def read_kept_sections(template: Path, sections: tuple[str, ...]) -> tuple[dict, str | None]:
-    """The hand-written sections of a plant.yaml used as template."""
+    """Die von Hand geschriebenen Abschnitte einer plant.yaml, die als Vorlage dient."""
     if not template.exists():
         return {}, f"{template.name} gibt es nicht"
     if yaml is None:
@@ -211,9 +217,9 @@ def read_kept_sections(template: Path, sections: tuple[str, ...]) -> tuple[dict,
 
 
 def prune_drives(schema: Schema, kept: dict) -> list[str]:
-    """A drive carried over from the template must still belong to a switch
-    of this schema; a renamed or vanished switch takes its entry with it.
-    Returns the names dropped."""
+    """Ein aus der Vorlage übernommener Antrieb muss noch zu einem Schalter dieses
+    Schemas gehören; ein umbenannter oder verschwundener Schalter nimmt seinen
+    Eintrag mit.  Gibt die verworfenen Namen zurück."""
     drives = kept.get("drives")
     if not isinstance(drives, dict):
         return []
@@ -225,8 +231,8 @@ def prune_drives(schema: Schema, kept: dict) -> list[str]:
 
 
 def template_candidates(config_dir: Path) -> list[Path]:
-    """plant.yaml first when it exists, then every other YAML in the folder,
-    newest first: a plant-0.yaml kept aside is the common case."""
+    """plant.yaml zuerst, wenn es sie gibt, dann jede andere YAML im Ordner, die
+    neueste zuerst: eine beiseitegelegte plant-0.yaml ist der übliche Fall."""
     config_dir = Path(config_dir)
     target = config_dir / "plant.yaml"
     others = sorted((p for p in config_dir.glob("*.y*ml") if p != target),
@@ -237,10 +243,10 @@ def template_candidates(config_dir: Path) -> list[Path]:
 def export_plant_yaml(schema: Schema, target: Path, r: Report,
                       keep_from: Path | None = None,
                       edits_name: str | None = None) -> Path:
-    """Writes plant.yaml to target (a file, or a folder that gets plant.yaml).
-    An existing file is backed up as plant.yaml.bak.  The sections the
-    drawing cannot know are carried over from keep_from; None means
-    "derive defaults"."""
+    """Schreibt plant.yaml nach target (eine Datei oder ein Ordner, der plant.yaml
+    bekommt).  Eine bestehende Datei wird als plant.yaml.bak gesichert.  Die
+    Abschnitte, die die Zeichnung nicht kennen kann, werden aus keep_from
+    übernommen; None heisst «Vorgaben herleiten»."""
     target = Path(target)
     if target.is_dir() or target.suffix.lower() not in (".yaml", ".yml"):
         target = target / "plant.yaml"
@@ -268,6 +274,6 @@ def export_plant_yaml(schema: Schema, target: Path, r: Report,
     if derived:
         r.note("Abgeleitet, nicht aus einer Vorlage: " + ", ".join(derived))
     if yaml is not None:
-        yaml.safe_load(text)                          # must parse
+        yaml.safe_load(text)                          # muss sich lesen lassen
     r.step(f"plant.yaml geschrieben: {target}")
     return target

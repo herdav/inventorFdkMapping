@@ -1,9 +1,9 @@
 """
-Model check: the designations the IFC actually carries.
+Modellabgleich: die Bezeichnungen, die das IFC tatsächlich trägt.
 
-Every name in plant.yaml has to hit a component in the model, otherwise
-fdkMapping cannot find it.  The designations are read straight out of the
-IFC text (no ifcopenshell needed) or out of a model.json.
+Jeder Name in plant.yaml muss ein Bauteil im Modell treffen, sonst findet
+fdkMapping es nicht.  Die Bezeichnungen werden direkt aus dem IFC-Text gelesen
+(ohne ifcopenshell) oder aus einer model.json.
 """
 
 from __future__ import annotations
@@ -17,12 +17,12 @@ from common.names import known_as
 from common.report import Report
 from dxfSchema.model import Schema
 
-# Product entities whose Name carries '<assembly>:<designation>:<RevitId>'.
+# Produkt-Entities, deren Name '<Baugruppe>:<Bezeichnung>:<RevitId>' trägt.
 IFC_NAME = re.compile(r"^#\d+\s*=\s*IFC[A-Z]+\('[^']*',#\d+,'([^']*)'", re.M)
 
 
 def designation_of(full_name: str) -> str:
-    """Same rule as fdkMapping.designation_of: the middle part of the name."""
+    """Dieselbe Regel wie fdkMapping.designation_of: der mittlere Teil des Namens."""
     parts = full_name.split(":")
     if len(parts) <= 2:
         return parts[-1]
@@ -30,27 +30,28 @@ def designation_of(full_name: str) -> str:
 
 
 def model_designations(path: Path) -> set[str]:
-    """Reads the component designations out of an IFC (plain text scan) or
-    out of a model.json written by fdkMapping."""
+    """Liest die Bauteilbezeichnungen aus einem IFC (einfacher Textscan) oder aus
+    einer model.json, die fdkMapping geschrieben hat."""
     path = Path(path)
     if path.suffix.lower() == ".json":
         data = json.loads(path.read_text(encoding="utf-8"))
         return {e["name"] for e in data.get("elements", []) if e.get("name")}
     text = path.read_text(encoding="utf-8", errors="replace")
     names = [n.replace("\\X2\\", "") for n in IFC_NAME.findall(text)]
-    # Occurrences carry '<assembly>:<designation>:<RevitId>'; a type entity
-    # has two parts, a project or a property set none.
+    # Vorkommen tragen '<Baugruppe>:<Bezeichnung>:<RevitId>'; eine Typ-Entity
+    # hat zwei Teile, ein Projekt oder ein Property Set keinen.
     return {designation_of(n) for n in names if n.count(":") >= 2}
 
 
 def newest_ifc(folder: Path) -> Path | None:
+    """Das neueste IFC unter dem Ordner, oder None."""
     candidates = sorted(Path(folder).rglob("*.ifc"),
                         key=lambda p: p.stat().st_mtime, reverse=True)
     return candidates[0] if candidates else None
 
 
 def attach_model(schema: Schema, path: Path | None, r: Report | None = None) -> None:
-    """Remembers the model designations on the schema; None detaches."""
+    """Merkt sich die Bezeichnungen des Modells am Schema; None löst es wieder."""
     if path is None:
         schema.model = None
         return
@@ -62,9 +63,9 @@ def attach_model(schema: Schema, path: Path | None, r: Report | None = None) -> 
 
 
 def model_mismatch(schema: Schema, name: str, taken: set[str] = frozenset()) -> str | None:
-    """None when the model knows the name (or a counted piece of it, such as
-    FD_Blau:1 for FD_Blau), else a short German finding with the closest
-    designation of the same kind that nobody else uses."""
+    """None, wenn das Modell den Namen kennt (oder ein gezähltes Stück davon, etwa
+    FD_Blau:1 für FD_Blau), sonst ein kurzer deutscher Befund mit der
+    nächstliegenden Bezeichnung derselben Art, die sonst niemand verwendet."""
     if not schema.model or known_as(name, schema.model["designations"]):
         return None
     pool = sorted(schema.model["designations"] - set(taken))
@@ -79,6 +80,9 @@ def model_mismatch(schema: Schema, name: str, taken: set[str] = frozenset()) -> 
 
 
 def names_in_use(schema: Schema, org_only: bool = False) -> set[str]:
+    """Alle Namen, die das Schema im Modell erwartet: Schalter, Speiseleitungen,
+    Trenner, Fahrdrähte.
+    """
     out = {schema.switch_name(sw, org_only) for sw in schema.switches}
     out |= {schema.line_name(sw, org_only) for sw in schema.switches
             if schema.line_name(sw, org_only)}

@@ -1,6 +1,7 @@
 """
-A minimal DXF reader: group code pairs, the ENTITIES section and the layer
-table.  No dependencies, enough for LINE, LWPOLYLINE, INSERT, TEXT and MTEXT.
+Ein minimaler DXF-Leser: Paare aus Gruppencode und Wert, der Abschnitt
+ENTITIES und die Layertabelle.  Ohne Abhängigkeiten, genug für LINE,
+LWPOLYLINE, INSERT, TEXT und MTEXT.
 """
 
 from __future__ import annotations
@@ -9,8 +10,9 @@ from pathlib import Path
 
 
 def read_pairs(path: Path):
-    """Yields (group code, value).  DXF 2007+ is UTF-8, older files use the
-    Windows code page; the fallback covers the umlauts in the layer names."""
+    """Liefert (Gruppencode, Wert).  DXF ab 2007 ist UTF-8, ältere Dateien
+    verwenden die Windows-Codepage; der Rückfall deckt die Umlaute in den
+    Layernamen ab."""
     raw = Path(path).read_bytes()
     try:
         text = raw.decode("utf-8")
@@ -25,7 +27,7 @@ def read_pairs(path: Path):
 
 
 def read_entities(path: Path):
-    """Returns the ENTITIES section as dicts, plus the layer table."""
+    """Gibt den Abschnitt ENTITIES als dicts zurück, dazu die Layertabelle."""
     entities, layers = [], {}
     section, ent, cur_layer = None, None, None
     it = read_pairs(path)
@@ -41,6 +43,7 @@ def read_entities(path: Path):
             ent, section, cur_layer = None, None, None
             continue
 
+        # In TABLES nur die Layer mit Name (Code 2) und Farbindex (Code 62)
         if section == "TABLES":
             if code == 0:
                 cur_layer = {} if val == "LAYER" else None
@@ -52,6 +55,7 @@ def read_entities(path: Path):
                     cur_layer["aci"] = abs(int(val))
             continue
 
+        # In ENTITIES beginnt jede Entity mit Code 0; die übrigen Codes sammeln
         if section != "ENTITIES":
             continue
         if code == 0:
@@ -64,6 +68,7 @@ def read_entities(path: Path):
 
 
 def one(ent, code, default=None):
+    """Der erste Wert zu einem Gruppencode einer Entity, sonst default."""
     for c, v in ent["codes"]:
         if c == code:
             return v
@@ -71,4 +76,5 @@ def one(ent, code, default=None):
 
 
 def many(ent, code):
+    """Alle Werte zu einem Gruppencode einer Entity, etwa die Punkte einer Polylinie."""
     return [v for c, v in ent["codes"] if c == code]

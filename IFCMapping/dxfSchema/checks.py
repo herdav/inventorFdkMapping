@@ -1,6 +1,6 @@
 """
-Checks: the German findings that go into the report.  Nothing is guessed
-silently; what does not follow from the drawing is stated as a finding.
+Prüfungen: die deutschen Befunde, die in den Bericht kommen.  Nichts wird
+stillschweigend geraten; was nicht aus der Zeichnung folgt, steht als Befund da.
 """
 
 from __future__ import annotations
@@ -15,12 +15,13 @@ from dxfSchema.status import sector_status, separator_status, switch_status
 
 
 def check(schema: Schema, r: Report) -> list[str]:
-    """Reports what was found, what had to be assumed and what is missing.
-    Returns the findings as a list and stores them on the schema."""
+    """Meldet, was gefunden wurde, was angenommen werden musste und was fehlt.
+    Gibt die Befunde als Liste zurück und legt sie am Schema ab."""
     conv = schema.conv
     findings: list[str] = []
 
     def add(level: str, text: str) -> None:
+        """Ein Befund in die Liste und mit seiner Stufe in den Bericht."""
         findings.append(text)
         getattr(r, level)(text)
 
@@ -47,7 +48,7 @@ def check(schema: Schema, r: Report) -> list[str]:
                     + "; ".join(parts) + ". Die Nummer folgt der Reihenfolge von links; "
                     "im Modell muessen die Bezeichnungen so heissen.")
 
-    # ── switches ──
+    # ── Schalter ──
     for sw in schema.switches:
         name = schema.switch_name(sw)
         level, text = switch_status(schema, sw)
@@ -94,7 +95,7 @@ def check(schema: Schema, r: Report) -> list[str]:
             add("note", f"**{schema.switch_name(sw)}**: {sw.line.note}. Mit einem Text "
                         f"`{conv.feed_line_prefix}1` am Leiter wird sie ein Bauteil.")
 
-    # ── busbar sectors ──
+    # ── Sammelschienensektoren ──
     for i, name in enumerate(schema.busbar_names()):
         sources = schema.busbar_sector_sources(i)
         members = [schema.switch_name(sw) for sw in schema.switches_on(i)
@@ -110,6 +111,7 @@ def check(schema: Schema, r: Report) -> list[str]:
                          f"anderswo gespeist wird. Der Sammelschienen-Sektor bleibt "
                          f"ohne Speisung.")
 
+    # Schalter, die knapp neben der Sammelschiene sitzen und nur dank Toleranz anschliessen
     for sw in schema.switches:
         bus = schema.busbar_of(sw)
         if sw.lower and bus is not None:
@@ -131,7 +133,7 @@ def check(schema: Schema, r: Report) -> list[str]:
                         f"Skript zaehlt die weiteren durch; Zeichnung berichtigen "
                         f"oder den Namen im Reiter Schalter setzen.")
 
-    # ── separators ──
+    # ── Streckentrenner ──
     for sep in schema.separators:
         name = schema.separator_name(sep)
         level, text = separator_status(schema, sep)
@@ -158,7 +160,7 @@ def check(schema: Schema, r: Report) -> list[str]:
                     f"keine Stellung, leiten nie. Im Modell IfcSwitchingDevice mit "
                     f"\"Trennmesser eingebaut\" = FALSE, wie der Katalog es abbildet.")
 
-    # ── sectors ──
+    # ── Sektoren ──
     for sec in schema.sectors:
         level, text = sector_status(schema, sec)
         long_name = schema.sector_long_name(sec)
@@ -197,6 +199,7 @@ def check(schema: Schema, r: Report) -> list[str]:
                         f"geschlossenen Schaltern nicht erreichbar, die "
                         f"Speisung haengt an nichts.")
 
+    # Doppelt vergebene Schlüssel und Namen
     keys = Counter(schema.sector_key(sec) for sec in schema.sectors)
     for key, n in keys.items():
         if n > 1:
@@ -207,7 +210,7 @@ def check(schema: Schema, r: Report) -> list[str]:
         if n > 1:
             add("error", f"Schaltername `{name}` ist {n}-mal vergeben.")
 
-    # ── geometry hygiene ──
+    # ── Sauberkeit der Geometrie ──
     for c in schema.raw["conductors"]:
         dx, dy = abs(c["a"][0] - c["b"][0]), abs(c["a"][1] - c["b"][1])
         if 1e-9 < dx < conv.tol and dy > 1:
@@ -215,6 +218,7 @@ def check(schema: Schema, r: Report) -> list[str]:
                         f"{c['a'][1]:.3f}) ist um {dx:.4f} Einheiten aus dem "
                         f"Lot. Ohne Toleranz wuerde die Verbindung nicht erkannt.")
 
+    # Hinweise zur Zeichnung: Layernamen, Beschriftungen, Blöcke, Anlagenname
     ugly = [sec.layer for sec in schema.sectors
             if slug(sec.layer) != sec.layer.replace(" ", "")
             or " -" in sec.layer or "  " in sec.layer]

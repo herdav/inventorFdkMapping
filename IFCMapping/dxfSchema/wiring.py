@@ -1,19 +1,20 @@
 """
-Wiring: the port graph, shared by the simulation and plant.yaml.  The port
-names are exactly those fdkMapping writes into the IFC, so the schema window
-checks the very network that ends up in the model.
+Verdrahtung: der Portgraph, gemeinsam genutzt von Simulation und plant.yaml.
+Die Portnamen sind genau die, die fdkMapping ins IFC schreibt, so prüft das
+Schema-Fenster genau das Netz, das im Modell landet.
 
-Every switch hangs on its busbar: a feed delivers onto it (S_1.out ->
-SS_1.in), a bay and an outgoing supply are served by it (SS_1.out2 ->
-S_2.in).  When the feeder line is a part of its own (a text SPL_1 at its
-conductor), the feed-in is its free port and it delivers onto the supply
-bay (SPL_1.out -> S_1.in); otherwise the bay's own terminal is the
-feed-in.  The outgoing supply's far terminal has no partner in the
-drawing; it is listed as a loose port so the model still gets a switch
-with two terminals.  A separator is wired on both sides but never
-conducts.  Every busbar is a sector of its own (Sammelschienenfunktion):
-its members are the busbar and the switches on it, it is switched at the
-supply bay's outgoing port.
+Jeder Schalter hängt an seiner Sammelschiene: Eine Einspeisung liefert auf sie
+(S_1.out -> SS_1.in), ein Abgangsfeld und eine abgehende Speisung werden von
+ihr bedient (SS_1.out2 -> S_2.in).  Ist die Speiseleitung ein eigenes Bauteil
+(ein Text SPL_1 an ihrem Leiter), ist die Einspeisung ihr freier Port, und sie
+liefert auf das Speisefeld (SPL_1.out -> S_1.in); sonst ist der eigene
+Anschluss des Felds die Einspeisung.  Der ferne Anschluss der abgehenden
+Speisung hat in der Zeichnung kein Gegenstück; er wird als loser Port
+geführt, damit das Modell trotzdem einen Schalter mit zwei Anschlüssen
+bekommt.  Ein Trenner wird beidseitig verdrahtet, leitet aber nie.  Jede
+Sammelschiene ist ein eigener Sektor (Sammelschienenfunktion): Ihre Mitglieder
+sind die Sammelschiene und die Schalter darauf, geschaltet wird er am
+abgehenden Port des Speisefelds.
 """
 
 from __future__ import annotations
@@ -27,24 +28,27 @@ from dxfSchema.model import ROLE_BAY, ROLE_FEED, ROLE_OUT, Schema, Switch, role_
 
 @dataclass
 class Wiring:
-    feeds: list[tuple[str, str]]                      # (port, comment)
-    groups: list[tuple[str, list[tuple[str, str, str]]]]   # (title, [(a, b, comment)])
-    loose: list[tuple[str, str]]                      # ports without a partner
-    default_states: list[tuple[str, str, str]]        # (element, state, comment)
+    """Der Portgraph mit allem, was plant.yaml und die Simulation daraus brauchen."""
+    feeds: list[tuple[str, str]]                      # (Port, Kommentar)
+    groups: list[tuple[str, list[tuple[str, str, str]]]]   # (Titel, [(a, b, Kommentar)])
+    loose: list[tuple[str, str]]                      # Ports ohne Gegenstück
+    default_states: list[tuple[str, str, str]]        # (Element, Stellung, Kommentar)
     sectors: list[dict]
     ports_of: dict[str, list[str]]
-    switchable: dict[str, str]                        # element -> state
-    insulating: set[str]                              # elements that never conduct
+    switchable: dict[str, str]                        # Element -> Stellung
+    insulating: set[str]                              # Elemente, die nie leiten
 
 
 def source_word(f: Field) -> str:
+    """Das Herkunftswort für den Kommentar in plant.yaml."""
     return {"edit": "edit", "assumed": "org, vermutet",
             "org": "org", "missing": "offen"}[f.source]
 
 
 def busbar_port(schema: Schema, sw: Switch, org_only=False) -> str:
-    """The port of the switch's own busbar: `in` for its feed (`in_s_8` when
-    that busbar has several), `out<n>` for a bay or an outgoing supply."""
+    """Der Port der eigenen Sammelschiene des Schalters: `in` für ihre Einspeisung
+    (`in_s_8`, wenn die Sammelschiene mehrere hat), `out<n>` für ein Abgangsfeld
+    oder eine abgehende Speisung."""
     conv = schema.conv
     name = schema.switch_name(sw, org_only)
     bus = schema.busbar_name(sw)
@@ -60,17 +64,22 @@ def busbar_port(schema: Schema, sw: Switch, org_only=False) -> str:
 
 
 def wiring(schema: Schema, org_only: bool = False) -> Wiring:
+    """Baut den Portgraphen aus dem Schema: Einspeisungen, Verbindungsgruppen, lose
+    Ports und die Sektoren für plant.yaml.
+    """
     conv = schema.conv
     ports_of: dict[str, list[str]] = defaultdict(list)
     switchable: dict[str, str] = {}
     insulating: set[str] = set()
 
     def port(key: str) -> str:
+        """Merkt einen Port bei seinem Element vor und gibt ihn zurück."""
         element = key.split(".", 1)[0]
         if key not in ports_of[element]:
             ports_of[element].append(key)
         return key
 
+    # Speisefelder: Einspeisung, Speiseleitung auf das Feld, Feld auf die Sammelschiene
     feed_switches = schema.feed_switches(org_only)
     feeds = []
     from_line = []
@@ -100,6 +109,7 @@ def wiring(schema: Schema, org_only: bool = False) -> Wiring:
     if onto_bus:
         groups.append(("Speisefeld auf die Sammelschiene", onto_bus))
 
+    # Abgangsfelder und abgehende Speisungen an der Sammelschiene
     bays = [sw for sw in schema.switches if schema.switch_role(sw, org_only) == ROLE_BAY]
     from_bus = []
     for sw in bays:
@@ -123,6 +133,7 @@ def wiring(schema: Schema, org_only: bool = False) -> Wiring:
     if outgoing:
         groups.append(("Sammelschiene auf die Speisung, Abgang", outgoing))
 
+    # Abgangsfelder auf die Fahrdrähte ihrer Sektoren
     to_wire = []
     for sw in bays:
         sec = schema.switch_feeds(sw, org_only)
@@ -138,6 +149,7 @@ def wiring(schema: Schema, org_only: bool = False) -> Wiring:
     if to_wire:
         groups.append(("Abgangsfelder auf die Fahrdraehte", to_wire))
 
+    # Streckentrenner zwischen zwei Fahrdrähten, ohne interne Kante
     p1, p2 = conv.port_separator
     for sep in schema.separators:
         a, b = schema.separator_sides(sep, org_only)
@@ -154,6 +166,7 @@ def wiring(schema: Schema, org_only: bool = False) -> Wiring:
              (port(f"{name}.{p2}"), port(f"{conv.wire(kb)}.{conv.port_wire_end}"), note)]))
         insulating.add(name)
 
+    # Sektoren: zuerst die Sammelschienensektoren, dann die Sektoren der Zeichnung
     sectors = []
     for i, bus_name in enumerate(schema.busbar_names()):
         on_it = [sw for sw in schema.switches_on(i)
@@ -201,10 +214,10 @@ def wiring(schema: Schema, org_only: bool = False) -> Wiring:
 
 
 def edges_of(schema: Schema, org_only: bool = False) -> dict[str, list[tuple[str, str, str]]]:
-    """The connections of the wiring as edges of a port graph (common.graph),
-    for the Graph tab: "port" as plant.yaml names them, the first feeding
-    the second, and "element" with each port replaced by its part.  The
-    drawing knows one network only, so the network is left empty."""
+    """Die Verbindungen der Verdrahtung als Kanten eines Portgraphen
+    (common.graph), für den Reiter Graph: "port", wie plant.yaml sie nennt, der
+    erste speist den zweiten, und "element" mit jedem Port ersetzt durch sein
+    Bauteil.  Die Zeichnung kennt nur ein Netz, darum bleibt das Netz leer."""
     ports = [(a, b, "") for _, pairs in wiring(schema, org_only).groups for a, b, _ in pairs]
     parts = [(a.split(".", 1)[0], b.split(".", 1)[0], "") for a, b, _ in ports]
     return {"element": parts, "port": ports}

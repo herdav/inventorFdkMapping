@@ -1,7 +1,7 @@
 """
-Status: what is still open, per switch, separator and sector.  The level is
-one of ok | assumed | edit | model | missing | error and drives the colouring
-in the tables, the canvas and the report.
+Status: was noch offen ist, pro Schalter, Trenner und Sektor.  Die Stufe ist
+eine von ok | assumed | edit | model | missing | error und steuert die
+Einfärbung in den Tabellen, der Zeichenfläche und dem Bericht.
 """
 
 from __future__ import annotations
@@ -13,6 +13,7 @@ OPEN_LEVELS = ("missing", "error", "model")
 
 
 def switch_status(schema: Schema, sw: Switch) -> tuple[str, str]:
+    """Stufe und kurzer Text für einen Schalter: Anschluss, Rolle, Modellname, Herkunft."""
     role = schema.switch_role(sw)
     if sw.lower is None or sw.comp_lower is None:
         return "error", "nicht an der Sammelschiene"
@@ -38,6 +39,7 @@ def switch_status(schema: Schema, sw: Switch) -> tuple[str, str]:
 
 
 def separator_status(schema: Schema, sep: Separator) -> tuple[str, str]:
+    """Stufe und kurzer Text für einen Trenner: beide Seiten, Modellname, Herkunft."""
     a, b = schema.separator_sides(sep)
     if a is None or b is None:
         side = "links" if a is None else "rechts"
@@ -55,8 +57,9 @@ def separator_status(schema: Schema, sep: Separator) -> tuple[str, str]:
 
 
 def sector_status(schema: Schema, sec: Sector) -> tuple[str, str]:
-    """A sector fed from two frames (one bay per busbar) is in order; two
-    bays of the same busbar on one sector point at a slip in the drawing."""
+    """Ein Sektor, der von zwei Gerüsten gespeist wird (ein Feld pro
+    Sammelschiene), ist in Ordnung; zwei Felder derselben Sammelschiene auf einen
+    Sektor deuten auf einen Fehler in der Zeichnung."""
     feeders = schema.fed_by(sec)
     if not feeders:
         return "missing", "keine Speisung"
@@ -73,7 +76,7 @@ def sector_status(schema: Schema, sec: Sector) -> tuple[str, str]:
 
 
 def open_items(schema: Schema) -> list[str]:
-    """Everything a person still has to decide, one line each."""
+    """Alles, was jemand noch entscheiden muss, eine Zeile pro Punkt."""
     out = []
     for sw in schema.switches:
         level, text = switch_status(schema, sw)
@@ -91,7 +94,7 @@ def open_items(schema: Schema) -> list[str]:
 
 
 def open_counts(schema: Schema) -> tuple[int, int, int]:
-    """(switches, separators, sectors) still open, for the tab badges."""
+    """(Schalter, Trenner, Sektoren), die noch offen sind, für die Zähler an den Reitern."""
     return (sum(switch_status(schema, x)[0] in OPEN_LEVELS for x in schema.switches),
             sum(separator_status(schema, x)[0] in OPEN_LEVELS for x in schema.separators),
             sum(sector_status(schema, x)[0] in OPEN_LEVELS for x in schema.sectors))

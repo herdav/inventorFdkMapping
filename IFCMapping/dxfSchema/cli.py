@@ -1,5 +1,5 @@
 """
-Command line of dxfSchema.
+Kommandozeile von dxfSchema.
 
     python -m dxfSchema input/plan.dxf
     python -m dxfSchema input/plan.dxf --export projects/X/config
@@ -20,7 +20,7 @@ from dxfSchema.export.plantyaml import template_candidates
 
 
 def conventions_for(variant_arg: str | None) -> Conventions:
-    """--variant wins; otherwise the first variant on disk, otherwise defaults."""
+    """--variant gewinnt; sonst die erste Variante auf der Platte, sonst die Vorgaben."""
     try:
         variant = load_variant(variant_arg) if variant_arg else default_variant()
     except Exception as exc:                          # noqa: BLE001
@@ -30,6 +30,8 @@ def conventions_for(variant_arg: str | None) -> Conventions:
 
 
 def main(argv: list[str] | None = None) -> int:
+    # Umlaute auch in einer Windows-Konsole mit Codepage 1252 ausgeben
+    """Liest die Zeichnung, leitet das Schema ab und schreibt die Ausgaben; 1 bei Fehlern."""
     for stream in (sys.stdout, sys.stderr):
         try:
             stream.reconfigure(encoding="utf-8", errors="replace")
@@ -72,6 +74,7 @@ def main(argv: list[str] | None = None) -> int:
     if model is not None and not model.exists():
         print(f"Modell nicht gefunden: {model}")
         return 1
+    # Vorlage für die Handabschnitte: --keep-from, sonst die passendste YAML im Zielordner
     keep_from = None
     if args.export is not None and not args.no_keep:
         keep_from = args.keep_from

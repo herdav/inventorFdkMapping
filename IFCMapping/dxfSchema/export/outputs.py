@@ -1,7 +1,7 @@
 """
-The files a run writes besides plant.yaml: schema.json (the complete
-extraction with provenance), schema.svg (the schema redrawn from the
-extraction, for comparison with the original) and bericht.md.
+Die Dateien, die ein Lauf neben plant.yaml schreibt: schema.json (das ganze
+Herauslösen mit Herkunft), schema.svg (das Schema neu gezeichnet aus dem
+Herausgelösten, zum Vergleich mit dem Original) und bericht.md.
 """
 
 from __future__ import annotations
@@ -24,8 +24,8 @@ STATE_WORD = {OPEN: "offen", CLOSED: "geschlossen"}
 
 
 def line_end(schema: Schema, sw: Switch) -> tuple[float, float, int]:
-    """Where the feeder line of a supply bay leaves the sheet: (x, y, side),
-    side -1 when it runs off to the left, +1 to the right."""
+    """Wo die Speiseleitung eines Speisefelds das Blatt verlässt: (x, y, Seite),
+    Seite -1, wenn sie nach links hinausläuft, +1 nach rechts."""
     ext = schema.raw["comp_extent"].get(sw.comp_upper, {})
     x = sw.at[0]
     top = sw.upper[1] if sw.upper else sw.at[1] + 7.5
@@ -37,6 +37,7 @@ def line_end(schema: Schema, sw: Switch) -> tuple[float, float, int]:
 
 
 def schema_json(schema: Schema) -> dict:
+    """Das ganze Schema mit Herkunft jedes Werts, Status, Simulation und Befunden."""
     w = wiring(schema)
     sim = simulate(schema)
     return {
@@ -89,15 +90,17 @@ def schema_json(schema: Schema) -> dict:
 
 
 def schema_svg(schema: Schema) -> str:
-    """The schema redrawn from the extraction, not from the input geometry:
-    whatever is wrong here was read wrong."""
+    """Das Schema neu gezeichnet aus dem Herausgelösten, nicht aus der
+    Eingangsgeometrie: Was hier falsch ist, wurde falsch gelesen."""
     sw, sep, sectors = schema.switches, schema.separators, schema.sectors
     fallback_y = min((s.at[1] for s in sw), default=0) - 5
 
     def bus_y_of(s: Switch) -> float:
+        """Die Höhe der Sammelschiene, an der ein Schalter hängt."""
         bus = schema.busbar_of(s)
         return bus["a"][1] if bus else fallback_y
 
+    # Zeichenbereich aus allen Schaltern, Sektoren, Sammelschienen und Speiseleitungen
     xs = [s.at[0] for s in sw] + [e for sec in sectors
                                   for e in (sec.extent["xmin"], sec.extent["xmax"])]
     ys = [bus_y_of(s) for s in sw] + [sec.extent["ymax"] for sec in sectors] \
@@ -105,7 +108,7 @@ def schema_svg(schema: Schema) -> str:
     for bus in schema.busbars:
         xs += [bus["a"][0], bus["b"][0]]
         ys.append(bus["a"][1])
-    for s in sw:                                      # the supply line leaves the sheet
+    for s in sw:                                      # die Speiseleitung verlässt das Blatt
         if schema.switch_role(s) in SUPPLY_ROLES:
             fx, fy, _ = line_end(schema, s)
             xs.append(fx)
@@ -118,6 +121,7 @@ def schema_svg(schema: Schema) -> str:
     W, H = x1 - x0, y1 - y0
     S = 6.0
 
+    # Zeichnungskoordinaten -> SVG-Pixel (y nach unten)
     def X(x): return (x - x0) * S
     def Y(y): return (y1 - y) * S
 
@@ -126,6 +130,7 @@ def schema_svg(schema: Schema) -> str:
            'font-family="Arial, sans-serif">' % (W * S, H * S),
            '<rect width="100%" height="100%" fill="#ffffff"/>']
 
+    # Sektoren als Linie in ihrer Farbe, gestrichelt, wenn spannungslos
     for sec in sectors:
         e, col = sec.extent, schema.sector_colour(sec)
         dash = '' if sim.sectors[sec.id] else ' stroke-dasharray="6 4"'
@@ -137,6 +142,7 @@ def schema_svg(schema: Schema) -> str:
                    % (X(e["xmin"]), Y(e["ymax"]) - 7, col, schema.sector_long_name(sec),
                       " [%s]" % key if key != label else ""))
 
+    # Streckentrenner als zwei senkrechte Striche
     for p in sep:
         x, y = p.at
         level, _ = separator_status(schema, p)
@@ -158,6 +164,7 @@ def schema_svg(schema: Schema) -> str:
         svg.append('<text x="%.1f" y="%.1f" font-size="11" fill="#16181c">%s '
                    'Sammelschiene</text>' % (X(min(bx)), Y(by) + 18, name))
 
+    # Schalter: Abzweig zum Sektor, zur Speiseleitung oder offen, dazu Symbol und Name
     for s in sw:
         x = s.at[0]
         bus_y = bus_y_of(s)
@@ -211,6 +218,9 @@ def schema_svg(schema: Schema) -> str:
 
 
 def report_markdown(schema: Schema) -> str:
+    """Der Auswertungsbericht als Markdown: Anlage, Topologie, Modellabgleich,
+    offene Verknüpfungen und Befunde.
+    """
     sim = simulate(schema)
     B = ["# Auswertung %s" % schema.source, ""]
     B.append("Erzeugt von `dxfSchema`. Jede Zeile nennt ihre Herkunft: "
@@ -297,6 +307,7 @@ def report_markdown(schema: Schema) -> str:
 
 def write_outputs(schema: Schema, out_dir: Path, r: Report,
                   edits_name: str | None = None) -> list[Path]:
+    """Schreibt plant.yaml, schema.json, schema.svg und bericht.md in den Ausgabeordner."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     written = []

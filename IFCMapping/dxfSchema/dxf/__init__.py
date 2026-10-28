@@ -1,5 +1,5 @@
 """
-Reading the drawing: a minimal DXF reader, plane geometry with tolerance,
-and the extraction of segments, symbols and components.  Nothing here
-interprets; that starts in derive.py.
+Die Zeichnung lesen: ein minimaler DXF-Leser, ebene Geometrie mit Toleranz
+und das Herauslösen von Segmenten, Symbolen und Komponenten.  Hier wird
+nichts gedeutet; das beginnt in derive.py.
 """

@@ -1,9 +1,9 @@
 """
-The Qt side of dxfSchema.
+Die Qt-Seite von dxfSchema.
 
-    canvas.py   SchemaView: the schema drawn from the extraction, click to switch
-    links.py    LinkPanel: the tables where a person sets what the drawing could not
-    panel.py    SchemaPanel: canvas, tables, report and undo in one widget,
-                used by the standalone window and by the IFCMapping app
-    window.py   the standalone window around SchemaPanel
+    canvas.py   SchemaView: das Schema, gezeichnet aus dem Herausgelösten, Klick schaltet
+    links.py    LinkPanel: die Tabellen, in denen man setzt, was die Zeichnung nicht konnte
+    panel.py    SchemaPanel: Zeichenfläche, Tabellen, Bericht und Rückgängig in einem Widget,
+                genutzt vom eigenständigen Fenster und von der IFCMapping-App
+    window.py   das eigenständige Fenster um SchemaPanel
 """

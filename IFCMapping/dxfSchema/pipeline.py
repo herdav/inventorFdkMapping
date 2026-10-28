@@ -1,6 +1,7 @@
 """
-The entry points shared by the command line, the standalone window and the
-IFCMapping app: read a drawing into a Schema, and run the whole thing.
+Die Einstiegspunkte, gemeinsam genutzt von Kommandozeile, eigenständigem
+Fenster und IFCMapping-App: eine Zeichnung in ein Schema lesen und das Ganze
+ausführen.
 """
 
 from __future__ import annotations
@@ -22,16 +23,16 @@ from dxfSchema.status import open_items
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
-DEFAULT_INPUT = ROOT / "projects"          # newest_dxf() looks here recursively
+DEFAULT_INPUT = ROOT / "projects"          # newest_dxf() sucht hier rekursiv
 DEFAULT_OUT = HERE / "out"
 
 
 def load_schema(input_path: Path, edits_path: Path | None = None,
                 r: Report | None = None, model: Path | None = None,
                 conv: Conventions | None = None) -> Schema:
-    """Reads the drawing, derives the schema, applies the stored edits,
-    attaches the model designations and runs the checks.  edits_path None
-    means "next to the drawing"."""
+    """Liest die Zeichnung, leitet das Schema her, wendet die gespeicherten
+    Bearbeitungen an, hängt die Bezeichnungen des Modells an und führt die
+    Prüfungen aus.  edits_path None heisst «neben der Zeichnung»."""
     r = r or Report(sink=silent_sink)
     conv = conv or Conventions()
     input_path = Path(input_path)
@@ -55,6 +56,7 @@ def load_schema(input_path: Path, edits_path: Path | None = None,
 
 
 def newest_dxf(folder: Path = DEFAULT_INPUT) -> Path | None:
+    """Die neueste DXF unter dem Ordner, oder None."""
     candidates = sorted(Path(folder).rglob("*.dxf"),
                         key=lambda p: p.stat().st_mtime, reverse=True)
     return candidates[0] if candidates else None
@@ -64,6 +66,9 @@ def run(input_path: Path, out_dir: Path = DEFAULT_OUT,
         export_to: Path | None = None, keep_from: Path | None = None,
         model: Path | None = None, report: Report | None = None,
         edits_path: Path | None = None, conv: Conventions | None = None) -> dict:
+    """Liest die Zeichnung und schreibt alle Ausgaben, auf Wunsch auch plant.yaml
+    ins Projekt.  Gibt Schema, Bericht und geschriebene Dateien zurück.
+    """
     r = report or Report()
     schema = load_schema(input_path, edits_path, r, model, conv)
     edits_name = (Path(edits_path) if edits_path else edits_path_for(input_path)).name
