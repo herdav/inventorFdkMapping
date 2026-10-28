@@ -2,21 +2,23 @@ Imports System.Diagnostics
 Imports Inventor
 
 ' =====================================================================================
-' RuleCheck - checks the flatten rule without opening the iLogic editor
+' RuleCheck - prueft die Flatten-Regel, ohne den iLogic-Editor zu oeffnen
 ' -------------------------------------------------------------------------------------
-' Two stages:
-'   1. Unit checks of the naming helpers (DesignationSuffix, StripInstanceSuffix,
-'      ParsePrefixTable). No Inventor needed - the build itself already proves that
-'      the rule text compiles.
-'   2. Optional headless run: RuleCheck <source.iam> [<target.iam>] starts a hidden
-'      Inventor, flattens the source through the rule's RunWithOptions entry point
-'      (no dialog, no message boxes) and lists the names and folders of the result.
-'      The target defaults to the user's temp folder, the source is never written.
+' Zwei Stufen:
+'   1. Unit-Checks der Namens-Hilfsfunktionen (DesignationSuffix, StripInstanceSuffix,
+'      ParsePrefixTable). Kein Inventor noetig - der Build selbst beweist schon, dass
+'      der Regeltext kompiliert.
+'   2. Optionaler Lauf ohne Oberflaeche: RuleCheck <quelle.iam> [<ziel.iam>] startet ein
+'      verstecktes Inventor, flacht die Quelle ueber den Einstieg RunWithOptions der
+'      Regel ab (kein Dialog, keine Meldungsfenster) und listet Namen und Ordner des
+'      Ergebnisses. Das Ziel liegt vorgegeben im Temp-Ordner des Benutzers, die Quelle
+'      wird nie geschrieben.
 '
-' Exit code 0 = everything passed.
+' Exit-Code 0 = alles bestanden.
 ' =====================================================================================
 Module Program
 
+    ' Fuehrt die Unit-Checks aus und, wenn eine Quelle genannt ist, den Lauf ohne Oberflaeche.
     Function Main(ByVal args As String()) As Integer
         Dim failed As Integer = 0
 
@@ -38,6 +40,7 @@ Module Program
     End Function
 
     ' ---------------------------------------------------------------------------------
+    ' Prueft die Namens-Hilfsfunktionen der Regel ohne Inventor; gibt die Zahl der Fehler zurueck.
     Private Function UnitChecks() As Integer
         Dim f As Integer = 0
 
@@ -67,6 +70,7 @@ Module Program
         Return f
     End Function
 
+    ' Vergleicht einen Wert mit dem erwarteten und druckt ok oder FAIL; 1 bei einem Fehler.
     Private Function Expect(ByVal what As String, ByVal actual As Object, ByVal expected As Object) As Integer
         If Object.Equals(actual, expected) Then
             Console.WriteLine("  ok    " & what)
@@ -77,6 +81,8 @@ Module Program
     End Function
 
     ' ---------------------------------------------------------------------------------
+    ' Startet ein verstecktes Inventor, flacht die Quelle ueber die Regel ab und listet
+    ' Bauteile und Ordner des Ergebnisses; 1 bei einem Fehler.
     Private Function HeadlessRun(ByVal sourcePath As String, ByVal targetPath As String) As Integer
         sourcePath = System.IO.Path.GetFullPath(sourcePath)
         If Not System.IO.File.Exists(sourcePath) Then
@@ -165,9 +171,9 @@ Module Program
             Console.WriteLine("FAIL  " & ex.ToString())
             Return 1
         Finally
-            ' Close every document without saving, then shut the hidden instance down
-            ' and wait until the process is really gone - an instance left behind
-            ' would block the next install.ps1 (it refuses to run while Inventor runs).
+            ' Jedes Dokument ohne Speichern schliessen, dann die versteckte Instanz beenden
+            ' und warten, bis der Prozess wirklich weg ist - eine zurueckgebliebene Instanz
+            ' wuerde das naechste install.ps1 blockieren (es laeuft nicht, solange Inventor laeuft).
             If inv IsNot Nothing Then
                 Dim pid As Integer = 0
                 Try : pid = inv.ProcessID : Catch : End Try
@@ -186,7 +192,7 @@ Module Program
                             Console.WriteLine("WARN  Inventor (PID " & pid & ") is still running.")
                         End If
                     Catch
-                        ' already gone
+                        ' schon beendet
                     End Try
                 End If
             End If

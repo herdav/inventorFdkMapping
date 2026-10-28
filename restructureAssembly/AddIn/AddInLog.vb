@@ -16,6 +16,7 @@ Friend Module AddInLog
     Private logPath As String = Nothing
     Private failed As Boolean = False
 
+    ' Pfad der Protokolldatei im Temp-Ordner, beim ersten Zugriff festgelegt.
     Private ReadOnly Property Target As String
         Get
             If logPath Is Nothing Then
@@ -25,6 +26,7 @@ Friend Module AddInLog
         End Get
     End Property
 
+    ' Schreibt eine Zeile mit Zeitstempel ins Protokoll und in den Trace.
     Public Sub Write(ByVal message As String)
         If failed Then Return
         Dim line As String = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") & "  " & message
@@ -40,6 +42,7 @@ Friend Module AddInLog
         System.Diagnostics.Trace.WriteLine("[BimToolkit] " & message)
     End Sub
 
+    ' Der Pfad der Protokolldatei, fuer Meldungen an den Benutzer.
     Public ReadOnly Property FilePath As String
         Get
             Return Target

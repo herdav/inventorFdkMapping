@@ -1,18 +1,20 @@
 # =====================================================================================
 # check-rule.ps1
 # -------------------------------------------------------------------------------------
-# Compiles the flatten rule outside Inventor and checks its naming helpers.
+# Kompiliert die Flatten-Regel ausserhalb von Inventor und prueft ihre
+# Namens-Hilfsfunktionen.
 #
-# iLogic only compiles a rule when it is started inside Inventor, so a typo shows up
-# late.  This script wraps restructureAssembly.vb the way iLogic does (the Imports on
-# top, the rest inside a class that provides ThisApplication and Logger), builds it
-# with the .NET SDK and runs RuleCheck.
+# iLogic kompiliert eine Regel erst, wenn sie in Inventor gestartet wird, ein
+# Tippfehler zeigt sich also spaet.  Dieses Skript packt restructureAssembly.vb so
+# ein, wie iLogic es tut (die Imports oben, der Rest in einer Klasse, die
+# ThisApplication und Logger bereitstellt), baut es mit dem .NET SDK und startet
+# RuleCheck.
 #
-# Aufruf:  .\check-rule.ps1                       compile + unit checks, no Inventor
-#          .\check-rule.ps1 -Run <source.iam>     additionally flattens <source.iam>
-#                                                 in a hidden Inventor and lists the
-#                                                 result (target: %TEMP%\RuleCheck)
-#          .\check-rule.ps1 -Run <src> -Target <target.iam>
+# Aufruf:  .\check-rule.ps1                       kompilieren + Unit-Checks, ohne Inventor
+#          .\check-rule.ps1 -Run <quelle.iam>     flacht zusaetzlich <quelle.iam> in einem
+#                                                 versteckten Inventor ab und listet das
+#                                                 Ergebnis (Ziel: %TEMP%\RuleCheck)
+#          .\check-rule.ps1 -Run <quelle> -Target <ziel.iam>
 # =====================================================================================
 
 param(
@@ -36,7 +38,7 @@ if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
     exit 1
 }
 
-# --- wrap the rule text like iLogic does -------------------------------------
+# --- den Regeltext einpacken wie iLogic ---------------------------------------
 $lines   = Get-Content -Path $rule -Encoding UTF8
 $imports = @($lines | Where-Object { $_ -match '^\s*Imports\s' })
 $body    = @($lines | Where-Object { $_ -notmatch '^\s*Imports\s' })
@@ -52,7 +54,7 @@ if (-not (Test-Path $gen)) { New-Item -ItemType Directory -Path $gen | Out-Null 
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 [System.IO.File]::WriteAllLines((Join-Path $gen "RuleWrapped.vb"), $wrapped, $utf8)
 
-# --- build ------------------------------------------------------------------------
+# --- bauen ------------------------------------------------------------------------
 Write-Host "Kompiliere die Regel ..." -ForegroundColor Cyan
 & dotnet build $proj -c Release --nologo -v quiet
 if ($LASTEXITCODE -ne 0) {
@@ -61,7 +63,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 Write-Host "Kompiliert." -ForegroundColor Green
 
-# --- run --------------------------------------------------------------------------
+# --- ausfuehren --------------------------------------------------------------------
 if ($Run) {
     if ($Target) { & $exe $Run $Target } else { & $exe $Run }
 } else {

@@ -39,10 +39,12 @@ Friend Class ToolCatalog
     Public Property RulesFolder As String = ""       ' leer = Ordner "Rules" neben der DLL
     Public ReadOnly Property Tools As New List(Of ToolEntry)
 
+    ' Ein leerer Katalog, wenn Tools.xml fehlt oder nicht lesbar ist.
     Public Shared Function Empty() As ToolCatalog
         Return New ToolCatalog()
     End Function
 
+    ' Liest Tools.xml; fehlende Angaben bekommen ihre Vorgaben.
     Public Shared Function Load(ByVal path As String) As ToolCatalog
         Dim catalog As New ToolCatalog()
 
@@ -94,6 +96,7 @@ Friend Class ToolCatalog
         Return names
     End Function
 
+    ' Die Gruppennamen eines Menuebands, in der Reihenfolge des Katalogs.
     Public Function PanelNames(ByVal ribbonName As String) As List(Of String)
         Dim names As New List(Of String)
         For Each t As ToolEntry In Tools
@@ -106,6 +109,7 @@ Friend Class ToolCatalog
         Return names
     End Function
 
+    ' Die Werkzeuge einer Gruppe in einem Menueband.
     Public Function ToolsIn(ByVal ribbonName As String, ByVal panelName As String) As List(Of ToolEntry)
         Dim result As New List(Of ToolEntry)
         For Each t As ToolEntry In Tools
@@ -117,12 +121,14 @@ Friend Class ToolCatalog
         Return result
     End Function
 
+    ' Ein Attribut des Elements, getrimmt; leer oder fehlend ergibt fallback.
     Private Shared Function ReadAttr(ByVal el As XElement, ByVal name As String, ByVal fallback As String) As String
         Dim a As XAttribute = el.Attribute(name)
         If a Is Nothing OrElse String.IsNullOrWhiteSpace(a.Value) Then Return fallback
         Return a.Value.Trim()
     End Function
 
+    ' Der Text eines Kindelements, getrimmt; leer oder fehlend ergibt fallback.
     Private Shared Function ReadValue(ByVal parent As XElement, ByVal name As String, ByVal fallback As String) As String
         Dim el As XElement = parent.Element(name)
         If el Is Nothing OrElse String.IsNullOrWhiteSpace(el.Value) Then Return fallback

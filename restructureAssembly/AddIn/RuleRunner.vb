@@ -17,6 +17,7 @@ Friend Class RuleRunner
 
     Private ReadOnly app As Inventor.Application
 
+    ' Merkt sich die Inventor-Anwendung, in der die Regeln laufen.
     Public Sub New(ByVal inventorApp As Inventor.Application)
         app = inventorApp
     End Sub
@@ -146,6 +147,7 @@ Friend Class RuleRunner
         End Try
     End Function
 
+    ' Ein Hinweis an den Benutzer in einem einfachen Meldungsfenster.
     Private Shared Sub Warn(ByVal message As String)
         WF.MessageBox.Show(message, "BIM Toolkit",
                            WF.MessageBoxButtons.OK, WF.MessageBoxIcon.Information)

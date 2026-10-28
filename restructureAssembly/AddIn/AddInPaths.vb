@@ -14,6 +14,7 @@ Imports System.IO
 ' =====================================================================================
 Friend Module AddInPaths
 
+    ' Der Ordner, in dem die DLL des Add-Ins liegt.
     Public ReadOnly Property AddInFolder As String
         Get
             Dim location As String = GetType(StandardAddInServer).Assembly.Location
@@ -22,6 +23,7 @@ Friend Module AddInPaths
         End Get
     End Property
 
+    ' Der Werkzeugkatalog Tools.xml neben der DLL.
     Public ReadOnly Property CatalogFile As String
         Get
             Return Path.Combine(AddInFolder, "Tools.xml")

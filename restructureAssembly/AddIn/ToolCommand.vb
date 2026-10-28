@@ -17,6 +17,7 @@ Friend Class ToolCommand
     Private ReadOnly runner As RuleRunner
     Private attached As Boolean = False
 
+    ' Verbindet die Schaltflaeche mit dem Werkzeug und meldet sich fuer ihr Klickereignis an.
     Public Sub New(ByVal buttonDefinition As ButtonDefinition,
                    ByVal toolEntry As ToolEntry,
                    ByVal ruleRunner As RuleRunner)
@@ -27,6 +28,7 @@ Friend Class ToolCommand
         attached = True
     End Sub
 
+    ' Ein Klick auf die Schaltflaeche startet die Regel des Werkzeugs.
     Private Sub OnExecute(ByVal context As NameValueMap)
         Try
             runner.Run(tool)
@@ -35,6 +37,7 @@ Friend Class ToolCommand
         End Try
     End Sub
 
+    ' Meldet sich vom Klickereignis ab, beim Entladen des Add-Ins.
     Public Sub Detach()
         If Not attached Then Return
         Try

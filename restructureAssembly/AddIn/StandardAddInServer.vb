@@ -126,6 +126,7 @@ Public Class StandardAddInServer
         Next
     End Sub
 
+    ' Die Registerkarte des Add-Ins im Menueband ribbonName; wird angelegt, wenn es sie noch nicht gibt.
     Private Function GetOrAddTab(ByVal ribbon As Ribbon, ByVal ribbonName As String) As RibbonTab
         Dim internalName As String = "BimToolkit_Tab_" & Sanitize(ribbonName)
 
@@ -146,6 +147,7 @@ Public Class StandardAddInServer
         End Try
     End Function
 
+    ' Die Gruppe panelName in der Registerkarte; wird angelegt, wenn es sie noch nicht gibt.
     Private Function GetOrAddPanel(ByVal tab As RibbonTab,
                                    ByVal ribbonName As String,
                                    ByVal panelName As String) As RibbonPanel
@@ -165,6 +167,7 @@ Public Class StandardAddInServer
         End Try
     End Function
 
+    ' Legt die Schaltflaeche eines Werkzeugs an (oder nimmt die bestehende) und verbindet sie mit ihrer Regel.
     Private Sub AddToolButton(ByVal panel As RibbonPanel, ByVal tool As ToolEntry)
         Dim internalName As String = "BimToolkit_Cmd_" & Sanitize(tool.RuleName)
 
