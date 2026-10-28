@@ -7,7 +7,7 @@
     <title>SBB FDK: Schaltposten Bahnstrom</title>
     <version>1.1</version>
     <description>Prüft, ob die Bauteile eines Schaltpostens dem SBB-Fachdatenkatalog folgen: FDK-Objekttyp-ID, Objekttypname, Bezeichnung, die Entity je Objekttyp, das Property des Streckentrenners, SystemType und FlowDirection an den Ports, dazu die zwei Objekte ausserhalb des Katalogs (Sektorperimeter, Wurzelsystem). Eine Regel je Objekttyp greift bei jeder Entity, die ein Bauteil im Modell haben kann, IFCBUILDINGELEMENTPROXY eingeschlossen, und verlangt dann die Entity des Katalogs; so bleibt ein falsch abgebildetes Bauteil nicht unbemerkt.</description>
-    <date>2026-09-25</date>
+    <date>2026-10-28</date>
     <purpose>Modellprüfung</purpose>
   </info>
   <specifications>
