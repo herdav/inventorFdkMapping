@@ -1,17 +1,17 @@
 """
-Report — what a run did and, more importantly, what it could not do.
+Report — was ein Lauf getan hat und, wichtiger, was er nicht tun konnte.
 
-Every step of the chain writes into one of these.  Messages are streamed to a
-sink as they happen (the console prints them, a window forwards them to its
-log pane) and kept in lists so that a Markdown report can be written at the
-end.  The wording is German on purpose: the report goes to the engineering
-office.  Levels:
+Jeder Schritt der Kette schreibt in einen solchen Report.  Meldungen gehen,
+sobald sie entstehen, an eine Senke (die Konsole druckt sie, ein Fenster
+leitet sie in seinen Berichtsbereich) und werden in Listen behalten, damit am
+Ende ein Markdown-Bericht geschrieben werden kann.  Der Wortlaut ist bewusst
+deutsch: Der Bericht geht ans Ingenieurbüro.  Stufen:
 
-    info    plain text, not kept
-    step    something was done
-    note    something was derived or assumed and should be known
-    warn    something is missing or doubtful, the run continues
-    error   something is wrong, the result is incomplete
+    info    einfacher Text, nicht behalten
+    step    etwas wurde getan
+    note    etwas wurde hergeleitet oder angenommen und sollte bekannt sein
+    warn    etwas fehlt oder ist zweifelhaft, der Lauf geht weiter
+    error   etwas ist falsch, das Ergebnis ist unvollständig
 """
 
 from __future__ import annotations
@@ -25,14 +25,17 @@ Sink = Callable[[str, str], None]
 
 
 def print_sink(level: str, text: str) -> None:
+    """Die Senke der Kommandozeile: druckt mit einem Präfix je Stufe."""
     print(f"{PREFIX.get(level, '')}{text}")
 
 
 def silent_sink(level: str, text: str) -> None:
+    """Eine Senke, die nichts ausgibt (Meldungen werden nur gesammelt)."""
     pass
 
 
 class Report:
+    """Sammelt die Meldungen eines Laufs nach Stufe und reicht jede an die Senke weiter."""
 
     def __init__(self, sink: Sink | None = None) -> None:
         self.steps: list[str] = []
@@ -62,10 +65,11 @@ class Report:
 
     @property
     def ok(self) -> bool:
+        """True, solange kein Fehler gemeldet wurde."""
         return not self.errors
 
     def summary(self) -> str:
-        """One German line for a status bar."""
+        """Eine deutsche Zeile für eine Statusleiste."""
         if self.errors:
             return f"{len(self.errors)} Fehler, {len(self.warnings)} Warnungen"
         if self.warnings:
@@ -74,6 +78,7 @@ class Report:
 
     def as_markdown(self, title: str, source: str,
                     clean_line: str = "Keine Warnungen.") -> str:
+        """Der Bericht als Markdown: je ein Abschnitt pro Stufe, die etwas enthält."""
         lines = [f"# {title}", "", f"Quelle: `{source}`", ""]
         for heading, entries in (("Durchgeführt", self.steps),
                                  ("Hinweise", self.notes),

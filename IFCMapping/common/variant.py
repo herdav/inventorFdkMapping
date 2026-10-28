@@ -1,25 +1,25 @@
 """
-Variant — the conventions of one plant type, kept in one file.
+Variant — die Konventionen eines Anlagentyps, in einer Datei.
 
-A variant is a folder with a variant.yaml and the files it names
-(mapping.csv, an IDS).  Every step reads its conventions from here: what
-the drawing layers are called, how components are named, which FDK object
-types the mapping creates, which IDS the check uses.  Nothing about a plant
-type is hard-wired anywhere else.
+Eine Variante ist ein Ordner mit einer variant.yaml und den Dateien, die sie
+nennt (mapping.csv, eine IDS).  Jeder Schritt liest seine Konventionen von
+hier: wie die Layer der Zeichnung heissen, wie Bauteile benannt werden,
+welche FDK-Objekttypen das Mapping anlegt, welche IDS die Prüfung verwendet.
+Nichts über einen Anlagentyp ist anderswo fest verdrahtet.
 
     variant = load_variant("variants/schaltposten")
     variant.get("drawing", "layers", "switch")      # "Schalter"
-    variant.file("mapping", "table")                # Path to mapping.csv
+    variant.file("mapping", "table")                # Pfad zu mapping.csv
 
-The folders under variants/ are the defaults of the plant types.  A copy
-of one may say `based_on: <id>` at its top; then every key and every file
-it does not carry itself is taken from that default.  The application
-keeps such a copy inside a project when the project adapts its
-configuration, and never writes into variants/ itself.
+Die Ordner unter variants/ sind die Vorgaben der Anlagentypen.  Eine Kopie
+davon kann oben `based_on: <id>` sagen; dann wird jeder Schlüssel und jede
+Datei, die sie nicht selbst trägt, aus dieser Vorgabe genommen.  Die
+Anwendung legt eine solche Kopie in einem Projekt ab, wenn das Projekt seine
+Konfiguration anpasst, und schreibt selbst nie in variants/.
 
-The packages dxfSchema, fdkMapping and ifcSimulation each build their own small
-conventions object from a Variant (see their conventions.py) and fall back
-to built-in defaults when they run without one.
+Die Pakete dxfSchema, fdkMapping und ifcSimulation bauen sich je ein eigenes
+kleines Konventionen-Objekt aus einer Variant (siehe ihre conventions.py)
+und fallen auf eingebaute Vorgaben zurück, wenn sie ohne laufen.
 """
 
 from __future__ import annotations
@@ -39,7 +39,7 @@ BASED_ON = "based_on"
 
 
 def merged(base: Any, own: Any) -> Any:
-    """own over base, dict by dict; anything else is replaced whole."""
+    """own über base, dict für dict; alles andere wird ganz ersetzt."""
     if isinstance(base, dict) and isinstance(own, dict):
         out = dict(base)
         for key, value in own.items():
@@ -49,6 +49,7 @@ def merged(base: Any, own: Any) -> Any:
 
 
 class Variant:
+    """Eine gelesene Variante, allenfalls über einer Vorgabe (base)."""
 
     def __init__(self, folder: Path, data: dict, base: "Variant | None" = None) -> None:
         self.folder = Path(folder)
@@ -57,23 +58,27 @@ class Variant:
 
     @property
     def id(self) -> str:
+        """Die id der Variante: der Ordnername."""
         return self.folder.name
 
     @property
     def name(self) -> str:
+        """Der Anzeigename aus variant.yaml, sonst der Ordnername."""
         return str(self.get("name") or self.folder.name)
 
     @property
     def description(self) -> str:
+        """Die Beschreibung aus variant.yaml."""
         return str(self.get("description") or "")
 
     @property
     def based_on(self) -> str | None:
+        """Die id der Vorgabe, auf der diese Kopie aufbaut, oder None."""
         value = self.data.get(BASED_ON)
         return str(value) if value else None
 
     def get(self, *keys: str, default: Any = None) -> Any:
-        """Walks nested keys; falls back to the base variant, then default."""
+        """Geht verschachtelte Schlüssel durch; fällt auf die Vorgabe zurück, dann auf default."""
         node: Any = self.data
         for key in keys:
             if not isinstance(node, dict) or key not in node:
@@ -82,15 +87,15 @@ class Variant:
         return node
 
     def section(self, key: str) -> dict:
-        """A top-level section, the base variant's one underneath."""
+        """Ein Abschnitt der obersten Ebene, der der Vorgabe darunter."""
         own = self.data.get(key)
         own = own if isinstance(own, dict) else {}
         below = self.base.section(key) if self.base else {}
         return merged(below, own)
 
     def file(self, *keys: str) -> Path | None:
-        """A file named in the yaml, resolved relative to the variant
-        folder; when it is not there, the base variant's copy."""
+        """Eine in der YAML genannte Datei, relativ zum Variantenordner aufgelöst;
+        fehlt sie dort, die Kopie der Vorgabe."""
         value = self.get(*keys)
         if not value:
             return None
@@ -104,17 +109,17 @@ class Variant:
         return below if below is not None and below.exists() else own
 
     def effective(self) -> dict:
-        """What the packages see: every section, the base variant's
-        underneath.  Name, description and based_on are left out; they
-        say where the configuration comes from, not what it does."""
+        """Was die Pakete sehen: jeder Abschnitt, der der Vorgabe darunter.  Name,
+        Beschreibung und based_on bleiben weg; sie sagen, woher die Konfiguration
+        kommt, nicht, was sie tut."""
         below = self.base.effective() if self.base else {}
         own = {k: v for k, v in self.data.items()
                if k not in ("name", "description", BASED_ON)}
         return merged(below, own)
 
     def files(self) -> dict[str, Path]:
-        """The files that make up this variant: variant.yaml and what it
-        names, without the reference material (the catalogue)."""
+        """Die Dateien, die diese Variante ausmachen: variant.yaml und was sie nennt,
+        ohne das Referenzmaterial (den Katalog)."""
         out = {"variant": self.folder / VARIANT_FILE}
         for key, keys in (("table", ("mapping", "table")), ("ids", ("simulation", "ids"))):
             path = self.file(*keys)
@@ -127,8 +132,8 @@ class Variant:
 
 
 def load_variant(path: Path | str, root: Path = VARIANTS_DIR) -> Variant:
-    """path is the variant folder or its variant.yaml.  A `based_on` in the
-    file is resolved against root (variants/ by default)."""
+    """path ist der Variantenordner oder seine variant.yaml.  Ein `based_on` in
+    der Datei wird gegen root aufgelöst (vorgegeben variants/)."""
     path = Path(path)
     file = path / VARIANT_FILE if path.is_dir() else path
     if not file.exists():
@@ -146,6 +151,7 @@ def load_variant(path: Path | str, root: Path = VARIANTS_DIR) -> Variant:
 
 
 def find_variants(root: Path = VARIANTS_DIR) -> list[Variant]:
+    """Alle Varianten unter root, nach Ordnername sortiert."""
     out = []
     for folder in sorted(p for p in Path(root).glob("*") if p.is_dir()):
         if (folder / VARIANT_FILE).exists():
@@ -154,6 +160,6 @@ def find_variants(root: Path = VARIANTS_DIR) -> list[Variant]:
 
 
 def default_variant() -> Variant | None:
-    """The first variant on disk, or None when there is none."""
+    """Die erste Variante auf der Platte, oder None, wenn es keine gibt."""
     found = find_variants()
     return found[0] if found else None

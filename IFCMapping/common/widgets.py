@@ -1,8 +1,9 @@
 """
-widgets — the small building blocks every window of IFCMapping shares:
-labels with a role, a toggle switch, chips, a wrapping layout, a scrolling
-dialog and a way to open a file with the system.  Nothing here knows about
-projects, steps or models; that lives in app/ and in the packages.
+widgets — die kleinen Bausteine, die alle Fenster von IFCMapping teilen:
+Beschriftungen mit einer Rolle, ein Kippschalter, Chips, ein umbrechendes
+Layout, ein scrollender Dialog und ein Weg, eine Datei mit dem System zu
+öffnen.  Nichts hier weiss von Projekten, Schritten oder Modellen; das lebt in
+app/ und in den Paketen.
 """
 
 from __future__ import annotations
@@ -15,12 +16,14 @@ from common.theme import COLOURS
 
 
 def heading(text: str) -> QtWidgets.QLabel:
+    """Eine Zwischenüberschrift in Grossbuchstaben."""
     label = QtWidgets.QLabel(text.upper())
     label.setObjectName("heading")
     return label
 
 
 def muted(text: str) -> QtWidgets.QLabel:
+    """Ein gedämpfter, umbrechender Hinweistext."""
     label = QtWidgets.QLabel(text)
     label.setObjectName("muted")
     label.setWordWrap(True)
@@ -28,7 +31,7 @@ def muted(text: str) -> QtWidgets.QLabel:
 
 
 def open_path(parent: QtWidgets.QWidget, path: Path) -> None:
-    """Opens a file or folder with whatever the system uses for it."""
+    """Öffnet eine Datei oder einen Ordner mit dem, was das System dafür verwendet."""
     if not Path(path).exists():
         QtWidgets.QMessageBox.information(parent, "Nicht vorhanden", f"Es gibt noch kein\n{path}")
         return
@@ -36,6 +39,7 @@ def open_path(parent: QtWidgets.QWidget, path: Path) -> None:
 
 
 def blend(a: str, b: str, t: float) -> QtGui.QColor:
+    """Die Mischfarbe aus a und b; t = 0 ergibt a, t = 1 ergibt b."""
     ca, cb = QtGui.QColor(a), QtGui.QColor(b)
     return QtGui.QColor(int(ca.red() + (cb.red() - ca.red()) * t),
                         int(ca.green() + (cb.green() - ca.green()) * t),
@@ -43,8 +47,8 @@ def blend(a: str, b: str, t: float) -> QtGui.QColor:
 
 
 class ToggleSwitch(QtWidgets.QAbstractButton):
-    """An on/off switch: a pill with a knob that slides, the label to its
-    right.  Behaves like a QCheckBox (isChecked, setChecked, toggled)."""
+    """Ein Ein/Aus-Schalter: eine Pille mit einem gleitenden Knopf, die Beschriftung
+    rechts daneben.  Verhält sich wie eine QCheckBox (isChecked, setChecked, toggled)."""
 
     TRACK = QtCore.QSize(34, 18)
     GAP = 8
@@ -57,7 +61,7 @@ class ToggleSwitch(QtWidgets.QAbstractButton):
         self.setFocusPolicy(QtCore.Qt.FocusPolicy.TabFocus)
         self.setSizePolicy(QtWidgets.QSizePolicy.Policy.Preferred,
                            QtWidgets.QSizePolicy.Policy.Fixed)
-        self._knob = 0.0                                  # 0 = left/off, 1 = right/on
+        self._knob = 0.0                                  # 0 = links/aus, 1 = rechts/ein
         self._anim = QtCore.QVariantAnimation(self)
         self._anim.setDuration(120)
         self._anim.setEasingCurve(QtCore.QEasingCurve.Type.InOutQuad)
@@ -65,23 +69,26 @@ class ToggleSwitch(QtWidgets.QAbstractButton):
         self.toggled.connect(self._slide)
 
     def setChecked(self, on: bool) -> None:               # noqa: N802  Qt name
-        """Programmatic changes jump, clicks slide."""
+        """Änderungen aus dem Programm springen, Klicks gleiten."""
         super().setChecked(on)
         self._anim.stop()
         self._knob = 1.0 if on else 0.0
         self.update()
 
     def _slide(self, on: bool) -> None:
+        """Lässt den Knopf in die neue Stellung gleiten."""
         self._anim.stop()
         self._anim.setStartValue(self._knob)
         self._anim.setEndValue(1.0 if on else 0.0)
         self._anim.start()
 
     def _move_knob(self, value) -> None:
+        """Ein Animationsschritt: Knopfposition setzen und neu zeichnen."""
         self._knob = float(value)
         self.update()
 
     def sizeHint(self) -> QtCore.QSize:                   # noqa: N802
+        """Breite aus Schiene, Abstand und Beschriftung."""
         metrics = self.fontMetrics()
         width = self.TRACK.width() + 2
         if self.text():
@@ -92,6 +99,7 @@ class ToggleSwitch(QtWidgets.QAbstractButton):
         return self.sizeHint()
 
     def paintEvent(self, event: QtGui.QPaintEvent) -> None:   # noqa: N802
+        """Zeichnet Schiene, Fokusrahmen, Knopf und Beschriftung."""
         painter = QtGui.QPainter(self)
         painter.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
         track = QtCore.QRectF(1.0, (self.height() - self.TRACK.height()) / 2.0,
@@ -122,6 +130,7 @@ class ToggleSwitch(QtWidgets.QAbstractButton):
 
 
 def chip(text: str, colour: str | None = None, mono: bool = False) -> QtWidgets.QLabel:
+    """Ein Chip: ein umrandetes Etikett in einer Farbe, auf Wunsch in Festbreitenschrift."""
     label = QtWidgets.QLabel(text)
     colour = colour or COLOURS["accent"]
     font = "font-family: Consolas, monospace; " if mono else ""
@@ -131,7 +140,7 @@ def chip(text: str, colour: str | None = None, mono: bool = False) -> QtWidgets.
 
 
 class FlowLayout(QtWidgets.QLayout):
-    """Lays widgets out left to right and wraps to the next line, like text."""
+    """Ordnet Widgets von links nach rechts an und bricht auf die nächste Zeile um, wie Text."""
 
     def __init__(self, parent=None, spacing: int = 6) -> None:
         super().__init__(parent)
@@ -176,6 +185,7 @@ class FlowLayout(QtWidgets.QLayout):
                                    margins.top() + margins.bottom())
 
     def _arrange(self, rect: QtCore.QRect, test: bool) -> int:
+        """Setzt die Elemente zeilenweise; mit test=True wird nur die Höhe berechnet."""
         margins = self.contentsMargins()
         x, y = rect.x() + margins.left(), rect.y() + margins.top()
         right = rect.right() - margins.right()
@@ -194,6 +204,7 @@ class FlowLayout(QtWidgets.QLayout):
 
 
 def chips_row(items: list[QtWidgets.QWidget]) -> QtWidgets.QWidget:
+    """Eine umbrechende Zeile aus diesen Widgets."""
     box = QtWidgets.QWidget()
     flow = FlowLayout(box)
     for item in items:
@@ -202,7 +213,7 @@ def chips_row(items: list[QtWidgets.QWidget]) -> QtWidgets.QWidget:
 
 
 class ScrollDialog(QtWidgets.QDialog):
-    """A dialog with a header, a scrolling body and a footer of buttons."""
+    """Ein Dialog mit Kopf, scrollendem Inhalt und einer Fusszeile mit Knöpfen."""
 
     def __init__(self, parent, title: str, subtitle: str = "") -> None:
         super().__init__(parent)
@@ -229,6 +240,7 @@ class ScrollDialog(QtWidgets.QDialog):
         layout.addLayout(self.footer)
 
     def add_footer_button(self, text: str, handler, primary: bool = False) -> QtWidgets.QPushButton:
+        """Fügt der Fusszeile einen Knopf hinzu; primary hebt ihn hervor."""
         button = QtWidgets.QPushButton(text)
         if primary:
             button.setObjectName("run")
@@ -237,14 +249,15 @@ class ScrollDialog(QtWidgets.QDialog):
         return button
 
     def finish_body(self) -> None:
+        """Schliesst den Inhalt ab, damit er oben beginnt."""
         self.body_layout.addStretch(1)
 
 
 def clear_layout(layout: QtWidgets.QLayout) -> None:
-    """Removes and deletes everything in a layout, nested layouts included.
-    A widget is hidden at once: deleteLater waits for the event loop it was
-    called from, and a modal dialog opened right after would otherwise show
-    the old widgets under the new ones."""
+    """Entfernt und löscht alles in einem Layout, verschachtelte Layouts
+    eingeschlossen.  Ein Widget wird sofort versteckt: deleteLater wartet auf die
+    Ereignisschleife, aus der es aufgerufen wurde, und ein gleich danach
+    geöffneter modaler Dialog zeigte sonst die alten Widgets unter den neuen."""
     while layout.count():
         item = layout.takeAt(0)
         if item.widget() is not None:

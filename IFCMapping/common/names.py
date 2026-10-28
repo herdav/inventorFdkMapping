@@ -1,10 +1,11 @@
 """
-Designations as Inventor hands them over.  A further occurrence of the same
-part is counted with a colon (FD_Blau:2), a plant may number pieces by hand
-(FD_Blau_2), and often every piece carries a number so the plain family
-name (FD_Blau) exists in no model at all.  plant.yaml speaks of the family;
-these helpers say which part of the model that is.  Used by dxfSchema for
-the model check and by fdkMapping for ports and model.json.
+Bezeichnungen, wie Inventor sie übergibt.  Ein weiteres Vorkommen desselben
+Teils wird mit einem Doppelpunkt gezählt (FD_Blau:2), eine Anlage kann Stücke
+von Hand nummerieren (FD_Blau_2), und oft trägt jedes Stück eine Nummer, so
+dass der blosse Familienname (FD_Blau) in keinem Modell vorkommt.  plant.yaml
+spricht von der Familie; diese Hilfsfunktionen sagen, welches Teil des Modells
+das ist.  Genutzt von dxfSchema für den Modellabgleich und von fdkMapping für
+Ports und model.json.
 """
 
 from __future__ import annotations
@@ -14,8 +15,8 @@ from typing import Iterable
 
 
 def piece_names(name: str, candidates: Iterable[str]) -> list[str]:
-    """The counted pieces of a designation among the candidates, in numbered
-    order: 'FD_Blau' -> ['FD_Blau:1', 'FD_Blau:2']."""
+    """Die gezählten Stücke einer Bezeichnung unter den Kandidaten, in
+    Nummernfolge: 'FD_Blau' -> ['FD_Blau:1', 'FD_Blau:2']."""
     pattern = re.compile(rf"{re.escape(name)}[:_](\d+)")
     found = []
     for candidate in candidates:
@@ -26,8 +27,8 @@ def piece_names(name: str, candidates: Iterable[str]) -> list[str]:
 
 
 def known_as(name: str, candidates: Iterable[str]) -> str | None:
-    """What a plant name stands for in the model: itself when the model has
-    it, else its first counted piece, else nothing."""
+    """Wofür ein Anlagenname im Modell steht: er selbst, wenn das Modell ihn hat,
+    sonst sein erstes gezähltes Stück, sonst nichts."""
     candidates = list(candidates)
     if name in candidates:
         return name

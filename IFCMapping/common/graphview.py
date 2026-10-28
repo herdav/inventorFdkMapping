@@ -1,9 +1,9 @@
 """
-GraphView: a port graph as adjacency list and adjacency matrix, of the
-parts or of the ports, per network, with or without the feeding direction.
-The packages hand it their edges (set_edges) and a sentence on where they
-come from; it knows nothing else about them.  Step 1 shows the graph it
-derives from the drawing, step 2 the one in model.json.
+GraphView: ein Portgraph als Adjazenzliste und Adjazenzmatrix, der Bauteile
+oder der Ports, pro Netz, mit oder ohne Speiserichtung.  Die Pakete geben ihm
+ihre Kanten (set_edges) und einen Satz dazu, woher sie kommen; sonst weiss er
+nichts über sie.  Schritt 1 zeigt den Graphen, den er aus der Zeichnung
+herleitet, Schritt 2 den in der model.json.
 """
 
 from __future__ import annotations
@@ -30,8 +30,8 @@ DIRECTED_TIP = ("Aus: jede Verbindung gilt in beide Richtungen, es zählt nur, w
 
 
 class RotatedHeader(QtWidgets.QHeaderView):
-    """A column header whose labels run from bottom to top, so a column of
-    the matrix stays as narrow as a 0 or 1 and still carries its name."""
+    """Ein Spaltenkopf, dessen Beschriftungen von unten nach oben laufen, damit eine
+    Spalte der Matrix so schmal bleibt wie eine 0 oder 1 und trotzdem ihren Namen trägt."""
 
     PAD = 8
 
@@ -42,6 +42,7 @@ class RotatedHeader(QtWidgets.QHeaderView):
         self.setSectionsClickable(False)
 
     def _label(self, section: int) -> str:
+        """Die Beschriftung einer Spalte aus dem Modell der Tabelle."""
         model = self.model()
         if model is None:
             return ""
@@ -49,6 +50,7 @@ class RotatedHeader(QtWidgets.QHeaderView):
                                     QtCore.Qt.ItemDataRole.DisplayRole) or "")
 
     def sizeHint(self) -> QtCore.QSize:                          # noqa: N802
+        """So hoch, dass die längste gedrehte Beschriftung Platz hat."""
         hint = super().sizeHint()
         model = self.model()
         count = model.columnCount() if model is not None else 0
@@ -58,6 +60,7 @@ class RotatedHeader(QtWidgets.QHeaderView):
         return hint
 
     def paintSection(self, painter: QtGui.QPainter, rect: QtCore.QRect, section: int) -> None:   # noqa: N802
+        """Zeichnet eine Spaltenbeschriftung um 90 Grad gedreht."""
         if not rect.isValid():
             return
         painter.save()
@@ -75,18 +78,20 @@ class RotatedHeader(QtWidgets.QHeaderView):
 
 
 class GraphView(QtWidgets.QWidget):
+    """Der Reiter «Graph»: Wahl von Ebene, Netz und Richtung, darunter Liste und Matrix."""
 
     def __init__(self, basis: str = "") -> None:
         super().__init__()
-        self.basis = basis                   # where the edges come from, under the tables
+        self.basis = basis                   # woher die Kanten kommen, unter den Tabellen
         self.edges: dict[str, list[Edge]] = {}
         self.current: Adjacency | None = None
         self._build()
         self.render()
 
-    # ── layout ─────────────────────────────────────────────────────────────
+    # ── Aufbau ────────────────────────────────────────────────────────────────
 
     def _build(self) -> None:
+        """Bedienzeile, die Reiter Adjazenzliste und Adjazenzmatrix und der Hinweis darunter."""
         column = QtWidgets.QVBoxLayout(self)
         column.setContentsMargins(0, 6, 0, 0)
         column.setSpacing(6)
@@ -142,11 +147,11 @@ class GraphView(QtWidgets.QWidget):
         self.note.setWordWrap(True)
         column.addWidget(self.note)
 
-    # ── content ────────────────────────────────────────────────────────────
+    # ── Inhalt ────────────────────────────────────────────────────────────────
 
     def set_edges(self, edges: dict[str, list[Edge]] | None) -> None:
-        """The edges per level ("element", "port"); None empties the view.
-        The network choice shows only when there is more than one."""
+        """Die Kanten pro Ebene ("element", "port"); None leert die Ansicht.  Die
+        Netzwahl erscheint nur, wenn es mehr als ein Netz gibt."""
         self.edges = dict(edges or {})
         networks = networks_of([edge for level in self.edges.values() for edge in level])
         current = self.network.currentData()
@@ -165,6 +170,7 @@ class GraphView(QtWidgets.QWidget):
         self.render()
 
     def render(self) -> None:
+        """Baut Liste und Matrix für die gewählte Ebene, das Netz und die Richtung neu."""
         level = self.level.currentData()
         directed = self.directed.isChecked()
         self._headers(level, directed)
@@ -186,6 +192,7 @@ class GraphView(QtWidgets.QWidget):
         self._fill_matrix(adj)
 
     def _headers(self, level: str, directed: bool) -> None:
+        """Spaltenköpfe und Lesehinweis passend zu Ebene und Richtung."""
         what = SINGULAR.get(level, "Knoten")
         titles = ([what, "speist", "wird gespeist von"] if directed
                   else [what, "Anzahl Nachbarn", "verbunden mit"])
@@ -198,6 +205,7 @@ class GraphView(QtWidgets.QWidget):
         self.note.setText(f"{READING[directed]}  {self.basis}".strip())
 
     def _fill_list(self, adj: Adjacency) -> None:
+        """Füllt die Adjazenzliste: je Knoten Nachbarn oder, gerichtet, was er speist und wovon er gespeist wird."""
         incoming = adj.incoming()
         self.list.setRowCount(len(adj.nodes))
         for r, node in enumerate(adj.nodes):
@@ -211,6 +219,7 @@ class GraphView(QtWidgets.QWidget):
                 self.list.setItem(r, c, item)
 
     def _fill_matrix(self, adj: Adjacency) -> None:
+        """Füllt die Adjazenzmatrix; eine 1 ist farbig hinterlegt, die Diagonale grau."""
         n = len(adj.nodes)
         self.matrix.setRowCount(n)
         self.matrix.setColumnCount(n)

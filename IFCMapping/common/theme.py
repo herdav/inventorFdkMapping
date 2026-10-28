@@ -1,10 +1,10 @@
 """
-theme — one dark palette for every window of IFCMapping.
+theme — eine dunkle Palette für jedes Fenster von IFCMapping.
 
-COLOURS names every colour once.  The message levels of a Report (step, note,
-warn, error) and the status levels of a schema (ok, assumed, edit, missing,
-error, model) map onto it, so a change here carries through to every log
-pane, table and canvas.
+COLOURS nennt jede Farbe einmal.  Die Meldungsstufen eines Report (step,
+note, warn, error) und die Statusstufen eines Schemas (ok, assumed, edit,
+missing, error, model) zeigen darauf, so wirkt eine Änderung hier in jedem
+Berichtsbereich, jeder Tabelle und jeder Zeichenfläche.
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ COLOURS = {
     "input":     "#c455b4",
 }
 
-# One colour per status level, used by tables, canvas markers and badges.
+# Eine Farbe pro Statusstufe, genutzt von Tabellen, Markierungen und Abzeichen.
 STATUS_COLOURS = {"ok": COLOURS["step"], "assumed": COLOURS["warn"],
                   "edit": COLOURS["accent"], "missing": COLOURS["missing"],
                   "error": COLOURS["error"], "model": COLOURS["error"],
@@ -48,10 +48,12 @@ OPEN_LEVELS = ("missing", "error", "model")
 
 
 def colour(key: str) -> QtGui.QColor:
+    """Eine Farbe aus COLOURS als QColor."""
     return QtGui.QColor(COLOURS[key])
 
 
 def stylesheet() -> str:
+    """Das Stylesheet aller Fenster, aus den Farben von COLOURS gebaut."""
     c = COLOURS
     return f"""
         QWidget {{ font-size: 13px; }}
@@ -198,7 +200,7 @@ def stylesheet() -> str:
 
 
 def apply_dark_theme(app: QtWidgets.QApplication) -> None:
-    """Fusion plus an explicit palette, the only style that themes reliably."""
+    """Fusion plus eine ausdrückliche Palette, der einzige Stil, der sich zuverlässig einfärben lässt."""
     app.setStyle("Fusion")
     palette = QtGui.QPalette()
     roles = QtGui.QPalette.ColorRole
@@ -223,7 +225,7 @@ def apply_dark_theme(app: QtWidgets.QApplication) -> None:
 
 
 def append_log(log: QtWidgets.QPlainTextEdit, level: str, text: str) -> None:
-    """Writes one report line into a log pane, coloured by level."""
+    """Schreibt eine Berichtszeile in einen Berichtsbereich, gefärbt nach Stufe."""
     if not text:
         log.appendPlainText("")
         return
@@ -239,6 +241,7 @@ def append_log(log: QtWidgets.QPlainTextEdit, level: str, text: str) -> None:
 
 
 def make_log_pane(placeholder: str = "") -> QtWidgets.QPlainTextEdit:
+    """Ein schreibgeschützter Berichtsbereich in Festbreitenschrift."""
     log = QtWidgets.QPlainTextEdit()
     log.setReadOnly(True)
     log.setFont(QtGui.QFontDatabase.systemFont(QtGui.QFontDatabase.SystemFont.FixedFont))

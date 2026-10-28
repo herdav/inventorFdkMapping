@@ -1,9 +1,9 @@
 """
-TextFileEditor — one text file in a plain editor with reload and save, a
-check before saving (YAML must parse, an IDS must read) and a line that
-says whether the text differs from the file.  The packages and the app
-put it around their configuration files; the file itself stays the
-interface.
+TextFileEditor — eine Textdatei in einem schlichten Editor mit Neu laden und
+Speichern, einer Prüfung vor dem Speichern (YAML muss sich lesen lassen, eine
+IDS auch) und einer Zeile, die sagt, ob der Text von der Datei abweicht.  Die
+Pakete und die App setzen ihn um ihre Konfigurationsdateien; die Datei selbst
+bleibt die Schnittstelle.
 """
 
 from __future__ import annotations
@@ -15,10 +15,11 @@ from PySide6 import QtCore, QtGui, QtWidgets
 
 from common.theme import COLOURS
 
-Validator = Callable[[str], None]        # raises with a German message when the text is bad
+Validator = Callable[[str], None]        # wirft eine Ausnahme mit deutscher Meldung, wenn der Text nicht taugt
 
 
 class TextFileEditor(QtWidgets.QWidget):
+    """Der Editor für eine Datei; meldet saved(Pfad) nach jedem Speichern."""
 
     saved = QtCore.Signal(Path)
 
@@ -57,31 +58,35 @@ class TextFileEditor(QtWidgets.QWidget):
         layout.addLayout(row)
         self._update_buttons()
 
-    # ── state ──────────────────────────────────────────────────────────────
+    # ── Zustand ───────────────────────────────────────────────────────────────
 
     @property
     def dirty(self) -> bool:
+        """True, wenn der Text im Editor von der geladenen Datei abweicht."""
         return self.editor.toPlainText() != self._loaded_text
 
     @property
     def read_only(self) -> bool:
+        """True, wenn die Datei hier nicht geschrieben werden darf."""
         return self._read_only
 
     def text(self) -> str:
+        """Der Text im Editor."""
         return self.editor.toPlainText()
 
     def set_read_only(self, read_only: bool, why: str = "") -> None:
-        """A file that must not be written here: the text can be read and
-        copied, the save button is gone, the state line says why."""
+        """Eine Datei, die hier nicht geschrieben werden darf: Der Text lässt sich
+        lesen und kopieren, der Speicherknopf ist weg, die Zustandszeile sagt warum."""
         self._read_only = read_only
         self._why = why
         self.editor.setReadOnly(read_only)
         self.save_button.setVisible(not read_only)
         self._update_buttons()
 
-    # ── files ──────────────────────────────────────────────────────────────
+    # ── Dateien ───────────────────────────────────────────────────────────────
 
     def load(self, path: Path | None) -> None:
+        """Lädt eine Datei in den Editor; eine fehlende Datei ergibt einen leeren Text."""
         self.path = Path(path) if path else None
         text = ""
         if self.path is not None and self.path.exists():
@@ -93,9 +98,11 @@ class TextFileEditor(QtWidgets.QWidget):
         self._update_buttons()
 
     def reload(self) -> None:
+        """Lädt die Datei neu und verwirft Änderungen im Editor."""
         self.load(self.path)
 
     def save(self) -> bool:
+        """Prüft den Text und schreibt ihn; False, wenn nicht gespeichert wurde."""
         if self.path is None or self._read_only:
             return False
         text = self.editor.toPlainText()
@@ -113,6 +120,7 @@ class TextFileEditor(QtWidgets.QWidget):
         return True
 
     def _update_buttons(self) -> None:
+        """Knöpfe und Zustandszeile nach Datei, Änderungen und Schreibschutz."""
         has = self.path is not None
         self.save_button.setEnabled(has and self.dirty and not self._read_only)
         self.reload_button.setEnabled(has and self.path.exists())
@@ -134,7 +142,7 @@ class TextFileEditor(QtWidgets.QWidget):
 
 
 def yaml_validator(text: str) -> None:
-    """Raises when the text is not YAML."""
+    """Wirft eine Ausnahme, wenn der Text kein YAML ist."""
     try:
         import yaml
     except ImportError:                                  # pragma: no cover
@@ -146,7 +154,7 @@ def yaml_validator(text: str) -> None:
 
 
 def json_validator(text: str) -> None:
-    """Raises when the text is not JSON."""
+    """Wirft eine Ausnahme, wenn der Text kein JSON ist."""
     import json
     try:
         json.loads(text)
