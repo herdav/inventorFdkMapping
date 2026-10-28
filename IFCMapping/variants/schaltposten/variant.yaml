@@ -1,11 +1,11 @@
 # ─────────────────────────────────────────────────────────────────────────────
 # Variante "Schaltposten" — alle Konventionen dieses Anlagentyps an einem Ort.
 #
-# Die drei Schritte lesen hier, was sie ueber den Anlagentyp wissen muessen:
+# Die drei Schritte lesen hier, was sie über den Anlagentyp wissen müssen:
 #   drawing     wie die Zeichnung (DXF) aufgebaut ist          -> dxfSchema
 #   naming      wie Bauteile und Ports heissen                 -> alle Schritte
 #   mapping     was das FDK-Mapping anlegt                     -> fdkMapping
-#   simulation  womit geprueft und gefaerbt wird               -> ifcSimulation
+#   simulation  womit geprüft und gefärbt wird                 -> ifcSimulation
 #
 # Eine weitere Variante ist ein weiterer Ordner unter variants/ mit einer
 # eigenen variant.yaml, mapping.csv und IDS.  Was hier nicht steht, nimmt
@@ -20,16 +20,16 @@ description: >
 
 # ── Bezeichnungen: Inventor-Vorkommnisnamen, die als Bezeichnung ins IFC gelangen ──
 naming:
-  busbar: SS_1                   # die erste Sammelschiene; ein zweites Geruest zaehlt weiter: SS_2
+  busbar: SS_1                   # die erste Sammelschiene; ein zweites Gerüst zählt weiter: SS_2
   switchboard: SA_1              # der eine Schalterschrank
   switch_prefix: S_              # Leistungsschalter  S_1 … S_n
   feed_line_prefix: SPL_         # Speiseleitung vom Unterwerk  SPL_1; ein Text auf dem Postenlayer an ihrem Leiter
-  contact_wire_prefix: FD_       # Fahrdraht eines Sektors     FD_<Schluessel>
-  perimeter_prefix: FS_          # Perimeterkoerper eines Sektors  FS_<Schluessel>; heisst er im Modell Sektor_<Schluessel>, hier Sektor_ eintragen
+  contact_wire_prefix: FD_       # Fahrdraht eines Sektors     FD_<Schlüssel>
+  perimeter_prefix: FS_          # Perimeterkörper eines Sektors  FS_<Schlüssel>; heisst er im Modell Sektor_<Schlüssel>, hier Sektor_ eintragen
   separator_prefix: ST_          # Streckentrenner, Kennung im Schema ST_1, ST_2
-  separator_name: "ST_{a}-{b}"   # Bezeichnung aus den Sektorschluesseln: ST_Cyan-Gruen; {A}{B} waeren die Anfangsbuchstaben
+  separator_name: "ST_{a}-{b}"   # Bezeichnung aus den Sektorschlüsseln: ST_Cyan-Gruen; {A}{B} wären die Anfangsbuchstaben
   drive_prefix: MA_              # Motorantrieb  MA_<n>  (zum Schalter S_<n>)
-  rod_prefix: G_                 # Gestaenge     G_<n>
+  rod_prefix: G_                 # Gestänge     G_<n>
   sector_long_name: "Sektor {key}"
   assembly_name: "Schaltposten {plant}"
   ports:
@@ -48,15 +48,15 @@ naming:
 # ── Zeichnung: was dxfSchema im DXF erwartet ──
 drawing:
   layers:
-    switch: Schalter             # Blockreferenzen der Schaltgeraete
+    switch: Schalter             # Blockreferenzen der Schaltgeräte
     separator: Streckentrenner   # Blockreferenzen der Streckentrenner
     post: Schaltposten           # Sammelschiene, Stichleitungen, Anlagentexte
     sector_prefix: sektor        # "Sektor -Gruen" usw., Gross-/Kleinschreibung egal
   feed_block_hints: [pfeil, arrow]   # ein Pfeilsymbol markiert die Einspeisung
-  tolerance: 0.05                # Zeichnungseinheiten: naehere Endpunkte sind ein Knoten
-  separator_gap: 6.0             # maximale Luecke, die ein Streckentrenner ueberbrueckt
-  dot_length: 1.5                # kuerzere Segmente sind Anschlusspunkte, keine Leiter
-  column: 0.5                    # x-Toleranz fuer "in derselben Spalte wie der Schalter"
+  tolerance: 0.05                # Zeichnungseinheiten: nähere Endpunkte sind ein Knoten
+  separator_gap: 6.0             # maximale Lücke, die ein Streckentrenner überbrückt
+  dot_length: 1.5                # kürzere Segmente sind Anschlusspunkte, keine Leiter
+  column: 0.5                    # x-Toleranz für "in derselben Spalte wie der Schalter"
   aci_colours:                   # AutoCAD-Farbindex -> Darstellungsfarbe des Sektors
     1: "#c8342a"
     2: "#b8a017"
@@ -77,11 +77,11 @@ mapping:
     sector: [OBJ_FS_86, Sektor]
     post: [OBJ_FS_90, "Schaltposten (FS)"]
     drive: [OBJ_FS_175, Schalterantriebssystem]
-    separator: OBJ_FS_27         # Streckentrenner: Schaltgeraet laut Katalog, ohne Trennmesser leitet er nie
+    separator: OBJ_FS_27         # Streckentrenner: Schaltgerät laut Katalog, ohne Trennmesser leitet er nie
     feed_types: [OBJ_FS_68]      # Speiseleitung: ihr freier Port ist die Einspeisung
-    live_types: [OBJ_FS_23, OBJ_FS_89, OBJ_FS_158, OBJ_FS_27, OBJ_FS_68]   # fuehren Strom, Inselsuche
-    contact_wire: OBJ_FS_23      # Sektormitglieder werden ueber diesen Typ abgeleitet
-  root_system: "Bahnstrom 15 kV 16,7 Hz"   # IfcDistributionSystem ELECTRICAL ueber den Sektoren, kein FDK-Objekt (R1)
+    live_types: [OBJ_FS_23, OBJ_FS_89, OBJ_FS_158, OBJ_FS_27, OBJ_FS_68]   # führen Strom, Inselsuche
+    contact_wire: OBJ_FS_23      # Sektormitglieder werden über diesen Typ abgeleitet
+  root_system: "Bahnstrom 15 kV 16,7 Hz"   # IfcDistributionSystem ELECTRICAL über den Sektoren, kein FDK-Objekt (R1)
   perimeter_object_type: Sektorperimeter   # ObjectType der Perimeterzone, USERDEFINED, kein FDK-Objekt (R2)
   psets:
     catalogue: SBB-CFF-FFS       # ObjectTypeID, ObjectTypeName
@@ -100,9 +100,9 @@ mapping:
   assembly_exclude: [Fahrdraht, Fahrleitungssektor, Streckentrenner, Speiseleitung]  # Fahrleitung und Zuleitung bleiben draussen
   kept_sections: [control, drives, assembly]   # stehen nicht in der Zeichnung, bleiben beim Export erhalten
 
-# ── Simulation und Pruefung ──
+# ── Simulation und Prüfung ──
 simulation:
-  ids: sbb-fdk-schaltposten.ids  # FDK-Konformitaet, 21 Regeln
+  ids: sbb-fdk-schaltposten.ids  # FDK-Konformität, 21 Regeln
   colours:
     live: "#d64541"              # unter Spannung, keinem Sektor zugeordnet (Sammelschiene, Speisefeld)
     dead: "#7e8388"

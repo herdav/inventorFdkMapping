@@ -68,7 +68,7 @@ class ToggleSwitch(QtWidgets.QAbstractButton):
         self._anim.valueChanged.connect(self._move_knob)
         self.toggled.connect(self._slide)
 
-    def setChecked(self, on: bool) -> None:               # noqa: N802  Qt name
+    def setChecked(self, on: bool) -> None:               # noqa: N802  Qt-Name
         """Änderungen aus dem Programm springen, Klicks gleiten."""
         super().setChecked(on)
         self._anim.stop()
