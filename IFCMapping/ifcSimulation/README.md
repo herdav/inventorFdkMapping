@@ -1,164 +1,168 @@
-# ifcSimulation — switching simulation and IDS check
+# ifcSimulation — Schaltsimulation und IDS-Prüfung
 
-The switching simulation as a Python package: read
-the enriched IFC, build the port graph, compute reachability, colour
-elements through lenses, check the model against an IDS, and show all of
-it in a 3D view with structure tree and inspector.  Step 3 of IFCMapping,
-runs on its own as well.
+Die Schaltsimulation als Python-Paket: das angereicherte IFC lesen, den
+Portgraphen bauen, die Erreichbarkeit berechnen, Elemente über Linsen
+einfärben, das Modell gegen eine IDS prüfen und all das in einer 3D-Ansicht
+mit Strukturbaum und Inspektor zeigen.  Schritt 3 von IFCMapping, läuft auch
+für sich.
 
 ```
-python -m ifcSimulation model_fdk.ifc                        # sectors and switches in Grundstellung
-python -m ifcSimulation model_fdk.ifc --open S_2 ST_AB       # with these switches open
+python -m ifcSimulation model_fdk.ifc                        # Sektoren und Schalter in Grundstellung
+python -m ifcSimulation model_fdk.ifc --open S_2 ST_AB       # mit diesen Schaltern offen
 python -m ifcSimulation model_fdk.ifc --ids rules.ids --report pruefbericht.md
-python -m ifcSimulation model_fdk.ifc --dump model.json      # the graph as ifcSimulation reads it
-python -m ifcSimulation model.json                           # without IFC and geometry
-python ifcSimulation/ifcSimulationGui.py [model_fdk.ifc]           # own window
+python -m ifcSimulation model_fdk.ifc --dump model.json      # der Graph, wie ifcSimulation ihn liest
+python -m ifcSimulation model.json                           # ohne IFC und Geometrie
+python ifcSimulation/ifcSimulationGui.py [model_fdk.ifc]     # eigenes Fenster
 ```
 
-Without `--ids` the command line takes the IDS of the variant (`--variant`,
-otherwise the first under `variants/`); `--no-ids` skips the check.  The
-exit code is 1 when the model cannot be read, 2 when the check finds
-violations.
+Ohne `--ids` nimmt die Kommandozeile die IDS der Variante (`--variant`, sonst
+die erste unter `variants/`); `--no-ids` überspringt die Prüfung.  Der
+Exit-Code ist 1, wenn das Modell nicht lesbar ist, 2, wenn die Prüfung
+Verletzungen findet.
 
-## Where the data comes from
+## Woher die Daten kommen
 
-`ifcSimulation.ifc.read_ifc()` reads from the IFC the same structure fdkMapping
-writes as `model.json` (contract `ifcSimulation-model/1`), plus the triangles per
-element for the 3D view, a flat view of every entity for the IDS check, and
-the structure tree.  `ifcSimulation.modeljson.load_model_json()` reads a finished
-`model.json`, then without geometry.
+`ifcSimulation.ifc.read_ifc()` liest aus dem IFC dieselbe Struktur, die
+fdkMapping als `model.json` schreibt (Vertrag `ifcSimulation-model/1`), dazu
+die Dreiecke pro Element für die 3D-Ansicht, eine flache Sicht jeder Entity
+für die IDS-Prüfung und den Strukturbaum.
+`ifcSimulation.modeljson.load_model_json()` liest eine fertige `model.json`,
+dann ohne Geometrie; eine Datei mit einer anderen Schema-Kennung wird
+abgelehnt.
 
-| Field | IFC source |
+| Feld | Quelle im IFC |
 |---|---|
-| `gid` | `GlobalId`, the only key |
-| `name` | Pset `SBB-CFF-FFS_LO.Bezeichnung`, else `Name` |
-| `type`, `fdk` | Pset `SBB-CFF-FFS.ObjectTypeName` / `.ObjectTypeID`; a perimeter zone outside the catalogue has its `ObjectType` as type and no `fdk` |
-| `class`, `predefined` | IFC class and `PredefinedType` |
-| `insulating` | `PredefinedType INSULATOR`, or a switching device whose Pset `OBJ_FS_27_LO."Trennmesser eingebaut"` is FALSE: the section insulator without a knife |
-| `switchable` | `IfcSwitchingDevice` that is not insulating |
-| `ports[]` | `IfcRelNests`: element → `IfcDistributionPort` |
+| `gid` | `GlobalId`, der einzige Schlüssel |
+| `name` | Pset `SBB-CFF-FFS_LO.Bezeichnung`, sonst `Name` |
+| `type`, `fdk` | Pset `SBB-CFF-FFS.ObjectTypeName` / `.ObjectTypeID`; eine Perimeterzone ausserhalb des Katalogs hat ihren `ObjectType` als Typ und kein `fdk` |
+| `class`, `predefined` | IFC-Klasse und `PredefinedType` |
+| `insulating` | `PredefinedType INSULATOR`, oder ein Schaltgerät, dessen Pset `OBJ_FS_27_LO."Trennmesser eingebaut"` FALSE ist: der Streckentrenner ohne Messer |
+| `switchable` | `IfcSwitchingDevice`, das nicht isoliert |
+| `ports[]` | `IfcRelNests`: Element → `IfcDistributionPort` |
 | `connections[]` | `IfcRelConnectsPorts` |
-| `feeds[]` | the ELECTRICAL ports no `IfcRelConnectsPorts` touches: those of a feeder line (`ObjectTypeID` OBJ_FS_68), else those marked `SOURCE`, else all of them |
-| sector | `IfcSystem` whose `IfcRelAssignsToProduct` point at ports; those are its `originPorts`, one per feed |
-| drive system | `IfcSystem` whose member actuator moves a switch through `IfcRelFlowControlElements`; that switch is `drives` |
-| network | `IfcDistributionSystem` over the sectors, with what lies upstream of them as members |
+| `feeds[]` | die ELECTRICAL-Ports, die kein `IfcRelConnectsPorts` berührt: die einer Speiseleitung (`ObjectTypeID` OBJ_FS_68), sonst die mit `SOURCE` markierten, sonst alle |
+| Sektor | `IfcSystem`, dessen `IfcRelAssignsToProduct` auf Ports zeigen; das sind seine `originPorts`, einer pro Einspeisung |
+| Antriebssystem | `IfcSystem`, dessen Antrieb als Mitglied über `IfcRelFlowControlElements` einen Schalter bewegt; dieser Schalter ist `drives` |
+| Netz | `IfcDistributionSystem` über den Sektoren, mit dem, was oberhalb von ihnen liegt, als Mitgliedern |
 | `members` | `IfcRelAssignsToGroup` |
-| `serves` | `IfcRelReferencedInSpatialStructure` with the sector as related element → `IfcSpatialZone` |
+| `serves` | `IfcRelReferencedInSpatialStructure` mit dem Sektor als Related Element → `IfcSpatialZone` |
 | `colour` | Pset `OBJ_FS_86_SPEZ."Darstellungsfarbe Sektor"` |
-| structure | `IfcRelAggregates`, `IfcRelContainedInSpatialStructure`, `IfcRelNests` from the `IfcProject` down; the systems as a second root |
+| Struktur | `IfcRelAggregates`, `IfcRelContainedInSpatialStructure`, `IfcRelNests` vom `IfcProject` abwärts; die Systeme als zweite Wurzel |
 
-The feed-in is where the plant hangs on the outside world: the free port
-of the feeder line, or, when the model has none, the port marked `SOURCE`.
-The IFC knows no switch position; after reading, every switching device is
-closed.  The default positions come from the `model.json` fdkMapping
-writes next to the IFC (`adopt_default_state`), which carries
-`defaultState` from `plant.yaml`.
+Die Einspeisung ist, wo die Anlage an der Aussenwelt hängt: der freie Port
+der Speiseleitung oder, wenn das Modell keine hat, der mit `SOURCE` markierte
+Port.  Das IFC kennt keine Schalterstellung; nach dem Lesen ist jedes
+Schaltgerät geschlossen.  Die Grundstellung kommt aus der `model.json`, die
+fdkMapping neben das IFC schreibt (`adopt_default_state`) und die
+`defaultState` aus `plant.yaml` trägt.
 
-## The rules
+## Die Regeln
 
-* **`gid` is the only key** between graph, geometry, tree and check.
-  Never match by name or by order.
-* **Two port networks that never touch.**  `systemType` is `ELECTRICAL`
-  or `CONTROL`.  The reachability search runs in the power network only,
-  and the internal edge of an element joins only ports of the same system
-  type.  Otherwise the control cable would count as a current path.
-* **The simulation is two-valued.**  `LIVE` or `DEAD`, plus `AUSSERHALB`
-  for elements without power ports.  The subject is the sector concept, not
-  the work on site; earthing there happens with earthing rods, an action
-  and not a plant state.
-* **A sector is live exactly when one of its `originPorts` is reachable.**
-  Those are the `IfcRelAssignsToProduct` from the IFC, one per feed; a
-  sector fed from two frames stays live while one of them feeds it.  A
-  member without power ports (a further piece of the contact wire) and
-  the perimeter take the sector's state; a member with ports, such as a
-  switch on the busbar, keeps what its ports say.
-* **An insulating element never conducts.**  A section insulator without a
-  knife (`Trennmesser eingebaut = FALSE`, the only kind this variant
-  knows) and a `PredefinedType INSULATOR` get no internal edge, ports or
-  not, and no toggle.
-* **Every use case is a lens.**  `lens.paint(element, context)` returns
-  colour and opacity; the 3D view knows neither sectors nor states.  Two
-  lenses: the switching state, which paints a live part in the colour of
-  its sector and a dead part grey, and the object type.  The busbar sector
-  carries the feed colour, so the busbar and the supply bay are painted in
-  it; a bay carries the colour of the sector it switches, also when it is
-  a member of the busbar sector or switches the busbar sector of a second
-  frame from behind; an insulator between two sectors belongs to
-  neither.  The same rule, `state_colour`, gives the lists and the
-  inspector their dots.  On screen a lens is called "Ansicht".
+* **`gid` ist der einzige Schlüssel** zwischen Graph, Geometrie, Baum und
+  Prüfung.  Nie über Name oder Reihenfolge zuordnen.
+* **Zwei Portnetze, die sich nie berühren.**  `systemType` ist `ELECTRICAL`
+  oder `CONTROL`.  Die Erreichbarkeitssuche läuft nur im Leistungsnetz, und
+  die interne Kante eines Elements verbindet nur Ports desselben SystemType.
+  Sonst zählte das Steuerkabel als Stromweg.
+* **Die Simulation ist zweiwertig.**  `LIVE` oder `DEAD`, dazu `AUSSERHALB`
+  für Elemente ohne Leistungsports.  Gegenstand ist das Sektorkonzept, nicht
+  die Arbeit vor Ort; geerdet wird dort mit Erdungsstangen, das ist eine
+  Handlung und kein Anlagenzustand.
+* **Ein Sektor steht genau dann unter Spannung, wenn einer seiner
+  `originPorts` erreichbar ist.**  Das sind die `IfcRelAssignsToProduct` aus
+  dem IFC, eines pro Einspeisung; ein von zwei Gerüsten gespeister Sektor
+  bleibt unter Spannung, solange eines davon ihn speist.  Ein Mitglied ohne
+  Leistungsports (ein weiteres Stück Fahrdraht) und der Perimeter übernehmen
+  den Zustand des Sektors; ein Mitglied mit Ports, etwa ein Schalter an der
+  Sammelschiene, behält, was seine Ports sagen.
+* **Ein isolierendes Element leitet nie.**  Ein Streckentrenner ohne Messer
+  (`Trennmesser eingebaut = FALSE`, die einzige Art, die diese Variante
+  kennt) und ein `PredefinedType INSULATOR` bekommen keine interne Kante, ob
+  mit Ports oder ohne, und keinen Kippschalter.
+* **Jeder Anwendungsfall ist eine Linse.**  `lens.paint(element, context)`
+  gibt Farbe und Deckkraft zurück; die 3D-Ansicht kennt weder Sektoren noch
+  Zustände.  Zwei Linsen: der Schaltzustand, der ein Teil unter Spannung in
+  der Farbe seines Sektors und ein spannungsloses grau malt, und der
+  Objekttyp.  Der Sammelschienensektor trägt die Einspeisefarbe, so werden
+  Sammelschiene und Speisefeld darin gemalt; ein Feld trägt die Farbe des
+  Sektors, den es schaltet, auch wenn es Mitglied des Sammelschienensektors
+  ist oder den Sammelschienensektor eines zweiten Gerüsts von hinten
+  schaltet; ein Trenner zwischen zwei Sektoren gehört zu keinem.  Dieselbe
+  Regel, `state_colour`, gibt den Listen und dem Inspektor ihre Punkte.  Am
+  Bildschirm heisst eine Linse «Ansicht».
 
-## The window
+## Das Fenster
 
-Left the views, the switching devices as toggle switches with a dot that
-is filled in the sector colour when the device is under tension, the
-sectors with the switches that feed them, and the check card.  Next to
-`Grundstellung`, `Logiktabelle …` opens a window with every combination of
-the switch positions, one row each (1 closed, 0 open), and the state of
-every sector in it (1 live, 0 dead); a live sector sits on a light shade
-of its colour, a closed switch is bold on a lighter ground; choosing a row
-sets it in the panel,
-the window stays open and follows a switch moved by hand.  `Im
-Hauptfenster anzeigen` docks the table below the 3D view, `Als Fenster
-lösen` takes it out again.  `IDS` on the
-check card shows the rules, and `IDS öffnen` there hands the IDS to an
-editor window where it can be changed; the IDS of a variant opens
-read-only and is copied first.  The report stays open while objects are
-chosen from it.  With the
-object type view a palette can be chosen (Okabe-Ito, safe for colour-blind
-readers, is the default; three more) and a legend lists every object type
-in the model with its colour and count; the choice is kept in the
-scenario.  A click on a type in the legend shows it alone: its parts in
-their colour, every other part grey; a second click shows all again.
-In the middle the 3D view: orbit with the left mouse button, pan with the
-right one, zoom with the wheel, `Home` or `F` frames everything, a double
-click on a row of the tree frames that element.  A click selects the
-element under the cursor; see-through elements (masts, brackets, anything
-outside the power network) let the click through to the element behind.
-A pause of the pointer over an element shows its designation.
-Right the structure of the IFC, project down to the ports, with a filter
-line and the lens colour in front of every element, and below it the
-inspector, which separates "Aus dem IFC" from "Aus Simulation und
-Bedienung".
+Links die Ansichten, die Schaltgeräte als Kippschalter mit einem Punkt, der in
+der Sektorfarbe gefüllt ist, wenn das Gerät unter Spannung steht, die Sektoren
+mit den Schaltern, die sie speisen, und die Prüfkarte.  Neben
+`Grundstellung` öffnet `Logiktabelle …` ein Fenster mit jeder Kombination der
+Schalterstellungen, eine Zeile pro Kombination (1 geschlossen, 0 offen), und
+dem Zustand jedes Sektors darin (1 unter Spannung, 0 spannungslos); ein
+Sektor unter Spannung liegt auf einem hellen Ton seiner Farbe, ein
+geschlossener Schalter ist fett auf hellerem Grund; eine gewählte Zeile wird
+im Panel eingestellt, das Fenster bleibt offen und folgt einem von Hand
+bewegten Schalter.  `Im Hauptfenster anzeigen` dockt die Tabelle unter der
+3D-Ansicht an, `Als Fenster lösen` nimmt sie wieder heraus.  `IDS` auf der
+Prüfkarte zeigt die Regeln, und `IDS öffnen` dort übergibt die IDS einem
+Editorfenster, in dem sie sich ändern lässt; die IDS einer Variante öffnet
+schreibgeschützt und wird zuerst kopiert.  Der Bericht bleibt offen, während
+daraus Objekte gewählt werden.  Mit der Ansicht Objekttyp lässt sich eine
+Palette wählen (Okabe-Ito, sicher für Farbsehschwache, ist die Vorgabe; drei
+weitere), und eine Legende listet jeden Objekttyp im Modell mit Farbe und
+Anzahl; die Wahl wird im Szenario gespeichert.  Ein Klick auf einen Typ in der
+Legende zeigt ihn allein: seine Teile in ihrer Farbe, alle anderen grau; ein
+zweiter Klick zeigt wieder alle.  In der Mitte die 3D-Ansicht: Drehen mit der
+linken Maustaste, Verschieben mit der rechten, Zoomen mit dem Rad, `Pos1`
+oder `F` zeigt alles, ein Doppelklick auf eine Zeile des Baums rückt dieses
+Element ins Bild.  Ein Klick wählt das Element unter dem Mauszeiger;
+durchscheinende Elemente (Masten, Ausleger, alles ausserhalb des
+Leistungsnetzes) lassen den Klick zum Element dahinter durch.  Eine Pause des
+Mauszeigers über einem Element zeigt seine Bezeichnung.  Rechts die Struktur
+des IFC, vom Projekt bis zu den Ports, mit einer Filterzeile und der
+Linsenfarbe vor jedem Element, und darunter der Inspektor, der «Aus dem IFC»
+von «Aus Simulation und Bedienung» trennt.
 
-## The IDS check
+## Die IDS-Prüfung
 
-`ifcSimulation.ids` reads a buildingSMART *Information Delivery Specification*
-1.0 and holds the entities of the IFC against it.  Checked are the facets
-`entity`, `attribute` and `property` with `simpleValue`, `xs:enumeration`,
-`xs:pattern`, length and value bounds, the cardinality `required`,
-`prohibited`, `optional`, and `minOccurs` / `maxOccurs` of the
-applicability.  `classification`, `material` and `partOf` are not
-implemented; a rule that uses one counts as *untested* and never as passed.
-The report names the violating objects per rule with a reason, can be
-written as Markdown, and the result round-trips through JSON so a window
-can show it again later.
+`ifcSimulation.ids` liest eine buildingSMART *Information Delivery
+Specification* 1.0 und prüft die Entities des IFC dagegen.  Geprüft werden
+die Facets `entity`, `attribute` und `property` mit `simpleValue`,
+`xs:enumeration`, `xs:pattern`, Längen- und Wertgrenzen, die cardinality
+`required`, `prohibited`, `optional` und `minOccurs` / `maxOccurs` der
+Applicability.  `classification`, `material` und `partOf` sind nicht
+umgesetzt; eine Regel, die eine davon braucht, gilt als *ungeprüft* und nie
+als erfüllt.  Der Bericht nennt pro Regel die verletzenden Objekte mit Grund,
+lässt sich als Markdown schreiben, und das Ergebnis geht verlustfrei durch
+JSON, damit ein Fenster es später wieder zeigen kann.
 
-## Layout
+## Aufbau
 
 ```
-conventions.py   property sets, power network, colours, the IDS of the variant
-model.py         Index: the model indexed once; Loaded: model, geometry, entities,
-                 structure; Node: one row of the tree
-ifc.py           read the IFC (ifcopenshell), geometry in metres and Z-up, structure
-modeljson.py     read model.json, adopt defaultState from the sidecar
-graph.py         adjacency per network, breadth-first search
-simulate.py      LIVE / DEAD / AUSSERHALB, feeders of a sector, islands, the
-                 combinations of the logic table
-lenses.py        colour per element
-ids.py           read, describe, run and persist an IDS check; a new IDS to start from
-locate.py        where models are looked for by default
-cli.py           command line
+conventions.py   Property Sets, Leistungsnetz, Farben, die IDS der Variante
+model.py         Index: das Modell einmal indexiert; Loaded: Modell, Geometrie,
+                 Entities, Struktur; Node: eine Zeile des Baums
+ifc.py           das IFC lesen (ifcopenshell), Geometrie in Metern und Z nach oben, Struktur
+modeljson.py     model.json lesen, defaultState aus der Begleitdatei übernehmen
+graph.py         Adjazenz pro Netz, Breitensuche
+simulate.py      LIVE / DEAD / AUSSERHALB, Einspeiser eines Sektors, Inseln, die
+                 Kombinationen der Logiktabelle
+lenses.py        Farbe pro Element
+ids.py           eine IDS-Prüfung lesen, beschreiben, ausführen und speichern;
+                 eine neue IDS als Ausgangspunkt
+locate.py        wo vorgegeben nach Modellen gesucht wird
+cli.py           Kommandozeile
 gui/
-  viewer.py      Viewer3D: QOpenGLWidget with colour-id picking, designation on hover
+  viewer.py      Viewer3D: QOpenGLWidget mit Auswahl über Farb-IDs, Bezeichnung beim Darüberfahren
   tree.py        StructureTree
   inspector.py   Inspector
   controls.py    LensBar, SwitchList, SectorList, CheckCard
-  dialogs.py     the rules and the report of an IDS, saving an image
-  logictable.py  LogicTable: every combination of switch positions, docked
-                 below the 3D view or in a LogicTableWindow
-  idseditor.py   IdsEditor: an IDS as text, with its rules
-  panel.py       SimulationPanel, what the app embeds
-  window.py      the standalone window
-tests/           simulation tests against testanlage.json, the hand-written
-                 twin of the test model (with the knife-less separator ST_AD)
+  dialogs.py     die Regeln und der Bericht einer IDS, ein Bild speichern
+  logictable.py  LogicTable: jede Kombination von Schalterstellungen, angedockt
+                 unter der 3D-Ansicht oder in einem LogicTableWindow
+  idseditor.py   IdsEditor: eine IDS als Text, mit ihren Regeln
+  panel.py       SimulationPanel, das die App einbettet
+  window.py      das eigenständige Fenster
+tests/           Simulationstests gegen testanlage.json, das von Hand
+                 geschriebene Abbild des Testmodells (mit dem Trenner ST_AD ohne Messer)
 ```

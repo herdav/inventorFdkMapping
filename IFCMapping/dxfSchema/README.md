@@ -1,181 +1,184 @@
-# dxfSchema — reading the plant schema from DXF
+# dxfSchema — das Anlagenschema aus dem DXF lesen
 
-Reads a single-line plant diagram as DXF and derives its topology: which
-switch feeds which sector, where a section insulator separates.  From that
-it writes the `plant.yaml` fdkMapping reads.  Step 1 of IFCMapping, runs on
-its own as well.
+Liest ein Einlinienschema einer Anlage als DXF und leitet seine Topologie her:
+welcher Schalter welchen Sektor speist, wo ein Streckentrenner trennt.
+Daraus schreibt es die `plant.yaml`, die fdkMapping liest.  Schritt 1 von
+IFCMapping, läuft auch für sich.
 
 ```
-python -m dxfSchema input/plan.dxf                       # writes to dxfSchema/out/
+python -m dxfSchema input/plan.dxf                       # schreibt nach dxfSchema/out/
 python -m dxfSchema input/plan.dxf --edits config/edits.json --model model.ifc
-python -m dxfSchema input/plan.dxf --export projects/X/config   # plant.yaml there as well
-python dxfSchema/dxfSchemaGui.py [input/plan.dxf]        # own window
+python -m dxfSchema input/plan.dxf --export projects/X/config   # plant.yaml zusätzlich dorthin
+python dxfSchema/dxfSchemaGui.py [input/plan.dxf]        # eigenes Fenster
 ```
 
-Without an argument the command line takes the newest drawing under
-`projects/` and the newest IFC next to it.  `--variant` chooses a variant
-folder other than the first under `variants/`.
+Ohne Argument nimmt die Kommandozeile die neueste Zeichnung unter
+`projects/` und das neueste IFC daneben.  `--variant` wählt einen anderen
+Variantenordner als den ersten unter `variants/`.
 
-Produced:
+Erzeugt wird:
 
-| File | Content |
+| Datei | Inhalt |
 |---|---|
-| `plant.yaml` | the plant configuration in the form fdkMapping reads, every line with its provenance as a comment |
-| `schema.json` | the complete extraction with provenance per value, machine-readable |
-| `schema.svg` | the schema redrawn from the extraction, to compare with the original |
-| `bericht.md` | what was recognised, what was assumed, what is still open |
+| `plant.yaml` | die Anlagenkonfiguration in der Form, die fdkMapping liest, jede Zeile mit ihrer Herkunft als Kommentar |
+| `schema.json` | das ganze Herausgelöste mit Herkunft pro Wert, maschinenlesbar |
+| `schema.svg` | das Schema, neu gezeichnet aus dem Herausgelösten, zum Vergleich mit dem Original |
+| `bericht.md` | was erkannt, was angenommen wurde und was noch offen ist |
 
-## How it works
+## Wie es funktioniert
 
-The drawing carries its meaning in the layer names: the conductors of a
-sector lie on a `Sektor -*` layer, switching devices are block references
-on `Schalter`, insulators on `Streckentrenner`, everything inside the post
-on `Schaltposten`.  What the layers do not say, the geometry says.
+Die Zeichnung trägt ihre Bedeutung in den Layernamen: Die Leiter eines Sektors
+liegen auf einem Layer `Sektor -*`, Schaltgeräte sind Blockreferenzen auf
+`Schalter`, Trenner auf `Streckentrenner`, alles im Posten auf
+`Schaltposten`.  Was die Layer nicht sagen, sagt die Geometrie.
 
-1. Every `LINE` and `LWPOLYLINE` becomes a segment, every `INSERT` a symbol.
-2. Union-find over the segment endpoints yields the electrical components.
-   A feeder clamps onto the middle of the busbar, not onto its end, so
-   every point that lies *on* a segment is connected as well.
-3. A switching device and the gap of an insulator interrupt the network by
-   themselves, so the components split exactly where they should.
-4. The component above a switch names the sector through its layer.  If it
-   lies on no sector layer and leaves the sheet, the switch is a supply
-   bay: presumably the feed-in, but the drawing cannot tell an incoming
-   line from an outgoing one, so the window offers both (`Speisung,
-   Zugang` / `Speisung, Abgang`).  An arrow symbol on the conductor turns
-   the presumption into a fact.
-5. An insulator sits between the two components on either side of its
-   gap, searched along the axis its block is rotated to, so a diagonal
-   cross-connection works like a horizontal one.  Each side is named by
-   the layer of the conductor end, whether or not that stub is joined to
-   the sector's main run (a loose stub is reported).  It has no position:
-   it is wired on both sides and never conducts, as the catalogue's
-   Streckentrenner without `Trennmesser eingebaut`.
-6. A busbar is what the lower terminals of switches share.  A drawing with
-   two frames yields two busbars, `SS_1` and `SS_2` from the left, and
-   every switch hangs on its own.  Every busbar is a sector of its own,
-   `Sektor SS_1`: the busbar and the switches on it are its members, the
-   supply bay's outgoing port is its feed; a frame without a supply bay
-   is switched at the incoming ports of the bays whose sectors are fed
-   from elsewhere.  A sector fed from both frames names both bays as its
-   feeds.
-7. A text `SPL_1` on the post layer at the conductor above the supply bay
-   names the feeder line.  It then becomes a part of its own: the feed-in
-   is `SPL_1.in`, and `SPL_1.out` delivers onto `S_1.in`.  Without the
-   text the bay's own terminal is the feed-in.
+1. Jede `LINE` und `LWPOLYLINE` wird ein Segment, jeder `INSERT` ein Symbol.
+2. Union-Find über die Segmentendpunkte ergibt die elektrischen Komponenten.
+   Ein Abgang klemmt in der Mitte der Sammelschiene an, nicht an ihrem Ende,
+   darum wird auch jeder Punkt verbunden, der *auf* einem Segment liegt.
+3. Ein Schaltgerät und die Lücke eines Trenners unterbrechen das Netz von
+   selbst, so trennen sich die Komponenten genau dort, wo sie sollen.
+4. Die Komponente oberhalb eines Schalters nennt über ihren Layer den Sektor.
+   Liegt sie auf keinem Sektorlayer und verlässt sie das Blatt, ist der
+   Schalter ein Speisefeld: vermutlich die Einspeisung, aber die Zeichnung
+   kann eine hereinkommende Leitung nicht von einer hinausgehenden
+   unterscheiden, darum bietet das Fenster beides an (`Speisung, Zugang` /
+   `Speisung, Abgang`).  Ein Pfeilsymbol am Leiter macht aus der Vermutung
+   eine Tatsache.
+5. Ein Trenner sitzt zwischen den beiden Komponenten beidseits seiner Lücke,
+   gesucht entlang der Achse, in die sein Block gedreht ist, so funktioniert
+   eine schräge Querverbindung wie eine waagrechte.  Jede Seite wird über den
+   Layer des Leiterendes benannt, ob dieser Stich mit dem Hauptzug des
+   Sektors verbunden ist oder nicht (ein loser Stich wird gemeldet).  Er hat
+   keine Stellung: Er ist beidseitig verdrahtet und leitet nie, wie der
+   Streckentrenner des Katalogs ohne `Trennmesser eingebaut`.
+6. Eine Sammelschiene ist, was die unteren Anschlüsse von Schaltern teilen.
+   Eine Zeichnung mit zwei Gerüsten ergibt zwei Sammelschienen, `SS_1` und
+   `SS_2` von links, und jeder Schalter hängt an seiner eigenen.  Jede
+   Sammelschiene ist ein eigener Sektor, `Sektor SS_1`: Die Sammelschiene und
+   die Schalter daran sind seine Mitglieder, der abgehende Port des
+   Speisefelds ist seine Einspeisung; ein Gerüst ohne Speisefeld wird an den
+   eingehenden Ports der Felder geschaltet, deren Sektoren von anderswo
+   gespeist werden.  Ein von beiden Gerüsten gespeister Sektor nennt beide
+   Felder als Einspeisungen.
+7. Ein Text `SPL_1` auf dem Posten-Layer am Leiter oberhalb des Speisefelds
+   benennt die Speiseleitung.  Sie wird dann ein eigenes Bauteil: Die
+   Einspeisung ist `SPL_1.in`, und `SPL_1.out` liefert auf `S_1.in`.  Ohne
+   den Text ist der eigene Anschluss des Felds die Einspeisung.
 
-The simulation is the same reachability search as in ifcSimulation: ports as
-nodes, a closed switching device as an internal edge, breadth-first search
-from the feed ports.  The port names are the ones of the exported
-`plant.yaml`, so exactly the network fdkMapping writes into the IFC is
-checked.
+Die Simulation ist dieselbe Erreichbarkeitssuche wie in ifcSimulation: Ports
+als Knoten, ein geschlossenes Schaltgerät als interne Kante, Breitensuche ab
+den Einspeiseports.  Die Portnamen sind die der exportierten `plant.yaml`, so
+wird genau das Netz geprüft, das fdkMapping ins IFC schreibt.
 
-## Provenance of every value
+## Herkunft jedes Werts
 
-Every derived value is a `Field` with its provenance: `org` stands so in
-the drawing, `vermutet` had to be assumed, `edit` was set by hand, `offen`
-is missing.  Manual settings lie as JSON next to the drawing
-(`<name>.edits.json`) or where `--edits` points, and are applied again on
-every read.  A setting that matches a fact of the drawing is no setting; a
-setting that confirms an assumption is.  A setting that refers to something
-the drawing no longer has is reported and dropped.
+Jeder hergeleitete Wert ist ein `Field` mit seiner Herkunft: `org` steht so in
+der Zeichnung, `vermutet` musste angenommen werden, `edit` wurde von Hand
+gesetzt, `offen` fehlt.  Manuelle Setzungen liegen als JSON neben der
+Zeichnung (`<name>.edits.json`) oder dort, wohin `--edits` zeigt, und werden
+bei jedem Lesen wieder angewendet.  Eine Setzung, die einer Tatsache der
+Zeichnung entspricht, ist keine Setzung; eine Setzung, die eine Annahme
+bestätigt, schon.  Eine Setzung, die auf etwas verweist, das die Zeichnung
+nicht mehr hat, wird gemeldet und verworfen.
 
-## Model check
+## Modellabgleich
 
-Every name in `plant.yaml` must hit an element in the IFC, otherwise
-fdkMapping cannot find it.  With `--model` (or the IFC field in the window)
-the designations are read straight from the IFC file, without ifcopenshell.
-Names the model does not know appear as findings with a suggestion:
-*"ST_A-B gibt es im Modell nicht, das Modell kennt ST_A-D"*.  Then either
-name the part in Inventor according to the convention or set the model
-name here.
+Jeder Name in `plant.yaml` muss ein Element im IFC treffen, sonst findet
+fdkMapping es nicht.  Mit `--model` (oder dem Feld IFC im Fenster) werden die
+Bezeichnungen direkt aus der IFC-Datei gelesen, ohne ifcopenshell.  Namen, die
+das Modell nicht kennt, erscheinen als Befunde mit einem Vorschlag:
+*«ST_A-B gibt es im Modell nicht, das Modell kennt ST_A-D»*.  Dann entweder
+das Bauteil in Inventor nach der Konvention benennen oder hier den
+Modellnamen setzen.
 
-## Conventions
+## Konventionen
 
-The names follow the variant (`variants/<name>/variant.yaml`, sections
-`drawing` and `naming`).  For the switching post:
+Die Namen folgen der Variante (`variants/<name>/variant.yaml`, Abschnitte
+`drawing` und `naming`).  Für den Schaltposten:
 
-| What | Rule | Source |
+| Was | Regel | Quelle |
 |---|---|---|
-| switch | `S_<label>` | text next to the block on layer `Schalter` |
-| busbar | `SS_1`, a second frame `SS_2`; ports `in` and `out<n>` per bay `S_<n>` | variant, counted from the left |
-| contact wire | `FD_<key>`, ports `feed` and `end` | sector key |
-| section insulator | `ST_<a>-<b>` from the two sector keys (`naming.separator_name` in the variant), ports `p1`, `p2`; the drawing decides the order, unless the model knows only the other; no position, never conducts | derived, can be overridden |
-| sector | key `<key>`, `long_name` `Sektor <key>`, colour from the layer ACI, `source` one bay or both | key by hand, colour org |
-| busbar sector | key `SS_n`, `busbar: true`, members the busbar and its switches, colour `drawing.busbar_colour` | derived |
-| supply bay, incoming | `feeds: [S_1.in]`, `[S_1.out, SS_1.in]` | assumed when the conductor leaves the sheet |
-| feeder line | text `SPL_1` at that conductor: `feeds: [SPL_1.in]`, `[SPL_1.out, S_1.in]` | org, or set in the `Schalter` tab |
-| supply bay, outgoing | `[SS_2.out8, S_8.in]`, `ports: [S_8.out]` | set by hand; the far terminal has no partner in the drawing |
-| default position | `default_states: {}`; every switch starts closed, an insulator has none | |
-| `control`, `drives`, `assembly` | from the previous `plant.yaml` or derived from the model | template or model |
+| Schalter | `S_<Beschriftung>` | Text neben dem Block auf Layer `Schalter` |
+| Sammelschiene | `SS_1`, ein zweites Gerüst `SS_2`; Ports `in` und `out<n>` pro Feld `S_<n>` | Variante, von links gezählt |
+| Fahrdraht | `FD_<Schlüssel>`, Ports `feed` und `end` | Sektorschlüssel |
+| Streckentrenner | `ST_<a>-<b>` aus den beiden Sektorschlüsseln (`naming.separator_name` in der Variante), Ports `p1`, `p2`; die Zeichnung bestimmt die Reihenfolge, ausser das Modell kennt nur die andere; keine Stellung, leitet nie | hergeleitet, überschreibbar |
+| Sektor | Schlüssel `<Schlüssel>`, `long_name` `Sektor <Schlüssel>`, Farbe aus dem ACI des Layers, `source` ein Feld oder beide | Schlüssel von Hand, Farbe org |
+| Sammelschienensektor | Schlüssel `SS_n`, `busbar: true`, Mitglieder die Sammelschiene und ihre Schalter, Farbe `drawing.busbar_colour` | hergeleitet |
+| Speisefeld, Zugang | `feeds: [S_1.in]`, `[S_1.out, SS_1.in]` | angenommen, wenn der Leiter das Blatt verlässt |
+| Speiseleitung | Text `SPL_1` an diesem Leiter: `feeds: [SPL_1.in]`, `[SPL_1.out, S_1.in]` | org, oder im Reiter `Schalter` gesetzt |
+| Speisefeld, Abgang | `[SS_2.out8, S_8.in]`, `ports: [S_8.out]` | von Hand gesetzt; der ferne Anschluss hat in der Zeichnung kein Gegenstück |
+| Grundstellung | `default_states: {}`; jeder Schalter startet geschlossen, ein Trenner hat keine | |
+| `control`, `drives`, `assembly` | aus der bisherigen `plant.yaml` oder aus dem Modell hergeleitet | Vorlage oder Modell |
 
-The sector keys come from the layer name (`Sektor -Grün` becomes `Gruen`),
-and the model is expected to use the same word: `FD_Gruen`, `FS_Gruen`,
-`Sektor Gruen`, the insulator `ST_Cyan-Gruen` from the two keys.  A model
-that uses other keys (letters, numbers) gets them in the `Sektoren` tab;
-the setting is stored with the project.  The model check shows which names
-the model does not have; a name the model has only in counted pieces
-(`FD_Gruen:1`, `FD_Gruen:2`) counts as present, the pieces are one
-contact wire.
+Die Sektorschlüssel kommen aus dem Layernamen (`Sektor -Grün` wird `Gruen`),
+und vom Modell wird dasselbe Wort erwartet: `FD_Gruen`, `FS_Gruen`,
+`Sektor Gruen`, der Trenner `ST_Cyan-Gruen` aus den beiden Schlüsseln.  Ein
+Modell, das andere Schlüssel verwendet (Buchstaben, Zahlen), bekommt sie im
+Reiter `Sektoren`; die Setzung wird mit dem Projekt gespeichert.  Der
+Modellabgleich zeigt, welche Namen das Modell nicht hat; ein Name, den das
+Modell nur in gezählten Stücken hat (`FD_Gruen:1`, `FD_Gruen:2`), gilt als
+vorhanden, die Stücke sind ein Fahrdraht.
 
-## The window
+## Das Fenster
 
-Left the schema, right the links, below the report.
+Links das Schema, rechts die Verknüpfungen, unten der Bericht.
 
-* A click on a switch opens or closes it; the sectors take the colour of
-  their reachability from the feed-in.  An insulator cannot be clicked,
-  it never conducts.  `Grundstellung`, `Alle zu`, `Alle auf` switch
-  through.
-* What the script cannot settle is marked orange: in the schema with a
-  `?`, in the tables as status, in the tab with a counter.  Names the model
-  does not know are red with `≠`.
-* Manual settings are blue, dashed in the schema, `✎ manuell` at the
-  sector.  `Original (org)` shows only what the drawing says.  Undo and redo
-  (Ctrl+Z, Ctrl+Y) go back setting by setting.
-* `plant.yaml exportieren` asks where `control`, `drives` and `assembly`
-  come from: the existing file, another YAML in the folder, or derived.  An
-  existing file is backed up as `plant.yaml.bak`.
-* The `Graph` tab next to the links shows the port graph this step derives
-  (`wiring.edges_of`), as adjacency list and adjacency matrix, of the parts
-  or of the ports, with or without the feeding direction.  It follows the
-  links and the choice between `Bearbeitet` and `Original`; switch
-  positions do not change it.
+* Ein Klick auf einen Schalter öffnet oder schliesst ihn; die Sektoren nehmen
+  die Farbe ihrer Erreichbarkeit von der Einspeisung an.  Ein Trenner lässt
+  sich nicht anklicken, er leitet nie.  `Grundstellung`, `Alle zu`,
+  `Alle auf` schalten durch.
+* Was das Skript nicht klären kann, ist orange markiert: im Schema mit einem
+  `?`, in den Tabellen als Status, im Reiter mit einem Zähler.  Namen, die
+  das Modell nicht kennt, sind rot mit `≠`.
+* Manuelle Setzungen sind blau, im Schema gestrichelt, `✎ manuell` beim
+  Sektor.  `Original (org)` zeigt nur, was die Zeichnung sagt.  Rückgängig
+  und Wiederholen (Ctrl+Z, Ctrl+Y) gehen Setzung für Setzung zurück.
+* `plant.yaml exportieren` fragt, woher `control`, `drives` und `assembly`
+  kommen: aus der bestehenden Datei, aus einer anderen YAML im Ordner oder
+  hergeleitet.  Eine bestehende Datei wird als `plant.yaml.bak` gesichert.
+* Der Reiter `Graph` neben den Verknüpfungen zeigt den Portgraphen, den dieser
+  Schritt herleitet (`wiring.edges_of`), als Adjazenzliste und
+  Adjazenzmatrix, der Bauteile oder der Ports, mit oder ohne Speiserichtung.
+  Er folgt den Verknüpfungen und der Wahl zwischen `Bearbeitet` und
+  `Original`; Schalterstellungen ändern ihn nicht.
 
-## Layout
+## Aufbau
 
 ```
-conventions.py   what the drawing is and how things are named, from the variant
-dxf/             reading the drawing, no interpretation yet
-  reader.py        read DXF: group codes, ENTITIES, layer table
-  geometry.py      points with tolerance, union-find
-  extract.py       geometry: segments, symbols, components
-derive.py        components: switches, insulators, sectors, plant (Schema)
-fields.py        Field: a value and its provenance
-model.py         Schema with the effective values
-edits.py         read, apply and save manual settings
-modelcheck.py    designations of the IFC, comparison
-status.py        what is still open per object
-wiring.py        the port graph; edges_of() for the Graph tab
-simulate.py      reachability
-checks.py        the findings of the report
-export/          what a run writes
-  plantyaml.py     plant.yaml with provenance comments
+conventions.py   was die Zeichnung ist und wie Dinge heissen, aus der Variante
+dxf/             die Zeichnung lesen, noch ohne Deutung
+  reader.py        DXF lesen: Gruppencodes, ENTITIES, Layertabelle
+  geometry.py      Punkte mit Toleranz, Union-Find
+  extract.py       Geometrie: Segmente, Symbole, Komponenten
+derive.py        Komponenten: Schalter, Trenner, Sektoren, Anlage (Schema)
+fields.py        Field: ein Wert und seine Herkunft
+model.py         Schema mit den geltenden Werten
+edits.py         manuelle Setzungen lesen, anwenden und speichern
+modelcheck.py    Bezeichnungen des IFC, Abgleich
+status.py        was pro Objekt noch offen ist
+wiring.py        der Portgraph; edges_of() für den Reiter Graph
+simulate.py      Erreichbarkeit
+checks.py        die Befunde des Berichts
+export/          was ein Lauf schreibt
+  plantyaml.py     plant.yaml mit Herkunftskommentaren
   outputs.py       schema.json, schema.svg, bericht.md
-pipeline.py      load_schema() and run()
-cli.py           command line
-gui/             canvas.py (schema), links.py (tables and the Graph tab), panel.py
-                 (both with report and undo), window.py (own window)
+pipeline.py      load_schema() und run()
+cli.py           Kommandozeile
+gui/             canvas.py (Schema), links.py (Tabellen und Reiter Graph), panel.py
+                 (beides mit Bericht und Rückgängig), window.py (eigenes Fenster)
 ```
 
-Reading (`dxf/`) knows nothing about switches, the core knows nothing
-about files, `export/` only writes.  A module imports downwards, never up.
+Das Lesen (`dxf/`) weiss nichts von Schaltern, der Kern weiss nichts von
+Dateien, `export/` schreibt nur.  Ein Modul importiert nach unten, nie nach
+oben.
 
-The script guesses nothing silently: what does not follow from the drawing
-stands as a finding in the report, as provenance in `plant.yaml` and as an
-open link in the window.  Other layer or block names or bus couplers need
-a variant of their own.
+Das Skript rät nichts stillschweigend: Was nicht aus der Zeichnung folgt,
+steht als Befund im Bericht, als Herkunft in `plant.yaml` und als offene
+Verknüpfung im Fenster.  Andere Layer- oder Blocknamen oder
+Sammelschienenkupplungen brauchen eine eigene Variante.
 
-Fixtures: `tests/fixtures/testanlage.dxf` (one frame, a feeder line text)
-and `tests/fixtures/zweigeruest.dxf` (two frames, a diagonal insulator, a
-duplicated switch label); `tests/test_drawing.py` keeps their derivation
-stable.
+Fixtures: `tests/fixtures/testanlage.dxf` (ein Gerüst, ein
+Speiseleitungstext) und `tests/fixtures/zweigeruest.dxf` (zwei Gerüste, ein
+schräger Trenner, eine doppelte Schalterbeschriftung); `tests/test_drawing.py`
+hält ihre Herleitung stabil.

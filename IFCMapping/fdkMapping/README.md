@@ -1,254 +1,260 @@
-# fdkMapping — the switching post according to the object type catalogue
+# fdkMapping — der Schaltposten nach dem Fachdatenkatalog
 
-Enriches an IFC from the chain **Inventor → Revit** with plant semantics
-according to the SBB object type catalogue FDK R17.0.0, domain 03 traction
-power.  `IfcBuildingElementProxy` becomes the proper IFC4.3 entities, the
-designations become ports, connections, sectors and perimeters.  Step 2 of
-IFCMapping, runs on its own as well.
+Reichert ein IFC aus der Kette **Inventor → Revit** mit Anlagensemantik nach
+dem SBB-Fachdatenkatalog FDK R17.0.0, Fachbereich 03 Fahrstrom, an.  Aus
+`IfcBuildingElementProxy` werden die passenden IFC4.3-Entities, aus den
+Bezeichnungen Ports, Verbindungen, Sektoren und Perimeter.  Schritt 2 von
+IFCMapping, läuft auch für sich.
 
 ```
-python -m fdkMapping model.ifc --plant projects/X/config/plant.yaml --dry-run   # check first
-python -m fdkMapping model.ifc --plant projects/X/config/plant.yaml             # then write
-python fdkMapping/fdkMappingGui.py [model.ifc]                                  # own window
+python -m fdkMapping model.ifc --plant projects/X/config/plant.yaml --dry-run   # zuerst prüfen
+python -m fdkMapping model.ifc --plant projects/X/config/plant.yaml             # dann schreiben
+python fdkMapping/fdkMappingGui.py [model.ifc]                                  # eigenes Fenster
 ```
 
-`mapping.csv` comes from the variant (`--variant`, otherwise the first
-under `variants/`), `--mapping` takes another one.  Output goes to
-`--out-dir`, otherwise `fdkMapping/out/`.
+`mapping.csv` kommt aus der Variante (`--variant`, sonst die erste unter
+`variants/`), `--mapping` nimmt eine andere.  Die Ausgabe geht nach
+`--out-dir`, sonst nach `fdkMapping/out/`.
 
-**Always `--dry-run` on the first run.**  It computes everything, checks
-the configuration against the model and writes nothing.
+**Beim ersten Lauf immer `--dry-run`.**  Er rechnet alles durch, prüft die
+Konfiguration gegen das Modell und schreibt nichts.
 
-**The export from Revit must be IFC4X3_ADD2.**  The railway-specific
-classes and enumerations of the FDK exist from IFC4.3 on.  On an IFC4
-export `IfcDistributionBoard` for the switch cabinet and the enumeration
-values `CONTACTWIRESEGMENT` and `TRACTION_SWITCHING_ASSEMBLY` are missing;
-the script reports that and falls back to `USERDEFINED` with `ObjectType`.
+**Der Export aus Revit muss IFC4X3_ADD2 sein.**  Die bahnspezifischen Klassen
+und Aufzählungen des FDK gibt es erst ab IFC4.3.  In einem IFC4-Export fehlen
+`IfcDistributionBoard` für den Schalterschrank und die Aufzählungswerte
+`CONTACTWIRESEGMENT` und `TRACTION_SWITCHING_ASSEMBLY`; das Skript meldet das
+und weicht auf `USERDEFINED` mit `ObjectType` aus.
 
-Produced:
+Erzeugt wird:
 
-| File | Content |
+| Datei | Inhalt |
 |---|---|
-| `<name>_fdk.ifc` | the enriched model |
-| `model.json` | the port graph in the contract `ifcSimulation-model/1`, see below |
-| `bericht.md` | what was done, what is missing, which check rules failed |
+| `<name>_fdk.ifc` | das angereicherte Modell |
+| `model.json` | der Portgraph im Vertrag `ifcSimulation-model/1`, siehe unten |
+| `bericht.md` | was getan wurde, was fehlt, welche Prüfregeln verletzt sind |
 
-## The two configuration files
+## Die beiden Konfigurationsdateien
 
-`mapping.csv` (in the variant) holds for every plant that uses the same
-part types: Revit type name, FDK object type, IFC class, type class,
-PredefinedType, role, switchable.  `plant.yaml` (in the project) describes
-this one plant:
+`mapping.csv` (in der Variante) gilt für jede Anlage mit denselben
+Bauteiltypen: Revit-Typname, FDK-Objekttyp, IFC-Klasse, Typklasse,
+PredefinedType, Rolle, schaltbar.  `plant.yaml` (im Projekt) beschreibt diese
+eine Anlage:
 
 ```yaml
-feeds: [SPL_1.in]                   # root of the reachability: the feeder line's free port
-connections:                        # power network, the first port feeds
+feeds: [SPL_1.in]                   # Wurzel der Erreichbarkeit: der freie Port der Speiseleitung
+connections:                        # Leistungsnetz, der erste Port speist
   - [SPL_1.out, S_1.in]
   - [S_1.out, SS_1.in]
   - [SS_1.out2, S_2.in]
   - [S_2.out, FD_A.feed]
-ports: [S_8.out]                    # optional: terminals without a partner (an outgoing line)
-control:                            # control network, switch cabinet to motor drive
+ports: [S_8.out]                    # optional: Anschlüsse ohne Gegenstück (ein Abgang)
+control:                            # Steuernetz, Schalterschrank zum Motorantrieb
   - [SA_1.ctrl2, MA_2.ctrl]
-default_states: {}                  # default positions, anything unnamed closed; an insulator has none
+default_states: {}                  # Grundstellung, alles Ungenannte geschlossen; ein Trenner hat keine
 sectors:
   SS_1: {long_name: "Sektor SS_1", busbar: true, members: [SS_1, S_2], colour: "#d64541", source: S_1.out}
   A: {long_name: "Sektor A", colour: "#b0479f", source: S_2.out}
-  C: {long_name: "Sektor C", colour: "#1f96a8", source: [S_3.out, S_7.out]}   # fed from two frames
-drives: {S_1: , S_2: }              # one drive system per switch
+  C: {long_name: "Sektor C", colour: "#1f96a8", source: [S_3.out, S_7.out]}   # von zwei Gerüsten gespeist
+drives: {S_1: , S_2: }              # ein Antriebssystem pro Schalter
 assembly: {name: "Schaltposten SP 1", exclude_types: [Fahrdraht, Fahrleitungssektor, Streckentrenner, Speiseleitung]}
 ```
 
-**Derivable** from the model and therefore not configured: which parts
-exist and where they are, the FDK object type through the Revit type name,
-the sector members and perimeters through the name suffix (`A` gives
-`FD_A`, `FS_A`), the drives through the number (`S_3` gives `MA_3`, `G_3`).
-The file only holds what the CAD does not know: the topology, the feed-in,
-the default positions, the sector colours.  dxfSchema writes the topology
-from the drawing; `control`, `drives` and `assembly` stay by hand.
+**Herleitbar** aus dem Modell und darum nicht konfiguriert: welche Teile es
+gibt und wo sie liegen, der FDK-Objekttyp über den Revit-Typnamen, die
+Sektormitglieder und Perimeter über das Namenssuffix (`A` ergibt `FD_A`,
+`FS_A`), die Antriebe über die Nummer (`S_3` ergibt `MA_3`, `G_3`).  Die Datei
+enthält nur, was das CAD nicht weiss: die Topologie, die Einspeisung, die
+Grundstellung, die Sektorfarben.  dxfSchema schreibt die Topologie aus der
+Zeichnung; `control`, `drives` und `assembly` bleiben Handarbeit.
 
-## What the script does
+## Was das Skript tut
 
-1. **Reclassify parts.**  Every proxy becomes its class from `mapping.csv`.
-   GlobalId, name, placement and geometry stay, every reference in the
-   model is redirected.  Per part `Pset SBB-CFF-FFS` with `ObjectTypeID`
-   and `ObjectTypeName` and `SBB-CFF-FFS_LO` with the `Bezeichnung`.  A
-   row without `fdk_id` is an object outside the catalogue: it gets
-   `USERDEFINED` with the `fdk_name` as `ObjectType` and the designation
-   only (the perimeter, see below).  A section insulator (OBJ_FS_27) gets
-   `OBJ_FS_27_LO."Trennmesser eingebaut" = FALSE`.  The now inapplicable
-   `Pset_BuildingElementProxyCommon` is removed.  The FDK psets hang on
-   the occurrence only, not on the type: a viewer merges type and
-   occurrence psets into one list and would show `SBB-CFF-FFS` twice.
-2. **Reclassify type entities.**  `IfcBuildingElementProxyType` becomes
-   `IfcColumnType`, `IfcFootingType` and so on, as the FDK names it in the
-   column `IFC4x3-Mapping_Type`.
-3. **Detach perimeters.**  `IfcSpatialZone` must not appear in
-   `IfcRelContainedInSpatialStructure`; it is a non-hierarchical overlay.
-4. **Ports and connections.**  Exactly the ports that occur in
-   `plant.yaml`, nested through `IfcRelNests`, connected through
-   `IfcRelConnectsPorts`.  Two separate networks: `connections` is the
-   power network (`SystemType ELECTRICAL`), `control` the control cabling
-   (`SystemType CONTROL`).  Every connected port is `SOURCEANDSINK`, power
-   flows both ways at 15 kV 16,7 Hz; only the free ends carry a
-   direction, `SOURCE` at the feed-in, `SINK` at an outgoing line.
-5. **Sectors.**  One `IfcSystem` (OBJ_FS_86) per sector.  The feed comes
-   through `IfcRelAssignsToProduct` on the outgoing port of the switch,
-   one per feed: a sector fed from two frames has two.  The busbar sector
-   (`busbar: true`) holds the busbar and its switches and carries
-   `Sammelschienenfunktion = Ja` in `OBJ_FS_86_SPEZ`.  The modelled
-   perimeter body is an `IfcSpatialZone USERDEFINED` with `ObjectType
-   Sektorperimeter`; the sector serves it through
-   `IfcRelReferencedInSpatialStructure` with the sector as related element
-   (`IfcRelServicesBuildings` is deprecated in IFC4.3).
-6. **Drive systems.**  One `IfcSystem` (OBJ_FS_175) per switch over motor
-   drive and rod.  The actuator acts on the switch through
-   `IfcRelFlowControlElements`, the schema's relation from a control
-   element to the flow element it controls.  Deliberately without a port:
-   it would join control and power side in the same part.
-7. **Root system.**  One `IfcDistributionSystem ELECTRICAL`
-   («Bahnstrom 15 kV 16,7 Hz») aggregates the sectors and holds as direct
-   members what lies upstream of them, the feeder line and the supply bay.
-   No catalogue object: the FDK has no traction power object for the
-   whole plant, and `IfcRelDeclares` needs a root.
-8. **Assembly.**  `IfcElementAssembly` with `TRACTION_SWITCHING_ASSEMBLY`
-   (OBJ_FS_90) over everything that belongs to the post; the parts are
-   placed through the assembly.  The overhead line and the feeder line
-   stay outside.
-9. **Check.**  B1: every sector has at least one feed assignment.  B2:
-   every switching device has at least two power ports.  B3: every live
-   conductor is reachable from the feed-in with all switches closed.  The
-   search runs in the power network only; ports of different system types
-   are never joined, not even inside one part, and a section insulator is
-   no edge.
-10. **Write.**  IFC, `model.json`, report.
+1. **Bauteile umklassieren.**  Jeder Proxy wird zu seiner Klasse aus
+   `mapping.csv`.  GlobalId, Name, Platzierung und Geometrie bleiben, jede
+   Referenz im Modell wird umgebogen.  Pro Bauteil `Pset SBB-CFF-FFS` mit
+   `ObjectTypeID` und `ObjectTypeName` und `SBB-CFF-FFS_LO` mit der
+   `Bezeichnung`.  Eine Zeile ohne `fdk_id` ist ein Objekt ausserhalb des
+   Katalogs: Es bekommt `USERDEFINED` mit dem `fdk_name` als `ObjectType` und
+   nur die Bezeichnung (der Perimeter, siehe unten).  Ein Streckentrenner
+   (OBJ_FS_27) bekommt `OBJ_FS_27_LO."Trennmesser eingebaut" = FALSE`.  Das
+   nicht mehr zutreffende `Pset_BuildingElementProxyCommon` wird entfernt.
+   Die FDK-Psets hängen nur am Vorkommen, nicht am Typ: Ein Viewer führt
+   Typ- und Vorkommens-Psets in einer Liste zusammen und zeigte
+   `SBB-CFF-FFS` doppelt.
+2. **Typ-Entities umklassieren.**  `IfcBuildingElementProxyType` wird zu
+   `IfcColumnType`, `IfcFootingType` und so weiter, wie der FDK es in der
+   Spalte `IFC4x3-Mapping_Type` nennt.
+3. **Perimeter herauslösen.**  `IfcSpatialZone` darf nicht in
+   `IfcRelContainedInSpatialStructure` erscheinen; sie ist eine nicht
+   hierarchische Überlagerung.
+4. **Ports und Verbindungen.**  Genau die Ports, die in `plant.yaml`
+   vorkommen, über `IfcRelNests` verschachtelt, über `IfcRelConnectsPorts`
+   verbunden.  Zwei getrennte Netze: `connections` ist das Leistungsnetz
+   (`SystemType ELECTRICAL`), `control` die Steuerverkabelung (`SystemType
+   CONTROL`).  Jeder verbundene Port ist `SOURCEANDSINK`, bei 15 kV 16,7 Hz
+   fliesst Leistung in beide Richtungen; nur die freien Enden tragen eine
+   Richtung, `SOURCE` an der Einspeisung, `SINK` an einem Abgang.
+5. **Sektoren.**  Ein `IfcSystem` (OBJ_FS_86) pro Sektor.  Die Speisung kommt
+   über `IfcRelAssignsToProduct` auf den abgehenden Port des Schalters, eine
+   pro Einspeisung: Ein von zwei Gerüsten gespeister Sektor hat zwei.  Der
+   Sammelschienensektor (`busbar: true`) enthält die Sammelschiene und ihre
+   Schalter und trägt `Sammelschienenfunktion = Ja` in `OBJ_FS_86_SPEZ`.  Der
+   modellierte Perimeterkörper ist eine `IfcSpatialZone USERDEFINED` mit
+   `ObjectType Sektorperimeter`; der Sektor versorgt ihn über
+   `IfcRelReferencedInSpatialStructure` mit dem Sektor als Related Element
+   (`IfcRelServicesBuildings` ist in IFC4.3 veraltet).
+6. **Antriebssysteme.**  Ein `IfcSystem` (OBJ_FS_175) pro Schalter über
+   Motorantrieb und Gestänge.  Der Antrieb wirkt über
+   `IfcRelFlowControlElements` auf den Schalter, die Beziehung des Schemas von
+   einem Steuerelement zum Flusselement, das es steuert.  Bewusst ohne Port:
+   Er würde Steuer- und Leistungsseite im selben Teil verbinden.
+7. **Wurzelsystem.**  Ein `IfcDistributionSystem ELECTRICAL`
+   («Bahnstrom 15 kV 16,7 Hz») aggregiert die Sektoren und enthält als
+   direkte Mitglieder, was oberhalb von ihnen liegt, die Speiseleitung und
+   das Speisefeld.  Kein Katalogobjekt: Der FDK hat kein Fahrstromobjekt für
+   die ganze Anlage, und `IfcRelDeclares` braucht eine Wurzel.
+8. **Baugruppe.**  `IfcElementAssembly` mit `TRACTION_SWITCHING_ASSEMBLY`
+   (OBJ_FS_90) über allem, was zum Posten gehört; die Teile werden über die
+   Baugruppe verortet.  Fahrleitung und Speiseleitung bleiben aussen vor.
+9. **Prüfen.**  B1: Jeder Sektor hat mindestens eine Speisezuweisung.  B2:
+   Jedes Schaltgerät hat mindestens zwei Leistungsports.  B3: Jeder
+   spannungsführende Leiter ist mit allen Schaltern geschlossen von der
+   Einspeisung aus erreichbar.  Die Suche läuft nur im Leistungsnetz; Ports
+   verschiedener SystemTypes werden nie verbunden, auch nicht innerhalb eines
+   Teils, und ein Streckentrenner ist keine Kante.
+10. **Schreiben.**  IFC, `model.json`, Bericht.
 
-## The key relation
+## Die Schlüsselbeziehung
 
-The statement "switch `S_2` feeds sector A" is
+Die Aussage «Schalter `S_2` speist Sektor A» lautet
 
 ```
 IfcRelAssignsToProduct(RelatedObjects=[Sektor A], RelatingProduct=Port S_2.out)
 ```
 
-Directed, unambiguous and independent of geometry.  A sector is live
-exactly when one of these ports is reachable.  Without this field there
-is no simulation, only a colour table.  `IfcRelAssignsToGroup` on the
-other hand says *belongs to* and makes the contact wires members of their
-sector, and the switches members of the busbar sector.
+Gerichtet, eindeutig und unabhängig von der Geometrie.  Ein Sektor steht genau
+dann unter Spannung, wenn einer dieser Ports erreichbar ist.  Ohne dieses Feld
+gibt es keine Simulation, nur eine Farbtabelle.  `IfcRelAssignsToGroup`
+dagegen sagt *gehört zu* und macht die Fahrdrähte zu Mitgliedern ihres
+Sektors und die Schalter zu Mitgliedern des Sammelschienensektors.
 
-## Where the model leaves the catalogue
+## Wo das Modell vom Katalog abweicht
 
-For a delivery the catalogue is binding; every deviation is registered
-here with its reason.
+Für eine Lieferung ist der Katalog verbindlich; jede Abweichung ist hier mit
+ihrem Grund festgehalten.
 
-| | Catalogue | Model | Why |
+| | Katalog | Modell | Warum |
 |---|---|---|---|
-| Streckentrenner | `IfcSwitchingDevice SWITCHDISCONNECTOR` with `Trennmesser eingebaut` | as the catalogue says, the property always FALSE | this variant knows only separators without a knife; such a part has no position and never conducts, the reachability search treats it so |
-| Perimeter of a sector | Fahrleitungszone OBJ_FS_116 groups one or more sectors, a maintenance perimeter | `IfcSpatialZone USERDEFINED`, `ObjectType Sektorperimeter`, no `ObjectTypeID` | the opposite cardinality: one body per sector, below the sector; an `OBJ_FS_116` would let a catalogue check read a maintenance zone |
-| Root of the systems | no object for the whole traction power plant | `IfcDistributionSystem ELECTRICAL` | the sectors need a container and `IfcRelDeclares` a root |
-| Feed of a sector | no relation between sector and switch | `IfcRelAssignsToProduct` sector → port, "switched at this port", one per feed | the schema documents it for `IfcDistributionCircuit`; the catalogue makes the sector an `IfcSystem`, so the meaning is a convention |
-| Drive on switch | Schalterantriebssystem without a link to its switch | `IfcRelFlowControlElements` actuator → switch | the schema's own relation for it |
-| Sector on perimeter | – | `IfcRelReferencedInSpatialStructure` sector → zone | `IfcRelServicesBuildings` is deprecated |
-| Ports | no rule | `SOURCEANDSINK` on every connected port | power flows both ways; the feed direction is the assignment above |
+| Streckentrenner | `IfcSwitchingDevice SWITCHDISCONNECTOR` mit `Trennmesser eingebaut` | wie der Katalog sagt, die Property immer FALSE | diese Variante kennt nur Trenner ohne Messer; ein solches Teil hat keine Stellung und leitet nie, so behandelt es die Erreichbarkeitssuche |
+| Perimeter eines Sektors | Fahrleitungszone OBJ_FS_116 gruppiert einen oder mehrere Sektoren, ein Unterhaltsperimeter | `IfcSpatialZone USERDEFINED`, `ObjectType Sektorperimeter`, keine `ObjectTypeID` | die umgekehrte Kardinalität: ein Körper pro Sektor, unterhalb des Sektors; eine `OBJ_FS_116` liesse eine Katalogprüfung eine Unterhaltszone lesen |
+| Wurzel der Systeme | kein Objekt für die ganze Fahrstromanlage | `IfcDistributionSystem ELECTRICAL` | die Sektoren brauchen einen Behälter und `IfcRelDeclares` eine Wurzel |
+| Speisung eines Sektors | keine Beziehung zwischen Sektor und Schalter | `IfcRelAssignsToProduct` Sektor → Port, «an diesem Port geschaltet», eine pro Einspeisung | das Schema dokumentiert es für `IfcDistributionCircuit`; der Katalog macht den Sektor zum `IfcSystem`, die Bedeutung ist also eine Konvention |
+| Antrieb am Schalter | Schalterantriebssystem ohne Bezug zu seinem Schalter | `IfcRelFlowControlElements` Antrieb → Schalter | die eigene Beziehung des Schemas dafür |
+| Sektor am Perimeter | – | `IfcRelReferencedInSpatialStructure` Sektor → Zone | `IfcRelServicesBuildings` ist veraltet |
+| Ports | keine Regel | `SOURCEANDSINK` an jedem verbundenen Port | Leistung fliesst in beide Richtungen; die Speiserichtung ist die Zuweisung oben |
 
-## Terms
+## Begriffe
 
-| Code | Meaning | FDK | IFC4.3 |
+| Kürzel | Bedeutung | FDK | IFC4.3 |
 |---|---|---|---|
-| `S_n` | circuit breaker in a feeder bay | OBJ_FS_158 | `IfcSwitchingDevice` / `SWITCHDISCONNECTOR` |
-| `MA_n` | motor drive of the switch | OBJ_FS_56 | `IfcActuator` / `ELECTRICACTUATOR` |
-| `G_n` | rod from drive to switch | OBJ_FS_176 | `IfcMechanicalFastener` |
-| `M_n` | mast | OBJ_FS_144 | `IfcColumn` |
-| `F_n` | foundation | OBJ_FS_2 | `IfcFooting` / `PAD_FOOTING` |
-| `QS_n` | cross braces carrying switches and drives | OBJ_FS_47 Apparatekonsole | `IfcDiscreteAccessory` / `BRACKET` |
-| `SS_n` | busbar | OBJ_FS_89 | `IfcCableSegment` / `BUSBARSEGMENT` |
-| `SPL_n` | feeder line from the substation | OBJ_FS_68 Hochspannungskabel | `IfcCableSegment` / `CONDUCTORSEGMENT` |
-| `SA_n` | switch cabinet | OBJ_FS_60 | `IfcDistributionBoard` / `SWITCHBOARD` |
-| `ST_x-y` | section insulator between two sectors, without a knife | OBJ_FS_27 | `IfcSwitchingDevice` / `SWITCHDISCONNECTOR`, `Trennmesser eingebaut = FALSE` |
-| `FD_x` | contact wire of a sector | OBJ_FS_23 | `IfcCableSegment` / `CONTACTWIRESEGMENT` |
-| `FS_x` | perimeter body of a sector | none (not OBJ_FS_116) | `IfcSpatialZone` / `USERDEFINED`, `ObjectType Sektorperimeter` |
-| `Sektor x` | sector, the logical switching group | OBJ_FS_86 | `IfcSystem` |
-| `Sektor SS_n` | the busbar sector, `Sammelschienenfunktion = Ja` | OBJ_FS_86 | `IfcSystem` |
-| | switch drive system | OBJ_FS_175 | `IfcSystem` |
-| | the root system over the sectors | none | `IfcDistributionSystem` / `ELECTRICAL` |
-| | the switching post as a whole | OBJ_FS_90 | `IfcElementAssembly` / `TRACTION_SWITCHING_ASSEMBLY` |
+| `S_n` | Leistungsschalter in einem Feld | OBJ_FS_158 | `IfcSwitchingDevice` / `SWITCHDISCONNECTOR` |
+| `MA_n` | Motorantrieb des Schalters | OBJ_FS_56 | `IfcActuator` / `ELECTRICACTUATOR` |
+| `G_n` | Gestänge vom Antrieb zum Schalter | OBJ_FS_176 | `IfcMechanicalFastener` |
+| `M_n` | Mast | OBJ_FS_144 | `IfcColumn` |
+| `F_n` | Fundament | OBJ_FS_2 | `IfcFooting` / `PAD_FOOTING` |
+| `QS_n` | Querstreben, die Schalter und Antriebe tragen | OBJ_FS_47 Apparatekonsole | `IfcDiscreteAccessory` / `BRACKET` |
+| `SS_n` | Sammelschiene | OBJ_FS_89 | `IfcCableSegment` / `BUSBARSEGMENT` |
+| `SPL_n` | Speiseleitung vom Unterwerk | OBJ_FS_68 Hochspannungskabel | `IfcCableSegment` / `CONDUCTORSEGMENT` |
+| `SA_n` | Schalterschrank | OBJ_FS_60 | `IfcDistributionBoard` / `SWITCHBOARD` |
+| `ST_x-y` | Streckentrenner zwischen zwei Sektoren, ohne Messer | OBJ_FS_27 | `IfcSwitchingDevice` / `SWITCHDISCONNECTOR`, `Trennmesser eingebaut = FALSE` |
+| `FD_x` | Fahrdraht eines Sektors | OBJ_FS_23 | `IfcCableSegment` / `CONTACTWIRESEGMENT` |
+| `FS_x` | Perimeterkörper eines Sektors | keiner (nicht OBJ_FS_116) | `IfcSpatialZone` / `USERDEFINED`, `ObjectType Sektorperimeter` |
+| `Sektor x` | Sektor, die logische Schaltgruppe | OBJ_FS_86 | `IfcSystem` |
+| `Sektor SS_n` | der Sammelschienensektor, `Sammelschienenfunktion = Ja` | OBJ_FS_86 | `IfcSystem` |
+| | Schalterantriebssystem | OBJ_FS_175 | `IfcSystem` |
+| | das Wurzelsystem über den Sektoren | keiner | `IfcDistributionSystem` / `ELECTRICAL` |
+| | der Schaltposten als Ganzes | OBJ_FS_90 | `IfcElementAssembly` / `TRACTION_SWITCHING_ASSEMBLY` |
 
-`M_n` is the mast, not the motor; that one is `MA_n`.  `SS_n` is the
-busbar, not the supply.  Object types, IFC assignments and property set
-names come from the catalogue `fdk-specification-17.0.0-de-DE.xlsx`, which
-the variant names as reference; it is not part of the repository.
+`M_n` ist der Mast, nicht der Motor; der ist `MA_n`.  `SS_n` ist die
+Sammelschiene, nicht die Speisung.  Objekttypen, IFC-Zuordnungen und
+Property-Set-Namen stammen aus dem Katalog
+`fdk-specification-17.0.0-de-DE.xlsx`, den die Variante als Referenz nennt; er
+ist nicht Teil des Repositorys.
 
 ## model.json
 
-The port graph in the contract `ifcSimulation-model/1`, as ifcSimulation reads it:
+Der Portgraph im Vertrag `ifcSimulation-model/1`, wie ifcSimulation ihn liest:
 
-| Field | Content |
+| Feld | Inhalt |
 |---|---|
-| `model` | `name`, `units`, `geometry` (`"ifc"`: the bodies come from the IFC), `sourceFile` |
+| `schema` | `"ifcSimulation-model/1"`; eine andere Kennung lehnt ifcSimulation ab |
+| `model` | `name`, `units`, `geometry` (`"ifc"`: die Körper kommen aus dem IFC), `sourceFile` |
 | `elements[]` | `gid`, `name`, `type`, `fdk`, `class`, `predefined`, `switchable`, `insulating`, `pos` |
-| `ports[]` | `id` (`S_1.in`), `gid`, `el` (element gid), `flow`, `systemType` |
-| `connections[]` | `a`, `b` (port ids), `systemType` |
-| `feeds[]` | port ids, roots of the reachability |
-| `defaultState` | element gid → `"open"`, anything unnamed counts as closed |
-| `groups[]` | sectors (`kind: "sector"` with `originPorts`, `busbar`, `members`, `serves`, `colour`), drive systems (`kind: "drive"` with `drives`) and the root (`kind: "network"` with `members`, `sectors`) |
+| `ports[]` | `id` (`S_1.in`), `gid`, `el` (gid des Elements), `flow`, `systemType` |
+| `connections[]` | `a`, `b` (Port-IDs), `systemType` |
+| `feeds[]` | Port-IDs, Wurzeln der Erreichbarkeit |
+| `defaultState` | gid des Elements → `"open"`, alles Ungenannte gilt als geschlossen |
+| `groups[]` | Sektoren (`kind: "sector"` mit `originPorts`, `busbar`, `members`, `serves`, `colour`), Antriebssysteme (`kind: "drive"` mit `drives`) und die Wurzel (`kind: "network"` mit `members`, `sectors`) |
 
-## The window
+## Das Fenster
 
-Choose IFC, `plant.yaml` and `mapping.csv`, dry run or run; the report
-appears in colour while it runs.  In the `plant.yaml` tab the configuration
-can be edited and saved with a syntax check.  The `Modell (IFC-Eingang)` tab
-shows the IFC as it arrives, before any mapping: every Revit type with the mapping
-row it resolves to, every occurrence with its designation and GUID, what
-is wrong with a name (a counted occurrence, one nobody renamed, one used
-twice), which sections of `plant.yaml` name it, and the names `plant.yaml`
-uses that no part carries.  A filter, a switch for "only what needs
-attention" and a detail line for the selected row make a finding of the
-report traceable to a part; every column can be drawn wider or narrower.
-The `model.json (Ergebnis)` tab shows the file the last run wrote, raw
-(`Roh`), and under `Graph` its wiring as adjacency list and adjacency
-matrix (`common.graphview`, the same view step 1 uses): of the parts or of
-the ports, per network (power or control), undirected or in the feeding
-direction `plant.yaml` gives (first port feeds the second).  The list
-names per node how many and which nodes it is joined to, or, with the
-direction, what it feeds and what feeds it; the matrix carries the names
-on both axes and explains how to read it below.  Only `connections[]` count; the path through a part
-is not a connection.
+IFC, `plant.yaml` und `mapping.csv` wählen, Probelauf oder Lauf; der Bericht
+erscheint farbig, während der Lauf läuft.  Im Reiter `plant.yaml` lässt sich
+die Konfiguration bearbeiten und mit Syntaxprüfung speichern.  Der Reiter
+`Modell (IFC-Eingang)` zeigt das IFC, wie es ankommt, vor jedem Mapping: jeden
+Revit-Typ mit der Mapping-Zeile, auf die er führt, jedes Vorkommen mit
+Bezeichnung und GUID, was an einem Namen nicht stimmt (ein gezähltes
+Vorkommen, eines, das niemand umbenannt hat, eines, das doppelt vorkommt),
+welche Abschnitte von `plant.yaml` es nennen, und die Namen, die `plant.yaml`
+verwendet, die aber kein Teil trägt.  Ein Filter, ein Schalter für «nur
+Auffälligkeiten» und eine Detailzeile zur gewählten Zeile machen einen Befund
+des Berichts zu einem Teil rückverfolgbar; jede Spalte lässt sich breiter oder
+schmaler ziehen.  Der Reiter `model.json (Ergebnis)` zeigt die Datei, die der
+letzte Lauf geschrieben hat, roh (`Roh`) und unter `Graph` ihre Verdrahtung
+als Adjazenzliste und Adjazenzmatrix (`common.graphview`, dieselbe Ansicht wie
+in Schritt 1): der Bauteile oder der Ports, pro Netz (Leistung oder
+Steuerung), ungerichtet oder in der Speiserichtung, die `plant.yaml` angibt
+(der erste Port speist den zweiten).  Die Liste nennt pro Knoten, mit wie
+vielen und mit welchen Knoten er verbunden ist oder, mit Richtung, was er
+speist und wovon er gespeist wird; die Matrix trägt die Namen auf beiden
+Achsen und erklärt darunter, wie sie zu lesen ist.  Es zählen nur
+`connections[]`; der Weg durch ein Bauteil ist keine Verbindung.
 
-## Layout
+## Aufbau
 
 ```
-conventions.py   FDK ids, property sets, networks, prefixes, from the variant
-config.py        read mapping.csv and plant.yaml
-ifc.py           ifcopenshell helpers: reclassify, property sets, names
-reclassify.py    steps 1 to 3
-ports.py         step 4
-systems.py       steps 5 and 6
-assembly.py      step 7
-checks.py        step 8
+conventions.py   FDK-ids, Property Sets, Netze, Präfixe, aus der Variante
+config.py        mapping.csv und plant.yaml lesen
+ifc.py           Hilfsfunktionen auf ifcopenshell: umklassieren, Property Sets, Namen
+reclassify.py    Schritte 1 bis 3
+ports.py         Schritt 4
+systems.py       Schritte 5 und 6
+assembly.py      Schritt 7
+checks.py        Schritt 8
 modeljson.py     model.json
 pipeline.py      run_mapping()
-cli.py           command line
-inventory.py     the input IFC as types and occurrences with their status, for the window
-adjacency.py     the wiring of a model.json as adjacency list and matrix, for the window
-gui/             worker.py (run in a thread), yamledit.py (plant.yaml editor),
-                 modeltree.py (the Modell tab), modeljsonview.py (the model.json tab),
-                 panel.py (report, editor, model tree, model.json), window.py (own window)
+cli.py           Kommandozeile
+inventory.py     das Eingangs-IFC als Typen und Vorkommen mit Status, für das Fenster
+adjacency.py     die Verdrahtung einer model.json als Adjazenzliste und -matrix, für das Fenster
+gui/             worker.py (Lauf in einem Thread), yamledit.py (Editor für plant.yaml),
+                 modeltree.py (der Reiter Modell), modeljsonview.py (der Reiter model.json),
+                 panel.py (Bericht, Editor, Modellbaum, model.json), window.py (eigenes Fenster)
 ```
 
-## Known open points in the test plant
+## Bekannte offene Punkte in der Testanlage
 
-* Inventor counts a further occurrence of a part as `FD_A:2` and a copied
-  part as type `Fahrdraht-2`.  The mapping reads both as what they are (a
-  piece of `FD_A`, the type `Fahrdraht`) and notes it; cleaner names are
-  `FD_A_2` and one type per object type.
-* The feed-in is the free port of the feeder line `SPL_1` once the model
-  carries one; until then the supply bay's terminal `S_1.in` is the root
-  of the reachability and stays marked `SOURCE`.
-* The switching state is only in `model.json`.  The FDK has no state
-  property for the circuit breaker; nothing is invented for it.
+* Inventor zählt ein weiteres Vorkommen eines Teils als `FD_A:2` und ein
+  kopiertes Teil als Typ `Fahrdraht-2`.  Das Mapping liest beide als das, was
+  sie sind (ein Stück von `FD_A`, der Typ `Fahrdraht`), und vermerkt es;
+  sauberer sind `FD_A_2` und ein Typ pro Objekttyp.
+* Die Einspeisung ist der freie Port der Speiseleitung `SPL_1`, sobald das
+  Modell eine trägt; bis dahin ist der Anschluss `S_1.in` des Speisefelds die
+  Wurzel der Erreichbarkeit und bleibt als `SOURCE` markiert.
+* Der Schaltzustand steht nur in `model.json`.  Der FDK hat keine
+  Zustands-Property für den Leistungsschalter; dafür wird nichts erfunden.
 
-The spatial structure `IfcProject → IfcSite → IfcBuilding →
-IfcBuildingStorey` stays as Revit wrote it.  The move to `IfcRailway`, the
-catenary system and a chainage through `IfcAlignment` or the property set
-`SBB-CFF-FFS_Lineare-Gleistrassierung` are deliberately not modelled.
+Die räumliche Struktur `IfcProject → IfcSite → IfcBuilding →
+IfcBuildingStorey` bleibt, wie Revit sie geschrieben hat.  Der Wechsel auf
+`IfcRailway`, das Fahrleitungssystem und eine Kilometrierung über
+`IfcAlignment` oder das Property Set `SBB-CFF-FFS_Lineare-Gleistrassierung`
+sind bewusst nicht modelliert.

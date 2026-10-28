@@ -1,11 +1,12 @@
 # Inventor BIM
 
-Tools for BIM models from Autodesk Inventor, on the example of a traction
-power switching post.
+Werkzeuge für BIM-Modelle aus Autodesk Inventor, am Beispiel eines
+Bahnstrom-Schaltpostens.
 
-| Folder | Content |
+| Ordner | Inhalt |
 |---|---|
-| [IFCMapping](IFCMapping/README.md) | Desktop application: from the single-line diagram (DXF) through the Revit export to an IFC4.3 model according to the SBB object type catalogue, with switching simulation and IDS check. Contains the standalone packages dxfSchema, fdkMapping and ifcSimulation; [ARCHITECTURE.md](IFCMapping/ARCHITECTURE.md) describes how they interact. |
-| [restructureAssembly](restructureAssembly/README.md) | Inventor add-in and iLogic rules that restructure an assembly for the IFC export. |
+| [IFCMapping](IFCMapping/README.md) | Desktop-Anwendung: vom Einlinienschema (DXF) über den Revit-Export zu einem IFC4.3-Modell nach dem SBB-Fachdatenkatalog, mit Schaltsimulation und IDS-Prüfung. Enthält die eigenständigen Pakete dxfSchema, fdkMapping und ifcSimulation; [ARCHITECTURE.md](IFCMapping/ARCHITECTURE.md) beschreibt, wie sie zusammenspielen. |
+| [restructureAssembly](restructureAssembly/README.md) | Inventor-Add-in und iLogic-Regeln, die eine Baugruppe für den IFC-Export umbauen. |
 
-Project data (drawings, IFC models, catalogues) and local helper scripts are not kept in the repository.
+Projektdaten (Zeichnungen, IFC-Modelle, Kataloge) und lokale Hilfsskripte
+liegen nicht im Repository.

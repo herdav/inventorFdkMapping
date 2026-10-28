@@ -1,41 +1,42 @@
-# IFCMapping — architecture and interfaces
+# IFCMapping — Architektur und Schnittstellen
 
-How the application and its three packages fit together, which files and
-Python objects form the seams between them, and what to check before a
-change crosses one of those seams.  Read this before working on one
-package on its own; the tests under `tests/` enforce what is written here.
+Wie die Anwendung und ihre drei Pakete zusammenpassen, welche Dateien und
+Python-Objekte die Nahtstellen zwischen ihnen bilden und was vor einer
+Änderung zu prüfen ist, die eine dieser Nahtstellen überschreitet.  Vor der
+Arbeit an einem einzelnen Paket lesen; die Tests unter `tests/` setzen durch,
+was hier steht.
 
-## 1. Packages and the dependency rule
+## 1. Pakete und die Abhängigkeitsregel
 
 ```
-ifcmapping.py ── app/ ───┬──▶ dxfSchema/  ──┐
-                         ├──▶ fdkMapping/ ──┼──▶ common/
-                         └──▶ ifcSimulation/    ──┘
+ifcmapping.py ── app/ ───┬──▶ dxfSchema/      ──┐
+                         ├──▶ fdkMapping/     ──┼──▶ common/
+                         └──▶ ifcSimulation/  ──┘
 ```
 
-| Package | Role | Depends on |
+| Paket | Rolle | Hängt ab von |
 |---|---|---|
-| `common/` | report, variant reader, colour theme, generic widgets, designation helpers (`names.py`) | PySide6, pyyaml |
-| `dxfSchema/` | step 1: drawing (DXF) → topology → `plant.yaml` | `common` |
-| `fdkMapping/` | step 2: Revit IFC + `plant.yaml` → enriched IFC, `model.json` | `common`, ifcopenshell |
-| `ifcSimulation/` | step 3: enriched IFC → port graph, simulation, 3D, IDS check | `common`, ifcopenshell, numpy |
-| `app/` | projects, steps, snapshots; composes the three panels | everything above |
+| `common/` | Bericht, Variantenleser, Farbschema, allgemeine Widgets, Hilfen für Bezeichnungen (`names.py`) | PySide6, pyyaml |
+| `dxfSchema/` | Schritt 1: Zeichnung (DXF) → Topologie → `plant.yaml` | `common` |
+| `fdkMapping/` | Schritt 2: Revit-IFC + `plant.yaml` → angereichertes IFC, `model.json` | `common`, ifcopenshell |
+| `ifcSimulation/` | Schritt 3: angereichertes IFC → Portgraph, Simulation, 3D, IDS-Prüfung | `common`, ifcopenshell, numpy |
+| `app/` | Projekte, Schritte, Arbeitsstände; setzt die drei Panels zusammen | alles oben |
 
-The rule: **a package imports itself and `common`, nothing else.**  Never
-`dxfSchema` from `fdkMapping`, never `ifcSimulation` from `dxfSchema`.  `common`
-imports no package.  `app` is the only place where the three meet.  Each
-package runs on its own:
+Die Regel: **Ein Paket importiert sich selbst und `common`, sonst nichts.**
+Nie `dxfSchema` aus `fdkMapping`, nie `ifcSimulation` aus `dxfSchema`.
+`common` importiert kein Paket.  `app` ist der einzige Ort, an dem sich die drei
+treffen.  Jedes Paket läuft für sich:
 
-| Package | Command line | Own window | Launcher from anywhere |
+| Paket | Kommandozeile | Eigenes Fenster | Starter von überall |
 |---|---|---|---|
 | dxfSchema | `python -m dxfSchema plan.dxf` | `python dxfSchema/dxfSchemaGui.py` | `dxfSchema/dxfSchema.py` |
 | fdkMapping | `python -m fdkMapping model.ifc --plant plant.yaml` | `python fdkMapping/fdkMappingGui.py` | `fdkMapping/fdkMapping.py` |
 | ifcSimulation | `python -m ifcSimulation model_fdk.ifc` | `python ifcSimulation/ifcSimulationGui.py` | `ifcSimulation/ifcSimulation.py` |
 
-Commands run from the `IFCMapping` folder; the launchers put that folder on
-`sys.path` themselves.
+Die Befehle laufen aus dem Ordner `IFCMapping`; die Starter setzen diesen
+Ordner selbst auf `sys.path`.
 
-## 2. The data flow: files are the interfaces
+## 2. Der Datenfluss: Dateien sind die Schnittstellen
 
 ```
 plan.dxf ─────┐
@@ -47,313 +48,325 @@ edits.json ───┴─▶ dxfSchema ──▶ plant.yaml ──────�
                                      revit.ifc ───────┤                                    │
                                      mapping.csv ─────┘                       rules.ids ───┘
 
-variant.yaml ──▶ dxfSchema, fdkMapping, ifcSimulation (through their Conventions)
+variant.yaml ──▶ dxfSchema, fdkMapping, ifcSimulation (über ihre Conventions)
 ```
 
-Inside a project the app keeps them here:
+In einem Projekt legt die App sie hier ab:
 
-| File | Written by | Read by |
+| Datei | Geschrieben von | Gelesen von |
 |---|---|---|
-| `input/<plan>.dxf`, `input/<model>.ifc` | the user | dxfSchema, fdkMapping |
+| `input/<plan>.dxf`, `input/<model>.ifc` | dem Benutzer | dxfSchema, fdkMapping |
 | `config/edits.json` | dxfSchema (SchemaPanel.save_edits) | dxfSchema |
-| `config/plant.yaml` | dxfSchema (step 1), the editor in step 2 | fdkMapping |
-| `out/schema/*` | dxfSchema | nobody, documentation |
+| `config/plant.yaml` | dxfSchema (Schritt 1), dem Editor in Schritt 2 | fdkMapping |
+| `out/schema/*` | dxfSchema | niemandem, Dokumentation |
 | `out/mapping/<model>_fdk.ifc` | fdkMapping | ifcSimulation |
 | `out/mapping/model.json` | fdkMapping | ifcSimulation (defaultState) |
-| `out/mapping/bericht.md` | fdkMapping | nobody |
-| `out/simulation/szenario.json` | app (step 3) | app (step 3) |
-| `out/simulation/pruefung.json`, `pruefbericht.md` | app (step 3) | app (step 3) |
-| `variants/<v>/variant.yaml`, `mapping.csv`, `*.ids` | the maintainer, never the app | all three |
-| `config/variant/` (the same three files) | app (`app.config`), the Konfiguration page | all three, instead of `variants/<v>/` while it exists |
-| `config/ids/*.ids` | app (step 3: chosen, changed or new, `app.config.projectids`) | ifcSimulation, instead of the configuration's IDS while `project.json → ids` names one |
+| `out/mapping/bericht.md` | fdkMapping | niemandem |
+| `out/simulation/szenario.json` | App (Schritt 3) | App (Schritt 3) |
+| `out/simulation/pruefung.json`, `pruefbericht.md` | App (Schritt 3) | App (Schritt 3) |
+| `variants/<v>/variant.yaml`, `mapping.csv`, `*.ids` | dem Betreuer, nie der App | allen dreien |
+| `config/variant/` (dieselben drei Dateien) | App (`app.config`), Seite Konfiguration | allen dreien, anstelle von `variants/<v>/`, solange es existiert |
+| `config/ids/*.ids` | App (Schritt 3: gewählt, geändert oder neu, `app.config.projectids`) | ifcSimulation, anstelle der IDS der Konfiguration, solange `project.json → ids` eine nennt |
 
-Contracts A to D below describe the four seams.  Everything else a package
-writes is its own business.
+Die Verträge A bis D unten beschreiben die vier Nahtstellen.  Alles andere,
+was ein Paket schreibt, ist seine eigene Sache.
 
-## 3. Contract A: `plant.yaml` (dxfSchema → fdkMapping)
+## 3. Vertrag A: `plant.yaml` (dxfSchema → fdkMapping)
 
-One YAML document, nine top-level sections, one of them optional.
-dxfSchema writes the first six from the drawing and its manual settings and
-carries the last three over from a template (usually the previous
-`plant.yaml`) or derives them.  fdkMapping reads with
-`fdkMapping.config.load_plant` and uses:
+Ein YAML-Dokument, neun Abschnitte auf oberster Ebene, einer davon optional.
+dxfSchema schreibt die ersten sechs aus der Zeichnung und ihren manuellen
+Setzungen und übernimmt die letzten drei aus einer Vorlage (meist der
+bisherigen `plant.yaml`) oder leitet sie her.  fdkMapping liest mit
+`fdkMapping.config.load_plant` und verwendet:
 
-| Section | Shape | Used by |
+| Abschnitt | Form | Verwendet für |
 |---|---|---|
-| `plant` | `{name, chainage?, source}` | assembly name, model name |
-| `feeds` | `[port id, …]` the free end of the feeder line (`SPL_1.in`) when the drawing names one, else the supply bay's terminal (`S_1.in`) | roots of the reachability, `FlowDirection SOURCE`, `model.json` |
-| `connections` | `[[a, b], …]` port ids, first feeds second | power network, `SystemType ELECTRICAL`, both ports `SOURCEANDSINK` |
-| `ports` (optional) | `[port id, …]` terminals without a partner: the line of an outgoing supply bay leaves the drawing | power ports, `FlowDirection SINK`, so the switch keeps two terminals |
-| `default_states` | `{designation: open}` switching devices only; a section insulator has no position | `model.json defaultState` |
-| `sectors` | `{key: {long_name, colour, source, busbar?, members?}}`; `source` is one port id or a list of them | one `IfcSystem` per key, one `IfcRelAssignsToProduct` per port in `source`; `busbar: true` marks the busbar sector (`Sammelschienenfunktion = Ja`, members named) |
-| `control` | `[[a, b], …]` | control network, `SystemType CONTROL` |
-| `drives` | `{switch designation: null}` | one drive system per switch, members `MA_n`, `G_n`; the actuator acts on the switch (`IfcRelFlowControlElements`) |
-| `assembly` | `{name, exclude_types}` | the `IfcElementAssembly`; the feeder line stays outside |
+| `plant` | `{name, chainage?, source}` | Name der Baugruppe, Modellname |
+| `feeds` | `[Port-ID, …]` das freie Ende der Speiseleitung (`SPL_1.in`), wenn die Zeichnung eine nennt, sonst der Anschluss des Speisefelds (`S_1.in`) | Wurzeln der Erreichbarkeit, `FlowDirection SOURCE`, `model.json` |
+| `connections` | `[[a, b], …]` Port-IDs, der erste speist den zweiten | Leistungsnetz, `SystemType ELECTRICAL`, beide Ports `SOURCEANDSINK` |
+| `ports` (optional) | `[Port-ID, …]` Anschlüsse ohne Gegenstück: die Leitung eines abgehenden Speisefelds verlässt die Zeichnung | Leistungsports, `FlowDirection SINK`, damit der Schalter zwei Anschlüsse behält |
+| `default_states` | `{Bezeichnung: open}` nur Schaltgeräte; ein Streckentrenner hat keine Stellung | `model.json defaultState` |
+| `sectors` | `{Schlüssel: {long_name, colour, source, busbar?, members?}}`; `source` ist eine Port-ID oder eine Liste davon | ein `IfcSystem` pro Schlüssel, ein `IfcRelAssignsToProduct` pro Port in `source`; `busbar: true` markiert den Sammelschienensektor (`Sammelschienenfunktion = Ja`, Mitglieder genannt) |
+| `control` | `[[a, b], …]` | Steuernetz, `SystemType CONTROL` |
+| `drives` | `{Bezeichnung des Schalters: null}` | ein Antriebssystem pro Schalter, Mitglieder `MA_n`, `G_n`; der Antrieb wirkt auf den Schalter (`IfcRelFlowControlElements`) |
+| `assembly` | `{name, exclude_types}` | die `IfcElementAssembly`; die Speiseleitung bleibt aussen vor |
 
-Rules:
+Regeln:
 
-* A port id is `<designation>.<port>`, for example `S_2.out`.  The
-  designation must equal `SBB-CFF-FFS_LO.Bezeichnung` of an element in the
-  IFC, the port names follow `variant.yaml → naming.ports`.
-* Busbars are numbered from the left, `SS_1`, `SS_2`; a switch hangs on
-  the busbar its lower terminal reaches (`SS_2.out7 → S_7.in`).  Every
-  busbar is a sector of its own (key `SS_1`, `busbar: true`): the busbar
-  and the switches on it are its members, it is switched at the outgoing
-  port of its supply bay, or, on a frame without one, at the incoming
-  ports of the bays whose sectors are fed from elsewhere.  A sector fed
-  from two frames lists both bays in `source`.
-* A section insulator (`ST_<a>-<b>`) is wired on both sides and never
-  conducts; it gets no entry in `default_states`.  A feeder line is a part
-  of its own only when the drawing carries its text (`SPL_1`); then the
-  feed-in is its free port and it delivers onto the supply bay.
-* The comments dxfSchema writes carry provenance (`org`, `edit`, `vermutet`)
-  and are dropped by every YAML reader.  Nothing may depend on them.
-* The section names live in `dxfSchema.conventions.Conventions.kept_sections`
-  and `fdkMapping.conventions.Conventions.networks`; the test
-  `PlantYamlContract` checks that fdkMapping reads no other section.
+* Eine Port-ID ist `<Bezeichnung>.<Port>`, zum Beispiel `S_2.out`.  Die
+  Bezeichnung muss `SBB-CFF-FFS_LO.Bezeichnung` eines Elements im IFC
+  entsprechen, die Portnamen folgen `variant.yaml → naming.ports`.
+* Sammelschienen werden von links nummeriert, `SS_1`, `SS_2`; ein Schalter
+  hängt an der Sammelschiene, die sein unterer Anschluss erreicht
+  (`SS_2.out7 → S_7.in`).  Jede Sammelschiene ist ein eigener Sektor
+  (Schlüssel `SS_1`, `busbar: true`): Die Sammelschiene und die Schalter daran
+  sind seine Mitglieder, er wird am abgehenden Port seines Speisefelds
+  geschaltet oder, an einem Gerüst ohne Speisefeld, an den eingehenden Ports
+  der Felder, deren Sektoren von anderswo gespeist werden.  Ein von zwei
+  Gerüsten gespeister Sektor nennt beide Felder in `source`.
+* Ein Streckentrenner (`ST_<a>-<b>`) ist beidseitig verdrahtet und leitet nie;
+  er bekommt keinen Eintrag in `default_states`.  Eine Speiseleitung ist nur
+  dann ein eigenes Bauteil, wenn die Zeichnung ihren Text trägt (`SPL_1`);
+  dann ist die Einspeisung ihr freier Port, und sie liefert auf das
+  Speisefeld.
+* Die Kommentare, die dxfSchema schreibt, tragen die Herkunft (`org`, `edit`,
+  `vermutet`) und werden von jedem YAML-Leser verworfen.  Nichts darf von
+  ihnen abhängen.
+* Die Abschnittsnamen stehen in
+  `dxfSchema.conventions.Conventions.kept_sections` und
+  `fdkMapping.conventions.Conventions.networks`; der Test `PlantYamlContract`
+  prüft, dass fdkMapping keinen anderen Abschnitt liest.
 
 Fixture: `tests/fixtures/plant.yaml`.
 
-## 4. Contract B: `model.json`, schema `ifcSimulation-model/1` (fdkMapping → ifcSimulation)
+## 4. Vertrag B: `model.json`, Schema `ifcSimulation-model/1` (fdkMapping → ifcSimulation)
 
-Written by `fdkMapping.modeljson.build_model_json`, read by
-`ifcSimulation.modeljson.load_model_json`.  The schema
-name is one constant on each side (`SCHEMA`), and the test
-`ModelJsonContract` keeps them equal.
+Geschrieben von `fdkMapping.modeljson.build_model_json`, gelesen von
+`ifcSimulation.modeljson.load_model_json`.  Der Schemaname ist auf jeder Seite
+eine Konstante (`SCHEMA`), und der Test `ModelJsonContract` hält beide gleich.
+Eine Datei mit einer anderen Kennung (etwa das frühere `railbim-model/1`)
+lehnt der Leser ab; Schritt 2 muss dann neu laufen.
 
-| Field | Content |
+| Feld | Inhalt |
 |---|---|
 | `schema` | `"ifcSimulation-model/1"` |
-| `model` | `id`, `name`, `units`, `geometry` (`"ifc"`: the meshes come from the IFC), `ifcSchema`, `sourceFile`, `source` |
-| `elements[]` | `gid`, `name`, `type`, `fdk` (null outside the catalogue), `class`, `predefined`, `role`, `switchable`, `insulating` (never conducts: the section insulator without a knife), `pos` |
-| `ports[]` | `id` (`S_1.in`), `gid`, `name`, `el` (element gid), `flow`, `systemType` |
-| `connections[]` | `a`, `b` (port ids), `systemType` |
-| `feeds[]` | port ids |
-| `defaultState` | element gid → `"open"`; anything unnamed is closed |
-| `groups[]` | `kind: "sector"` with `originPorts` (the ports the sector is switched at; `originPort` is the first of them, kept for older readers), `busbar`, `members`, `serves`, `colour`; `kind: "drive"` with `drives`, `members`; `kind: "network"` with `members` (upstream of the sectors) and `sectors` |
+| `model` | `id`, `name`, `units`, `geometry` (`"ifc"`: die Netze kommen aus dem IFC), `ifcSchema`, `sourceFile`, `source` |
+| `elements[]` | `gid`, `name`, `type`, `fdk` (null ausserhalb des Katalogs), `class`, `predefined`, `role`, `switchable`, `insulating` (leitet nie: der Streckentrenner ohne Messer), `pos` |
+| `ports[]` | `id` (`S_1.in`), `gid`, `name`, `el` (gid des Elements), `flow`, `systemType` |
+| `connections[]` | `a`, `b` (Port-IDs), `systemType` |
+| `feeds[]` | Port-IDs |
+| `defaultState` | gid des Elements → `"open"`; alles Ungenannte ist geschlossen |
+| `groups[]` | `kind: "sector"` mit `originPorts` (die Ports, an denen der Sektor geschaltet wird; `originPort` ist der erste davon, für ältere Leser behalten), `busbar`, `members`, `serves`, `colour`; `kind: "drive"` mit `drives`, `members`; `kind: "network"` mit `members` (oberhalb der Sektoren) und `sectors` |
 
-`ifcSimulation.modeljson.REQUIRED` names the fields a reader refuses to live
-without.  The sidecar rule: when ifcSimulation reads an IFC it looks for a
-`model.json` in the same folder and, if `model.sourceFile` names the same
-model (with or without `_fdk`), takes `defaultState` from it
-(`adopt_default_state`).  The IFC itself has no switch positions.
+`ifcSimulation.modeljson.REQUIRED` nennt die Felder, ohne die ein Leser nicht
+auskommt.  Die Regel der Begleitdatei: Liest ifcSimulation ein IFC, sucht es
+im selben Ordner eine `model.json` und übernimmt daraus `defaultState`
+(`adopt_default_state`), wenn `model.sourceFile` dasselbe Modell nennt (mit
+oder ohne `_fdk`).  Das IFC selbst hat keine Schalterstellungen.
 
 Fixture: `tests/fixtures/model.json`.
 
-## 5. Contract C: the enriched IFC (fdkMapping → ifcSimulation)
+## 5. Vertrag C: das angereicherte IFC (fdkMapping → ifcSimulation)
 
-`ifcSimulation.ifc.read_ifc` derives the same structure as `model.json` from the
-IFC, plus meshes, the structure tree and a flat entity view for the IDS
-check.  It relies on exactly this:
+`ifcSimulation.ifc.read_ifc` leitet aus dem IFC dieselbe Struktur wie
+`model.json` her, dazu Netze, den Strukturbaum und eine flache Sicht der
+Entities für die IDS-Prüfung.  Es verlässt sich auf genau das:
 
-| ifcSimulation field | IFC source, written by fdkMapping |
+| Feld in ifcSimulation | Quelle im IFC, geschrieben von fdkMapping |
 |---|---|
-| `gid` | `GlobalId`, the only key anywhere |
-| `name` | Pset `SBB-CFF-FFS_LO.Bezeichnung`, else `Name` |
-| `type`, `fdk` | Pset `SBB-CFF-FFS.ObjectTypeName` / `.ObjectTypeID`; an object outside the catalogue (the perimeter, `IfcSpatialZone USERDEFINED` with `ObjectType = Sektorperimeter`) has no catalogue pset, its `type` is the `ObjectType` |
-| `class`, `predefined` | IFC class and `PredefinedType` |
-| `insulating` | `PredefinedType INSULATOR`, or Pset `OBJ_FS_27_LO."Trennmesser eingebaut"` = FALSE on a switching device: the section insulator without a knife (R7) |
-| `switchable` | the class `IfcSwitchingDevice`, unless insulating |
-| `ports[]` | `IfcRelNests` element → `IfcDistributionPort`, with `FlowDirection`, `SystemType` |
+| `gid` | `GlobalId`, überall der einzige Schlüssel |
+| `name` | Pset `SBB-CFF-FFS_LO.Bezeichnung`, sonst `Name` |
+| `type`, `fdk` | Pset `SBB-CFF-FFS.ObjectTypeName` / `.ObjectTypeID`; ein Objekt ausserhalb des Katalogs (der Perimeter, `IfcSpatialZone USERDEFINED` mit `ObjectType = Sektorperimeter`) hat kein Katalog-Pset, sein `type` ist der `ObjectType` |
+| `class`, `predefined` | IFC-Klasse und `PredefinedType` |
+| `insulating` | `PredefinedType INSULATOR`, oder Pset `OBJ_FS_27_LO."Trennmesser eingebaut"` = FALSE an einem Schaltgerät: der Streckentrenner ohne Messer (R7) |
+| `switchable` | die Klasse `IfcSwitchingDevice`, ausser isolierend |
+| `ports[]` | `IfcRelNests` Element → `IfcDistributionPort`, mit `FlowDirection`, `SystemType` |
 | `connections[]` | `IfcRelConnectsPorts` |
-| `feeds[]` | the ELECTRICAL ports no `IfcRelConnectsPorts` touches: those of a feeder line (`ObjectTypeID` in `feed_types`, OBJ_FS_68), else those marked `SOURCE`, else all of them (an outgoing line ends in an untouched `SINK`; every connected port is `SOURCEANDSINK`, R8) |
-| sector | `IfcSystem` whose `IfcRelAssignsToProduct` point at **ports** (`originPorts`, one per feed, R4); `busbar` when `OBJ_FS_86_SPEZ.Sammelschienenfunktion` is `Ja` |
-| drive | `IfcSystem` one of whose members is the control element of an `IfcRelFlowControlElements`; its `RelatingFlowElement` is `drives` (R5) |
-| network | `IfcDistributionSystem` (`ELECTRICAL`, `Bahnstrom 15 kV 16,7 Hz`, R1): its members lie upstream of the sectors, `IfcRelAggregates` names the sectors |
+| `feeds[]` | die ELECTRICAL-Ports, die kein `IfcRelConnectsPorts` berührt: die einer Speiseleitung (`ObjectTypeID` in `feed_types`, OBJ_FS_68), sonst die mit `SOURCE` markierten, sonst alle (ein Abgang endet in einem unberührten `SINK`; jeder verbundene Port ist `SOURCEANDSINK`, R8) |
+| Sektor | `IfcSystem`, dessen `IfcRelAssignsToProduct` auf **Ports** zeigen (`originPorts`, eine pro Einspeisung, R4); `busbar`, wenn `OBJ_FS_86_SPEZ.Sammelschienenfunktion` `Ja` ist |
+| Antrieb | `IfcSystem`, von dem ein Mitglied das Steuerelement eines `IfcRelFlowControlElements` ist; dessen `RelatingFlowElement` ist `drives` (R5) |
+| Netz | `IfcDistributionSystem` (`ELECTRICAL`, `Bahnstrom 15 kV 16,7 Hz`, R1): seine Mitglieder liegen oberhalb der Sektoren, `IfcRelAggregates` nennt die Sektoren |
 | `members` | `IfcRelAssignsToGroup` |
-| `serves` | `IfcRelReferencedInSpatialStructure` with the sector as related element → `IfcSpatialZone` (R6); an older file: `IfcRelServicesBuildings` |
+| `serves` | `IfcRelReferencedInSpatialStructure` mit dem Sektor als Related Element → `IfcSpatialZone` (R6); eine ältere Datei: `IfcRelServicesBuildings` |
 | `colour` | Pset `OBJ_FS_86_SPEZ."Darstellungsfarbe Sektor"` |
-| structure | `IfcRelAggregates`, `IfcRelContainedInSpatialStructure`, `IfcRelNests` from `IfcProject` down |
-| elements | `IfcElement` and `IfcSpatialZone`, without `IfcElementAssembly` and feature elements |
+| Struktur | `IfcRelAggregates`, `IfcRelContainedInSpatialStructure`, `IfcRelNests` vom `IfcProject` abwärts |
+| Elemente | `IfcElement` und `IfcSpatialZone`, ohne `IfcElementAssembly` und Feature-Elemente |
 
-Simulation rules on top: two networks that never touch (an internal edge
-joins only ports of the same `SystemType`), a sector is live exactly when
-one of its `originPorts` is reachable, an insulating element never
-conducts whatever a state says, a member without power ports of its own
-takes its sector's state while a member with ports (a switch on the busbar)
-keeps what its ports say.
-Names: the sector key is a word (`Cyan`, `A`, `1`); the insulator between
-two sectors is `ST_<a>-<b>` (`variant.yaml → naming.separator_name`); a
-designation `FD_A_2` or Inventor's counted occurrence `FD_A:2` is a further
-piece of `FD_A` and a member of the same sector, and when the model has
-only pieces, the plant name stands for the first one (`FD_Blau` →
-`FD_Blau:1`, the ports go there, see `common.names`); a type name with a
-copy counter (`Fahrdraht-2`) is read as its base type.
-The pset and network names come from `variant.yaml → mapping.psets` and
-`mapping.power`, read by both `fdkMapping.conventions` and
+Simulationsregeln darüber: zwei Netze, die sich nie berühren (eine interne
+Kante verbindet nur Ports desselben `SystemType`), ein Sektor steht genau dann
+unter Spannung, wenn einer seiner `originPorts` erreichbar ist, ein
+isolierendes Element leitet nie, egal was ein Zustand sagt, ein Mitglied ohne
+eigene Leistungsports übernimmt den Zustand seines Sektors, während ein
+Mitglied mit Ports (ein Schalter an der Sammelschiene) behält, was seine Ports
+sagen.  Namen: Der Sektorschlüssel ist ein Wort (`Cyan`, `A`, `1`); der
+Trenner zwischen zwei Sektoren ist `ST_<a>-<b>` (`variant.yaml →
+naming.separator_name`); eine Bezeichnung `FD_A_2` oder Inventors gezähltes
+Vorkommen `FD_A:2` ist ein weiteres Stück von `FD_A` und Mitglied desselben
+Sektors, und hat das Modell nur Stücke, steht der Anlagenname für das erste
+(`FD_Blau` → `FD_Blau:1`, die Ports kommen dorthin, siehe `common.names`); ein
+Typname mit Kopienzähler (`Fahrdraht-2`) wird als sein Grundtyp gelesen.  Die
+Pset- und Netznamen kommen aus `variant.yaml → mapping.psets` und
+`mapping.power`, gelesen von `fdkMapping.conventions` und
 `ifcSimulation.conventions`.
 
-Test: `EnrichedIfcContract` builds the smallest such IFC with ifcopenshell
-and reads it back; `EndToEnd` runs the real chain when the example project
-is on disk.
+Test: `EnrichedIfcContract` baut das kleinste solche IFC mit ifcopenshell und
+liest es zurück; `EndToEnd` lässt die echte Kette laufen, wenn das
+Beispielprojekt auf der Platte liegt.
 
-## 6. Contract D: `variant.yaml` (→ all three)
+## 6. Vertrag D: `variant.yaml` (→ alle drei)
 
-One file per plant type under `variants/<name>/`, read through
-`common.variant.Variant`.  Each package turns it into a frozen
-`Conventions` object with `Conventions.from_variant(variant)`; the built-in
-defaults of every `Conventions` equal the `schaltposten` variant, and
-`VariantContract` fails when they drift apart.
+Eine Datei pro Anlagentyp unter `variants/<name>/`, gelesen über
+`common.variant.Variant`.  Jedes Paket macht daraus mit
+`Conventions.from_variant(variant)` ein eingefrorenes `Conventions`-Objekt;
+die eingebauten Vorgaben jeder `Conventions` entsprechen der Variante
+`schaltposten`, und `VariantContract` schlägt fehl, wenn sie auseinanderlaufen.
 
-| Section | Read by | For |
+| Abschnitt | Gelesen von | Wofür |
 |---|---|---|
-| `naming` | dxfSchema, fdkMapping | designations, prefixes (`feed_line_prefix` for `SPL_1`), port names (`line_in`, `line_out`), long names |
-| `drawing` | dxfSchema | layer names, tolerances, ACI colours, `busbar_colour` (the busbar sector's Darstellungsfarbe) |
-| `mapping` | fdkMapping, ifcSimulation | `table` (mapping.csv), FDK ids (`separator`, `feed_types`, `live_types`), `root_system`, `perimeter_object_type`, psets (`knife_pset`, `knife_key`, `busbar_function_key`), networks, power, kept sections |
-| `simulation` | ifcSimulation | `ids` (file), colours of the state lens |
+| `naming` | dxfSchema, fdkMapping | Bezeichnungen, Präfixe (`feed_line_prefix` für `SPL_1`), Portnamen (`line_in`, `line_out`), lange Namen |
+| `drawing` | dxfSchema | Layernamen, Toleranzen, ACI-Farben, `busbar_colour` (die Darstellungsfarbe des Sammelschienensektors) |
+| `mapping` | fdkMapping, ifcSimulation | `table` (mapping.csv), FDK-ids (`separator`, `feed_types`, `live_types`), `root_system`, `perimeter_object_type`, Psets (`knife_pset`, `knife_key`, `busbar_function_key`), Netze, Leistungsnetz, übernommene Abschnitte |
+| `simulation` | ifcSimulation | `ids` (Datei), Farben der Zustandslinse |
 
-A new key in `variant.yaml` needs a field in the corresponding
-`conventions.py` (with the same default) and a line in
-`variants/schaltposten/variant.yaml`; nothing else may read the yaml
-directly.
+Ein neuer Schlüssel in `variant.yaml` braucht ein Feld in der passenden
+`conventions.py` (mit derselben Vorgabe) und eine Zeile in
+`variants/schaltposten/variant.yaml`; sonst darf nichts die YAML direkt lesen.
 
-**Defaults and copies.**  The folders under `variants/` are the defaults;
-the application never writes there.  A variant.yaml may carry
-`based_on: <id>` at its top: then `Variant.get`, `section` and `file`
-fall back to that default for every key and file the copy does not have
-itself (`Variant.base`), `Variant.effective()` is the merged result the
-packages see, and `Variant.files()` names the files that make it up.
-The app keeps such a copy at `<project>/config/variant/` when a project
-adapts its configuration (`app.config.variants`: `adopt`, `drop`,
-`publish`); `Project.variant_folder()` says which one is in force, and
-the step fingerprints use `Project.variant_digest()`, a hash of the
-effective content, so a copy with a comment header is not a change.
-The test `VariantContract` covers the fallback, `Configuration` in
-`tests/test_project.py` the copy; `test_mapping_and_ids_agree_on_the_classes`
-keeps `mapping.csv` and the IDS of a variant from contradicting each other.
+**Vorgaben und Kopien.**  Die Ordner unter `variants/` sind die Vorgaben; die
+Anwendung schreibt nie dorthin.  Eine variant.yaml kann oben
+`based_on: <id>` tragen: Dann fallen `Variant.get`, `section` und `file` für
+jeden Schlüssel und jede Datei, die die Kopie nicht selbst hat, auf diese
+Vorgabe zurück (`Variant.base`), `Variant.effective()` ist das
+zusammengeführte Ergebnis, das die Pakete sehen, und `Variant.files()` nennt
+die Dateien, aus denen sie besteht.  Die App legt eine solche Kopie unter
+`<projekt>/config/variant/` ab, wenn ein Projekt seine Konfiguration anpasst
+(`app.config.variants`: `adopt`, `drop`, `publish`); `Project.variant_folder()`
+sagt, welche gilt, und die Fingerabdrücke der Schritte verwenden
+`Project.variant_digest()`, einen Hash des wirksamen Inhalts, so ist eine
+Kopie mit Kommentarkopf keine Änderung.  Der Test `VariantContract` deckt den
+Rückfall ab, `Configuration` in `tests/test_project.py` die Kopie;
+`test_mapping_and_ids_agree_on_the_classes` verhindert, dass sich
+`mapping.csv` und die IDS einer Variante widersprechen.
 
-## 7. Python interfaces the app uses
+## 7. Python-Schnittstellen, die die App verwendet
 
-The app composes one panel per step.  A panel is a `QWidget` that knows
-files only through the methods below and reports through signals; the step
-page around it decides which project file goes where.  These names are
-checked by `tests/test_interfaces.py`.
+Die App setzt ein Panel pro Schritt ein.  Ein Panel ist ein `QWidget`, das
+Dateien nur über die Methoden unten kennt und über Signale meldet; die
+Schrittseite darum entscheidet, welche Projektdatei wohin geht.  Diese Namen
+prüft `tests/test_interfaces.py`.
 
 ### common
 
-| Object | Purpose |
+| Objekt | Zweck |
 |---|---|
 | `common.report.Report(sink)` | `info/step/note/warn/error`, `summary()`, `as_markdown(title, source, clean_line)`, `ok`; `print_sink`, `silent_sink` |
 | `common.variant` | `Variant` (`id`, `name`, `description`, `based_on`, `base`, `get(*keys)`, `section(key)`, `file(*keys)`, `effective()`, `files()`), `load_variant(path, root)`, `find_variants`, `default_variant`, `ROOT`, `VARIANTS_DIR`, `VARIANT_FILE` |
 | `common.theme` | `COLOURS`, `STATUS_COLOURS`, `STATUS_WORDS`, `SOURCE_WORDS`, `apply_dark_theme(app)`, `append_log(log, level, text)`, `make_log_pane()` |
 | `common.widgets` | `heading`, `muted`, `open_path`, `ToggleSwitch`, `FlowLayout`, `chip`, `chips_row`, `ScrollDialog`, `clear_layout` |
-| `common.editor` | `TextFileEditor(validator, placeholder, save_text)`: `load(path)`, `reload()`, `save() -> bool`, `set_read_only(flag, why)`, `text()`, `dirty`, `path`, signal `saved(path)`; `yaml_validator`, `json_validator` |
-| `common.graph` | `Edge` (a, b, network), `adjacency_of(edges, network, directed) -> Adjacency` (`nodes`, `neighbours`, `matrix()`, `incoming()`, `edge_count()`), `networks_of`, `natural`, `LEVELS` |
-| `common.graphview` | `GraphView(basis)`: `set_edges({level: [Edge]})`, attributes `level`, `network`, `directed` (a `ToggleSwitch`), `list`, `matrix`, `current`; used by step 1 (`dxfSchema.wiring.edges_of`) and step 2 (`fdkMapping.adjacency.edges_of`) |
+| `common.editor` | `TextFileEditor(validator, placeholder, save_text)`: `load(path)`, `reload()`, `save() -> bool`, `set_read_only(flag, why)`, `text()`, `dirty`, `path`, Signal `saved(path)`; `yaml_validator`, `json_validator` |
+| `common.graph` | `Edge` (a, b, Netz), `adjacency_of(edges, network, directed) -> Adjacency` (`nodes`, `neighbours`, `matrix()`, `incoming()`, `edge_count()`), `networks_of`, `natural`, `LEVELS` |
+| `common.graphview` | `GraphView(basis)`: `set_edges({level: [Edge]})`, Attribute `level`, `network`, `directed` (ein `ToggleSwitch`), `list`, `matrix`, `current`; verwendet von Schritt 1 (`dxfSchema.wiring.edges_of`) und Schritt 2 (`fdkMapping.adjacency.edges_of`) |
 
 ### dxfSchema
 
-| Object | Signature |
+| Objekt | Signatur |
 |---|---|
-| `gui.panel.SchemaPanel()` | signals `changed()`, `loaded(bool)`, `status(text, level)`; `load(dxf_path, edits_path, model_path, conv)`, `set_model(path)`, `clear()`, `refresh()`, `save_edits() -> bool`, `confirm_discard() -> bool`, `open_items() -> list[str]`, `report() -> Report`, `append(level, text)`, `undo()`, `redo()`; attributes `schema`, `dirty`, `edits_path` |
-| `pipeline.load_schema(input, edits, report, model, conv) -> Schema` | read, derive, apply edits, check |
-| `pipeline.run(...) -> dict` | the command line in one call |
+| `gui.panel.SchemaPanel()` | Signale `changed()`, `loaded(bool)`, `status(text, level)`; `load(dxf_path, edits_path, model_path, conv)`, `set_model(path)`, `clear()`, `refresh()`, `save_edits() -> bool`, `confirm_discard() -> bool`, `open_items() -> list[str]`, `report() -> Report`, `append(level, text)`, `undo()`, `redo()`; Attribute `schema`, `dirty`, `edits_path` |
+| `pipeline.load_schema(input, edits, report, model, conv) -> Schema` | lesen, herleiten, Setzungen anwenden, prüfen |
+| `pipeline.run(...) -> dict` | die Kommandozeile in einem Aufruf |
 | `export.outputs.write_outputs(schema, out_dir, report, edits_name)` | `schema.json`, `schema.svg`, `bericht.md` |
-| `export.plantyaml.export_plant_yaml(schema, target, report, keep_from, edits_name)` | writes `plant.yaml`, keeps the hand sections |
-| `export.plantyaml.template_candidates(folder)` | which YAML to keep sections from |
+| `export.plantyaml.export_plant_yaml(schema, target, report, keep_from, edits_name)` | schreibt `plant.yaml`, behält die Handabschnitte |
+| `export.plantyaml.template_candidates(folder)` | aus welcher YAML die Abschnitte übernommen werden |
 | `conventions.Conventions.from_variant(variant)` | |
 
 ### fdkMapping
 
-| Object | Signature |
+| Objekt | Signatur |
 |---|---|
-| `gui.panel.MappingPanel()` | signals `finished(MappingResult)`, `failed(str)`, `status(text, level)`, `busy_changed(bool)`; `configure(input_path, mapping_path, plant_path, out_dir, conv)`, `missing() -> list[str]`, `start(dry_run=None)`, `shutdown()`, `model_json_path()`; attributes `yaml_editor` (`PlantYamlEditor`, a `common.editor.TextFileEditor`), `model_tree`, `model_json` (`ModelJsonView`: raw, adjacency list and matrix), `handle`, `last_result` |
-| `adjacency.edges_of(model)`, `adjacency(model, level, system, directed) -> Adjacency`, `systems_of(model)` | the wiring of a model.json as edges for `common.graph`, from `connections[]` only |
-| `pipeline.run_mapping(input, mapping, plant, out_dir, dry_run, report, conv) -> MappingResult` | the nine steps |
-| `pipeline.output_targets(input, out_dir) -> {ifc, json, report}` | where the files go |
+| `gui.panel.MappingPanel()` | Signale `finished(MappingResult)`, `failed(str)`, `status(text, level)`, `busy_changed(bool)`; `configure(input_path, mapping_path, plant_path, out_dir, conv)`, `missing() -> list[str]`, `start(dry_run=None)`, `shutdown()`, `model_json_path()`; Attribute `yaml_editor` (`PlantYamlEditor`, ein `common.editor.TextFileEditor`), `model_tree`, `model_json` (`ModelJsonView`: roh, Adjazenzliste und -matrix), `handle`, `last_result` |
+| `adjacency.edges_of(model)`, `adjacency(model, level, system, directed) -> Adjacency`, `systems_of(model)` | die Verdrahtung einer model.json als Kanten für `common.graph`, nur aus `connections[]` |
+| `pipeline.run_mapping(input, mapping, plant, out_dir, dry_run, report, conv) -> MappingResult` | die neun Schritte |
+| `pipeline.output_targets(input, out_dir) -> {ifc, json, report}` | wohin die Dateien gehen |
 | `pipeline.MappingResult` | `report`, `dry_run`, `schema`, `products`, `targets`, `written`, `checks` |
 | `conventions.Conventions.from_variant(variant)` | |
 
 ### ifcSimulation
 
-| Object | Signature |
+| Objekt | Signatur |
 |---|---|
-| `gui.panel.SimulationPanel(conv)` | signals `status(text, level)`, `model_loaded(Loaded)`, `checked(IdsResult)`, `scenario_changed()`, `selection_changed(gid)`, `ids_requested()`; `load_ifc(path) -> bool`, `load_json(path) -> bool`, `clear()`, `set_ids(path)`, `set_conventions(conv)`, `scenario() -> dict`, `apply_scenario(dict) -> bool`, `apply_state(state)`, `run_check() -> IdsResult`, `set_result(result)`, `select(gid)`, `frame(gid)`, `toggle(gid, closed)`, `reset_state()`, `set_lens(id)`, `set_focus_type(key)`, `show_logic_table()`, `dock_logic_table(docked)`, `hide_logic_table()`, `show_rules()`, `show_report()`, `summary()`, `check_summary()`, `snapshot() -> QImage`; attributes `current` (Loaded), `index`, `state`, `sim`, `result`, `ids`, `can_check`, `source_path`, `source_name`, `focus_type`, `logic_table` (`LogicTable`), `logic_window`, `logic_docked`, `dock_box`, `report_dialog` |
+| `gui.panel.SimulationPanel(conv)` | Signale `status(text, level)`, `model_loaded(Loaded)`, `checked(IdsResult)`, `scenario_changed()`, `selection_changed(gid)`, `ids_requested()`; `load_ifc(path) -> bool`, `load_json(path) -> bool`, `clear()`, `set_ids(path)`, `set_conventions(conv)`, `scenario() -> dict`, `apply_scenario(dict) -> bool`, `apply_state(state)`, `run_check() -> IdsResult`, `set_result(result)`, `select(gid)`, `frame(gid)`, `toggle(gid, closed)`, `reset_state()`, `set_lens(id)`, `set_focus_type(key)`, `show_logic_table()`, `dock_logic_table(docked)`, `hide_logic_table()`, `show_rules()`, `show_report()`, `summary()`, `check_summary()`, `snapshot() -> QImage`; Attribute `current` (Loaded), `index`, `state`, `sim`, `result`, `ids`, `can_check`, `source_path`, `source_name`, `focus_type`, `logic_table` (`LogicTable`), `logic_window`, `logic_docked`, `dock_box`, `report_dialog` |
 | `ifc.read_ifc(path, conv, with_geometry, progress) -> Loaded` | |
 | `modeljson.load_model_json(path) -> Loaded`, `adopt_default_state(loaded, ifc_path) -> list[str]` | |
 | `model.Index(model)`, `model.Loaded`, `model.Node`, `model.natural_key` | |
-| `graph.default_state`, `graph.is_open`, `simulate.simulate(index, state) -> Simulation`, `simulate.switches_feeding`, `simulate.islands`, `simulate.combinations(index) -> (devices, states)`, `simulate.row_of(devices, state) -> int` | the logic table: every combination of positions, at most `MAX_COMBINED` devices |
-| `lenses.build_lenses(conv) -> list[Lens]`, `lenses.Context(index, state, sim, conv)`, `lenses.state_colour(el, ctx)` | two lenses, `schaltzustand` and `objekttyp`; `state_colour` is the one rule for live and dead |
+| `graph.default_state`, `graph.is_open`, `simulate.simulate(index, state) -> Simulation`, `simulate.switches_feeding`, `simulate.islands`, `simulate.combinations(index) -> (devices, states)`, `simulate.row_of(devices, state) -> int` | die Logiktabelle: jede Kombination von Stellungen, höchstens `MAX_COMBINED` Geräte |
+| `lenses.build_lenses(conv) -> list[Lens]`, `lenses.Context(index, state, sim, conv)`, `lenses.state_colour(el, ctx)` | zwei Linsen, `schaltzustand` und `objekttyp`; `state_colour` ist die eine Regel für unter Spannung und spannungslos |
 | `ids.parse_ids(xml, title) -> Ids`, `run_ids(ids, entities) -> IdsResult`, `result_markdown`, `result_to_json`, `result_from_json`, `describe_facet`, `new_ids_text(title, pset, key)` | |
 | `gui.dialogs.IdsRulesDialog(parent, ids, on_run, on_open)`, `IdsReportDialog` (`choose(gid)`), `save_image_dialog` | |
-| `gui.logictable.LogicTable`, `LogicTableWindow` | the table: signals `chosen(state)`, `dock_toggled()`, `close_requested()`; `set_model(index, state)`, `set_state(state)`, `set_docked(flag)`, `select_row(row)`, `current_row()`, attribute `model`; the window only holds it (`hold(table)`) while it is not docked |
-| `gui.idseditor.IdsEditor`, `ids_validator(text)` | signals `saved(path)`, `copy_requested()`; `load(path, read_only, note, copy_text)`, `confirm_close() -> bool`, attribute `path` |
-| `conventions.Conventions.from_variant(variant)` | fields incl. `ids_path` |
+| `gui.logictable.LogicTable`, `LogicTableWindow` | die Tabelle: Signale `chosen(state)`, `dock_toggled()`, `close_requested()`; `set_model(index, state)`, `set_state(state)`, `set_docked(flag)`, `select_row(row)`, `current_row()`, Attribut `model`; das Fenster hält sie nur (`hold(table)`), solange sie nicht angedockt ist |
+| `gui.idseditor.IdsEditor`, `ids_validator(text)` | Signale `saved(path)`, `copy_requested()`; `load(path, read_only, note, copy_text)`, `confirm_close() -> bool`, Attribut `path` |
+| `conventions.Conventions.from_variant(variant)` | Felder inkl. `ids_path` |
 
-### How the app binds them
+### Wie die App sie verbindet
 
-`app.steps.StepContext.build(project, variant)` holds the project, the
-variant and the three `Conventions`; `rebind(variant)` swaps them when
-the configuration in force changes, and every page's `reload()` drops
-what it holds so that the next `enter()` reads again.  Each step page
-(`app/steps/*.py`) creates its panel, passes project paths in, and on the
-panel's signals writes the project files and emits `completed(summary)`.
-The panels never touch `project.json`, snapshots or the other steps'
-files; the only file a panel writes by itself is `edits.json` through
-`SchemaPanel.save_edits`, at the path it was given in `load()`.  The
-Konfiguration page (`app/config/page.py`) edits the variant files of the
-project's copy with `common.editor.TextFileEditor` and
-`app.config.table.MappingTableEditor` and emits `changed()`; the
-`ProjectView` then rebinds the context and reloads the pages.  Step 3
-checks against the IDS the project names (`Project.ids`, a file under
-`config/ids/` that `app.config.projectids` copies or writes), else against
-`ctx.simulation.ids_path`, and opens it in `ifcSimulation.gui.idseditor.IdsEditor`
-when the panel emits `ids_requested()`; the IDS of a variant opens
-read-only there and is copied into the project before it changes.
+`app.steps.StepContext.build(project, variant)` hält das Projekt, die
+Variante und die drei `Conventions`; `rebind(variant)` tauscht sie aus, wenn
+sich die geltende Konfiguration ändert, und das `reload()` jeder Seite
+verwirft, was sie hält, damit das nächste `enter()` neu liest.  Jede
+Schrittseite (`app/steps/*.py`) legt ihr Panel an, gibt die Projektpfade
+hinein und schreibt auf die Signale des Panels hin die Projektdateien und
+sendet `completed(summary)`.  Die Panels berühren nie `project.json`, die
+Arbeitsstände oder die Dateien der anderen Schritte; die einzige Datei, die
+ein Panel selbst schreibt, ist `edits.json` über `SchemaPanel.save_edits`, an
+dem Pfad, den es in `load()` bekommen hat.  Die Seite Konfiguration
+(`app/config/page.py`) bearbeitet die Variantendateien der Projektkopie mit
+`common.editor.TextFileEditor` und `app.config.table.MappingTableEditor` und
+sendet `changed()`; die `ProjectView` verbindet dann den Kontext neu und lädt
+die Seiten neu.  Schritt 3 prüft gegen die IDS, die das Projekt nennt
+(`Project.ids`, eine Datei unter `config/ids/`, die `app.config.projectids`
+kopiert oder schreibt), sonst gegen `ctx.simulation.ids_path`, und öffnet sie
+in `ifcSimulation.gui.idseditor.IdsEditor`, wenn das Panel `ids_requested()`
+sendet; die IDS einer Variante öffnet dort schreibgeschützt und wird ins
+Projekt kopiert, bevor sie sich ändert.
 
-## 8. Step status in the app
+## 8. Schrittstatus in der App
 
-`app.project.Project` records per step `done`, `stale` or `open` with a
-fingerprint (sha1) of the files the step ran on:
+`app.project.Project` hält pro Schritt `done`, `stale` oder `open` fest, mit
+einem Fingerabdruck (sha1) der Dateien, auf denen der Schritt lief:
 
-| Step | Runs on | Produces | Done when |
+| Schritt | Läuft auf | Erzeugt | Erledigt, wenn |
 |---|---|---|---|
-| schema | `input/*.dxf`, `config/edits.json`, the variant | `config/plant.yaml` | "plant.yaml erzeugen" ran |
-| mapping | `config/plant.yaml`, `input/*.ifc`, the variant, `mapping.csv` | `out/mapping/*_fdk.ifc` | a run (not a dry run) finished |
-| simulation | `out/mapping/*_fdk.ifc`, the variant, the IDS in force (`Project.ids_in_force()`: the project's own under `config/ids/`, else the configuration's) | `out/simulation/pruefbericht.md` | the IDS check ran on the project's own model |
+| schema | `input/*.dxf`, `config/edits.json`, die Variante | `config/plant.yaml` | «plant.yaml erzeugen» lief |
+| mapping | `config/plant.yaml`, `input/*.ifc`, die Variante, `mapping.csv` | `out/mapping/*_fdk.ifc` | ein Lauf (kein Probelauf) beendet wurde |
+| simulation | `out/mapping/*_fdk.ifc`, die Variante, die geltende IDS (`Project.ids_in_force()`: die eigene des Projekts unter `config/ids/`, sonst die der Konfiguration) | `out/simulation/pruefbericht.md` | die IDS-Prüfung am eigenen Modell des Projekts lief |
 
-"The variant" is `Project.variant_digest()`, a hash of the effective
-content of the configuration in force (Contract D); the other entries
-are file hashes.
+«Die Variante» ist `Project.variant_digest()`, ein Hash des wirksamen Inhalts
+der geltenden Konfiguration (Vertrag D); die übrigen Einträge sind
+Datei-Hashes.
 
-`refresh_status()` turns a done step stale when its fingerprint changed
-**or an earlier step is stale**, and open when its output is gone.  A page
-may also call `invalidate_step()` (step 3 does when the model is reloaded
-by hand: the check result is gone, the step is stale until the check runs
-again).  A snapshot (`app.history`) copies `config/`, `out/` and
-`project.json` into `history/` after steps 1 and 2 and on request;
-`cleanup_candidates` suggests the automatic ones beyond the newest three
-for `delete_snapshots`.
+`refresh_status()` setzt einen erledigten Schritt auf veraltet, wenn sich sein
+Fingerabdruck geändert hat **oder ein früherer Schritt veraltet ist**, und auf
+offen, wenn seine Ausgabe fehlt.  Eine Seite kann zudem `invalidate_step()`
+aufrufen (Schritt 3 tut es, wenn das Modell von Hand neu geladen wird: Das
+Prüfergebnis ist weg, der Schritt bleibt veraltet, bis die Prüfung wieder
+läuft).  Ein Arbeitsstand (`app.history`) kopiert `config/`, `out/` und
+`project.json` nach Schritt 1 und 2 und auf Wunsch nach `history/`;
+`cleanup_candidates` schlägt die automatischen über die drei neuesten hinaus
+für `delete_snapshots` vor.
 
-## 9. Working on one package in isolation
+## 9. An einem Paket für sich arbeiten
 
-Free to change without telling anyone: everything inside a package that
-is not listed in sections 3 to 7.  A contract change is one of these:
+Frei zu ändern, ohne jemandem Bescheid zu geben: alles in einem Paket, was in
+den Abschnitten 3 bis 7 nicht aufgeführt ist.  Eine Vertragsänderung ist eines
+davon:
 
-* a section or field in `plant.yaml`, `model.json` or the IFC relations,
-* a key in `variant.yaml` or a field of a `Conventions`,
-* a signal, a method or its parameters on a panel, or one of the functions
-  in section 7.
+* ein Abschnitt oder Feld in `plant.yaml`, `model.json` oder den
+  IFC-Beziehungen,
+* ein Schlüssel in `variant.yaml` oder ein Feld einer `Conventions`,
+* ein Signal, eine Methode oder ihre Parameter an einem Panel oder eine der
+  Funktionen in Abschnitt 7.
 
-Then, in this order: change the writer and the reader (or the panel and
-the page), update the fixture or the builder in `tests/test_contracts.py`,
-update the table here, run everything:
+Dann in dieser Reihenfolge: Schreiber und Leser ändern (oder Panel und Seite),
+die Fixture oder den Builder in `tests/test_contracts.py` nachführen, die
+Tabelle hier nachführen, alles laufen lassen:
 
 ```
 cd IFCMapping
-python -m unittest discover          # contracts, interfaces, project status, simulation, GUI smoke
+python -m unittest discover          # Verträge, Schnittstellen, Projektstatus, Simulation, GUI-Smoke
 python -m pyflakes app common dxfSchema fdkMapping ifcSimulation tests
 python -m dxfSchema --help && python -m fdkMapping --help && python -m ifcSimulation --help
 ```
 
-**Every fix brings its test.**  A bug that reached the user is a missing
-test.  The change that fixes it adds, in the layer where the bug lived,
-the test that would have forced it: the check that `mapping.csv` and the
-IDS name the same classes is the pattern.  The suite also runs inside the
-app (menu *Tests*), so a run costs nothing but a click.
+**Jede Korrektur bringt ihren Test mit.**  Ein Fehler, der den Benutzer
+erreicht hat, ist ein fehlender Test.  Die Änderung, die ihn behebt, ergänzt
+in der Schicht, in der der Fehler lag, den Test, der ihn erzwungen hätte: Die
+Prüfung, dass `mapping.csv` und die IDS dieselben Klassen nennen, ist das
+Muster.  Die Sammlung läuft auch in der App (Menü *Tests*), ein Lauf kostet
+also nur einen Klick.
 
-Conventions that hold everywhere: code, comments and configuration keys in
-English; user-facing text and reports in German, with the domain terms as
-they are (`Sektor`, `Bezeichnung`, `Schaltposten`); READMEs describe what
-the software does, not how it was built; nothing plant-specific outside
-`variant.yaml` and the defaults in `conventions.py`.
+Konventionen, die überall gelten: Code und Konfigurationsschlüssel englisch;
+Kommentare, Docstrings und Dokumentation deutsch; Text für den Benutzer und
+Berichte deutsch, mit den Fachbegriffen, wie sie sind (`Sektor`,
+`Bezeichnung`, `Schaltposten`), IFC- und IDS-Begriffe englisch; READMEs
+beschreiben, was die Software tut, nicht wie sie entstanden ist; nichts
+Anlagenspezifisches ausserhalb von `variant.yaml` und den Vorgaben in
+`conventions.py`.
