@@ -138,7 +138,7 @@ class TestsWindow(QtWidgets.QDialog):
         split.addWidget(self.detail)
         split.setSizes([480, 200])
         layout.addWidget(split, 1)
-        layout.addWidget(muted("Von Hand: python -m unittest discover im Ordner IFCMapping, oder "
+        layout.addWidget(muted("Von Hand: python -m unittest discover im Ordner ifcMapping, oder "
                                "python -m tests.runner für dieselbe Ausgabe als JSON-Zeilen."))
         self._fill_layers()
 

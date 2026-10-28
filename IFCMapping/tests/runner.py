@@ -84,7 +84,7 @@ class JsonResult(unittest.TestResult):
 
 
 def load(names: list[str]) -> unittest.TestSuite:
-    """Die Tests der genannten Module oder Ordner; ohne Namen alle unter IFCMapping."""
+    """Die Tests der genannten Module oder Ordner; ohne Namen alle unter ifcMapping."""
     loader = unittest.TestLoader()
     if not names:
         return loader.discover(str(ROOT), pattern="test_*.py", top_level_dir=str(ROOT))

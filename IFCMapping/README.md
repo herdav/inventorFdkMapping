@@ -1,4 +1,4 @@
-# IFCMapping — vom Einlinienschema zum simulierbaren IFC-Modell
+# ifcMapping — vom Einlinienschema zum simulierbaren IFC-Modell
 
 Desktop-Anwendung für Bahnstrom-Schaltposten.  Aus dem Einlinienschema (DXF)
 und dem IFC-Export aus Revit entsteht ein IFC4.3-Modell nach dem
@@ -9,8 +9,8 @@ lokal, nichts verlässt den Rechner.
 
 ```
 pip install -r requirements.txt
-python ifcmapping.py                        # Startseite mit allen Projekten
-python ifcmapping.py projects/<name>        # ein Projekt direkt öffnen
+python main.py                        # Startseite mit allen Projekten
+python main.py projects/<name>        # ein Projekt direkt öffnen
 ```
 
 Die Anwendung öffnet auf ihrer Startseite; ein Projekt wird geladen, wenn es
@@ -211,7 +211,7 @@ zusätzlich, wenn das Beispielprojekt auf dem Rechner liegt.
 ## Aufbau
 
 ```
-ifcmapping.py        startet die Anwendung
+main.py        startet die Anwendung
 app/                 Fenster, Startseite, Projektansicht, Projektmodell, Arbeitsstände;
                      steps/ die drei Schrittseiten, config/ die Seite Konfiguration
 common/              Bericht, Variantenleser, Texteditor, Farbschema, Hilfen für

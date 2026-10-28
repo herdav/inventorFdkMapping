@@ -2,7 +2,7 @@
 SchemaPanel: die Zeichenfläche des Schemas, die Verknüpfungstabellen, die
 Simulationszeile und der Bericht in einem Widget, mit Rückgängig und
 Wiederholen über die manuellen Setzungen.  Dateien kennt es nur über load();
-das eigenständige Fenster und die IFCMapping-App legen ihre eigenen
+das eigenständige Fenster und die ifcMapping-App legen ihre eigenen
 Dateizeilen und Knöpfe darum.
 """
 

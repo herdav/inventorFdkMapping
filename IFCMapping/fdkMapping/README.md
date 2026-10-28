@@ -4,7 +4,7 @@ Reichert ein IFC aus der Kette **Inventor → Revit** mit Anlagensemantik nach
 dem SBB-Fachdatenkatalog FDK R17.0.0, Fachbereich 03 Fahrstrom, an.  Aus
 `IfcBuildingElementProxy` werden die passenden IFC4.3-Entities, aus den
 Bezeichnungen Ports, Verbindungen, Sektoren und Perimeter.  Schritt 2 von
-IFCMapping, läuft auch für sich.
+ifcMapping, läuft auch für sich.
 
 ```
 python -m fdkMapping model.ifc --plant projects/X/config/plant.yaml --dry-run   # zuerst prüfen

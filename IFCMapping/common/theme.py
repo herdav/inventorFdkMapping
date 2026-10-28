@@ -1,5 +1,5 @@
 """
-theme — eine dunkle Palette für jedes Fenster von IFCMapping.
+theme — eine dunkle Palette für jedes Fenster von ifcMapping.
 
 COLOURS nennt jede Farbe einmal.  Die Meldungsstufen eines Report (step,
 note, warn, error) und die Statusstufen eines Schemas (ok, assumed, edit,

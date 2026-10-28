@@ -1,6 +1,6 @@
 """
 Wo ifcSimulation sucht, wenn niemand etwas vorgibt: im Ordner projects von
-IFCMapping nach Modellen, im eigenen out/ für das, was die Kommandozeile schreibt.
+ifcMapping nach Modellen, im eigenen out/ für das, was die Kommandozeile schreibt.
 """
 
 from __future__ import annotations

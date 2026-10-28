@@ -12,7 +12,7 @@ klein genug, um im Repository zu liegen.  Der IFC-Vertrag wird an einem hier
 mit ifcopenshell gebauten IFC getestet und, wenn das lokale Beispielprojekt
 vorhanden ist, an der echten Kette von Anfang bis Ende.
 
-Ausführen aus dem Ordner IFCMapping:  python -m unittest discover
+Ausführen aus dem Ordner ifcMapping:  python -m unittest discover
 """
 
 from __future__ import annotations

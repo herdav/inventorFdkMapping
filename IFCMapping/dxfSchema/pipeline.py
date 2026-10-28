@@ -1,6 +1,6 @@
 """
 Die Einstiegspunkte, gemeinsam genutzt von Kommandozeile, eigenständigem
-Fenster und IFCMapping-App: eine Zeichnung in ein Schema lesen und das Ganze
+Fenster und ifcMapping-App: eine Zeichnung in ein Schema lesen und das Ganze
 ausführen.
 """
 

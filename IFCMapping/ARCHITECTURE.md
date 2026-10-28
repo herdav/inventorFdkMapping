@@ -1,4 +1,4 @@
-# IFCMapping — Architektur und Schnittstellen
+# ifcMapping — Architektur und Schnittstellen
 
 Wie die Anwendung und ihre drei Pakete zusammenpassen, welche Dateien und
 Python-Objekte die Nahtstellen zwischen ihnen bilden und was vor einer
@@ -9,7 +9,7 @@ was hier steht.
 ## 1. Pakete und die Abhängigkeitsregel
 
 ```
-ifcmapping.py ── app/ ───┬──▶ dxfSchema/      ──┐
+main.py ── app/ ───┬──▶ dxfSchema/      ──┐
                          ├──▶ fdkMapping/     ──┼──▶ common/
                          └──▶ ifcSimulation/  ──┘
 ```
@@ -33,7 +33,7 @@ treffen.  Jedes Paket läuft für sich:
 | fdkMapping | `python -m fdkMapping model.ifc --plant plant.yaml` | `python fdkMapping/fdkMappingGui.py` | `fdkMapping/fdkMapping.py` |
 | ifcSimulation | `python -m ifcSimulation model_fdk.ifc` | `python ifcSimulation/ifcSimulationGui.py` | `ifcSimulation/ifcSimulation.py` |
 
-Die Befehle laufen aus dem Ordner `IFCMapping`; die Starter setzen diesen
+Die Befehle laufen aus dem Ordner `ifcMapping`; die Starter setzen diesen
 Ordner selbst auf `sys.path`.
 
 ## 2. Der Datenfluss: Dateien sind die Schnittstellen
@@ -350,7 +350,7 @@ die Fixture oder den Builder in `tests/test_contracts.py` nachführen, die
 Tabelle hier nachführen, alles laufen lassen:
 
 ```
-cd IFCMapping
+cd ifcMapping
 python -m unittest discover          # Verträge, Schnittstellen, Projektstatus, Simulation, GUI-Smoke
 python -m pyflakes app common dxfSchema fdkMapping ifcSimulation tests
 python -m dxfSchema --help && python -m fdkMapping --help && python -m ifcSimulation --help

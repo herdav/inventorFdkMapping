@@ -1,4 +1,4 @@
-# IFCMapping — Überblick
+# ifcMapping — Überblick
 
 Die Kurzfassung der fünf READMEs dieses Ordners: die Anwendung, die drei
 Pakete, aus denen sie besteht, und die Varianten, die die Konventionen
@@ -26,8 +26,8 @@ Rechner.
 
 ```
 pip install -r requirements.txt
-python ifcmapping.py                        # Startseite mit allen Projekten
-python ifcmapping.py projects/<name>        # ein Projekt direkt öffnen
+python main.py                        # Startseite mit allen Projekten
+python main.py projects/<name>        # ein Projekt direkt öffnen
 ```
 
 Die Anwendung öffnet auf ihrer Startseite.  `Neues Projekt` fragt nach Name,

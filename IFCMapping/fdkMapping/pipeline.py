@@ -1,6 +1,6 @@
 """
 run_mapping(): das ganze Mapping in neun Schritten, gemeinsam genutzt von der
-Kommandozeile, dem eigenständigen Fenster und der IFCMapping-App.
+Kommandozeile, dem eigenständigen Fenster und der ifcMapping-App.
 """
 
 from __future__ import annotations

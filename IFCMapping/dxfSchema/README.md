@@ -3,7 +3,7 @@
 Liest ein Einlinienschema einer Anlage als DXF und leitet seine Topologie her:
 welcher Schalter welchen Sektor speist, wo ein Streckentrenner trennt.
 Daraus schreibt es die `plant.yaml`, die fdkMapping liest.  Schritt 1 von
-IFCMapping, läuft auch für sich.
+ifcMapping, läuft auch für sich.
 
 ```
 python -m dxfSchema input/plan.dxf                       # schreibt nach dxfSchema/out/

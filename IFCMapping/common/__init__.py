@@ -1,5 +1,5 @@
 """
-common — das Wenige, das alle Schritte von IFCMapping teilen.
+common — das Wenige, das alle Schritte von ifcMapping teilen.
 
     report.py     Report: sammelt Schritte, Hinweise, Warnungen und Fehler und meldet sie laufend
     variant.py    Variant: die Konventionen eines Anlagentyps, gelesen aus variant.yaml

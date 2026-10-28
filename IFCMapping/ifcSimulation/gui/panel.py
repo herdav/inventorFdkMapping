@@ -7,7 +7,7 @@ einem eigenen Fenster stehen, der Prüfbericht tut das immer; beide bleiben
 neben dem Panel offen.
 
 Dateien kennt es nur über load_ifc(), load_json() und set_ids(); das
-eigenständige Fenster und die IFCMapping-App legen ihre eigenen Dateizeilen
+eigenständige Fenster und die ifcMapping-App legen ihre eigenen Dateizeilen
 darum und entscheiden, wohin ein Szenario oder ein Bericht geschrieben und wie
 die IDS geöffnet wird.  Was es ihnen meldet:
 

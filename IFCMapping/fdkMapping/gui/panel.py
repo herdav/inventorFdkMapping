@@ -3,7 +3,7 @@ MappingPanel: die Bedienung des Laufs, der Bericht, der plant.yaml-Editor,
 der Modellbaum (das Eingangs-IFC, wie es ankommt, um einen Befund zu einem
 Teil zurückzuverfolgen) und die model.json, die der Lauf schrieb, roh und als
 Adjazenz.  Dateien kennt es nur über configure(); das eigenständige Fenster
-und die IFCMapping-App legen ihre eigenen Dateizeilen darum.
+und die ifcMapping-App legen ihre eigenen Dateizeilen darum.
 """
 
 from __future__ import annotations

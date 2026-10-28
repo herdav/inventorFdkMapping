@@ -49,7 +49,7 @@ class StartPage(QtWidgets.QWidget):
         column = QtWidgets.QVBoxLayout(top)
         column.setContentsMargins(24, 16, 24, 18)
         column.setSpacing(12)
-        column.addWidget(Header("IFCMapping"))
+        column.addWidget(Header("ifcMapping"))
         self.flow = FlowDiagram()
         column.addWidget(self.flow)
         layout.addWidget(top)

@@ -2,7 +2,7 @@
 model.json: der Portgraph im Contract von ifcSimulation
 («ifcSimulation-model/1»), dieselbe Struktur, die der IFC-Leser von
 ifcSimulation aus dem angereicherten IFC herleitet.  Der Simulationsschritt
-von IFCMapping liest sie, wie er das IFC liest.
+von ifcMapping liest sie, wie er das IFC liest.
 
     model         name, units, geometry ("ifc": die Netze kommen aus dem IFC)
     elements[]    gid, name, type, fdk, class, predefined, switchable,

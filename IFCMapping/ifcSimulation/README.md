@@ -3,7 +3,7 @@
 Die Schaltsimulation als Python-Paket: das angereicherte IFC lesen, den
 Portgraphen bauen, die Erreichbarkeit berechnen, Elemente über Linsen
 einfärben, das Modell gegen eine IDS prüfen und all das in einer 3D-Ansicht
-mit Strukturbaum und Inspektor zeigen.  Schritt 3 von IFCMapping, läuft auch
+mit Strukturbaum und Inspektor zeigen.  Schritt 3 von ifcMapping, läuft auch
 für sich.
 
 ```

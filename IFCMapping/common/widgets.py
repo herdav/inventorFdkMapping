@@ -1,5 +1,5 @@
 """
-widgets — die kleinen Bausteine, die alle Fenster von IFCMapping teilen:
+widgets — die kleinen Bausteine, die alle Fenster von ifcMapping teilen:
 Beschriftungen mit einer Rolle, ein Kippschalter, Chips, ein umbrechendes
 Layout, ein scrollender Dialog und ein Weg, eine Datei mit dem System zu
 öffnen.  Nichts hier weiss von Projekten, Schritten oder Modellen; das lebt in

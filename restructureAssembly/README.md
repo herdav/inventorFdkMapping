@@ -164,8 +164,8 @@ Schaltposten.iam                        Schaltposten_no_phantoms.iam
   SA_1 SS_1 FS_* FD_* ST_AB               ST_AB
 ```
 
-Das sind genau die Namen, die IFCMapping erwartet (`S_<n>`, `MA_<n>`, `G_<n>`,
-siehe `IFCMapping/variants/schaltposten/variant.yaml`).  Ein neuer Bauteiltyp
+Das sind genau die Namen, die ifcMapping erwartet (`S_<n>`, `MA_<n>`, `G_<n>`,
+siehe `ifcMapping/variants/schaltposten/variant.yaml`).  Ein neuer Bauteiltyp
 braucht einen Eintrag in `PrefixByFile`, sonst nichts.
 
 ---

@@ -1,5 +1,5 @@
 """
-app — die Desktop-Anwendung IFCMapping: ein Fenster, mehrere Projekte, drei
+app — die Desktop-Anwendung ifcMapping: ein Fenster, mehrere Projekte, drei
 Schritte pro Projekt.
 
     main.py         startet die Anwendung

@@ -29,7 +29,7 @@ class MainWindow(QtWidgets.QMainWindow):
     def __init__(self, workspace: Workspace) -> None:
         super().__init__()
         self.workspace = workspace
-        self.setWindowTitle("IFCMapping")
+        self.setWindowTitle("ifcMapping")
         self.resize(1560, 960)
         geometry = workspace.geometry()
         if geometry is not None:
@@ -72,7 +72,7 @@ class MainWindow(QtWidgets.QMainWindow):
         help_menu.addAction("&Architektur und Schnittstellen",
                             lambda: open_path(self, ROOT / "ARCHITECTURE.md"))
         help_menu.addSeparator()
-        help_menu.addAction("&Über IFCMapping", self.about)
+        help_menu.addAction("&Über ifcMapping", self.about)
 
     # ── Projekte ──────────────────────────────────────────────────────────────
 
@@ -199,10 +199,10 @@ class MainWindow(QtWidgets.QMainWindow):
         self.tests_window.run()
 
     def about(self) -> None:
-        """Der Dialog «Über IFCMapping»."""
+        """Der Dialog «Über ifcMapping»."""
         QtWidgets.QMessageBox.about(
-            self, "Über IFCMapping",
-            "<b>IFCMapping</b><br>Vom einpoligen Anlagenschema über den IFC-Export aus Revit "
+            self, "Über ifcMapping",
+            "<b>ifcMapping</b><br>Vom einpoligen Anlagenschema über den IFC-Export aus Revit "
             "zum angereicherten IFC4.3-Modell nach dem SBB-Fachdatenkatalog, mit Schaltsimulation "
             "und Prüfung gegen eine IDS.<br><br>Zertifikatsarbeit CAS Digital Construction. "
             "Alles bleibt auf dem Rechner.")
@@ -218,11 +218,11 @@ class MainWindow(QtWidgets.QMainWindow):
         """Fenstertitel und Menü nach dem gewählten Reiter."""
         if index == 0:
             self.start.refresh()
-            self.setWindowTitle("IFCMapping")
+            self.setWindowTitle("ifcMapping")
         else:
             view = self.tabs.widget(index)
             if isinstance(view, ProjectView):
-                self.setWindowTitle(f"IFCMapping: {view.project.name}")
+                self.setWindowTitle(f"ifcMapping: {view.project.name}")
         if hasattr(self, "close_action"):
             self.close_action.setEnabled(index > 0)
 

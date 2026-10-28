@@ -1,8 +1,8 @@
 """
-Startet IFCMapping.
+Startet ifcMapping.
 
-    python ifcmapping.py                         # die Startseite
-    python ifcmapping.py projects/Testanlage-1   # öffnet zusätzlich dieses Projekt
+    python main.py                         # die Startseite
+    python main.py projects/Testanlage-1   # öffnet zusätzlich dieses Projekt
 """
 
 from __future__ import annotations
@@ -30,8 +30,8 @@ def main(argv: list[str] | None = None) -> int:
     QtGui.QSurfaceFormat.setDefaultFormat(fmt)
 
     app = QtWidgets.QApplication(argv)
-    app.setApplicationName("IFCMapping")
-    app.setOrganizationName("IFCMapping")
+    app.setApplicationName("ifcMapping")
+    app.setOrganizationName("ifcMapping")
     apply_dark_theme(app)
 
     if not find_variants():

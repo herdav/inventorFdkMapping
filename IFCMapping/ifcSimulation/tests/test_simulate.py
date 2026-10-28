@@ -5,7 +5,7 @@ ein IfcSwitchingDevice / SWITCHDISCONNECTOR, wie der Katalog OBJ_FS_27
 abbildet, aber ohne Messer («Trennmesser eingebaut» = FALSE), so wie das
 Mapping ihn schreibt: `insulating`, keine Stellung, leitet nie.
 
-    python -m unittest ifcSimulation.tests.test_simulate      (aus IFCMapping/)
+    python -m unittest ifcSimulation.tests.test_simulate      (aus ifcMapping/)
 """
 
 from __future__ import annotations

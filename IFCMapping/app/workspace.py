@@ -19,7 +19,7 @@ class Workspace:
     """Die gemerkten Projekte und die Fenstergeometrie, in QSettings abgelegt."""
 
     def __init__(self) -> None:
-        self.settings = QtCore.QSettings("IFCMapping", "IFCMapping")
+        self.settings = QtCore.QSettings("ifcMapping", "ifcMapping")
 
     def recent(self) -> list[Path]:
         """Die zuletzt geöffneten Projekte, soweit es sie noch gibt."""
