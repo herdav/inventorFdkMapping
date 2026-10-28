@@ -181,8 +181,7 @@ the variant names as reference; it is not part of the repository.
 
 ## model.json
 
-The port graph in the contract `railbim-model/1`, as railbim and the web
-app read it:
+The port graph in the contract `railbim-model/1`, as railbim reads it:
 
 | Field | Content |
 |---|---|

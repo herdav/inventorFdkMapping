@@ -1,6 +1,6 @@
 """
-SimulationPanel: the switching simulation and the IDS check in one widget,
-the railBIM web app without the browser.  Left the views (lenses), the
+SimulationPanel: the switching simulation and the IDS check in one widget.
+Left the views (lenses), the
 switches, the sectors and the check; in the middle the 3D view, and below
 it the logic table when it is docked; right the structure of the IFC and
 the inspector.  The logic table can also live in a window of its own, and

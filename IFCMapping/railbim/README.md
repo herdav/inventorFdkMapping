@@ -1,6 +1,6 @@
 # railbim — switching simulation and IDS check
 
-The switching simulation of the railBIM web app as a Python package: read
+The switching simulation as a Python package: read
 the enriched IFC, build the port graph, compute reachability, colour
 elements through lenses, check the model against an IDS, and show all of
 it in a 3D view with structure tree and inspector.  Step 3 of IFCMapping,

@@ -59,7 +59,7 @@ Inside a project the app keeps them here:
 | `config/plant.yaml` | dxfSchema (step 1), the editor in step 2 | fdkMapping |
 | `out/schema/*` | dxfSchema | nobody, documentation |
 | `out/mapping/<model>_fdk.ifc` | fdkMapping | railbim |
-| `out/mapping/model.json` | fdkMapping | railbim (defaultState), the web app |
+| `out/mapping/model.json` | fdkMapping | railbim (defaultState) |
 | `out/mapping/bericht.md` | fdkMapping | nobody |
 | `out/simulation/szenario.json` | app (step 3) | app (step 3) |
 | `out/simulation/pruefung.json`, `pruefbericht.md` | app (step 3) | app (step 3) |
@@ -114,10 +114,10 @@ Rules:
 
 Fixture: `tests/fixtures/plant.yaml`.
 
-## 4. Contract B: `model.json`, schema `railbim-model/1` (fdkMapping → railbim, web app)
+## 4. Contract B: `model.json`, schema `railbim-model/1` (fdkMapping → railbim)
 
 Written by `fdkMapping.modeljson.build_model_json`, read by
-`railbim.modeljson.load_model_json` and by the railBIM web app.  The schema
+`railbim.modeljson.load_model_json`.  The schema
 name is one constant on each side (`SCHEMA`), and the test
 `ModelJsonContract` keeps them equal.
 

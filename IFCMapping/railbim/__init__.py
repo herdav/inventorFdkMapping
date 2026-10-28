@@ -1,6 +1,5 @@
 """
-railbim — the switching simulation of the railBIM web app, as a Python
-package without a browser.  Reads the enriched IFC (or a model.json), builds
+railbim — the switching simulation as a Python package.  Reads the enriched IFC (or a model.json), builds
 the port graph, runs the two-valued reachability, colours through lenses and
 checks the model against an IDS.
 
@@ -17,7 +16,7 @@ checks the model against an IDS.
     gui/          SimulationPanel and the standalone window (railbimGui.py)
     tests/        the simulation tests against testanlage.json
 
-The graph rules are the ones of the web app: gid is the only key, power and
+The graph rules: gid is the only key, power and
 control never touch, the simulation is two-valued, a sector is live exactly
 when its origin port is reachable, an insulator never conducts.
 """

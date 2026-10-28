@@ -6,10 +6,6 @@ __pycache__/
 venv/
 .pytest_cache/
 
-# --- Node ---
-node_modules/
-npm-debug.log*
-
 # --- .NET / Visual Studio ---
 bin/
 obj/
@@ -17,43 +13,38 @@ obj/
 *.user
 *.suo
 
-# --- Tooling for agents and assistants ---
-# Working instructions and session data, not project content.
+# --- Werkzeuge für Agenten und Assistenten ---
+# Arbeitsanweisungen und Sitzungsdaten, kein Projektinhalt.
 .claude/
 CLAUDE.md
 CONTEXT.md
 **/.github/copilot-instructions.md
 
-# --- Development environments ---
+# --- Entwicklungsumgebungen ---
 .vscode/
 .idea/
 .github/
 
-# --- Local helper scripts, not project content ---
+# --- Lokale Hilfsskripte, kein Projektinhalt ---
 helpers/
 
-# --- Secrets and credentials ---
-.htpasswd
+# --- Geheimnisse und Zugangsdaten ---
 .env
 .env.*
 *.key
 *.pem
 
-# --- Server configuration ---
-# Belongs on the server, not in the repository.
-.htaccess
-
-# --- Project data ---
-# Models and catalogues stay on the machine.
+# --- Projektdaten ---
+# Modelle und Kataloge bleiben auf dem Rechner.
 *.ifc
 *.xlsx
 
-# --- Logs and temporary files ---
+# --- Logs und temporäre Dateien ---
 *.log
 *.tmp
 *.bak
 
-# --- Operating system ---
+# --- Betriebssystem ---
 .DS_Store
 Thumbs.db
 desktop.ini
