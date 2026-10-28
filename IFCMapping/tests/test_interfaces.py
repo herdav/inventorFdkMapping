@@ -1,10 +1,10 @@
 """
-The Python interfaces the app relies on, as tests: the three panels with
-their signals and methods, the conventions of each package, the shared
-common/ modules.  ARCHITECTURE.md lists the same names; when one of them
-changes, this test fails before the app does.
+Die Python-Schnittstellen, auf die sich die App verlässt, als Tests: die drei
+Panels mit ihren Signalen und Methoden, die Konventionen jedes Pakets, die
+gemeinsamen Module in common/.  ARCHITECTURE.md nennt dieselben Namen; ändert
+sich einer, schlägt dieser Test fehl, bevor die App es tut.
 
-Nothing here creates a widget, so the tests run without a display.
+Nichts hier erzeugt ein Widget, darum laufen die Tests ohne Bildschirm.
 """
 
 from __future__ import annotations
@@ -18,12 +18,14 @@ from common.variant import Variant
 
 
 def names_of(signature: inspect.Signature) -> list[str]:
+    """Die Parameternamen einer Signatur ohne self."""
     return [p for p in signature.parameters if p != "self"]
 
 
 class PanelInterfaces(unittest.TestCase):
 
     def check(self, cls, signals: dict[str, int], methods: dict[str, list[str]]) -> None:
+        """Prüft, dass cls diese Signale hat und die Methoden mit diesen ersten Parametern."""
         for name, arity in signals.items():
             signal = getattr(cls, name, None)
             self.assertIsInstance(signal, QtCore.Signal, f"{cls.__name__}.{name} is not a Signal")

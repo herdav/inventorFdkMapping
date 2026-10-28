@@ -1,10 +1,10 @@
 """
-Smoke tests of the user interface on Qt's offscreen platform: the three
-panels build, a model loads into step 3 and reacts to a switch, the
-configuration page edits a copy, the start page lists a project and
-paints its flow diagram.  No window is shown; QT_QPA_PLATFORM=offscreen
-is set here before the application exists, so these tests run wherever
-the others run.
+Smoke-Tests der Oberfläche auf der offscreen-Plattform von Qt: Die drei Panels
+lassen sich bauen, ein Modell lädt in Schritt 3 und reagiert auf einen
+Schalter, die Seite Konfiguration bearbeitet eine Kopie, die Startseite listet
+ein Projekt und zeichnet ihr Ablaufdiagramm.  Kein Fenster wird gezeigt;
+QT_QPA_PLATFORM=offscreen wird hier gesetzt, bevor die Anwendung entsteht, so
+laufen diese Tests überall, wo die anderen laufen.
 """
 
 from __future__ import annotations
@@ -27,6 +27,7 @@ from tests.test_contracts import build_ifc  # noqa: E402
 
 
 def application() -> QtWidgets.QApplication:
+    """Die eine QApplication der Tests, beim ersten Aufruf mit OpenGL-Format und Theme angelegt."""
     app = QtWidgets.QApplication.instance()
     if app is None:
         fmt = QtGui.QSurfaceFormat()
@@ -53,8 +54,8 @@ class Panels(unittest.TestCase):
         cls.tmp.cleanup()
 
     def test_mapping_panel_shows_the_model(self) -> None:
-        """The Modell tab of step 2: the IFC as types and occurrences, what
-        plant.yaml names that the model lacks, filter and selection."""
+        """Der Reiter Modell von Schritt 2: das IFC als Typen und Vorkommen, was
+        plant.yaml nennt, das Modell aber nicht hat, Filter und Auswahl."""
         from fdkMapping.gui.panel import MappingPanel
         found = [v for v in find_variants() if v.id == "schaltposten"]
         if not found:
@@ -139,10 +140,10 @@ class Panels(unittest.TestCase):
             self.assertEqual(result.total, len(panel.ids.specs))
 
     def test_logic_table_sets_the_panel_docks_and_stays_open(self) -> None:
-        """A row of the logic table is set in the panel, the table stays
-        open and follows a switch moved in the panel; it docks below the 3D
-        view and goes back into its window.  A pause over an element in the
-        3D view shows its designation and nothing else."""
+        """Eine Zeile der Logiktabelle wird im Panel eingestellt, die Tabelle bleibt
+        offen und folgt einem im Panel bewegten Schalter; sie dockt unter der
+        3D-Ansicht an und geht zurück in ihr Fenster.  Eine Pause über einem Element
+        in der 3D-Ansicht zeigt seine Bezeichnung und sonst nichts."""
         from PySide6 import QtCore
         from ifcSimulation.gui.panel import SimulationPanel
         from ifcSimulation.simulate import row_of
@@ -186,8 +187,8 @@ class Panels(unittest.TestCase):
         self.assertFalse(panel.logic_table_shown)
 
     def test_an_object_type_can_be_shown_alone(self) -> None:
-        """A click on a type in the legend paints that type in its colour
-        and every other part grey; a second click shows all again."""
+        """Ein Klick auf einen Typ in der Legende malt diesen Typ in seiner Farbe und
+        jedes andere Teil grau; ein zweiter Klick zeigt wieder alle."""
         from ifcSimulation.gui.controls import LegendRow
         from ifcSimulation.gui.panel import SimulationPanel
         from ifcSimulation.lenses import type_key
@@ -210,8 +211,8 @@ class Panels(unittest.TestCase):
         self.assertEqual(lens.paint(other, panel.context)[0], panel.context.type_colour(type_key(other)))
 
     def test_schema_panel_shows_its_graph(self) -> None:
-        """The Graph tab of step 1: the wiring derived from the drawing as
-        adjacency list and matrix; one network, so nothing to choose."""
+        """Der Reiter Graph von Schritt 1: die aus der Zeichnung hergeleitete
+        Verdrahtung als Adjazenzliste und -matrix; ein Netz, also nichts zu wählen."""
         from common.graph import adjacency_of
         from dxfSchema.gui.panel import SchemaPanel
         from dxfSchema.wiring import edges_of
@@ -226,9 +227,9 @@ class Panels(unittest.TestCase):
         self.assertEqual(graph.matrix.rowCount(), len(parts.nodes))
 
     def test_mapping_panel_shows_model_json_and_its_adjacency(self) -> None:
-        """The model.json tab of step 2: the file raw, the wiring as
-        adjacency list and matrix of the parts or the ports; the columns
-        of the model tree can all be drawn by hand."""
+        """Der Reiter model.json von Schritt 2: die Datei roh, die Verdrahtung als
+        Adjazenzliste und -matrix der Bauteile oder der Ports; die Spalten des
+        Modellbaums lassen sich alle von Hand ziehen."""
         import shutil
         from common.widgets import ToggleSwitch
         from fdkMapping.adjacency import adjacency
@@ -338,9 +339,9 @@ class Pages(unittest.TestCase):
         self.assertGreater(image.width(), 100)
 
     def test_the_flow_diagram_explains_its_boxes(self) -> None:
-        """Every box has a description and every description a box; the
-        box under the pointer lights up, a click opens one window whose
-        text follows the next click.  The header has no subtitle."""
+        """Jedes Feld hat eine Beschreibung und jede Beschreibung ein Feld; das Feld
+        unter dem Mauszeiger leuchtet auf, ein Klick öffnet ein Fenster, dessen Text
+        dem nächsten Klick folgt.  Der Kopf hat keinen Untertitel."""
         from PySide6 import QtCore
         from app.flowtexts import DETAILS
         from app.startpage import StartPage
@@ -386,9 +387,9 @@ class Pages(unittest.TestCase):
         self.assertFalse(dialog.delete_button.isEnabled())
 
     def test_a_project_can_be_deleted_from_the_start_page(self) -> None:
-        """Forgetting only applies to projects from elsewhere (projects/ is
-        scanned every time); deleting removes the folder after one question
-        and takes it off the list."""
+        """Vergessen gilt nur für Projekte von anderswo (projects/ wird jedes Mal
+        durchsucht); Löschen entfernt den Ordner nach einer Rückfrage und nimmt ihn
+        von der Liste."""
         from unittest import mock
         from app.project import PROJECTS_DIR
         from app.window import MainWindow
@@ -412,10 +413,10 @@ class Pages(unittest.TestCase):
         self.assertEqual(window.start.list.count(), 0)
 
     def test_step_three_takes_an_ids_of_its_own(self) -> None:
-        """Step 3 checks against the variant's IDS until the project takes
-        its own: the default opens read-only, copying it puts a writable
-        copy under config/ids/ in force, and going back restores the
-        default in the panel and in the open editor."""
+        """Schritt 3 prüft gegen die IDS der Variante, bis das Projekt eine eigene
+        nimmt: Die Vorgabe öffnet schreibgeschützt, Kopieren setzt eine beschreibbare
+        Kopie unter config/ids/ in Kraft, und zurück stellt die Vorgabe im Panel und
+        im offenen Editor wieder her."""
         from app.projectview import ProjectView
         view = ProjectView(self.project, variants.resolve_variant(self.project))
         page = view.pages["simulation"]
@@ -444,7 +445,7 @@ class Pages(unittest.TestCase):
 
 
 class StubWorkspace:
-    """A workspace without QSettings: the folders it is given, nothing else."""
+    """Ein Workspace ohne QSettings: die Ordner, die er bekommt, sonst nichts."""
 
     def __init__(self, folders):
         self.folders = list(folders)

@@ -1,7 +1,8 @@
 """
-The step status of a project: done, stale, open, and how a change upstream
-reaches the steps below.  And the configuration a project runs on: the
-default under variants/, or its own copy under config/variant/.
+Der Schrittstatus eines Projekts: erledigt, veraltet, offen, und wie eine
+Änderung weiter oben die Schritte darunter erreicht.  Dazu die Konfiguration,
+mit der ein Projekt läuft: die Vorgabe unter variants/ oder die eigene Kopie
+unter config/variant/.
 """
 
 from __future__ import annotations
@@ -33,6 +34,7 @@ class StepStatus(unittest.TestCase):
         self.tmp.cleanup()
 
     def complete_all(self) -> None:
+        """Schliesst alle drei Schritte mit kleinen Platzhalterdateien ab."""
         p = self.project
         p.plant_path.write_text("plant: {name: x}\n", encoding="utf-8")
         p.complete_step("schema", "s")
@@ -45,6 +47,7 @@ class StepStatus(unittest.TestCase):
         p.refresh_status()
 
     def states(self) -> dict:
+        """Der Status aller Schritte als dict."""
         return {s: self.project.status_of(s) for s in self.project.steps}
 
     def test_fresh_project_is_open(self) -> None:
@@ -94,13 +97,13 @@ class StepStatus(unittest.TestCase):
         self.assertEqual(again.status_of("mapping"), "done")
 
     def test_the_configuration_counts_for_every_step(self) -> None:
-        """Steps 1 and 2 read variant.yaml, step 2 mapping.csv, step 3 the
-        IDS: a change there is a change upstream."""
+        """Schritt 1 und 2 lesen variant.yaml, Schritt 2 mapping.csv, Schritt 3 die
+        IDS: Eine Änderung dort ist eine Änderung weiter oben."""
         self.complete_all()
         for step, keys in (("schema", {"variant"}), ("mapping", {"variant", "table"}),
                            ("simulation", {"variant", "ids"})):
             self.assertTrue(keys <= set(self.project.steps[step].fingerprint), step)
-        variants.adopt(self.project)                 # a copy with the same content
+        variants.adopt(self.project)                 # eine Kopie mit gleichem Inhalt
         self.project.refresh_status()
         self.assertEqual(set(self.states().values()), {"done"}, "the copy changes nothing yet")
         table = self.project.load_variant().file("mapping", "table")
@@ -122,8 +125,8 @@ class StepStatus(unittest.TestCase):
 
 
 class ProjectIds(unittest.TestCase):
-    """The IDS of step 3: the configuration's until the project takes one
-    of its own, which lives under config/ids/ and is named in project.json."""
+    """Die IDS von Schritt 3: die der Konfiguration, bis das Projekt eine eigene
+    nimmt, die unter config/ids/ liegt und in project.json genannt ist."""
 
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
