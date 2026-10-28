@@ -11,7 +11,7 @@ fit together technically, and what the contracts between them are, is in
 | [README.md](README.md) | the application: three steps, projects, snapshots, variants, tests |
 | [dxfSchema/README.md](dxfSchema/README.md) | step 1: the drawing (DXF) becomes a topology and `plant.yaml` |
 | [fdkMapping/README.md](fdkMapping/README.md) | step 2: the Revit IFC becomes an IFC4.3 model according to the FDK |
-| [railbim/README.md](railbim/README.md) | step 3: simulation, 3D view, IDS check |
+| [ifcSimulation/README.md](ifcSimulation/README.md) | step 3: simulation, 3D view, IDS check |
 | [variants/README.md](variants/README.md) | the defaults per plant type and a project's own copy |
 
 ## What the application does
@@ -190,14 +190,14 @@ computes everything, checks the configuration against the model and writes
 nothing.
 
 Produced: `<name>_fdk.ifc`, `model.json` (the port graph in the contract
-`railbim-model/1`) and `bericht.md`.
+`ifcSimulation-model/1`) and `bericht.md`.
 
 ```
 python -m fdkMapping model.ifc --plant config/plant.yaml --dry-run
 python fdkMapping/fdkMappingGui.py
 ```
 
-## railbim — simulation and check
+## ifcSimulation — simulation and check
 
 Reads from the enriched IFC the same structure fdkMapping writes as
 `model.json`, plus the triangles for the 3D view, a flat view of every
@@ -232,9 +232,9 @@ uses one counts as untested and never as passed.  The report names the
 violating objects per rule and round-trips through JSON.
 
 ```
-python -m railbim model_fdk.ifc --open S_2
-python -m railbim model_fdk.ifc --ids rules.ids --report pruefbericht.md
-python railbim/railbimGui.py
+python -m ifcSimulation model_fdk.ifc --open S_2
+python -m ifcSimulation model_fdk.ifc --ids rules.ids --report pruefbericht.md
+python ifcSimulation/ifcSimulationGui.py
 ```
 
 The exit code is 1 when the model cannot be read, 2 when the check finds
@@ -274,7 +274,7 @@ python -m unittest discover
 runs the contract tests (`plant.yaml`, `model.json`, the enriched IFC,
 `variant.yaml`, and that `mapping.csv` agrees with the IDS), the interface
 tests, the step status and configuration logic, the six simulation tests of
-railbim, the GUI smoke tests on Qt's offscreen platform, and the regression
+ifcSimulation, the GUI smoke tests on Qt's offscreen platform, and the regression
 test of step 1 on the drawings in `tests/fixtures/`.  The same suite runs
 inside the application under *Tests → Tests ausführen*;
 `python -m tests.runner` prints the run as JSON lines.

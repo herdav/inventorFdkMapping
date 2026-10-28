@@ -1,5 +1,5 @@
 {
-  "schema": "railbim-model/1",
+  "schema": "ifcSimulation-model/1",
   "model": {
     "id": "schaltposten_ifc4x3_add2",
     "name": "SP 1",

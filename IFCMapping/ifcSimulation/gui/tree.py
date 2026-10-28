@@ -10,7 +10,7 @@ from __future__ import annotations
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from common.theme import COLOURS
-from railbim.model import Node
+from ifcSimulation.model import Node
 
 GID, KIND = QtCore.Qt.ItemDataRole.UserRole, QtCore.Qt.ItemDataRole.UserRole + 1
 EXPANDED = ("spatial", "assembly", "group", "system")

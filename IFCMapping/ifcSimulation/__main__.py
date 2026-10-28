@@ -1,6 +1,6 @@
 import sys
 
-from railbim.cli import main
+from ifcSimulation.cli import main
 
 if __name__ == "__main__":
     sys.exit(main())

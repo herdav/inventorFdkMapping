@@ -20,9 +20,9 @@ from app.config.table import MappingTableEditor
 from common.editor import TextFileEditor, json_validator, yaml_validator
 from common.theme import COLOURS
 from common.widgets import muted, open_path
-from railbim.gui.dialogs import IdsRulesDialog
-from railbim.gui.idseditor import ids_validator
-from railbim.ids import parse_ids
+from ifcSimulation.gui.dialogs import IdsRulesDialog
+from ifcSimulation.gui.idseditor import ids_validator
+from ifcSimulation.ids import parse_ids
 
 LOCKED = "Vorgabe, schreibgeschützt. Zum Anpassen oben „Im Projekt anpassen“."
 

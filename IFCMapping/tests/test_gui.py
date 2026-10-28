@@ -22,7 +22,7 @@ from app.config import variants  # noqa: E402
 from app.project import Project  # noqa: E402
 from common.variant import find_variants  # noqa: E402
 from fdkMapping.config import load_mapping  # noqa: E402
-from railbim.simulate import DEAD, LIVE  # noqa: E402
+from ifcSimulation.simulate import DEAD, LIVE  # noqa: E402
 from tests.test_contracts import build_ifc  # noqa: E402
 
 
@@ -95,7 +95,7 @@ class Panels(unittest.TestCase):
         self.assertTrue(mapping.missing(), "nothing configured, so something is missing")
 
     def test_simulation_panel_loads_switches_and_remembers(self) -> None:
-        from railbim.gui.panel import SimulationPanel
+        from ifcSimulation.gui.panel import SimulationPanel
         panel = SimulationPanel()
         self.assertTrue(panel.load_ifc(self.ifc))
         self.assertEqual([lens.id for lens in panel.lenses], ["schaltzustand", "objekttyp"])
@@ -144,8 +144,8 @@ class Panels(unittest.TestCase):
         view and goes back into its window.  A pause over an element in the
         3D view shows its designation and nothing else."""
         from PySide6 import QtCore
-        from railbim.gui.panel import SimulationPanel
-        from railbim.simulate import row_of
+        from ifcSimulation.gui.panel import SimulationPanel
+        from ifcSimulation.simulate import row_of
         panel = SimulationPanel()
         self.assertTrue(panel.load_ifc(self.ifc))
         panel.show_logic_table()
@@ -188,9 +188,9 @@ class Panels(unittest.TestCase):
     def test_an_object_type_can_be_shown_alone(self) -> None:
         """A click on a type in the legend paints that type in its colour
         and every other part grey; a second click shows all again."""
-        from railbim.gui.controls import LegendRow
-        from railbim.gui.panel import SimulationPanel
-        from railbim.lenses import type_key
+        from ifcSimulation.gui.controls import LegendRow
+        from ifcSimulation.gui.panel import SimulationPanel
+        from ifcSimulation.lenses import type_key
         panel = SimulationPanel()
         self.assertTrue(panel.load_ifc(self.ifc))
         panel.set_lens("objekttyp")
@@ -242,7 +242,7 @@ class Panels(unittest.TestCase):
         graph = view.graph
         self.assertEqual(view.path, out / "model.json")
         self.assertTrue(view.refresh())
-        self.assertIn('"railbim-model/1"', view.raw.toPlainText())
+        self.assertIn('"ifcSimulation-model/1"', view.raw.toPlainText())
         self.assertEqual(graph.network.currentData(), "ELECTRICAL", "the power network first")
         parts = adjacency(view.model, "element", "ELECTRICAL")
         self.assertEqual(graph.list.rowCount(), len(parts.nodes))
@@ -263,7 +263,7 @@ class Panels(unittest.TestCase):
         self.assertTrue(all(header.sectionResizeMode(i) == interactive for i in range(4)))
 
     def test_report_stays_open_and_the_ids_button_asks_the_host(self) -> None:
-        from railbim.gui.panel import SimulationPanel
+        from ifcSimulation.gui.panel import SimulationPanel
         panel = SimulationPanel()
         self.assertTrue(panel.load_ifc(self.ifc))
         asked: list[int] = []

@@ -14,7 +14,7 @@ from unittest import mock
 from app.config import projectids, variants
 from app.history import cleanup_candidates, delete_snapshots, list_snapshots, take_snapshot
 from app.project import Project
-from railbim.ids import new_ids_text, parse_ids
+from ifcSimulation.ids import new_ids_text, parse_ids
 
 
 class StepStatus(unittest.TestCase):

@@ -7,7 +7,7 @@ that the Tests window of the app (and any script) can follow along:
     {"event": "done", "total": 48, "passed": 48, "failed": 0, "errors": 0, "skipped": 0, "seconds": 0.9}
 
     python -m tests.runner                                   # everything
-    python -m tests.runner tests.test_project railbim.tests  # only these
+    python -m tests.runner tests.test_project ifcSimulation.tests  # only these
 
 Exit code 0 when everything passed, 1 otherwise.  Anything the tests print
 themselves also lands on stdout; a reader keeps the lines that parse as

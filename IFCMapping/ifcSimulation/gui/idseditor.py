@@ -15,12 +15,12 @@ from PySide6 import QtCore, QtGui, QtWidgets
 
 from common.editor import TextFileEditor
 from common.widgets import muted
-from railbim.gui.dialogs import IdsRulesDialog
-from railbim.ids import parse_ids
+from ifcSimulation.gui.dialogs import IdsRulesDialog
+from ifcSimulation.ids import parse_ids
 
 
 def ids_validator(text: str) -> None:
-    """Raises when the text is not an IDS railbim can read."""
+    """Raises when the text is not an IDS ifcSimulation can read."""
     parse_ids(text, "IDS")
 
 

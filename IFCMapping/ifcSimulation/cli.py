@@ -1,11 +1,11 @@
 """
-Command line of railbim.
+Command line of ifcSimulation.
 
-    python -m railbim model_fdk.ifc                       # every switch in Grundstellung
-    python -m railbim model_fdk.ifc --open S_2 S_3        # with these switches open
-    python -m railbim model_fdk.ifc --ids rules.ids --report pruefbericht.md
-    python -m railbim model_fdk.ifc --dump model.json     # the graph as railbim reads it
-    python -m railbim model.json                          # without IFC and geometry
+    python -m ifcSimulation model_fdk.ifc                       # every switch in Grundstellung
+    python -m ifcSimulation model_fdk.ifc --open S_2 S_3        # with these switches open
+    python -m ifcSimulation model_fdk.ifc --ids rules.ids --report pruefbericht.md
+    python -m ifcSimulation model_fdk.ifc --dump model.json     # the graph as ifcSimulation reads it
+    python -m ifcSimulation model.json                          # without IFC and geometry
 
 Exit code 1 when the model cannot be read or a named switch does not
 exist, 2 when the IDS check finds violations.
@@ -19,13 +19,13 @@ import sys
 from pathlib import Path
 
 from common.variant import default_variant, load_variant
-from railbim.conventions import Conventions
-from railbim.graph import default_state, is_open
-from railbim.ids import parse_ids, result_markdown, run_ids
-from railbim.ifc import read_ifc
-from railbim.model import Index, natural_key
-from railbim.modeljson import adopt_default_state, load_model_json
-from railbim.simulate import LIVE, islands, simulate, switches_feeding
+from ifcSimulation.conventions import Conventions
+from ifcSimulation.graph import default_state, is_open
+from ifcSimulation.ids import parse_ids, result_markdown, run_ids
+from ifcSimulation.ifc import read_ifc
+from ifcSimulation.model import Index, natural_key
+from ifcSimulation.modeljson import adopt_default_state, load_model_json
+from ifcSimulation.simulate import LIVE, islands, simulate, switches_feeding
 
 MARK = {"pass": "ok ", "fail": "x  ", "untested": "?  "}
 
@@ -46,7 +46,7 @@ def main(argv: list[str] | None = None) -> int:
             pass
 
     parser = argparse.ArgumentParser(
-        prog="railbim",
+        prog="ifcSimulation",
         description="Switching simulation and IDS check on an enriched IFC")
     parser.add_argument("model", type=Path, help="the enriched IFC, or a model.json")
     parser.add_argument("--open", nargs="*", default=[], metavar="NAME",
@@ -57,7 +57,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--report", type=Path, metavar="MD",
                         help="write the check result as Markdown there")
     parser.add_argument("--dump", type=Path, metavar="JSON",
-                        help="write the model as railbim reads it (railbim-model/1)")
+                        help="write the model as ifcSimulation reads it (ifcSimulation-model/1)")
     parser.add_argument("--variant", type=Path, metavar="FOLDER",
                         help="variant folder with variant.yaml; default: the first under variants/")
     args = parser.parse_args(argv)

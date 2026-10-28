@@ -27,20 +27,20 @@ from PySide6 import QtCore, QtGui, QtWidgets
 
 from common.theme import COLOURS
 from common.widgets import heading
-from railbim.conventions import Conventions
-from railbim.graph import default_state
-from railbim.gui.controls import CheckCard, LensBar, PaletteChooser, SectorList, SwitchList
-from railbim.gui.dialogs import IdsReportDialog, IdsRulesDialog
-from railbim.gui.inspector import Inspector
-from railbim.gui.logictable import LogicTable, LogicTableWindow
-from railbim.gui.tree import StructureTree
-from railbim.gui.viewer import Viewer3D
-from railbim.ids import Ids, IdsResult, parse_ids, run_ids
-from railbim.ifc import read_ifc
-from railbim.lenses import DEFAULT_PALETTE, PALETTES, Context, build_lenses, palette, state_colour
-from railbim.model import Index, Loaded
-from railbim.modeljson import adopt_default_state, load_model_json
-from railbim.simulate import Simulation, simulate
+from ifcSimulation.conventions import Conventions
+from ifcSimulation.graph import default_state
+from ifcSimulation.gui.controls import CheckCard, LensBar, PaletteChooser, SectorList, SwitchList
+from ifcSimulation.gui.dialogs import IdsReportDialog, IdsRulesDialog
+from ifcSimulation.gui.inspector import Inspector
+from ifcSimulation.gui.logictable import LogicTable, LogicTableWindow
+from ifcSimulation.gui.tree import StructureTree
+from ifcSimulation.gui.viewer import Viewer3D
+from ifcSimulation.ids import Ids, IdsResult, parse_ids, run_ids
+from ifcSimulation.ifc import read_ifc
+from ifcSimulation.lenses import DEFAULT_PALETTE, PALETTES, Context, build_lenses, palette, state_colour
+from ifcSimulation.model import Index, Loaded
+from ifcSimulation.modeljson import adopt_default_state, load_model_json
+from ifcSimulation.simulate import Simulation, simulate
 
 
 class SimulationPanel(QtWidgets.QWidget):

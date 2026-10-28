@@ -17,7 +17,7 @@ it does not carry itself is taken from that default.  The application
 keeps such a copy inside a project when the project adapts its
 configuration, and never writes into variants/ itself.
 
-The packages dxfSchema, fdkMapping and railbim each build their own small
+The packages dxfSchema, fdkMapping and ifcSimulation each build their own small
 conventions object from a Variant (see their conventions.py) and fall back
 to built-in defaults when they run without one.
 """

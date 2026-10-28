@@ -1,6 +1,6 @@
 """
 Simulation: two-valued reachability over the port graph, the same rules as
-railbim.simulate.  A switch is an internal edge that exists while it is
+ifcSimulation.simulate.  A switch is an internal edge that exists while it is
 closed; a separator has no internal edge at all, it never conducts;
 everything reachable from the feed ports is live.
 """

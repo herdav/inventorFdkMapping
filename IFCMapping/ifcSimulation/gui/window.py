@@ -1,5 +1,5 @@
 """
-The standalone window of railbim: a model row and an IDS row above the
+The standalone window of ifcSimulation: a model row and an IDS row above the
 SimulationPanel, report and image buttons below.  The IDS opens in an
 editor of its own; the IDS of a variant stays as it is there, a changed
 copy is saved elsewhere.
@@ -14,12 +14,12 @@ from PySide6 import QtGui, QtWidgets
 
 from common.theme import COLOURS, apply_dark_theme
 from common.variant import VARIANTS_DIR, default_variant
-from railbim.conventions import Conventions
-from railbim.gui.dialogs import save_image_dialog
-from railbim.gui.idseditor import IdsEditor
-from railbim.gui.panel import SimulationPanel
-from railbim.ids import result_markdown
-from railbim.locate import DEFAULT_INPUT, DEFAULT_OUT, newest_model
+from ifcSimulation.conventions import Conventions
+from ifcSimulation.gui.dialogs import save_image_dialog
+from ifcSimulation.gui.idseditor import IdsEditor
+from ifcSimulation.gui.panel import SimulationPanel
+from ifcSimulation.ids import result_markdown
+from ifcSimulation.locate import DEFAULT_INPUT, DEFAULT_OUT, newest_model
 
 LOCKED_IDS = "Die IDS einer Variante unter variants/, hier schreibgeschützt."
 
@@ -28,7 +28,7 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def __init__(self, preset: Path | None = None) -> None:
         super().__init__()
-        self.setWindowTitle("railbim: Schaltsimulation")
+        self.setWindowTitle("ifcSimulation: Schaltsimulation")
         self.resize(1500, 920)
         self.setAcceptDrops(True)
         self.ids_editor: IdsEditor | None = None
@@ -225,8 +225,8 @@ class MainWindow(QtWidgets.QMainWindow):
     def _set_status(self, text: str, level: str) -> None:
         self.status.setText(text)
         self.status.setStyleSheet(f"color: {COLOURS.get(level, COLOURS['muted'])};")
-        self.setWindowTitle(f"railbim: {self.panel.source_name}" if self.panel.source_name
-                            else "railbim: Schaltsimulation")
+        self.setWindowTitle(f"ifcSimulation: {self.panel.source_name}" if self.panel.source_name
+                            else "ifcSimulation: Schaltsimulation")
 
     def _update_buttons(self) -> None:
         self.report_button.setEnabled(self.panel.result is not None)
@@ -261,7 +261,7 @@ def main() -> int:
     fmt.setSamples(4)
     QtGui.QSurfaceFormat.setDefaultFormat(fmt)
     app = QtWidgets.QApplication(sys.argv)
-    app.setApplicationName("railbim")
+    app.setApplicationName("ifcSimulation")
     apply_dark_theme(app)
     preset = Path(sys.argv[1]) if len(sys.argv) > 1 else None
     window = MainWindow(preset)

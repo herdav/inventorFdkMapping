@@ -5,7 +5,7 @@ IfcSwitchingDevice / SWITCHDISCONNECTOR as the catalogue maps OBJ_FS_27,
 but without a knife ("Trennmesser eingebaut" = FALSE), as the mapping
 writes it: `insulating`, no position, never conducts.
 
-    python -m unittest railbim.tests.test_simulate      (from IFCMapping/)
+    python -m unittest ifcSimulation.tests.test_simulate      (from IFCMapping/)
 """
 
 from __future__ import annotations
@@ -18,9 +18,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]))
 
-from railbim.graph import default_state          # noqa: E402
-from railbim.model import Index, natural_key     # noqa: E402
-from railbim.simulate import (DEAD, LIVE, MAX_COMBINED, OUTSIDE,  # noqa: E402
+from ifcSimulation.graph import default_state          # noqa: E402
+from ifcSimulation.model import Index, natural_key     # noqa: E402
+from ifcSimulation.simulate import (DEAD, LIVE, MAX_COMBINED, OUTSIDE,  # noqa: E402
                               combinations, islands, row_of, simulate)
 
 MODEL = json.loads((HERE / "testanlage.json").read_text(encoding="utf-8"))

@@ -16,10 +16,10 @@ from PySide6 import QtCore, QtGui, QtWidgets
 
 from common.theme import COLOURS
 from common.widgets import blend, heading, muted
-from railbim.graph import default_state
-from railbim.lenses import GREY
-from railbim.model import Index, natural_key
-from railbim.simulate import LIVE, combinations, row_of, simulate
+from ifcSimulation.graph import default_state
+from ifcSimulation.lenses import GREY
+from ifcSimulation.model import Index, natural_key
+from ifcSimulation.simulate import LIVE, combinations, row_of, simulate
 
 DEFAULT_MARK = "Grundstellung"
 Role = QtCore.Qt.ItemDataRole

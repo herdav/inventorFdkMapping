@@ -30,7 +30,7 @@ Produced:
 | File | Content |
 |---|---|
 | `<name>_fdk.ifc` | the enriched model |
-| `model.json` | the port graph in the contract `railbim-model/1`, see below |
+| `model.json` | the port graph in the contract `ifcSimulation-model/1`, see below |
 | `bericht.md` | what was done, what is missing, which check rules failed |
 
 ## The two configuration files
@@ -181,7 +181,7 @@ the variant names as reference; it is not part of the repository.
 
 ## model.json
 
-The port graph in the contract `railbim-model/1`, as railbim reads it:
+The port graph in the contract `ifcSimulation-model/1`, as ifcSimulation reads it:
 
 | Field | Content |
 |---|---|

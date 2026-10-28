@@ -5,7 +5,7 @@
 #   drawing     wie die Zeichnung (DXF) aufgebaut ist          -> dxfSchema
 #   naming      wie Bauteile und Ports heissen                 -> alle Schritte
 #   mapping     was das FDK-Mapping anlegt                     -> fdkMapping
-#   simulation  womit geprueft und gefaerbt wird               -> railbim
+#   simulation  womit geprueft und gefaerbt wird               -> ifcSimulation
 #
 # Eine weitere Variante ist ein weiterer Ordner unter variants/ mit einer
 # eigenen variant.yaml, mapping.csv und IDS.  Was hier nicht steht, nimmt

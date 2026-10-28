@@ -9,8 +9,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from railbim.graph import POWER, adjacency, is_open, reach
-from railbim.model import Index, natural_key, origin_ports
+from ifcSimulation.graph import POWER, adjacency, is_open, reach
+from ifcSimulation.model import Index, natural_key, origin_ports
 
 LIVE = "LIVE"
 DEAD = "DEAD"

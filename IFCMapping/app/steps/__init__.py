@@ -19,7 +19,7 @@ from app.project import Project
 from common.variant import Variant
 from dxfSchema.conventions import Conventions as DrawingConventions
 from fdkMapping.conventions import Conventions as MappingConventions
-from railbim.conventions import Conventions as SimConventions
+from ifcSimulation.conventions import Conventions as SimConventions
 
 
 @dataclass

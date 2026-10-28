@@ -1,4 +1,4 @@
-# railbim — switching simulation and IDS check
+# ifcSimulation — switching simulation and IDS check
 
 The switching simulation as a Python package: read
 the enriched IFC, build the port graph, compute reachability, colour
@@ -7,12 +7,12 @@ it in a 3D view with structure tree and inspector.  Step 3 of IFCMapping,
 runs on its own as well.
 
 ```
-python -m railbim model_fdk.ifc                        # sectors and switches in Grundstellung
-python -m railbim model_fdk.ifc --open S_2 ST_AB       # with these switches open
-python -m railbim model_fdk.ifc --ids rules.ids --report pruefbericht.md
-python -m railbim model_fdk.ifc --dump model.json      # the graph as railbim reads it
-python -m railbim model.json                           # without IFC and geometry
-python railbim/railbimGui.py [model_fdk.ifc]           # own window
+python -m ifcSimulation model_fdk.ifc                        # sectors and switches in Grundstellung
+python -m ifcSimulation model_fdk.ifc --open S_2 ST_AB       # with these switches open
+python -m ifcSimulation model_fdk.ifc --ids rules.ids --report pruefbericht.md
+python -m ifcSimulation model_fdk.ifc --dump model.json      # the graph as ifcSimulation reads it
+python -m ifcSimulation model.json                           # without IFC and geometry
+python ifcSimulation/ifcSimulationGui.py [model_fdk.ifc]           # own window
 ```
 
 Without `--ids` the command line takes the IDS of the variant (`--variant`,
@@ -22,10 +22,10 @@ violations.
 
 ## Where the data comes from
 
-`railbim.ifc.read_ifc()` reads from the IFC the same structure fdkMapping
-writes as `model.json` (contract `railbim-model/1`), plus the triangles per
+`ifcSimulation.ifc.read_ifc()` reads from the IFC the same structure fdkMapping
+writes as `model.json` (contract `ifcSimulation-model/1`), plus the triangles per
 element for the 3D view, a flat view of every entity for the IDS check, and
-the structure tree.  `railbim.modeljson.load_model_json()` reads a finished
+the structure tree.  `ifcSimulation.modeljson.load_model_json()` reads a finished
 `model.json`, then without geometry.
 
 | Field | IFC source |
@@ -122,7 +122,7 @@ Bedienung".
 
 ## The IDS check
 
-`railbim.ids` reads a buildingSMART *Information Delivery Specification*
+`ifcSimulation.ids` reads a buildingSMART *Information Delivery Specification*
 1.0 and holds the entities of the IFC against it.  Checked are the facets
 `entity`, `attribute` and `property` with `simpleValue`, `xs:enumeration`,
 `xs:pattern`, length and value bounds, the cardinality `required`,

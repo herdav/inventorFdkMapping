@@ -12,11 +12,11 @@ from PySide6 import QtCore, QtGui, QtWidgets
 
 from common.theme import COLOURS
 from common.widgets import ToggleSwitch, clear_layout, muted
-from railbim.graph import is_open
-from railbim.ids import Ids, IdsResult
-from railbim.lenses import GREY, PALETTES, Context, Lens, state_colour, type_key
-from railbim.model import Index, natural_key
-from railbim.simulate import LIVE, Simulation, switches_feeding
+from ifcSimulation.graph import is_open
+from ifcSimulation.ids import Ids, IdsResult
+from ifcSimulation.lenses import GREY, PALETTES, Context, Lens, state_colour, type_key
+from ifcSimulation.model import Index, natural_key
+from ifcSimulation.simulate import LIVE, Simulation, switches_feeding
 
 
 class StateDot(QtWidgets.QWidget):

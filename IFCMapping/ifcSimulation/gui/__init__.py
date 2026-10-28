@@ -1,5 +1,5 @@
 """
-The windows of railbim: SimulationPanel (viewer, controls, structure tree,
+The windows of ifcSimulation: SimulationPanel (viewer, controls, structure tree,
 inspector) and the standalone MainWindow around it.
 
     viewer      Viewer3D, QOpenGLWidget with colour-id picking
@@ -8,5 +8,5 @@ inspector) and the standalone MainWindow around it.
     controls    LensBar, SwitchList, SectorList, CheckCard
     dialogs     IdsRulesDialog, IdsReportDialog, save_image_dialog
     panel       SimulationPanel, what the app embeds
-    window      MainWindow, railbimGui.py
+    window      MainWindow, ifcSimulationGui.py
 """

@@ -18,10 +18,10 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Callable
 
-from railbim.conventions import Conventions
-from railbim.graph import POWER
-from railbim.model import origin_ports
-from railbim.simulate import DEAD, LIVE
+from ifcSimulation.conventions import Conventions
+from ifcSimulation.graph import POWER
+from ifcSimulation.model import origin_ports
+from ifcSimulation.simulate import DEAD, LIVE
 
 GREY = "#8c8f93"
 FOCUS_OTHERS = 0.3            # opacity of the other types while one is shown alone

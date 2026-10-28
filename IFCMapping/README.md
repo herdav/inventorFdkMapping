@@ -177,12 +177,12 @@ python dxfSchema/dxfSchemaGui.py
 python -m fdkMapping projects/X/input/model.ifc --plant projects/X/config/plant.yaml --dry-run
 python fdkMapping/fdkMappingGui.py
 
-python -m railbim projects/X/out/mapping/model_fdk.ifc --open S_2
-python railbim/railbimGui.py
+python -m ifcSimulation projects/X/out/mapping/model_fdk.ifc --open S_2
+python ifcSimulation/ifcSimulationGui.py
 ```
 
 What each package does is in its README: [dxfSchema](dxfSchema/README.md),
-[fdkMapping](fdkMapping/README.md), [railbim](railbim/README.md).  How
+[fdkMapping](fdkMapping/README.md), [ifcSimulation](ifcSimulation/README.md).  How
 they interact and what the interfaces between them are is in
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
@@ -195,7 +195,7 @@ python -m unittest discover
 runs the contract tests (`plant.yaml`, `model.json`, the enriched IFC,
 `variant.yaml` and that `mapping.csv` agrees with the IDS), the interface
 tests (the panels and functions the app relies on), the step status and
-configuration logic, the six simulation tests of railbim, the GUI smoke
+configuration logic, the six simulation tests of ifcSimulation, the GUI smoke
 tests, which build every panel and page on Qt's offscreen platform
 without opening a window, and the regression test of step 1 on the
 drawing in `tests/fixtures/` (the example reduced to its layer table and
@@ -218,7 +218,7 @@ common/              report, variant reader, text editor, colour theme, designat
 dxfSchema/           step 1: read the drawing (dxf/), derive the topology,
                      write plant.yaml (export/)
 fdkMapping/          step 2: enrich the IFC according to the FDK
-railbim/             step 3: port graph, simulation, 3D view, IDS check
+ifcSimulation/             step 3: port graph, simulation, 3D view, IDS check
 variants/            the defaults per plant type, never written by the app
 tests/               contract and interface tests with fixtures
 projects/            your projects (not in git)

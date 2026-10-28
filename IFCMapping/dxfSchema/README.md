@@ -64,7 +64,7 @@ on `Schaltposten`.  What the layers do not say, the geometry says.
    is `SPL_1.in`, and `SPL_1.out` delivers onto `S_1.in`.  Without the
    text the bay's own terminal is the feed-in.
 
-The simulation is the same reachability search as in railbim: ports as
+The simulation is the same reachability search as in ifcSimulation: ports as
 nodes, a closed switching device as an internal edge, breadth-first search
 from the feed ports.  The port names are the ones of the exported
 `plant.yaml`, so exactly the network fdkMapping writes into the IFC is

@@ -1,5 +1,5 @@
 """
-railbim — the switching simulation as a Python package.  Reads the enriched IFC (or a model.json), builds
+ifcSimulation — the switching simulation as a Python package.  Reads the enriched IFC (or a model.json), builds
 the port graph, runs the two-valued reachability, colours through lenses and
 checks the model against an IDS.
 
@@ -12,8 +12,8 @@ checks the model against an IDS.
                   the combinations of the logic table
     lenses        (element, context) -> colour
     ids           IDS 1.0: parse, describe, run, report, a new IDS
-    cli           python -m railbim model.ifc [--ids rules.ids]
-    gui/          SimulationPanel and the standalone window (railbimGui.py)
+    cli           python -m ifcSimulation model.ifc [--ids rules.ids]
+    gui/          SimulationPanel and the standalone window (ifcSimulationGui.py)
     tests/        the simulation tests against testanlage.json
 
 The graph rules: gid is the only key, power and
@@ -21,10 +21,10 @@ control never touch, the simulation is two-valued, a sector is live exactly
 when its origin port is reachable, an insulator never conducts.
 """
 
-from railbim.conventions import Conventions
-from railbim.graph import POWER, default_state, is_open
-from railbim.model import Index, Loaded, Node
-from railbim.simulate import DEAD, LIVE, OUTSIDE, Simulation, islands, simulate, switches_feeding
+from ifcSimulation.conventions import Conventions
+from ifcSimulation.graph import POWER, default_state, is_open
+from ifcSimulation.model import Index, Loaded, Node
+from ifcSimulation.simulate import DEAD, LIVE, OUTSIDE, Simulation, islands, simulate, switches_feeding
 
 __all__ = ["Conventions", "POWER", "default_state", "is_open", "Index", "Loaded", "Node",
            "DEAD", "LIVE", "OUTSIDE", "Simulation", "islands", "simulate",

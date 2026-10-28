@@ -1,6 +1,6 @@
 """
-model.json: the port graph in the railbim contract ("railbim-model/1"), the
-same structure the railbim reader derives from the enriched IFC.  The web
+model.json: the port graph in the ifcSimulation contract ("ifcSimulation-model/1"), the
+same structure the ifcSimulation reader derives from the enriched IFC.  The web
 app and the simulation step of IFCMapping read it as they read the IFC.
 
     model         name, units, geometry ("ifc": the meshes come from the IFC)
@@ -26,7 +26,7 @@ from common.names import known_as
 from fdkMapping.config import sources_of
 from fdkMapping.conventions import Conventions
 
-SCHEMA = "railbim-model/1"
+SCHEMA = "ifcSimulation-model/1"
 
 
 def placement_offset(placement) -> list[float]:

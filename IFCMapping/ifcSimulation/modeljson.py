@@ -1,5 +1,5 @@
 """
-model.json in the railbim-model/1 contract, as fdkMapping writes it.  No
+model.json in the ifcSimulation-model/1 contract, as fdkMapping writes it.  No
 geometry comes with it; a window then shows the graph without a 3D view.
 
 The same file, lying next to the enriched IFC, is also where the switch
@@ -12,9 +12,9 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from railbim.model import Loaded, Node
+from ifcSimulation.model import Loaded, Node
 
-SCHEMA = "railbim-model/1"
+SCHEMA = "ifcSimulation-model/1"
 REQUIRED = ("elements", "ports", "connections", "feeds", "groups")
 SIDECAR = "model.json"
 

@@ -3,8 +3,8 @@ The contracts between the three packages, as tests.  ARCHITECTURE.md names
 them; this file makes sure nobody breaks one without noticing.
 
     plant.yaml    written by dxfSchema, read by fdkMapping
-    model.json    written by fdkMapping, read by railbim (railbim-model/1)
-    enriched IFC  written by fdkMapping, read by railbim
+    model.json    written by fdkMapping, read by ifcSimulation (ifcSimulation-model/1)
+    enriched IFC  written by fdkMapping, read by ifcSimulation
     variant.yaml  read by all three through their Conventions
 
 Fixtures in tests/fixtures are real outputs of the schaltposten example,
@@ -32,14 +32,14 @@ from fdkMapping.config import (MAPPING_COLUMNS, load_mapping, load_plant, lookup
                                of_sector, sources_of, split_counter)
 from fdkMapping.conventions import Conventions as MappingConventions
 from fdkMapping import modeljson as writer
-from railbim import modeljson as reader
-from railbim.conventions import Conventions as SimConventions
-from railbim.graph import default_state
-from railbim.gui.inspector import path_to
-from railbim.ids import parse_ids, run_ids
-from railbim.ifc import read_ifc
-from railbim.model import Index
-from railbim.simulate import DEAD, LIVE, simulate
+from ifcSimulation import modeljson as reader
+from ifcSimulation.conventions import Conventions as SimConventions
+from ifcSimulation.graph import default_state
+from ifcSimulation.gui.inspector import path_to
+from ifcSimulation.ids import parse_ids, run_ids
+from ifcSimulation.ifc import read_ifc
+from ifcSimulation.model import Index
+from ifcSimulation.simulate import DEAD, LIVE, simulate
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -127,7 +127,7 @@ class LoosePortsContract(unittest.TestCase):
     """Contract A `ports` and Contract C `feeds` (R8): every connected port
     is SOURCEANDSINK, only the free ends carry a direction.  A terminal
     without a partner (the outgoing line of a supply bay) becomes a SINK
-    port, the feed-in a SOURCE, and railbim does not mistake the one for
+    port, the feed-in a SOURCE, and ifcSimulation does not mistake the one for
     the other."""
 
     def test_a_loose_port_is_a_sink_and_no_feed(self) -> None:
@@ -300,7 +300,7 @@ class SecondFeederColour(unittest.TestCase):
     def test_the_second_feeder_takes_the_sector_colour(self) -> None:
         import ifcopenshell
         import ifcopenshell.guid
-        from railbim.lenses import Context, state_colour
+        from ifcSimulation.lenses import Context, state_colour
 
         f = ifcopenshell.file(schema="IFC4X3")
 
@@ -628,7 +628,7 @@ def build_ifc(path: Path) -> None:
 
 
 class EnrichedIfcContract(unittest.TestCase):
-    """What railbim expects to find in the IFC fdkMapping writes."""
+    """What ifcSimulation expects to find in the IFC fdkMapping writes."""
 
     @classmethod
     def setUpClass(cls) -> None:
@@ -843,7 +843,7 @@ class VariantContract(unittest.TestCase):
 
 class EndToEnd(unittest.TestCase):
     """dxfSchema -> plant.yaml -> fdkMapping -> enriched IFC + model.json ->
-    railbim, on the example project.  Skipped when the project data is not
+    ifcSimulation, on the example project.  Skipped when the project data is not
     on this machine (it is not in the repository)."""
 
     def setUp(self) -> None:

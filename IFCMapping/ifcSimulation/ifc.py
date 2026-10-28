@@ -37,7 +37,7 @@ Where every field comes from:
                  IfcRelNests from the IfcProject down, plus the systems
 
 Not in the IFC, and therefore not invented here: switch positions.  Every
-switch starts closed; railbim.modeljson.adopt_default_state takes them
+switch starts closed; ifcSimulation.modeljson.adopt_default_state takes them
 from a model.json next to the file when there is one.
 """
 
@@ -46,8 +46,8 @@ from __future__ import annotations
 from collections import defaultdict
 from pathlib import Path
 
-from railbim.conventions import Conventions
-from railbim.model import Loaded, Mesh, Node
+from ifcSimulation.conventions import Conventions
+from ifcSimulation.model import Loaded, Mesh, Node
 
 try:
     import ifcopenshell
@@ -258,7 +258,7 @@ def read_ifc(path: Path, conv: Conventions | None = None,
             warnings.append("Ohne Geometrie: " + ", ".join(without))
 
     model = {
-        "schema": "railbim-model/1",
+        "schema": "ifcSimulation-model/1",
         "model": {"id": None, "name": plant_name(f, assemblies, designation) or path.stem,
                   "units": "m", "geometry": "ifc", "sourceFile": path.name,
                   "source": "Aus dem IFC gelesen (ifcopenshell)"},

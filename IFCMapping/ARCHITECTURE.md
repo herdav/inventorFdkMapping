@@ -10,7 +10,7 @@ package on its own; the tests under `tests/` enforce what is written here.
 ```
 ifcmapping.py ── app/ ───┬──▶ dxfSchema/  ──┐
                          ├──▶ fdkMapping/ ──┼──▶ common/
-                         └──▶ railbim/    ──┘
+                         └──▶ ifcSimulation/    ──┘
 ```
 
 | Package | Role | Depends on |
@@ -18,11 +18,11 @@ ifcmapping.py ── app/ ───┬──▶ dxfSchema/  ──┐
 | `common/` | report, variant reader, colour theme, generic widgets, designation helpers (`names.py`) | PySide6, pyyaml |
 | `dxfSchema/` | step 1: drawing (DXF) → topology → `plant.yaml` | `common` |
 | `fdkMapping/` | step 2: Revit IFC + `plant.yaml` → enriched IFC, `model.json` | `common`, ifcopenshell |
-| `railbim/` | step 3: enriched IFC → port graph, simulation, 3D, IDS check | `common`, ifcopenshell, numpy |
+| `ifcSimulation/` | step 3: enriched IFC → port graph, simulation, 3D, IDS check | `common`, ifcopenshell, numpy |
 | `app/` | projects, steps, snapshots; composes the three panels | everything above |
 
 The rule: **a package imports itself and `common`, nothing else.**  Never
-`dxfSchema` from `fdkMapping`, never `railbim` from `dxfSchema`.  `common`
+`dxfSchema` from `fdkMapping`, never `ifcSimulation` from `dxfSchema`.  `common`
 imports no package.  `app` is the only place where the three meet.  Each
 package runs on its own:
 
@@ -30,7 +30,7 @@ package runs on its own:
 |---|---|---|---|
 | dxfSchema | `python -m dxfSchema plan.dxf` | `python dxfSchema/dxfSchemaGui.py` | `dxfSchema/dxfSchema.py` |
 | fdkMapping | `python -m fdkMapping model.ifc --plant plant.yaml` | `python fdkMapping/fdkMappingGui.py` | `fdkMapping/fdkMapping.py` |
-| railbim | `python -m railbim model_fdk.ifc` | `python railbim/railbimGui.py` | `railbim/railbim.py` |
+| ifcSimulation | `python -m ifcSimulation model_fdk.ifc` | `python ifcSimulation/ifcSimulationGui.py` | `ifcSimulation/ifcSimulation.py` |
 
 Commands run from the `IFCMapping` folder; the launchers put that folder on
 `sys.path` themselves.
@@ -41,13 +41,13 @@ Commands run from the `IFCMapping` folder; the launchers put that folder on
 plan.dxf ─────┐
 edits.json ───┴─▶ dxfSchema ──▶ plant.yaml ───────────────┐
                      │                                    ▼
-                     └─▶ schema.json, schema.svg,     fdkMapping ──▶ <name>_fdk.ifc ──▶ railbim ──▶ pruefbericht.md
+                     └─▶ schema.json, schema.svg,     fdkMapping ──▶ <name>_fdk.ifc ──▶ ifcSimulation ──▶ pruefbericht.md
                          bericht.md                   ▲   │                            ▲   │        pruefung.json
                                                       │   └──▶ model.json ─────────────┘   │        szenario.json
                                      revit.ifc ───────┤                                    │
                                      mapping.csv ─────┘                       rules.ids ───┘
 
-variant.yaml ──▶ dxfSchema, fdkMapping, railbim (through their Conventions)
+variant.yaml ──▶ dxfSchema, fdkMapping, ifcSimulation (through their Conventions)
 ```
 
 Inside a project the app keeps them here:
@@ -58,14 +58,14 @@ Inside a project the app keeps them here:
 | `config/edits.json` | dxfSchema (SchemaPanel.save_edits) | dxfSchema |
 | `config/plant.yaml` | dxfSchema (step 1), the editor in step 2 | fdkMapping |
 | `out/schema/*` | dxfSchema | nobody, documentation |
-| `out/mapping/<model>_fdk.ifc` | fdkMapping | railbim |
-| `out/mapping/model.json` | fdkMapping | railbim (defaultState) |
+| `out/mapping/<model>_fdk.ifc` | fdkMapping | ifcSimulation |
+| `out/mapping/model.json` | fdkMapping | ifcSimulation (defaultState) |
 | `out/mapping/bericht.md` | fdkMapping | nobody |
 | `out/simulation/szenario.json` | app (step 3) | app (step 3) |
 | `out/simulation/pruefung.json`, `pruefbericht.md` | app (step 3) | app (step 3) |
 | `variants/<v>/variant.yaml`, `mapping.csv`, `*.ids` | the maintainer, never the app | all three |
 | `config/variant/` (the same three files) | app (`app.config`), the Konfiguration page | all three, instead of `variants/<v>/` while it exists |
-| `config/ids/*.ids` | app (step 3: chosen, changed or new, `app.config.projectids`) | railbim, instead of the configuration's IDS while `project.json → ids` names one |
+| `config/ids/*.ids` | app (step 3: chosen, changed or new, `app.config.projectids`) | ifcSimulation, instead of the configuration's IDS while `project.json → ids` names one |
 
 Contracts A to D below describe the four seams.  Everything else a package
 writes is its own business.
@@ -114,16 +114,16 @@ Rules:
 
 Fixture: `tests/fixtures/plant.yaml`.
 
-## 4. Contract B: `model.json`, schema `railbim-model/1` (fdkMapping → railbim)
+## 4. Contract B: `model.json`, schema `ifcSimulation-model/1` (fdkMapping → ifcSimulation)
 
 Written by `fdkMapping.modeljson.build_model_json`, read by
-`railbim.modeljson.load_model_json`.  The schema
+`ifcSimulation.modeljson.load_model_json`.  The schema
 name is one constant on each side (`SCHEMA`), and the test
 `ModelJsonContract` keeps them equal.
 
 | Field | Content |
 |---|---|
-| `schema` | `"railbim-model/1"` |
+| `schema` | `"ifcSimulation-model/1"` |
 | `model` | `id`, `name`, `units`, `geometry` (`"ifc"`: the meshes come from the IFC), `ifcSchema`, `sourceFile`, `source` |
 | `elements[]` | `gid`, `name`, `type`, `fdk` (null outside the catalogue), `class`, `predefined`, `role`, `switchable`, `insulating` (never conducts: the section insulator without a knife), `pos` |
 | `ports[]` | `id` (`S_1.in`), `gid`, `name`, `el` (element gid), `flow`, `systemType` |
@@ -132,21 +132,21 @@ name is one constant on each side (`SCHEMA`), and the test
 | `defaultState` | element gid → `"open"`; anything unnamed is closed |
 | `groups[]` | `kind: "sector"` with `originPorts` (the ports the sector is switched at; `originPort` is the first of them, kept for older readers), `busbar`, `members`, `serves`, `colour`; `kind: "drive"` with `drives`, `members`; `kind: "network"` with `members` (upstream of the sectors) and `sectors` |
 
-`railbim.modeljson.REQUIRED` names the fields a reader refuses to live
-without.  The sidecar rule: when railbim reads an IFC it looks for a
+`ifcSimulation.modeljson.REQUIRED` names the fields a reader refuses to live
+without.  The sidecar rule: when ifcSimulation reads an IFC it looks for a
 `model.json` in the same folder and, if `model.sourceFile` names the same
 model (with or without `_fdk`), takes `defaultState` from it
 (`adopt_default_state`).  The IFC itself has no switch positions.
 
 Fixture: `tests/fixtures/model.json`.
 
-## 5. Contract C: the enriched IFC (fdkMapping → railbim)
+## 5. Contract C: the enriched IFC (fdkMapping → ifcSimulation)
 
-`railbim.ifc.read_ifc` derives the same structure as `model.json` from the
+`ifcSimulation.ifc.read_ifc` derives the same structure as `model.json` from the
 IFC, plus meshes, the structure tree and a flat entity view for the IDS
 check.  It relies on exactly this:
 
-| railbim field | IFC source, written by fdkMapping |
+| ifcSimulation field | IFC source, written by fdkMapping |
 |---|---|
 | `gid` | `GlobalId`, the only key anywhere |
 | `name` | Pset `SBB-CFF-FFS_LO.Bezeichnung`, else `Name` |
@@ -181,7 +181,7 @@ only pieces, the plant name stands for the first one (`FD_Blau` →
 copy counter (`Fahrdraht-2`) is read as its base type.
 The pset and network names come from `variant.yaml → mapping.psets` and
 `mapping.power`, read by both `fdkMapping.conventions` and
-`railbim.conventions`.
+`ifcSimulation.conventions`.
 
 Test: `EnrichedIfcContract` builds the smallest such IFC with ifcopenshell
 and reads it back; `EndToEnd` runs the real chain when the example project
@@ -199,8 +199,8 @@ defaults of every `Conventions` equal the `schaltposten` variant, and
 |---|---|---|
 | `naming` | dxfSchema, fdkMapping | designations, prefixes (`feed_line_prefix` for `SPL_1`), port names (`line_in`, `line_out`), long names |
 | `drawing` | dxfSchema | layer names, tolerances, ACI colours, `busbar_colour` (the busbar sector's Darstellungsfarbe) |
-| `mapping` | fdkMapping, railbim | `table` (mapping.csv), FDK ids (`separator`, `feed_types`, `live_types`), `root_system`, `perimeter_object_type`, psets (`knife_pset`, `knife_key`, `busbar_function_key`), networks, power, kept sections |
-| `simulation` | railbim | `ids` (file), colours of the state lens |
+| `mapping` | fdkMapping, ifcSimulation | `table` (mapping.csv), FDK ids (`separator`, `feed_types`, `live_types`), `root_system`, `perimeter_object_type`, psets (`knife_pset`, `knife_key`, `busbar_function_key`), networks, power, kept sections |
+| `simulation` | ifcSimulation | `ids` (file), colours of the state lens |
 
 A new key in `variant.yaml` needs a field in the corresponding
 `conventions.py` (with the same default) and a line in
@@ -264,7 +264,7 @@ checked by `tests/test_interfaces.py`.
 | `pipeline.MappingResult` | `report`, `dry_run`, `schema`, `products`, `targets`, `written`, `checks` |
 | `conventions.Conventions.from_variant(variant)` | |
 
-### railbim
+### ifcSimulation
 
 | Object | Signature |
 |---|---|
@@ -297,7 +297,7 @@ project's copy with `common.editor.TextFileEditor` and
 `ProjectView` then rebinds the context and reloads the pages.  Step 3
 checks against the IDS the project names (`Project.ids`, a file under
 `config/ids/` that `app.config.projectids` copies or writes), else against
-`ctx.simulation.ids_path`, and opens it in `railbim.gui.idseditor.IdsEditor`
+`ctx.simulation.ids_path`, and opens it in `ifcSimulation.gui.idseditor.IdsEditor`
 when the panel emits `ids_requested()`; the IDS of a variant opens
 read-only there and is copied into the project before it changes.
 
@@ -342,8 +342,8 @@ update the table here, run everything:
 ```
 cd IFCMapping
 python -m unittest discover          # contracts, interfaces, project status, simulation, GUI smoke
-python -m pyflakes app common dxfSchema fdkMapping railbim tests
-python -m dxfSchema --help && python -m fdkMapping --help && python -m railbim --help
+python -m pyflakes app common dxfSchema fdkMapping ifcSimulation tests
+python -m dxfSchema --help && python -m fdkMapping --help && python -m ifcSimulation --help
 ```
 
 **Every fix brings its test.**  A bug that reached the user is a missing

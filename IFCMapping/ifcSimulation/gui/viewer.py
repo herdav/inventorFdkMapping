@@ -24,7 +24,7 @@ from PySide6.QtOpenGL import (QOpenGLBuffer, QOpenGLFramebufferObject,
 from PySide6.QtOpenGLWidgets import QOpenGLWidget
 
 from common.theme import COLOURS
-from railbim.model import Mesh
+from ifcSimulation.model import Mesh
 
 GL_LINES, GL_TRIANGLES = 0x0001, 0x0004
 GL_FLOAT, GL_UNSIGNED_BYTE, GL_RGBA = 0x1406, 0x1401, 0x1908

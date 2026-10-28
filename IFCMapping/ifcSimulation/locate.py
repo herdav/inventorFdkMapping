@@ -1,5 +1,5 @@
 """
-Where railbim looks for things when nobody tells it: the projects folder
+Where ifcSimulation looks for things when nobody tells it: the projects folder
 of IFCMapping for models, its own out/ for what the command line writes.
 """
 

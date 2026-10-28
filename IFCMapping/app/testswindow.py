@@ -43,7 +43,7 @@ LAYERS = {
         "Der Schrittstatus (erledigt, veraltet, offen), die Kaskade nach unten, die "
         "Fingerabdrücke der Dateien, und die eigene Konfiguration eines Projekts: übernehmen, "
         "ändern, verwerfen, als Vorgabe ablegen."),
-    "railbim.tests.test_simulate": (
+    "ifcSimulation.tests.test_simulate": (
         "Schaltsimulation",
         "Die Erreichbarkeit im Leistungsnetz am handgeschriebenen Zwilling der Anlage: "
         "Grundstellung, ein offener Abgang, der Streckentrenner, das Speisefeld, das "

@@ -1,5 +1,5 @@
 """
-The model as the simulation sees it: a dict in the railbim-model/1 contract,
+The model as the simulation sees it: a dict in the ifcSimulation-model/1 contract,
 indexed once.
 
     model.elements[]     gid, name, type, fdk, class, predefined, switchable,

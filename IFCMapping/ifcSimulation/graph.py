@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 
-from railbim.model import Index
+from ifcSimulation.model import Index
 
 POWER = "ELECTRICAL"
 

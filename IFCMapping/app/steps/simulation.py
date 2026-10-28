@@ -1,6 +1,6 @@
 """
 Step 3: the switching simulation and the IDS check.  The SimulationPanel
-of railbim does the work; this page binds it to the project: the enriched
+of ifcSimulation does the work; this page binds it to the project: the enriched
 IFC from out/mapping/, the IDS in force, the scenario and the check result
 into out/simulation/.
 
@@ -27,11 +27,11 @@ from app.steps import StepContext, StepPage
 from app.widgets import Header, NavBar
 from common.theme import COLOURS
 from common.widgets import open_path
-from railbim.gui.dialogs import save_image_dialog
-from railbim.gui.idseditor import IdsEditor
-from railbim.gui.panel import SimulationPanel
-from railbim.ids import IdsResult, new_ids_text, result_from_json, result_markdown, result_to_json
-from railbim.model import Loaded
+from ifcSimulation.gui.dialogs import save_image_dialog
+from ifcSimulation.gui.idseditor import IdsEditor
+from ifcSimulation.gui.panel import SimulationPanel
+from ifcSimulation.ids import IdsResult, new_ids_text, result_from_json, result_markdown, result_to_json
+from ifcSimulation.model import Loaded
 
 RELOADED = "Modell neu geladen, Prüfung ausstehend"
 LOCKED_IDS = "Vorgabe der Variante unter variants/, hier schreibgeschützt."

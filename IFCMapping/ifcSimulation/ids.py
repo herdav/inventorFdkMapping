@@ -15,7 +15,7 @@ classification, material and partOf are not implemented.  A specification
 that uses one is reported as untested, never as passed: a green tick for a
 rule nobody checked is worse than no rule at all.
 
-What it checks against is `entities` from railbim.ifc: IFC class,
+What it checks against is `entities` from ifcSimulation.ifc: IFC class,
 PredefinedType, plain attributes and property sets, all as written.
 """
 

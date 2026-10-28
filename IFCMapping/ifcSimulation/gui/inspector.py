@@ -8,9 +8,9 @@ from __future__ import annotations
 from PySide6 import QtCore, QtWidgets
 
 from common.theme import COLOURS
-from railbim.graph import POWER, is_open
-from railbim.model import Index, Node
-from railbim.simulate import DEAD, LIVE, Simulation
+from ifcSimulation.graph import POWER, is_open
+from ifcSimulation.model import Index, Node
+from ifcSimulation.simulate import DEAD, LIVE, Simulation
 
 DOT = "●"          # a text glyph, not an emoji: it takes the colour it is given
 EMPTY = "Nichts ausgewählt. Klick auf ein Bauteil in der 3D-Ansicht oder in der Struktur."

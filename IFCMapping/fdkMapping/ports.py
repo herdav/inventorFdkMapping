@@ -10,7 +10,7 @@ FlowDirection (R8): a connected port is SOURCEANDSINK, because at 15 kV
 IfcRelAssignsToProduct, not by the port.  Only the free ends of the plant
 carry a direction: a port in `feeds` is the SOURCE the plant is fed from,
 a port in `ports` (the outgoing line of a supply bay that leaves the
-drawing) is a SINK, so the switch keeps two terminals and railbim does not
+drawing) is a SINK, so the switch keeps two terminals and ifcSimulation does not
 mistake the loose end for a feed-in.
 """
 

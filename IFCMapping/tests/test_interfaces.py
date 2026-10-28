@@ -50,7 +50,7 @@ class PanelInterfaces(unittest.TestCase):
                     "missing": [], "start": ["dry_run"], "shutdown": []})
 
     def test_simulation_panel(self) -> None:
-        from railbim.gui.panel import SimulationPanel
+        from ifcSimulation.gui.panel import SimulationPanel
         self.check(SimulationPanel,
                    {"status": 2, "model_loaded": 1, "checked": 1,
                     "scenario_changed": 0, "selection_changed": 1, "ids_requested": 0},
@@ -70,7 +70,7 @@ class ConventionInterfaces(unittest.TestCase):
     def test_every_package_builds_conventions_from_a_variant(self) -> None:
         from dxfSchema.conventions import Conventions as Drawing
         from fdkMapping.conventions import Conventions as Mapping
-        from railbim.conventions import Conventions as Sim
+        from ifcSimulation.conventions import Conventions as Sim
         empty = Variant("nowhere", {})
         for cls in (Drawing, Mapping, Sim):
             self.assertEqual(cls.from_variant(None), cls())
@@ -126,11 +126,11 @@ class SharedModules(unittest.TestCase):
         for name in ("load", "reload", "save", "set_read_only", "text"):
             self.assertTrue(callable(getattr(editor.TextFileEditor, name)), name)
 
-    def test_railbim_public_names(self) -> None:
-        import railbim
-        for name in railbim.__all__:
-            self.assertTrue(hasattr(railbim, name), name)
-        from railbim import ids, ifc, modeljson
+    def test_ifc_simulation_public_names(self) -> None:
+        import ifcSimulation
+        for name in ifcSimulation.__all__:
+            self.assertTrue(hasattr(ifcSimulation, name), name)
+        from ifcSimulation import ids, ifc, modeljson
         for module, names in ((ids, ("parse_ids", "run_ids", "result_markdown",
                                      "result_to_json", "result_from_json", "describe_facet")),
                               (modeljson, ("load_model_json", "adopt_default_state", "SCHEMA", "REQUIRED")),

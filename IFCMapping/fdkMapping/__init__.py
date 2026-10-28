@@ -17,7 +17,7 @@ Modules, in the order a run passes through them:
     systems       steps 5 and 6: sectors and drive systems
     assembly      step 7: the switching post as IfcElementAssembly
     checks        step 8: B1, B2, B3
-    modeljson     the port graph as model.json (railbim contract)
+    modeljson     the port graph as model.json (ifcSimulation contract)
     pipeline      run_mapping()
     cli           the command line
     inventory     the input IFC as types and occurrences, for the window

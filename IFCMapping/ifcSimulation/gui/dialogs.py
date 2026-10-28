@@ -11,7 +11,7 @@ from PySide6 import QtCore, QtGui, QtWidgets
 
 from common.theme import COLOURS
 from common.widgets import ScrollDialog, chip, chips_row, muted
-from railbim.ids import Ids, IdsResult, describe_facet
+from ifcSimulation.ids import Ids, IdsResult, describe_facet
 
 CARDINALITY = {"required": "required", "prohibited": "prohibited", "optional": "optional"}
 

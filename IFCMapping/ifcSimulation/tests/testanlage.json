@@ -1,5 +1,5 @@
 {
-  "schema": "railbim-model/1",
+  "schema": "ifcSimulation-model/1",
   "model": {
     "id": "sp-test-1",
     "name": "Schaltposten Testanlage",
