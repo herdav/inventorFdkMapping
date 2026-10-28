@@ -1,0 +1,14 @@
+{
+  "source": "Schaltplan-2.dxf",
+  "plant": {},
+  "sectors": {},
+  "switches": {
+    "S_1": {
+      "role": "feed"
+    },
+    "S_8": {
+      "role": "outgoing"
+    }
+  },
+  "separators": {}
+}

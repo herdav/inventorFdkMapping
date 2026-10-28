@@ -1,0 +1,122 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# plant.yaml — abgeleitet aus Schaltplan-2.dxf durch dxfSchema, 2026-09-13 11:03
+#
+# Jede Zeile nennt ihre Herkunft:  org  steht so in der Zeichnung,
+#                                  edit wurde in der Oberflaeche von Hand gesetzt.
+# Aenderungen an org-Zeilen gehoeren in die Zeichnung, edit-Zeilen in die
+# Datei edits.json.
+# ─────────────────────────────────────────────────────────────────────────────
+
+plant:
+  name:      "SP 2"                       # org: Text auf Layer "Schaltposten"
+  chainage:  "km 00.000"                  # org: Text 'km …' auf dem Schaltposten-Layer
+  source:    "Schaltplan-2.dxf"
+
+# ── Einspeisung: Wurzel der Erreichbarkeit ──
+feeds:
+  - S_1.in         # edit: der Leiter oberhalb liegt auf keinem Sektorlayer und verlaesst das Blatt: eine Speisung, als Zugang angenommen; ein Abgang muss gesetzt werden
+
+# ── Portverbindungen: erster Port speist, zweiter wird gespeist ──
+connections:
+  # Speisefeld auf die Sammelschiene
+  - [S_1.out, SS_1.in]             # edit
+  # Sammelschiene auf die Abgangsfelder
+  - [SS_1.out2, S_2.in]            # org
+  - [SS_1.out3, S_3.in]            # org
+  - [SS_1.out4, S_4.in]            # org
+  - [SS_2.out5, S_5.in]            # org
+  - [SS_2.out6, S_6.in]            # org
+  - [SS_2.out7, S_7.in]            # org
+  # Sammelschiene auf die Speisung, Abgang
+  - [SS_2.out8, S_8.in]            # edit
+  # Abgangsfelder auf die Fahrdraehte
+  - [S_2.out, FD_Magenta.feed]     # org: Layer "Sektor -Magenta"
+  - [S_3.out, FD_Cyan.feed]        # org: Layer "Sektor -Cyan"
+  - [S_4.out, FD_Gruen.feed]       # org: Layer "Sektor -Grün"
+  - [S_5.out, FD_Blau.feed]        # org: Layer "Sektor-Blau"
+  - [S_6.out, FD_Gruen.feed]       # org: Layer "Sektor -Grün"
+  - [S_7.out, FD_Cyan.feed]        # org: Layer "Sektor -Cyan"
+  # Streckentrenner ST_Magenta-Gruen zwischen Sektor Magenta und Sektor Gruen, ohne Trennmesser: leitet nie
+  - [FD_Magenta.end, ST_Magenta-Gruen.p1] # org / org
+  - [ST_Magenta-Gruen.p2, FD_Gruen.end] # org / org
+  # Streckentrenner ST_Gruen-Cyan zwischen Sektor Cyan und Sektor Gruen, ohne Trennmesser: leitet nie
+  - [FD_Cyan.end, ST_Gruen-Cyan.p1] # org / org
+  - [ST_Gruen-Cyan.p2, FD_Gruen.end] # org / org
+
+# ── Ports ohne Gegenstueck: die Leitung eines Abgangs verlaesst das Blatt ──
+ports:
+  - S_8.out        # edit: Speisung, Abgang, die Leitung verlaesst das Blatt
+
+# ── Grundstellung der Schaltgeraete, alles Ungenannte gilt als geschlossen; ──
+# ── ein Streckentrenner hat keine Stellung, er leitet nie                    ──
+default_states:
+  {}
+
+# ── Sektoren: FDK OBJ_FS_86, ein IfcSystem je Sektor; source nennt den Port, an ──
+# ── dem der Sektor geschaltet wird, eine Liste bei zweiseitiger Speisung        ──
+sectors:
+  SS_1:   # Sammelschienen-Sektor: die Schiene und ihre Felder, Sammelschienenfunktion = Ja
+    long_name: "Sektor SS_1"
+    busbar:    true
+    members:   [SS_1, S_2, S_3, S_4]
+    colour:    "#d64541"    # die Farbe der Einspeisung, kein Sektorlayer
+    source:    S_1.out
+  SS_2:   # Sammelschienen-Sektor: die Schiene und ihre Felder, Sammelschienenfunktion = Ja
+    long_name: "Sektor SS_2"
+    busbar:    true
+    members:   [SS_2, S_5, S_6, S_7, S_8]
+    colour:    "#d64541"    # die Farbe der Einspeisung, kein Sektorlayer
+    source:    [S_6.in, S_7.in]   # Spannung erreicht die Schiene ueber diese Felder
+  Cyan:
+    long_name: "Sektor Cyan"
+    colour:    "#1f96a8"    # ACI 4 aus Layer "Sektor -Cyan"
+    source:    [S_3.out, S_7.out]   # von beiden Seiten speisbar
+  Magenta:
+    long_name: "Sektor Magenta"
+    colour:    "#b0479f"    # ACI 6 aus Layer "Sektor -Magenta"
+    source:    S_2.out
+  Blau:
+    long_name: "Sektor Blau"
+    colour:    "#2f5fbf"    # ACI 5 aus Layer "Sektor-Blau"
+    source:    S_5.out
+  Gruen:
+    long_name: "Sektor Gruen"
+    colour:    "#2f9e4f"    # ACI 3 aus Layer "Sektor -Grün"
+    source:    [S_4.out, S_6.out]   # von beiden Seiten speisbar
+
+# ── Nicht aus der Zeichnung ableitbar ──
+# Steuerverkabelung vom Schalterschrank zu den Motorantrieben,
+# aus dem Modell Schaltposten-2_IFC4X3_ADD2.ifc: SA_1 und MA_1, MA_2, MA_3, MA_4, MA_5, MA_6, MA_7, MA_8 vorhanden.
+control:
+  - [SA_1.ctrl1, MA_1.ctrl]
+  - [SA_1.ctrl2, MA_2.ctrl]
+  - [SA_1.ctrl3, MA_3.ctrl]
+  - [SA_1.ctrl4, MA_4.ctrl]
+  - [SA_1.ctrl5, MA_5.ctrl]
+  - [SA_1.ctrl6, MA_6.ctrl]
+  - [SA_1.ctrl7, MA_7.ctrl]
+  - [SA_1.ctrl8, MA_8.ctrl]
+
+# Schalterantriebssysteme (FDK OBJ_FS_175): je Schalter, dessen
+# Motorantrieb oder Gestaenge das Modell kennt. Mitglieder leitet
+# fdkMapping aus der Nummer ab (S_3 -> MA_3, G_3).
+drives:
+  S_1:
+  S_2:
+  S_3:
+  S_4:
+  S_5:
+  S_6:
+  S_7:
+  S_8:
+
+# Baugruppe (FDK OBJ_FS_90, TRACTION_SWITCHING_ASSEMBLY): alles im Posten.
+# Fahrleitung und Speiseleitung bleiben draussen, siehe fdkMapping/README.md.
+assembly:
+  name: "Schaltposten SP 2"
+  exclude_types:
+    - Fahrdraht
+    - Fahrleitungssektor
+    - Streckentrenner
+    - Speiseleitung
+

@@ -1,0 +1,401 @@
+{
+  "source": "Schaltplan-1.dxf",
+  "plant": {
+    "name": {
+      "value": "SP 1",
+      "source": "org",
+      "note": "Text auf Layer \"Schaltposten\""
+    },
+    "chainage": {
+      "value": "km 00.000",
+      "source": "org",
+      "note": "Text 'km …' auf dem Schaltposten-Layer"
+    }
+  },
+  "switches": [
+    {
+      "id": "S_1",
+      "name": {
+        "value": "S_1",
+        "source": "org",
+        "note": "Beschriftung '1' in der Zeichnung"
+      },
+      "role": {
+        "value": "feed",
+        "source": "assumed",
+        "note": "der Leiter oberhalb liegt auf keinem Sektorlayer und verlaesst das Blatt: eine Speisung, als Zugang angenommen; ein Abgang muss gesetzt werden"
+      },
+      "feeds": {
+        "value": null,
+        "source": "missing",
+        "note": "Speisung"
+      },
+      "line": {
+        "value": "SPL_1",
+        "source": "edit",
+        "org": null,
+        "note": "kein Text SPL_… am Leiter oberhalb: die Speiseleitung ist kein eigenes Bauteil, das Feld selbst ist die Einspeisung"
+      },
+      "label": "1",
+      "block": "LS_EIN",
+      "busbar": "SS_1",
+      "at": [
+        39.80579577249165,
+        23.28047517408649
+      ],
+      "status": "edit"
+    },
+    {
+      "id": "S_2",
+      "name": {
+        "value": "S_2",
+        "source": "org",
+        "note": "Beschriftung '2' in der Zeichnung"
+      },
+      "role": {
+        "value": "bay",
+        "source": "org",
+        "note": "oberhalb liegt Layer \"Sektor -Magenta\""
+      },
+      "feeds": {
+        "value": "Sektor -Magenta",
+        "source": "org",
+        "note": "der Leiter oberhalb liegt auf diesem Layer"
+      },
+      "line": {
+        "value": null,
+        "source": "missing",
+        "note": "kein Speisefeld"
+      },
+      "label": "2",
+      "block": "LS_EIN",
+      "busbar": "SS_1",
+      "at": [
+        49.80813872675373,
+        23.2626171904071
+      ],
+      "status": "ok"
+    },
+    {
+      "id": "S_3",
+      "name": {
+        "value": "S_3",
+        "source": "org",
+        "note": "Beschriftung '3' in der Zeichnung"
+      },
+      "role": {
+        "value": "bay",
+        "source": "org",
+        "note": "oberhalb liegt Layer \"Sektor -Cyan\""
+      },
+      "feeds": {
+        "value": "Sektor -Cyan",
+        "source": "org",
+        "note": "der Leiter oberhalb liegt auf diesem Layer"
+      },
+      "line": {
+        "value": null,
+        "source": "missing",
+        "note": "kein Speisefeld"
+      },
+      "label": "3",
+      "block": "LS_EIN",
+      "busbar": "SS_1",
+      "at": [
+        59.80813872675373,
+        23.2626171904071
+      ],
+      "status": "ok"
+    },
+    {
+      "id": "S_4",
+      "name": {
+        "value": "S_4",
+        "source": "org",
+        "note": "Beschriftung '4' in der Zeichnung"
+      },
+      "role": {
+        "value": "bay",
+        "source": "org",
+        "note": "oberhalb liegt Layer \"Sektor -Grün\""
+      },
+      "feeds": {
+        "value": "Sektor -Grün",
+        "source": "org",
+        "note": "der Leiter oberhalb liegt auf diesem Layer"
+      },
+      "line": {
+        "value": null,
+        "source": "missing",
+        "note": "kein Speisefeld"
+      },
+      "label": "4",
+      "block": "LS_EIN",
+      "busbar": "SS_1",
+      "at": [
+        69.81166363370932,
+        23.2626171904071
+      ],
+      "status": "ok"
+    }
+  ],
+  "separators": [
+    {
+      "id": "ST_1",
+      "name": {
+        "value": "ST_Magenta-Gruen",
+        "source": "org"
+      },
+      "a": {
+        "value": "Sektor -Magenta",
+        "source": "org",
+        "note": "Leiterende vor der Luecke auf Layer \"Sektor -Magenta\""
+      },
+      "b": {
+        "value": "Sektor -Grün",
+        "source": "org",
+        "note": "Leiterende hinter der Luecke auf Layer \"Sektor -Grün\""
+      },
+      "insulating": true,
+      "block": "Gleistrenner",
+      "at": [
+        61.58527488090658,
+        71.00131044444652
+      ],
+      "status": "ok"
+    }
+  ],
+  "busbar_sectors": [
+    {
+      "key": "SS_1",
+      "busbar": "SS_1",
+      "members": [
+        "SS_1",
+        "S_2",
+        "S_3",
+        "S_4"
+      ],
+      "sources": [
+        "S_1.out"
+      ],
+      "live_in_default_state": true
+    }
+  ],
+  "sectors": [
+    {
+      "id": "Sektor -Cyan",
+      "layer": "Sektor -Cyan",
+      "aci": 4,
+      "label": {
+        "value": "Cyan",
+        "source": "org",
+        "note": "aus dem Layernamen, die Zeichnung selbst beschriftet den Sektor nicht"
+      },
+      "key": {
+        "value": "Cyan",
+        "source": "org",
+        "note": "ASCII-Schluessel aus der Bezeichnung"
+      },
+      "colour": {
+        "value": "#1f96a8",
+        "source": "org",
+        "note": "ACI 4 aus Layer \"Sektor -Cyan\""
+      },
+      "extent": {
+        "xmin": 31.45364879335801,
+        "xmax": 79.83841194399298,
+        "ymin": 30.7626171904071,
+        "ymax": 60.64593415490313
+      },
+      "segments": 3,
+      "fed_by": [
+        "S_3"
+      ],
+      "status": "ok",
+      "live_in_default_state": true
+    },
+    {
+      "id": "Sektor -Magenta",
+      "layer": "Sektor -Magenta",
+      "aci": 6,
+      "label": {
+        "value": "Magenta",
+        "source": "org",
+        "note": "aus dem Layernamen, die Zeichnung selbst beschriftet den Sektor nicht"
+      },
+      "key": {
+        "value": "Magenta",
+        "source": "org",
+        "note": "ASCII-Schluessel aus der Bezeichnung"
+      },
+      "colour": {
+        "value": "#b0479f",
+        "source": "org",
+        "note": "ACI 6 aus Layer \"Sektor -Magenta\""
+      },
+      "extent": {
+        "xmin": 31.49385240449169,
+        "xmax": 59.58487210521417,
+        "ymin": 30.7626171904071,
+        "ymax": 71.00050489306173
+      },
+      "segments": 3,
+      "fed_by": [
+        "S_2"
+      ],
+      "status": "ok",
+      "live_in_default_state": true
+    },
+    {
+      "id": "Sektor -Grün",
+      "layer": "Sektor -Grün",
+      "aci": 3,
+      "label": {
+        "value": "Grün",
+        "source": "org",
+        "note": "aus dem Layernamen, die Zeichnung selbst beschriftet den Sektor nicht"
+      },
+      "key": {
+        "value": "Gruen",
+        "source": "org",
+        "note": "ASCII-Schluessel aus der Bezeichnung"
+      },
+      "colour": {
+        "value": "#2f9e4f",
+        "source": "org",
+        "note": "ACI 3 aus Layer \"Sektor -Grün\""
+      },
+      "extent": {
+        "xmin": 63.58487210521423,
+        "xmax": 79.83841194399302,
+        "ymin": 30.7626171904071,
+        "ymax": 71.00050489306176
+      },
+      "segments": 3,
+      "fed_by": [
+        "S_4"
+      ],
+      "status": "ok",
+      "live_in_default_state": true
+    }
+  ],
+  "busbar": {
+    "layer": "Schaltposten",
+    "a": [
+      37.30813872675373,
+      18.2626171904071
+    ],
+    "b": [
+      72.68458551314143,
+      18.2626171904071
+    ],
+    "comp": 4
+  },
+  "busbars": [
+    {
+      "layer": "Schaltposten",
+      "a": [
+        37.30813872675373,
+        18.2626171904071
+      ],
+      "b": [
+        72.68458551314143,
+        18.2626171904071
+      ],
+      "comp": 4,
+      "name": "SS_1"
+    }
+  ],
+  "model": {
+    "source": "Schaltposten-1_IFC4X3_ADD2.ifc",
+    "designations": [
+      "FD_Cyan:1",
+      "FD_Gruen:1",
+      "FD_Magenta:1",
+      "FS_Cyan",
+      "FS_Gruen",
+      "FS_Magenta",
+      "F_1",
+      "F_2",
+      "G_1",
+      "G_2",
+      "G_3",
+      "G_4",
+      "MA_1",
+      "MA_2",
+      "MA_3",
+      "MA_4",
+      "M_1",
+      "M_2",
+      "QS_1",
+      "SA_1",
+      "SPL_1",
+      "SS_1",
+      "ST_Magenta-Gruen",
+      "S_1",
+      "S_2",
+      "S_3",
+      "S_4"
+    ]
+  },
+  "feeds": [
+    "SPL_1.in"
+  ],
+  "connections": [
+    [
+      "SPL_1.out",
+      "S_1.in"
+    ],
+    [
+      "S_1.out",
+      "SS_1.in"
+    ],
+    [
+      "SS_1.out2",
+      "S_2.in"
+    ],
+    [
+      "SS_1.out3",
+      "S_3.in"
+    ],
+    [
+      "SS_1.out4",
+      "S_4.in"
+    ],
+    [
+      "S_2.out",
+      "FD_Magenta.feed"
+    ],
+    [
+      "S_3.out",
+      "FD_Cyan.feed"
+    ],
+    [
+      "S_4.out",
+      "FD_Gruen.feed"
+    ],
+    [
+      "FD_Magenta.end",
+      "ST_Magenta-Gruen.p1"
+    ],
+    [
+      "ST_Magenta-Gruen.p2",
+      "FD_Gruen.end"
+    ]
+  ],
+  "ports": [],
+  "default_states": {},
+  "open_items": [],
+  "findings": [
+    "**S_1**: von Hand gesetzt, Speisung, Zugang (Zeichnung: Speisung, Zugang, vermutet).",
+    "**S_1** wird von der Speiseleitung `SPL_1` gespeist (kein Text SPL_… am Leiter oberhalb: die Speiseleitung ist kein eigenes Bauteil, das Feld selbst ist die Einspeisung). Die Einspeisung ist `SPL_1.in`, die Leitung muss im Modell so heissen.",
+    "**Sektor SS_1** (Sammelschienenfunktion): `SS_1` und S_2, S_3, S_4, geschaltet an S_1.out.",
+    "**S_1** sitzt 0.0179 Zeichnungseinheiten neben der Sammelschiene SS_1 (Anschluss y=18.28048, Schiene y=18.26262). Die Toleranz von 0.05 faengt es ab, sauber angeschlossen ist es nicht.",
+    "1 Streckentrenner ohne Trennmesser: keine Stellung, leiten nie. Im Modell IfcSwitchingDevice mit \"Trennmesser eingebaut\" = FALSE, wie der Katalog es abbildet.",
+    "Leiter auf `Schaltposten` ab (69.808, 18.263) ist um 0.0035 Einheiten aus dem Lot. Ohne Toleranz wuerde die Verbindung nicht erkannt.",
+    "Die Layernamen sind fuer die Weiterverarbeitung unguenstig: `Sektor -Cyan`, `Sektor -Magenta`, `Sektor -Grün`. Leerzeichen und Umlaute. Das Skript bildet daraus ASCII-Schluessel, sauberer waere eine Konvention wie `SEKTOR_A` im Layernamen.",
+    "Die Sektoren tragen **keine Bezeichnung in der Zeichnung**, sie sind nur ueber den Layernamen unterscheidbar. Fuer den Bezug zum 3D-Modell (`FD_A`, `FS_A`) braucht jeder Sektor den Schluessel des Modells; im Schema von Hand setzen oder die Zeichnung beschriften.",
+    "Die Schalterbeschriftungen sind blosse Zaehler (1, 2, 3, 4), keine Anlagenbezeichnungen. Der Bezug zum 3D-Modell entsteht ueber `S_<Nummer>`.",
+    "Alle Schaltgeraete verwenden denselben Block `LS_EIN`. Ein Zustand (EIN/AUS) ist damit nicht codiert, richtig so fuer ein Anlagenschema."
+  ]
+}

@@ -35,8 +35,7 @@ helpers/
 *.pem
 
 # --- Projektdaten ---
-# Modelle und Kataloge bleiben auf dem Rechner.
-*.ifc
+*.svg
 *.xlsx
 
 # --- Logs und temporäre Dateien ---

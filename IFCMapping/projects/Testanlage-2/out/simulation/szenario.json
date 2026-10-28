@@ -1,0 +1,15 @@
+{
+  "model": "Schaltposten-2_IFC4X3_ADD2_fdk.ifc",
+  "state": {
+    "2Yw2Z22418NhQ20gWcpJQk": "open",
+    "2Yw2Z22418NhQ20gWcpJQd": "open",
+    "2Yw2Z22418NhQ20gWcpJSP": "open",
+    "2Yw2Z22418NhQ20gWcpJQ$": "closed",
+    "2Yw2Z22418NhQ20gWcpJSM": "closed",
+    "2Yw2Z22418NhQ20gWcpJTC": "closed",
+    "2Yw2Z22418NhQ20gWcpJQY": "closed",
+    "2Yw2Z22418NhQ20gWcpJQq": "closed"
+  },
+  "lens": "schaltzustand",
+  "palette": "okabe-ito"
+}

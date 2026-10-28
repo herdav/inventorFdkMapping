@@ -1,0 +1,905 @@
+{
+  "schema": "ifcSimulation-model/1",
+  "model": {
+    "id": "schaltposten-1_ifc4x3_add2",
+    "name": "SP 1",
+    "units": "mm",
+    "geometry": "ifc",
+    "ifcSchema": "IFC4X3",
+    "sourceFile": "Schaltposten-1_IFC4X3_ADD2.ifc",
+    "source": "fdkMapping"
+  },
+  "elements": [
+    {
+      "gid": "20FjpzjAfEQfeZ0y4rjh3y",
+      "name": "S_2",
+      "type": "Leistungsschalter",
+      "fdk": "OBJ_FS_158",
+      "class": "IfcSwitchingDevice",
+      "predefined": "SWITCHDISCONNECTOR",
+      "role": "conductor",
+      "switchable": true,
+      "insulating": false,
+      "pos": [
+        2000.0,
+        0.0,
+        6000.0
+      ]
+    },
+    {
+      "gid": "20FjpzjAfEQfeZ0y4rjh3v",
+      "name": "FD_Gruen:1",
+      "type": "Fahrdraht",
+      "fdk": "OBJ_FS_23",
+      "class": "IfcCableSegment",
+      "predefined": "CONTACTWIRESEGMENT",
+      "role": "conductor",
+      "switchable": false,
+      "insulating": false,
+      "pos": [
+        6550.0,
+        8000.0,
+        6675.0
+      ]
+    },
+    {
+      "gid": "20FjpzjAfEQfeZ0y4rjh3t",
+      "name": "S_3",
+      "type": "Leistungsschalter",
+      "fdk": "OBJ_FS_158",
+      "class": "IfcSwitchingDevice",
+      "predefined": "SWITCHDISCONNECTOR",
+      "role": "conductor",
+      "switchable": true,
+      "insulating": false,
+      "pos": [
+        3000.0,
+        0.0,
+        6000.0
+      ]
+    },
+    {
+      "gid": "20FjpzjAfEQfeZ0y4rjh3q",
+      "name": "FD_Cyan:1",
+      "type": "Fahrdraht",
+      "fdk": "OBJ_FS_23",
+      "class": "IfcCableSegment",
+      "predefined": "CONTACTWIRESEGMENT",
+      "role": "conductor",
+      "switchable": false,
+      "insulating": false,
+      "pos": [
+        2500.0,
+        4000.0,
+        6675.0
+      ]
+    },
+    {
+      "gid": "20FjpzjAfEQfeZ0y4rjh3n",
+      "name": "SA_1",
+      "type": "Schalterschrank",
+      "fdk": "OBJ_FS_60",
+      "class": "IfcDistributionBoard",
+      "predefined": "SWITCHBOARD",
+      "role": "equipment",
+      "switchable": false,
+      "insulating": false,
+      "pos": [
+        430.0,
+        -300.0,
+        300.0
+      ]
+    },
+    {
+      "gid": "20FjpzjAfEQfeZ0y4rjh3k",
+      "name": "F_2",
+      "type": "Fundament",
+      "fdk": "OBJ_FS_2",
+      "class": "IfcFooting",
+      "predefined": "PAD_FOOTING",
+      "role": "structure",
+      "switchable": false,
+      "insulating": false,
+      "pos": [
+        5000.0,
+        0.0,
+        -1000.0
+      ]
+    },
+    {
+      "gid": "20FjpzjAfEQfeZ0y4rjh3h",
+      "name": "SS_1",
+      "type": "Sammelschiene",
+      "fdk": "OBJ_FS_89",
+      "class": "IfcCableSegment",
+      "predefined": "BUSBARSEGMENT",
+      "role": "conductor",
+      "switchable": false,
+      "insulating": false,
+      "pos": [
+        2500.0,
+        -700.0,
+        6275.0
+      ]
+    },
+    {
+      "gid": "20FjpzjAfEQfeZ0y4rjh3e",
+      "name": "MA_2",
+      "type": "Motorantrieb",
+      "fdk": "OBJ_FS_56",
+      "class": "IfcActuator",
+      "predefined": "ELECTRICACTUATOR",
+      "role": "equipment",
+      "switchable": false,
+      "insulating": false,
+      "pos": [
+        2000.0,
+        0.0,
+        1000.0
+      ]
+    },
+    {
+      "gid": "20FjpzjAfEQfeZ0y4rjh3b",
+      "name": "M_1",
+      "type": "Mast",
+      "fdk": "OBJ_FS_144",
+      "class": "IfcColumn",
+      "predefined": null,
+      "role": "structure",
+      "switchable": false,
+      "insulating": false,
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "gid": "20FjpzjAfEQfeZ0y4rjh3Z",
+      "name": "MA_3",
+      "type": "Motorantrieb",
+      "fdk": "OBJ_FS_56",
+      "class": "IfcActuator",
+      "predefined": "ELECTRICACTUATOR",
+      "role": "equipment",
+      "switchable": false,
+      "insulating": false,
+      "pos": [
+        3000.0,
+        0.0,
+        1000.0
+      ]
+    },
+    {
+      "gid": "20FjpzjAfEQfeZ0y4rjh3X",
+      "name": "S_4",
+      "type": "Leistungsschalter",
+      "fdk": "OBJ_FS_158",
+      "class": "IfcSwitchingDevice",
+      "predefined": "SWITCHDISCONNECTOR",
+      "role": "conductor",
+      "switchable": true,
+      "insulating": false,
+      "pos": [
+        4000.0,
+        0.0,
+        6000.0
+      ]
+    },
+    {
+      "gid": "20FjpzjAfEQfeZ0y4rjh4U",
+      "name": "G_4",
+      "type": "Gestaenge",
+      "fdk": "OBJ_FS_176",
+      "class": "IfcMechanicalFastener",
+      "predefined": null,
+      "role": "equipment",
+      "switchable": false,
+      "insulating": false,
+      "pos": [
+        4000.0,
+        0.0,
+        1650.0
+      ]
+    },
+    {
+      "gid": "20FjpzjAfEQfeZ0y4rjh4S",
+      "name": "MA_1",
+      "type": "Motorantrieb",
+      "fdk": "OBJ_FS_56",
+      "class": "IfcActuator",
+      "predefined": "ELECTRICACTUATOR",
+      "role": "equipment",
+      "switchable": false,
+      "insulating": false,
+      "pos": [
+        1000.0,
+        0.0,
+        1000.0
+      ]
+    },
+    {
+      "gid": "20FjpzjAfEQfeZ0y4rjh4P",
+      "name": "SPL_1",
+      "type": "Speiseleitung",
+      "fdk": "OBJ_FS_68",
+      "class": "IfcCableSegment",
+      "predefined": "CONDUCTORSEGMENT",
+      "role": "conductor",
+      "switchable": false,
+      "insulating": false,
+      "pos": [
+        -2080.0,
+        300.0,
+        6975.0
+      ]
+    },
+    {
+      "gid": "20FjpzjAfEQfeZ0y4rjh4M",
+      "name": "FS_Cyan",
+      "type": "Fahrleitungssektor",
+      "fdk": null,
+      "class": "IfcSpatialZone",
+      "predefined": "USERDEFINED",
+      "role": "perimeter",
+      "switchable": false,
+      "insulating": false,
+      "pos": [
+        2500.0,
+        4000.0,
+        -5.0
+      ]
+    },
+    {
+      "gid": "20FjpzjAfEQfeZ0y4rjh4J",
+      "name": "FD_Magenta:1",
+      "type": "Fahrdraht",
+      "fdk": "OBJ_FS_23",
+      "class": "IfcCableSegment",
+      "predefined": "CONTACTWIRESEGMENT",
+      "role": "conductor",
+      "switchable": false,
+      "insulating": false,
+      "pos": [
+        -1525.0,
+        8000.0,
+        6675.0
+      ]
+    },
+    {
+      "gid": "20FjpzjAfEQfeZ0y4rjh4H",
+      "name": "M_2",
+      "type": "Mast",
+      "fdk": "OBJ_FS_144",
+      "class": "IfcColumn",
+      "predefined": null,
+      "role": "structure",
+      "switchable": false,
+      "insulating": false,
+      "pos": [
+        5000.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "gid": "20FjpzjAfEQfeZ0y4rjh4F",
+      "name": "G_3",
+      "type": "Gestaenge",
+      "fdk": "OBJ_FS_176",
+      "class": "IfcMechanicalFastener",
+      "predefined": null,
+      "role": "equipment",
+      "switchable": false,
+      "insulating": false,
+      "pos": [
+        3000.0,
+        0.0,
+        1650.0
+      ]
+    },
+    {
+      "gid": "20FjpzjAfEQfeZ0y4rjh4D",
+      "name": "F_1",
+      "type": "Fundament",
+      "fdk": "OBJ_FS_2",
+      "class": "IfcFooting",
+      "predefined": "PAD_FOOTING",
+      "role": "structure",
+      "switchable": false,
+      "insulating": false,
+      "pos": [
+        0.0,
+        0.0,
+        -1000.0
+      ]
+    },
+    {
+      "gid": "20FjpzjAfEQfeZ0y4rjh4A",
+      "name": "FS_Magenta",
+      "type": "Fahrleitungssektor",
+      "fdk": null,
+      "class": "IfcSpatialZone",
+      "predefined": "USERDEFINED",
+      "role": "perimeter",
+      "switchable": false,
+      "insulating": false,
+      "pos": [
+        -1525.0,
+        8000.0,
+        -5.0
+      ]
+    },
+    {
+      "gid": "20FjpzjAfEQfeZ0y4rjh48",
+      "name": "MA_4",
+      "type": "Motorantrieb",
+      "fdk": "OBJ_FS_56",
+      "class": "IfcActuator",
+      "predefined": "ELECTRICACTUATOR",
+      "role": "equipment",
+      "switchable": false,
+      "insulating": false,
+      "pos": [
+        4000.0,
+        0.0,
+        1000.0
+      ]
+    },
+    {
+      "gid": "20FjpzjAfEQfeZ0y4rjh46",
+      "name": "G_1",
+      "type": "Gestaenge",
+      "fdk": "OBJ_FS_176",
+      "class": "IfcMechanicalFastener",
+      "predefined": null,
+      "role": "equipment",
+      "switchable": false,
+      "insulating": false,
+      "pos": [
+        1000.0,
+        0.0,
+        1650.0
+      ]
+    },
+    {
+      "gid": "20FjpzjAfEQfeZ0y4rjh44",
+      "name": "S_1",
+      "type": "Leistungsschalter",
+      "fdk": "OBJ_FS_158",
+      "class": "IfcSwitchingDevice",
+      "predefined": "SWITCHDISCONNECTOR",
+      "role": "conductor",
+      "switchable": true,
+      "insulating": false,
+      "pos": [
+        1000.0,
+        0.0,
+        6000.0
+      ]
+    },
+    {
+      "gid": "20FjpzjAfEQfeZ0y4rjh41",
+      "name": "ST_Magenta-Gruen",
+      "type": "Streckentrenner",
+      "fdk": "OBJ_FS_27",
+      "class": "IfcSwitchingDevice",
+      "predefined": "SWITCHDISCONNECTOR",
+      "role": "conductor",
+      "switchable": false,
+      "insulating": true,
+      "pos": [
+        2170.0,
+        7898.5,
+        6599.4
+      ]
+    },
+    {
+      "gid": "20FjpzjAfEQfeZ0y4rjh4_",
+      "name": "FS_Gruen",
+      "type": "Fahrleitungssektor",
+      "fdk": null,
+      "class": "IfcSpatialZone",
+      "predefined": "USERDEFINED",
+      "role": "perimeter",
+      "switchable": false,
+      "insulating": false,
+      "pos": [
+        6550.0,
+        8000.0,
+        -5.0
+      ]
+    },
+    {
+      "gid": "20FjpzjAfEQfeZ0y4rjh4x",
+      "name": "QS_1",
+      "type": "Querstreben",
+      "fdk": "OBJ_FS_47",
+      "class": "IfcDiscreteAccessory",
+      "predefined": "BRACKET",
+      "role": "structure",
+      "switchable": false,
+      "insulating": false,
+      "pos": [
+        2500.0,
+        250.0,
+        1200.0
+      ]
+    },
+    {
+      "gid": "20FjpzjAfEQfeZ0y4rjh4v",
+      "name": "G_2",
+      "type": "Gestaenge",
+      "fdk": "OBJ_FS_176",
+      "class": "IfcMechanicalFastener",
+      "predefined": null,
+      "role": "equipment",
+      "switchable": false,
+      "insulating": false,
+      "pos": [
+        2000.0,
+        0.0,
+        1650.0
+      ]
+    }
+  ],
+  "ports": [
+    {
+      "id": "SPL_1.out",
+      "gid": "1vfH0ced91fxa8X4AvMWm8",
+      "name": "SPL_1.out",
+      "el": "20FjpzjAfEQfeZ0y4rjh4P",
+      "flow": "SOURCEANDSINK",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "id": "S_1.in",
+      "gid": "28M2gGP4n77gLSjOel1uTw",
+      "name": "S_1.in",
+      "el": "20FjpzjAfEQfeZ0y4rjh44",
+      "flow": "SOURCEANDSINK",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "id": "S_1.out",
+      "gid": "2zLtZ5slrCThC9aE3o0T0L",
+      "name": "S_1.out",
+      "el": "20FjpzjAfEQfeZ0y4rjh44",
+      "flow": "SOURCEANDSINK",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "id": "SS_1.in",
+      "gid": "02jg7UelT2eOalLiRgYzAa",
+      "name": "SS_1.in",
+      "el": "20FjpzjAfEQfeZ0y4rjh3h",
+      "flow": "SOURCEANDSINK",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "id": "SS_1.out2",
+      "gid": "3emynsCH57behPFETb5rj3",
+      "name": "SS_1.out2",
+      "el": "20FjpzjAfEQfeZ0y4rjh3h",
+      "flow": "SOURCEANDSINK",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "id": "S_2.in",
+      "gid": "3_57FeAt179fM3$aspBtmk",
+      "name": "S_2.in",
+      "el": "20FjpzjAfEQfeZ0y4rjh3y",
+      "flow": "SOURCEANDSINK",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "id": "SS_1.out3",
+      "gid": "1CRAKILDXFXgLWHs90xM0E",
+      "name": "SS_1.out3",
+      "el": "20FjpzjAfEQfeZ0y4rjh3h",
+      "flow": "SOURCEANDSINK",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "id": "S_3.in",
+      "gid": "3IkCdF37LAHv5BcFZmipZj",
+      "name": "S_3.in",
+      "el": "20FjpzjAfEQfeZ0y4rjh3t",
+      "flow": "SOURCEANDSINK",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "id": "SS_1.out4",
+      "gid": "0sNz99tov3tfdOdmCUgfFO",
+      "name": "SS_1.out4",
+      "el": "20FjpzjAfEQfeZ0y4rjh3h",
+      "flow": "SOURCEANDSINK",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "id": "S_4.in",
+      "gid": "0jz5DUNC16t89QvMQejLTY",
+      "name": "S_4.in",
+      "el": "20FjpzjAfEQfeZ0y4rjh3X",
+      "flow": "SOURCEANDSINK",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "id": "S_2.out",
+      "gid": "2moNOjEQH6Sw5QEgpMVnsx",
+      "name": "S_2.out",
+      "el": "20FjpzjAfEQfeZ0y4rjh3y",
+      "flow": "SOURCEANDSINK",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "id": "FD_Magenta.feed",
+      "gid": "1rlAmxVbDB2QQGflkbJA0g",
+      "name": "FD_Magenta.feed",
+      "el": "20FjpzjAfEQfeZ0y4rjh4J",
+      "flow": "SOURCEANDSINK",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "id": "S_3.out",
+      "gid": "1VHiAQ$e19FeidbpXHDwGn",
+      "name": "S_3.out",
+      "el": "20FjpzjAfEQfeZ0y4rjh3t",
+      "flow": "SOURCEANDSINK",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "id": "FD_Cyan.feed",
+      "gid": "1Wtenanuj7nhSFf3XOEmMJ",
+      "name": "FD_Cyan.feed",
+      "el": "20FjpzjAfEQfeZ0y4rjh3q",
+      "flow": "SOURCEANDSINK",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "id": "S_4.out",
+      "gid": "39ZRdHNuP2_v$VVUF7vsaF",
+      "name": "S_4.out",
+      "el": "20FjpzjAfEQfeZ0y4rjh3X",
+      "flow": "SOURCEANDSINK",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "id": "FD_Gruen.feed",
+      "gid": "0Rbe8ofaDCxOF8i$QPnr25",
+      "name": "FD_Gruen.feed",
+      "el": "20FjpzjAfEQfeZ0y4rjh3v",
+      "flow": "SOURCEANDSINK",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "id": "FD_Magenta.end",
+      "gid": "0mTSA9DMjDMwRvrpliifQx",
+      "name": "FD_Magenta.end",
+      "el": "20FjpzjAfEQfeZ0y4rjh4J",
+      "flow": "SOURCEANDSINK",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "id": "ST_Magenta-Gruen.p1",
+      "gid": "0iFNVgoaXBHghOhVoWu6dR",
+      "name": "ST_Magenta-Gruen.p1",
+      "el": "20FjpzjAfEQfeZ0y4rjh41",
+      "flow": "SOURCEANDSINK",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "id": "ST_Magenta-Gruen.p2",
+      "gid": "0g2$2Rk7L5xAH$ocokhdDB",
+      "name": "ST_Magenta-Gruen.p2",
+      "el": "20FjpzjAfEQfeZ0y4rjh41",
+      "flow": "SOURCEANDSINK",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "id": "FD_Gruen.end",
+      "gid": "1ILISUw69AO9PUWS5CiXgU",
+      "name": "FD_Gruen.end",
+      "el": "20FjpzjAfEQfeZ0y4rjh3v",
+      "flow": "SOURCEANDSINK",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "id": "SA_1.ctrl1",
+      "gid": "2jBRGs0G9BiuiOiMqWthE9",
+      "name": "SA_1.ctrl1",
+      "el": "20FjpzjAfEQfeZ0y4rjh3n",
+      "flow": "SOURCEANDSINK",
+      "systemType": "CONTROL"
+    },
+    {
+      "id": "MA_1.ctrl",
+      "gid": "0hiBRSpvfDwPBfMGEm4hQh",
+      "name": "MA_1.ctrl",
+      "el": "20FjpzjAfEQfeZ0y4rjh4S",
+      "flow": "SOURCEANDSINK",
+      "systemType": "CONTROL"
+    },
+    {
+      "id": "SA_1.ctrl2",
+      "gid": "28P2lEQ9162xKr3wcso_Av",
+      "name": "SA_1.ctrl2",
+      "el": "20FjpzjAfEQfeZ0y4rjh3n",
+      "flow": "SOURCEANDSINK",
+      "systemType": "CONTROL"
+    },
+    {
+      "id": "MA_2.ctrl",
+      "gid": "2ac31GM9fDyuG7hYpr2aVA",
+      "name": "MA_2.ctrl",
+      "el": "20FjpzjAfEQfeZ0y4rjh3e",
+      "flow": "SOURCEANDSINK",
+      "systemType": "CONTROL"
+    },
+    {
+      "id": "SA_1.ctrl3",
+      "gid": "20THGDTFL29xEEmt6V1Dhu",
+      "name": "SA_1.ctrl3",
+      "el": "20FjpzjAfEQfeZ0y4rjh3n",
+      "flow": "SOURCEANDSINK",
+      "systemType": "CONTROL"
+    },
+    {
+      "id": "MA_3.ctrl",
+      "gid": "1275g7Nq97YuSOxk3rzi5c",
+      "name": "MA_3.ctrl",
+      "el": "20FjpzjAfEQfeZ0y4rjh3Z",
+      "flow": "SOURCEANDSINK",
+      "systemType": "CONTROL"
+    },
+    {
+      "id": "SA_1.ctrl4",
+      "gid": "2Vya02J2L7dvpH4kBTxoO8",
+      "name": "SA_1.ctrl4",
+      "el": "20FjpzjAfEQfeZ0y4rjh3n",
+      "flow": "SOURCEANDSINK",
+      "systemType": "CONTROL"
+    },
+    {
+      "id": "MA_4.ctrl",
+      "gid": "0zgFHZTs92UABes_QZJhVu",
+      "name": "MA_4.ctrl",
+      "el": "20FjpzjAfEQfeZ0y4rjh48",
+      "flow": "SOURCEANDSINK",
+      "systemType": "CONTROL"
+    },
+    {
+      "id": "SPL_1.in",
+      "gid": "3p1D501f1EcxJMK2cDDMRJ",
+      "name": "SPL_1.in",
+      "el": "20FjpzjAfEQfeZ0y4rjh4P",
+      "flow": "SOURCE",
+      "systemType": "ELECTRICAL"
+    }
+  ],
+  "connections": [
+    {
+      "a": "SPL_1.out",
+      "b": "S_1.in",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "a": "S_1.out",
+      "b": "SS_1.in",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "a": "SS_1.out2",
+      "b": "S_2.in",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "a": "SS_1.out3",
+      "b": "S_3.in",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "a": "SS_1.out4",
+      "b": "S_4.in",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "a": "S_2.out",
+      "b": "FD_Magenta.feed",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "a": "S_3.out",
+      "b": "FD_Cyan.feed",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "a": "S_4.out",
+      "b": "FD_Gruen.feed",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "a": "FD_Magenta.end",
+      "b": "ST_Magenta-Gruen.p1",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "a": "ST_Magenta-Gruen.p2",
+      "b": "FD_Gruen.end",
+      "systemType": "ELECTRICAL"
+    },
+    {
+      "a": "SA_1.ctrl1",
+      "b": "MA_1.ctrl",
+      "systemType": "CONTROL"
+    },
+    {
+      "a": "SA_1.ctrl2",
+      "b": "MA_2.ctrl",
+      "systemType": "CONTROL"
+    },
+    {
+      "a": "SA_1.ctrl3",
+      "b": "MA_3.ctrl",
+      "systemType": "CONTROL"
+    },
+    {
+      "a": "SA_1.ctrl4",
+      "b": "MA_4.ctrl",
+      "systemType": "CONTROL"
+    }
+  ],
+  "feeds": [
+    "SPL_1.in"
+  ],
+  "defaultState": {},
+  "groups": [
+    {
+      "gid": "3Bn5IZK255Ox3u28jN3OEl",
+      "name": "Sektor SS_1",
+      "kind": "sector",
+      "class": "IfcSystem",
+      "fdk": "OBJ_FS_86",
+      "colour": "#d64541",
+      "busbar": true,
+      "originPorts": [
+        "S_1.out"
+      ],
+      "originPort": "S_1.out",
+      "members": [
+        "20FjpzjAfEQfeZ0y4rjh3h",
+        "20FjpzjAfEQfeZ0y4rjh3y",
+        "20FjpzjAfEQfeZ0y4rjh3t",
+        "20FjpzjAfEQfeZ0y4rjh3X"
+      ],
+      "serves": []
+    },
+    {
+      "gid": "1ZW$rJvir7$QorPOjb74LI",
+      "name": "Sektor Cyan",
+      "kind": "sector",
+      "class": "IfcSystem",
+      "fdk": "OBJ_FS_86",
+      "colour": "#1f96a8",
+      "busbar": false,
+      "originPorts": [
+        "S_3.out"
+      ],
+      "originPort": "S_3.out",
+      "members": [
+        "20FjpzjAfEQfeZ0y4rjh3q"
+      ],
+      "serves": [
+        "20FjpzjAfEQfeZ0y4rjh4M"
+      ]
+    },
+    {
+      "gid": "2eYX7vWN97oA4oSswlaxxh",
+      "name": "Sektor Magenta",
+      "kind": "sector",
+      "class": "IfcSystem",
+      "fdk": "OBJ_FS_86",
+      "colour": "#b0479f",
+      "busbar": false,
+      "originPorts": [
+        "S_2.out"
+      ],
+      "originPort": "S_2.out",
+      "members": [
+        "20FjpzjAfEQfeZ0y4rjh4J"
+      ],
+      "serves": [
+        "20FjpzjAfEQfeZ0y4rjh4A"
+      ]
+    },
+    {
+      "gid": "1Pmv0_uiD5YwUti7cIXAl8",
+      "name": "Sektor Gruen",
+      "kind": "sector",
+      "class": "IfcSystem",
+      "fdk": "OBJ_FS_86",
+      "colour": "#2f9e4f",
+      "busbar": false,
+      "originPorts": [
+        "S_4.out"
+      ],
+      "originPort": "S_4.out",
+      "members": [
+        "20FjpzjAfEQfeZ0y4rjh3v"
+      ],
+      "serves": [
+        "20FjpzjAfEQfeZ0y4rjh4_"
+      ]
+    },
+    {
+      "gid": "2lxCuwGdXDXAZD3icirMsS",
+      "name": "Bahnstrom 15 kV 16,7 Hz",
+      "kind": "network",
+      "class": "IfcDistributionSystem",
+      "fdk": null,
+      "colour": null,
+      "members": [
+        "20FjpzjAfEQfeZ0y4rjh4P",
+        "20FjpzjAfEQfeZ0y4rjh44"
+      ],
+      "sectors": [
+        "3Bn5IZK255Ox3u28jN3OEl",
+        "1ZW$rJvir7$QorPOjb74LI",
+        "2eYX7vWN97oA4oSswlaxxh",
+        "1Pmv0_uiD5YwUti7cIXAl8"
+      ]
+    },
+    {
+      "gid": "3m9JJkYf1Byx8BRHcDutsE",
+      "name": "Schalterantriebssystem S_1",
+      "kind": "drive",
+      "class": "IfcSystem",
+      "fdk": "OBJ_FS_175",
+      "colour": null,
+      "drives": "20FjpzjAfEQfeZ0y4rjh44",
+      "members": [
+        "20FjpzjAfEQfeZ0y4rjh4S",
+        "20FjpzjAfEQfeZ0y4rjh46"
+      ]
+    },
+    {
+      "gid": "01FQxRFT1FWveSX_Tsn5qf",
+      "name": "Schalterantriebssystem S_2",
+      "kind": "drive",
+      "class": "IfcSystem",
+      "fdk": "OBJ_FS_175",
+      "colour": null,
+      "drives": "20FjpzjAfEQfeZ0y4rjh3y",
+      "members": [
+        "20FjpzjAfEQfeZ0y4rjh3e",
+        "20FjpzjAfEQfeZ0y4rjh4v"
+      ]
+    },
+    {
+      "gid": "1z_hhF6rnCnvWzVb366V2j",
+      "name": "Schalterantriebssystem S_3",
+      "kind": "drive",
+      "class": "IfcSystem",
+      "fdk": "OBJ_FS_175",
+      "colour": null,
+      "drives": "20FjpzjAfEQfeZ0y4rjh3t",
+      "members": [
+        "20FjpzjAfEQfeZ0y4rjh3Z",
+        "20FjpzjAfEQfeZ0y4rjh4F"
+      ]
+    },
+    {
+      "gid": "2o5PTCeoPF2Rk8KA3thYsl",
+      "name": "Schalterantriebssystem S_4",
+      "kind": "drive",
+      "class": "IfcSystem",
+      "fdk": "OBJ_FS_175",
+      "colour": null,
+      "drives": "20FjpzjAfEQfeZ0y4rjh3X",
+      "members": [
+        "20FjpzjAfEQfeZ0y4rjh48",
+        "20FjpzjAfEQfeZ0y4rjh4U"
+      ]
+    }
+  ]
+}
