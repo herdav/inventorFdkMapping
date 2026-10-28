@@ -1,18 +1,19 @@
 """
-Step 3: the switching simulation and the IDS check.  The SimulationPanel
-of ifcSimulation does the work; this page binds it to the project: the enriched
-IFC from out/mapping/, the IDS in force, the scenario and the check result
-into out/simulation/.
+Schritt 3: die Schaltsimulation und die IDS-Prüfung.  Die Arbeit macht das
+SimulationPanel von ifcSimulation; diese Seite bindet es an das Projekt: das
+angereicherte IFC aus out/mapping/, die geltende IDS, Szenario und
+Prüfergebnis nach out/simulation/.
 
-The IDS in force is the one the configuration names, unless the project
-chose, changed or wrote one of its own; those live under config/ids/ (see
-app.config.projectids).  Another IDS, or a saved change to it, throws the
-check result away, and the step turns stale through its fingerprint.
+Die geltende IDS ist die, die die Konfiguration nennt, ausser das Projekt hat
+eine eigene gewählt, geändert oder geschrieben; diese liegen unter
+config/ids/ (siehe app.config.projectids).  Eine andere IDS oder eine
+gespeicherte Änderung an ihr verwirft das Prüfergebnis, und der Schritt wird
+über seinen Fingerabdruck veraltet.
 
-The step counts as done when the check ran on the project's own enriched
-IFC.  Loading that model again throws the result away, so the step turns
-stale until the check runs again.  A model opened from elsewhere is shown
-and can be checked, but never completes the step.
+Der Schritt gilt als erledigt, wenn die Prüfung am eigenen angereicherten IFC
+des Projekts lief.  Dieses Modell neu zu laden verwirft das Ergebnis, so wird
+der Schritt veraltet, bis die Prüfung wieder läuft.  Ein Modell von anderswo
+wird gezeigt und lässt sich prüfen, schliesst den Schritt aber nie ab.
 """
 
 from __future__ import annotations
@@ -38,24 +39,27 @@ LOCKED_IDS = "Vorgabe der Variante unter variants/, hier schreibgeschützt."
 
 
 class SimulationStep(StepPage):
+    """Die Seite von Schritt 3."""
 
     step = "simulation"
 
     def __init__(self, ctx: StepContext) -> None:
         super().__init__(ctx)
-        self._foreign = False              # the shown model is not the project's own
+        self._foreign = False              # das gezeigte Modell ist nicht das eigene des Projekts
         self.ids_editor: IdsEditor | None = None
         self._build()
 
-    # ── layout ─────────────────────────────────────────────────────────────
+    # ── Aufbau ────────────────────────────────────────────────────────────────
 
     @staticmethod
     def _row_label(text: str) -> QtWidgets.QLabel:
+        """Eine Zeilenbeschriftung mit fester Mindestbreite."""
         label = QtWidgets.QLabel(text)
         label.setMinimumWidth(52)
         return label
 
     def _build(self) -> None:
+        """Kopf, Modellzeile, IDS-Zeile, das SimulationPanel und die NavBar."""
         layout = QtWidgets.QVBoxLayout(self)
         layout.setContentsMargins(18, 14, 18, 12)
         layout.setSpacing(10)
@@ -122,9 +126,10 @@ class SimulationStep(StepPage):
         self.nav.add_button("Prüfbericht öffnen", lambda: open_path(self, self.project.check_report_path))
         layout.addWidget(self.nav)
 
-    # ── project binding ────────────────────────────────────────────────────
+    # ── Bindung ans Projekt ───────────────────────────────────────────────────
 
     def enter(self) -> None:
+        """Lädt beim ersten Betreten das angereicherte IFC und warnt, wenn Schritt 2 veraltet ist."""
         enriched = self.project.enriched_ifc
         available = enriched is not None and enriched.exists()
         self.from_step_button.setEnabled(available)
@@ -139,8 +144,8 @@ class SimulationStep(StepPage):
                                 "aktuellen plant.yaml.", "warn")
 
     def reload(self) -> None:
-        """Files or configuration changed underneath: drop the model, take
-        the conventions and the IDS in force; the next enter() loads."""
+        """Dateien oder Konfiguration haben sich darunter geändert: das Modell
+        verwerfen, Konventionen und geltende IDS übernehmen; das nächste enter() lädt."""
         self.panel.clear()
         self._foreign = False
         self.source_label.setText("noch keines geladen")
@@ -150,16 +155,16 @@ class SimulationStep(StepPage):
         if self.ids_editor is not None and not self.ids_editor.editor.dirty:
             self._follow_editor()
 
-    # ── the IDS ────────────────────────────────────────────────────────────
+    # ── die IDS ───────────────────────────────────────────────────────────────
 
     def _ids_path(self) -> Path | None:
-        """The IDS in force: the project's own, else the configuration's."""
+        """Die geltende IDS: die eigene des Projekts, sonst die der Konfiguration."""
         if self.project.ids:
             return self.project.path(self.project.ids)
         return self.ctx.simulation.ids_path
 
     def _bind_ids(self) -> None:
-        """The IDS in force into the panel and into the row above it."""
+        """Die geltende IDS ins Panel und in die Zeile darüber."""
         path = self._ids_path()
         self.panel.set_ids(path)
         own = bool(self.project.ids)
@@ -170,9 +175,9 @@ class SimulationStep(StepPage):
         self.default_ids_button.setVisible(own)
 
     def _ids_changed(self) -> None:
-        """Another IDS, or the same one saved: the panel reads it and the
-        old result is gone.  When the IDS is still the one the step was
-        checked against, the stored result comes back."""
+        """Eine andere IDS oder dieselbe gespeichert: Das Panel liest sie, das alte
+        Ergebnis ist weg.  Ist die IDS noch die, gegen die der Schritt geprüft
+        wurde, kommt das gespeicherte Ergebnis zurück."""
         self.project.save()
         self._bind_ids()
         self.project.refresh_status()
@@ -184,6 +189,7 @@ class SimulationStep(StepPage):
             self.nav.status.set(f"IDS {path.name if path else 'keine'}: die Prüfung steht aus.", "muted")
 
     def choose_ids(self) -> None:
+        """Nimmt eine andere IDS-Datei; sie wird nach config/ids/ kopiert."""
         current = self._ids_path()
         start = str(current.parent if current else self.project.folder)
         chosen, _ = QtWidgets.QFileDialog.getOpenFileName(
@@ -199,6 +205,7 @@ class SimulationStep(StepPage):
         self._follow_editor()
 
     def new_ids(self) -> None:
+        """Legt eine neue IDS unter config/ids/ an und öffnet sie zum Bearbeiten."""
         if not self._editor_may_switch():
             return
         title, ok = QtWidgets.QInputDialog.getText(
@@ -218,9 +225,9 @@ class SimulationStep(StepPage):
         self.edit_ids()
 
     def edit_ids(self) -> None:
-        """Opens the IDS in force in a window of its own.  The default of
-        the variant opens read-only, with a button that copies it into the
-        project to be changed there."""
+        """Öffnet die geltende IDS in einem eigenen Fenster.  Die Vorgabe der
+        Variante öffnet schreibgeschützt, mit einem Knopf, der sie ins Projekt
+        kopiert, um sie dort zu ändern."""
         path = self._ids_path()
         if path is None:
             self.new_ids()
@@ -235,12 +242,13 @@ class SimulationStep(StepPage):
                 return
             self._load_editor(path)
         elif not editor.editor.dirty:
-            self._load_editor(path)                      # the file may have changed on disk
+            self._load_editor(path)                      # die Datei kann sich auf der Platte geändert haben
         editor.show()
         editor.raise_()
         editor.activateWindow()
 
     def use_default_ids(self) -> None:
+        """Prüft wieder gegen die IDS der Konfiguration; die eigene Datei bleibt liegen."""
         if not self._editor_may_switch():
             return
         projectids.use(self.project, None)
@@ -248,6 +256,7 @@ class SimulationStep(StepPage):
         self._follow_editor()
 
     def _load_editor(self, path: Path | None) -> None:
+        """Lädt eine IDS in den Editor; eine von ausserhalb des Projekts schreibgeschützt."""
         if path is None:
             self.ids_editor.close()
         elif projectids.inside(self.project, path):
@@ -257,6 +266,7 @@ class SimulationStep(StepPage):
                                  copy_text="Ins Projekt kopieren und bearbeiten")
 
     def _copy_ids_into_project(self) -> None:
+        """Kopiert die IDS aus dem Editor ins Projekt und setzt die Kopie in Kraft."""
         source = self.ids_editor.path if self.ids_editor is not None else None
         if source is None:
             return
@@ -269,20 +279,20 @@ class SimulationStep(StepPage):
         self._load_editor(copy)
 
     def _editor_may_switch(self) -> bool:
-        """An open editor with unsaved changes asks before the IDS changes."""
+        """Ein offener Editor mit ungespeicherten Änderungen fragt, bevor die IDS wechselt."""
         editor = self.ids_editor
         return editor is None or not editor.isVisible() or editor.confirm_close()
 
     def _follow_editor(self) -> None:
-        """An open editor shows the IDS in force."""
+        """Ein offener Editor zeigt die geltende IDS."""
         if self.ids_editor is not None and self.ids_editor.isVisible():
             self._load_editor(self._ids_path())
 
-    # ── loading ────────────────────────────────────────────────────────────
+    # ── Laden ─────────────────────────────────────────────────────────────────
 
     def _load_own(self, auto: bool) -> None:
-        """The project's enriched IFC.  A reload by hand invalidates the
-        step; the first load when the page opens does not."""
+        """Das angereicherte IFC des Projekts.  Neu laden von Hand macht den Schritt
+        ungültig; das erste Laden beim Öffnen der Seite nicht."""
         enriched = self.project.enriched_ifc
         if enriched is None or not enriched.exists():
             return
@@ -301,18 +311,21 @@ class SimulationStep(StepPage):
                                 "nicht mehr der aktuellen plant.yaml.", "warn")
 
     def open_ifc(self) -> None:
+        """Öffnet ein IFC von irgendwo."""
         start = str(self.project.out_dir("mapping"))
         path, _ = QtWidgets.QFileDialog.getOpenFileName(self, "IFC öffnen", start, "IFC-Dateien (*.ifc)")
         if path:
             self._load_other(Path(path), is_json=False)
 
     def open_model_json(self) -> None:
+        """Öffnet eine model.json von irgendwo."""
         start = str(self.project.out_dir("mapping"))
         path, _ = QtWidgets.QFileDialog.getOpenFileName(self, "model.json öffnen", start, "JSON (*.json)")
         if path:
             self._load_other(Path(path), is_json=True)
 
     def _load_other(self, path: Path, is_json: bool) -> None:
+        """Lädt ein fremdes Modell; eine Prüfung daran zählt nicht für das Projekt."""
         enriched = self.project.enriched_ifc
         if not is_json and enriched is not None and path.resolve() == enriched.resolve():
             self._load_own(auto=False)
@@ -324,13 +337,15 @@ class SimulationStep(StepPage):
                                 f"zählt nicht für das Projekt.", "warn")
 
     def _on_loaded(self, loaded: Loaded) -> None:
+        """Zeigt das geladene Modell in der Modellzeile und stellt das gespeicherte Szenario her."""
         self.source_label.setText(f"{self.panel.index.name}   ({Path(loaded.source).name})")
         self.source_label.setStyleSheet(f"color: {COLOURS['text']};")
         self._restore_scenario()
 
-    # ── scenario: switch positions and lens, per model file ────────────────
+    # ── Szenario: Schalterstellungen und Linse, pro Modelldatei ───────────────
 
     def _restore_scenario(self) -> None:
+        """Übernimmt Stellungen, Linse und Palette aus szenario.json, wenn sie zum Modell passt."""
         path = self.project.scenario_path
         if not path.exists():
             return
@@ -341,17 +356,18 @@ class SimulationStep(StepPage):
         self.panel.apply_scenario(data)
 
     def _save_scenario(self) -> None:
+        """Schreibt Stellungen, Linse und Palette nach szenario.json."""
         if self.panel.current is None:
             return
         path = self.project.scenario_path
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(self.panel.scenario(), indent=2), encoding="utf-8")
 
-    # ── the check, and with it the step ────────────────────────────────────
+    # ── die Prüfung und damit der Schritt ─────────────────────────────────────
 
     def _restore_result(self) -> None:
-        """A result from an earlier session, shown again when the step is
-        still done on this very file."""
+        """Ein Ergebnis aus einer früheren Sitzung, wieder gezeigt, wenn der Schritt
+        auf genau dieser Datei noch erledigt ist."""
         path = self.project.check_result_path
         if self.project.status_of("simulation") != "done" or not path.exists():
             return
@@ -363,6 +379,9 @@ class SimulationStep(StepPage):
         self.nav.status.set(f"Erledigt: {self.panel.check_summary()}", "step")
 
     def _on_checked(self, result: IdsResult) -> None:
+        """Nach einer Prüfung: am eigenen Modell Bericht und Ergebnis schreiben und den
+        Schritt abschliessen, an einem fremden nur den Bericht zeigen.
+        """
         if self._foreign:
             self.nav.status.set(f"Prüfung des fremden Modells: {self.panel.check_summary()}. "
                                 f"Nicht gespeichert.", "warn" if result.failed else "step")
@@ -377,6 +396,7 @@ class SimulationStep(StepPage):
         self.panel.show_report()
 
     def save_image(self) -> None:
+        """Speichert die 3D-Ansicht als PNG unter out/simulation/."""
         if self.panel.current is None:
             return
         target = self.project.out_dir("simulation") / "ansicht.png"

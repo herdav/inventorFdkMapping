@@ -1,7 +1,7 @@
 """
-StartPage: what the app does, as a flow diagram, and the projects it knows.
-The window is split in two: the flow diagram above, the projects below on
-a ground of their own.
+StartPage: was die App tut, als Ablaufdiagramm, und die Projekte, die sie
+kennt.  Das Fenster ist zweigeteilt: oben das Ablaufdiagramm, unten die
+Projekte auf eigenem Grund.
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ from common.widgets import heading, muted
 
 
 def short_path(folder: Path) -> str:
-    """projects/<name> for the app's own folder, the full path elsewhere."""
+    """projects/<name> für den eigenen Ordner der App, sonst der volle Pfad."""
     try:
         return "projects/" + folder.resolve().relative_to(PROJECTS_DIR.resolve()).as_posix()
     except ValueError:
@@ -27,9 +27,10 @@ def short_path(folder: Path) -> str:
 
 
 class StartPage(QtWidgets.QWidget):
+    """Die Startseite; meldet, welches Projekt geöffnet, gelöscht oder neu angelegt werden soll."""
 
     open_requested = QtCore.Signal(object)     # Path
-    delete_requested = QtCore.Signal(object)   # Path, the window closes and deletes
+    delete_requested = QtCore.Signal(object)   # Path, das Fenster schliesst und löscht
     new_requested = QtCore.Signal()
     browse_requested = QtCore.Signal()
 
@@ -39,6 +40,7 @@ class StartPage(QtWidgets.QWidget):
         self._build()
 
     def _build(self) -> None:
+        """Oben Kopf und Ablaufdiagramm, unten die Projektliste mit ihren Knöpfen."""
         layout = QtWidgets.QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
@@ -101,6 +103,7 @@ class StartPage(QtWidgets.QWidget):
         self._update_buttons()
 
     def refresh(self) -> None:
+        """Füllt die Projektliste neu: Name, Schrittstatus, Konfiguration und Ordner."""
         self.list.clear()
         for folder in self.workspace.known_projects():
             try:
@@ -126,13 +129,14 @@ class StartPage(QtWidgets.QWidget):
         self._update_buttons()
 
     def current_folder(self) -> Path | None:
+        """Der Ordner des gewählten Projekts, oder None."""
         item = self.list.currentItem()
         return Path(item.data(QtCore.Qt.ItemDataRole.UserRole)) if item else None
 
     def _update_buttons(self) -> None:
-        """A project under projects/ is found by the scan every time, so it
-        can only be deleted, not forgotten; one opened from elsewhere can be
-        taken off the list."""
+        """Ein Projekt unter projects/ findet die Suche jedes Mal, darum lässt es sich
+        nur löschen, nicht vergessen; eines von anderswo kann aus der Liste genommen
+        werden."""
         folder = self.current_folder()
         has = folder is not None
         self.open_button.setEnabled(has)
@@ -144,11 +148,13 @@ class StartPage(QtWidgets.QWidget):
             if scanned else "Nur aus der Liste nehmen, der Ordner bleibt")
 
     def _open(self, item: QtWidgets.QListWidgetItem | None) -> None:
+        """Verlangt das Öffnen des Projekts dieser Zeile."""
         if item is None:
             return
         self.open_requested.emit(Path(item.data(QtCore.Qt.ItemDataRole.UserRole)))
 
     def _forget(self) -> None:
+        """Nimmt das gewählte Projekt aus der Liste, der Ordner bleibt."""
         folder = self.current_folder()
         if folder is None:
             return
@@ -156,6 +162,7 @@ class StartPage(QtWidgets.QWidget):
         self.refresh()
 
     def _delete(self) -> None:
+        """Verlangt das Löschen des gewählten Projekts; das Fenster fragt nach."""
         folder = self.current_folder()
         if folder is not None:
             self.delete_requested.emit(folder)

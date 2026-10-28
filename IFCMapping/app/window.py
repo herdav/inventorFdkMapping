@@ -1,7 +1,7 @@
 """
-MainWindow: a menu bar, the start page and one tab per open project.  The
-app opens on the start page; a project is loaded when it is chosen there,
-through the menu, or named on the command line.
+MainWindow: eine Menüleiste, die Startseite und ein Reiter pro offenem
+Projekt.  Die App öffnet auf der Startseite; ein Projekt wird geladen, wenn
+es dort, über das Menü oder auf der Kommandozeile gewählt wird.
 """
 
 from __future__ import annotations
@@ -24,6 +24,7 @@ from common.widgets import open_path
 
 
 class MainWindow(QtWidgets.QMainWindow):
+    """Das Hauptfenster der App."""
 
     def __init__(self, workspace: Workspace) -> None:
         super().__init__()
@@ -50,6 +51,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.start.refresh()
 
     def _build_menu(self) -> None:
+        """Die Menüs Projekt, Tests und Hilfe."""
         bar = self.menuBar()
         project = bar.addMenu("&Projekt")
         project.addAction("&Neues Projekt …", QtGui.QKeySequence.StandardKey.New, self.new_project)
@@ -72,12 +74,14 @@ class MainWindow(QtWidgets.QMainWindow):
         help_menu.addSeparator()
         help_menu.addAction("&Über IFCMapping", self.about)
 
-    # ── projects ───────────────────────────────────────────────────────────
+    # ── Projekte ──────────────────────────────────────────────────────────────
 
     def views(self) -> list[ProjectView]:
+        """Die offenen Projektansichten (alle Reiter ausser Start)."""
         return [self.tabs.widget(i) for i in range(1, self.tabs.count())]
 
     def open_project(self, folder: Path) -> ProjectView | None:
+        """Öffnet ein Projekt in einem Reiter, oder wechselt auf seinen, wenn es schon offen ist."""
         folder = Path(folder)
         for i, view in enumerate(self.views(), 1):
             if view.project.folder.resolve() == folder.resolve():
@@ -107,6 +111,7 @@ class MainWindow(QtWidgets.QMainWindow):
         return view
 
     def new_project(self) -> None:
+        """Legt über den Dialog ein neues Projekt an und öffnet es."""
         found = find_variants()
         if not found:
             QtWidgets.QMessageBox.warning(self, "Keine Vorgabe",
@@ -125,6 +130,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.open_project(project.folder)
 
     def browse_project(self) -> None:
+        """Öffnet einen Projektordner von irgendwo."""
         folder = QtWidgets.QFileDialog.getExistingDirectory(self, "Projektordner öffnen")
         if not folder:
             return
@@ -135,7 +141,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.open_project(Path(folder))
 
     def close_view(self, view: ProjectView) -> bool:
-        """Closes the tab; False when the view refused (unsaved work)."""
+        """Schliesst den Reiter; False, wenn die Ansicht ablehnte (ungespeicherte Arbeit)."""
         index = self.tabs.indexOf(view)
         if index <= 0:
             return True
@@ -147,8 +153,8 @@ class MainWindow(QtWidgets.QMainWindow):
         return True
 
     def delete_project(self, folder: Path) -> bool:
-        """Removes a project folder from disk, after closing its tab and
-        asking once.  Returns True when it is gone."""
+        """Entfernt einen Projektordner von der Platte, nachdem sein Reiter
+        geschlossen und einmal nachgefragt wurde.  Gibt True zurück, wenn er weg ist."""
         folder = Path(folder)
         for view in self.views():
             if view.project.folder.resolve() == folder.resolve():
@@ -178,12 +184,13 @@ class MainWindow(QtWidgets.QMainWindow):
         return True
 
     def close_current(self) -> None:
+        """Schliesst den aktuellen Projektreiter."""
         view = self.tabs.currentWidget()
         if isinstance(view, ProjectView):
             self.close_view(view)
 
     def show_tests(self) -> None:
-        """The test suite in its own window, started right away."""
+        """Die Testsammlung in einem eigenen Fenster, gleich gestartet."""
         if getattr(self, "tests_window", None) is None:
             self.tests_window = TestsWindow(self)
         self.tests_window.show()
@@ -192,6 +199,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.tests_window.run()
 
     def about(self) -> None:
+        """Der Dialog «Über IFCMapping»."""
         QtWidgets.QMessageBox.about(
             self, "Über IFCMapping",
             "<b>IFCMapping</b><br>Vom einpoligen Anlagenschema über den IFC-Export aus Revit "
@@ -200,12 +208,14 @@ class MainWindow(QtWidgets.QMainWindow):
             "Alles bleibt auf dem Rechner.")
 
     def _refresh_tab(self, view: ProjectView) -> None:
+        """Führt den Reitertitel nach und frischt die Startseite auf."""
         index = self.tabs.indexOf(view)
         if index >= 0:
             self.tabs.setTabText(index, view.project.name)
         self.start.refresh()
 
     def _on_tab_changed(self, index: int) -> None:
+        """Fenstertitel und Menü nach dem gewählten Reiter."""
         if index == 0:
             self.start.refresh()
             self.setWindowTitle("IFCMapping")
@@ -217,6 +227,7 @@ class MainWindow(QtWidgets.QMainWindow):
             self.close_action.setEnabled(index > 0)
 
     def closeEvent(self, event: QtGui.QCloseEvent) -> None:
+        """Schliesst nur, wenn kein Projekt ungespeicherte Arbeit hat; merkt die Geometrie."""
         for view in self.views():
             if not view.can_close():
                 event.ignore()

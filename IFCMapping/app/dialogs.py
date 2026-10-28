@@ -1,6 +1,6 @@
 """
-The dialogs of the app: a new project, a new default, a name for a
-snapshot, and which snapshots a cleanup deletes.
+Die Dialoge der App: ein neues Projekt, eine neue Vorgabe, ein Name für einen
+Stand und welche Stände das Aufräumen löscht.
 """
 
 from __future__ import annotations
@@ -16,6 +16,7 @@ from common.widgets import muted
 
 
 class NewProjectDialog(QtWidgets.QDialog):
+    """Name, Variante, Ordner und die beiden Eingaben eines neuen Projekts."""
 
     def __init__(self, parent, variants: list[Variant]) -> None:
         super().__init__(parent)
@@ -63,7 +64,7 @@ class NewProjectDialog(QtWidgets.QDialog):
         self.resize(680, self.sizeHint().height())
 
     def _describe_variant(self) -> None:
-        """What a variant is, and what the chosen one says about itself."""
+        """Was eine Variante ist und was die gewählte über sich sagt."""
         chosen = self.variant.currentData()
         variant = next((v for v in self.variants if v.id == chosen), None)
         text = ("Die Variante ist der Anlagentyp: Layernamen der Zeichnung, Bezeichnungen "
@@ -76,10 +77,12 @@ class NewProjectDialog(QtWidgets.QDialog):
         self.variant_hint.setText(text)
 
     def _suggest_folder(self, text: str) -> None:
+        """Schlägt den Projektordner nach dem Namen vor, solange niemand ihn selbst gesetzt hat."""
         if not self._folder_touched:
             self.folder.set_path(PROJECTS_DIR / slug(text) if text.strip() else None)
 
     def _accept(self) -> None:
+        """Prüft Name, Ordner und Eingaben, bevor der Dialog schliesst."""
         if not self.name.text().strip():
             QtWidgets.QMessageBox.warning(self, "Name fehlt", "Das Projekt braucht einen Namen.")
             return
@@ -99,12 +102,13 @@ class NewProjectDialog(QtWidgets.QDialog):
         self.accept()
 
     def values(self) -> dict:
+        """Die Eingaben als dict: name, variant, folder, dxf, ifc."""
         return {"name": self.name.text().strip(), "variant": self.variant.currentData(),
                 "folder": self.folder.path(), "dxf": self.dxf.path(), "ifc": self.ifc.path()}
 
 
 class PublishVariantDialog(QtWidgets.QDialog):
-    """Folder name and display name for a new default under variants/."""
+    """Ordnername und Anzeigename für eine neue Vorgabe unter variants/."""
 
     def __init__(self, parent, project_name: str) -> None:
         super().__init__(parent)
@@ -137,10 +141,12 @@ class PublishVariantDialog(QtWidgets.QDialog):
         self.resize(520, self.sizeHint().height())
 
     def _suggest_id(self, text: str) -> None:
+        """Schlägt den Ordnernamen nach dem Namen vor, solange niemand ihn selbst gesetzt hat."""
         if not self._folder_touched:
             self.folder.setText(slug(text).lower())
 
     def _accept(self) -> None:
+        """Prüft Ordnername und Name, bevor der Dialog schliesst."""
         from app.config.variants import check_new_id
         problem = check_new_id(self.folder.text().strip())
         if problem:
@@ -152,10 +158,12 @@ class PublishVariantDialog(QtWidgets.QDialog):
         self.accept()
 
     def values(self) -> tuple[str, str]:
+        """(Ordnername, Anzeigename)."""
         return self.folder.text().strip(), self.name.text().strip()
 
 
 class SnapshotNameDialog(QtWidgets.QInputDialog):
+    """Fragt nach dem Namen eines Arbeitsstands."""
 
     def __init__(self, parent) -> None:
         super().__init__(parent)
@@ -167,13 +175,14 @@ class SnapshotNameDialog(QtWidgets.QInputDialog):
 
 
 def megabytes(size: int) -> str:
+    """Eine Grösse in Bytes als MB oder kB."""
     return f"{size / 1_000_000:.1f} MB" if size >= 1_000_000 else f"{max(1, round(size / 1000))} kB"
 
 
 class CleanupSnapshotsDialog(QtWidgets.QDialog):
-    """Which snapshots a cleanup deletes.  Checked at the start: the
-    automatic ones beyond the newest few; a snapshot saved under a name is
-    never checked by itself."""
+    """Welche Stände das Aufräumen löscht.  Zu Beginn angehakt: die automatischen
+    über die neuesten paar hinaus; ein unter einem Namen gespeicherter Stand ist
+    nie von selbst angehakt."""
 
     def __init__(self, parent, snapshots: list[Snapshot]) -> None:
         super().__init__(parent)
@@ -226,24 +235,29 @@ class CleanupSnapshotsDialog(QtWidgets.QDialog):
         self._update()
 
     def _checked(self) -> list[int]:
+        """Die Indizes der angehakten Zeilen."""
         return [i for i in range(self.list.count())
                 if self.list.item(i).checkState() == QtCore.Qt.CheckState.Checked]
 
     def chosen(self) -> list[Snapshot]:
+        """Die angehakten Stände."""
         return [self.snapshots[i] for i in self._checked()]
 
     def check_all(self, on: bool) -> None:
+        """Hakt alle Zeilen an oder ab."""
         state = QtCore.Qt.CheckState.Checked if on else QtCore.Qt.CheckState.Unchecked
         for i in range(self.list.count()):
             self.list.item(i).setCheckState(state)
 
     def suggest(self) -> None:
+        """Hakt genau die vorgeschlagenen Stände an."""
         suggested = {s.folder for s in cleanup_candidates(self.snapshots)}
         for i, snapshot in enumerate(self.snapshots):
             self.list.item(i).setCheckState(QtCore.Qt.CheckState.Checked if snapshot.folder in suggested
                                             else QtCore.Qt.CheckState.Unchecked)
 
     def _update(self) -> None:
+        """Zusammenfassung und Löschknopf nach der Auswahl."""
         checked = self._checked()
         total = sum(self.sizes[i] for i in checked)
         self.summary.setText(f"{len(checked)} von {len(self.snapshots)} ausgewählt, {megabytes(total)}"

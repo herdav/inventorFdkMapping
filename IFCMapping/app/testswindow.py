@@ -1,9 +1,10 @@
 """
-TestsWindow: the test suite, started by hand and watched as it runs.  One
-row per layer (a test module) with what it guards, one row per test with
-its result and duration; a failed test shows its message below.  The
-tests run in a separate process (tests/runner.py) so the window stays
-responsive and nothing of the running app leaks into them.
+TestsWindow: die Testsammlung, von Hand gestartet und beim Laufen zu sehen.
+Eine Zeile pro Schicht (ein Testmodul) mit dem, was sie bewacht, eine Zeile
+pro Test mit Ergebnis und Dauer; ein fehlgeschlagener Test zeigt seine
+Meldung darunter.  Die Tests laufen in einem eigenen Prozess (tests/runner.py),
+damit das Fenster bedienbar bleibt und nichts von der laufenden App in sie
+hineinsickert.
 """
 
 from __future__ import annotations
@@ -19,7 +20,7 @@ from common.theme import COLOURS
 from common.variant import ROOT
 from common.widgets import muted
 
-# What each layer guards, in the order the window shows them.
+# Was jede Schicht bewacht, in der Reihenfolge, in der das Fenster sie zeigt.
 LAYERS = {
     "tests.test_contracts": (
         "Verträge zwischen den Paketen",
@@ -74,6 +75,7 @@ def layer_of(test_id: str) -> str:
 
 
 class TestsWindow(QtWidgets.QDialog):
+    """Das Testfenster; startet tests.runner als Prozess und liest dessen JSON-Zeilen."""
 
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
@@ -86,9 +88,10 @@ class TestsWindow(QtWidgets.QDialog):
         self._tests: dict[str, QtWidgets.QTreeWidgetItem] = {}
         self._build()
 
-    # ── layout ─────────────────────────────────────────────────────────────
+    # ── Aufbau ────────────────────────────────────────────────────────────────
 
     def _build(self) -> None:
+        """Kopf, Knöpfe mit Fortschritt, der Baum der Tests und der Detailbereich."""
         layout = QtWidgets.QVBoxLayout(self)
         layout.setContentsMargins(18, 14, 18, 12)
         layout.setSpacing(10)
@@ -140,6 +143,7 @@ class TestsWindow(QtWidgets.QDialog):
         self._fill_layers()
 
     def _fill_layers(self) -> None:
+        """Eine Zeile pro bekannter Schicht, noch ohne Tests."""
         self.tree.clear()
         self._layers.clear()
         self._tests.clear()
@@ -148,6 +152,7 @@ class TestsWindow(QtWidgets.QDialog):
 
     def _layer_item(self, module: str, title: str | None = None,
                     description: str = "") -> QtWidgets.QTreeWidgetItem:
+        """Die Zeile einer Schicht, beim ersten Mal angelegt."""
         if module in self._layers:
             return self._layers[module]
         title = title or module
@@ -163,9 +168,10 @@ class TestsWindow(QtWidgets.QDialog):
         self._layers[module] = item
         return item
 
-    # ── running ────────────────────────────────────────────────────────────
+    # ── Ausführen ─────────────────────────────────────────────────────────────
 
     def run(self, modules: list[str] | None = None) -> None:
+        """Startet den Testlauf für alle oder die genannten Module."""
         if self.process is not None:
             return
         self._reset(modules)
@@ -182,6 +188,7 @@ class TestsWindow(QtWidgets.QDialog):
         self.process.start(sys.executable, ["-m", "tests.runner"] + list(modules or []))
 
     def _run_selected(self) -> None:
+        """Führt die Schicht der gewählten Zeile aus."""
         items = self.tree.selectedItems()
         if not items:
             return
@@ -193,6 +200,7 @@ class TestsWindow(QtWidgets.QDialog):
             self.run([module])
 
     def _reset(self, modules: list[str] | None) -> None:
+        """Leert die Ergebnisse der Schichten, die gleich laufen."""
         for module, layer in self._layers.items():
             if modules and module not in modules:
                 continue
@@ -203,6 +211,7 @@ class TestsWindow(QtWidgets.QDialog):
         self.detail.clear()
 
     def _read(self) -> None:
+        """Liest die Ausgabe des Prozesses zeilenweise und verarbeitet jede JSON-Zeile."""
         self._buffer += bytes(self.process.readAllStandardOutput()).decode("utf-8", "replace")
         while "\n" in self._buffer:
             line, self._buffer = self._buffer.split("\n", 1)
@@ -216,11 +225,12 @@ class TestsWindow(QtWidgets.QDialog):
             self._event(data)
 
     def _event(self, data: dict) -> None:
+        """Ein Ereignis des Runners: start legt eine Zeile an, result füllt sie, done beendet."""
         event = data.get("event")
         if event == "start":
             layer = self._layer_item(layer_of(data["id"]))
-            # the short name in the row; what the test says about itself
-            # waits in the detail pane until the row is selected
+            # der kurze Name in der Zeile; was der Test über sich sagt, wartet im
+            # Detailbereich, bis die Zeile gewählt wird
             item = QtWidgets.QTreeWidgetItem([data.get("name") or data["id"],
                                               STATUS_WORD["running"], ""])
             item.setToolTip(0, data["id"])
@@ -248,6 +258,7 @@ class TestsWindow(QtWidgets.QDialog):
             self._done = data
 
     def _tally(self, layer: QtWidgets.QTreeWidgetItem | None) -> None:
+        """Zählt die Ergebnisse einer Schicht in ihre Zeile."""
         if layer is None:
             return
         results = [layer.child(i).text(1) for i in range(layer.childCount())]
@@ -258,6 +269,7 @@ class TestsWindow(QtWidgets.QDialog):
         layer.setForeground(1, QtGui.QColor(COLOURS["error"] if bad else COLOURS["step"]))
 
     def _finished(self, code: int, _status) -> None:
+        """Ende des Prozesses: Zusammenfassung oder Abbruchmeldung zeigen."""
         self._read()
         self.progress.hide()
         self.run_all.setEnabled(True)
@@ -278,6 +290,7 @@ class TestsWindow(QtWidgets.QDialog):
         self.process = None
 
     def _show_selected(self) -> None:
+        """Zeigt Beschreibung und Meldung der gewählten Zeile im Detailbereich."""
         items = self.tree.selectedItems()
         if not items:
             self.detail.clear()
@@ -292,6 +305,7 @@ class TestsWindow(QtWidgets.QDialog):
         self.detail.setPlainText("\n\n".join(p for p in parts if p))
 
     def closeEvent(self, event: QtGui.QCloseEvent) -> None:     # noqa: N802
+        """Beendet einen laufenden Testprozess beim Schliessen."""
         if self.process is not None:
             self.process.kill()
             self.process = None
@@ -299,5 +313,5 @@ class TestsWindow(QtWidgets.QDialog):
 
 
 def find_layer(path: Path) -> str:
-    """tests/test_project.py -> tests.test_project, for a later shortcut."""
+    """tests/test_project.py -> tests.test_project, für eine spätere Abkürzung."""
     return ".".join(path.with_suffix("").parts)

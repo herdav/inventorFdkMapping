@@ -1,7 +1,7 @@
 """
-Workspace: which projects the app knows.  The projects/ folder is scanned,
-projects opened from elsewhere are remembered in the user's settings, as
-is the window geometry.  Nothing is opened by itself.
+Workspace: welche Projekte die App kennt.  Der Ordner projects/ wird
+durchsucht, Projekte von anderswo werden in den Benutzereinstellungen
+gemerkt, ebenso die Fenstergeometrie.  Nichts wird von selbst geöffnet.
 """
 
 from __future__ import annotations
@@ -16,11 +16,13 @@ MAX_RECENT = 12
 
 
 class Workspace:
+    """Die gemerkten Projekte und die Fenstergeometrie, in QSettings abgelegt."""
 
     def __init__(self) -> None:
         self.settings = QtCore.QSettings("IFCMapping", "IFCMapping")
 
     def recent(self) -> list[Path]:
+        """Die zuletzt geöffneten Projekte, soweit es sie noch gibt."""
         raw = self.settings.value("recent", [])
         if isinstance(raw, str):
             raw = [raw]
@@ -32,26 +34,28 @@ class Workspace:
         return out
 
     def remember(self, folder: Path) -> None:
+        """Setzt ein Projekt an die Spitze der zuletzt geöffneten."""
         folder = Path(folder).resolve()
         items = [p for p in self.recent() if p.resolve() != folder]
         items.insert(0, folder)
         self.settings.setValue("recent", [str(p) for p in items[:MAX_RECENT]])
 
     def forget(self, folder: Path) -> None:
+        """Streicht ein Projekt aus den zuletzt geöffneten."""
         folder = Path(folder).resolve()
         self.settings.setValue("recent", [str(p) for p in self.recent()
                                           if p.resolve() != folder])
 
     @staticmethod
     def is_scanned(folder: Path) -> bool:
-        """True for a project the scan of projects/ finds by itself."""
+        """True für ein Projekt, das die Suche in projects/ von selbst findet."""
         try:
             return Path(folder).resolve().parent == PROJECTS_DIR.resolve()
         except OSError:
             return False
 
     def known_projects(self) -> list[Path]:
-        """projects/ first, then the remembered ones from elsewhere."""
+        """Zuerst projects/, dann die gemerkten von anderswo."""
         out = list(find_projects(PROJECTS_DIR))
         for path in self.recent():
             if path.resolve() not in {p.resolve() for p in out}:
@@ -59,8 +63,10 @@ class Workspace:
         return out
 
     def geometry(self) -> QtCore.QByteArray | None:
+        """Die gespeicherte Fenstergeometrie, oder None."""
         value = self.settings.value("geometry")
         return value if isinstance(value, QtCore.QByteArray) else None
 
     def set_geometry(self, value: QtCore.QByteArray) -> None:
+        """Merkt sich die Fenstergeometrie."""
         self.settings.setValue("geometry", value)

@@ -1,21 +1,21 @@
 """
-app — the IFCMapping desktop application: one window, several projects,
-three steps per project.
+app — die Desktop-Anwendung IFCMapping: ein Fenster, mehrere Projekte, drei
+Schritte pro Projekt.
 
-    main.py         starts the application
-    window.py       the main window: start page plus one tab per open project
-    startpage.py    the flow diagram above, the projects on disk below
-    flow.py         the flow diagram: steps, inputs, handovers, results; a click
-                    on a box opens its description
-    flowtexts.py    the short descriptions behind those boxes
-    projectview.py  one project: step cards and history on the left, the
-                    current step on the right
-    steps/          the three step pages (schema, mapping, simulation)
-    config/         the configuration page, the variant copy, the IDS of step 3
-    project.py      Project: folder layout, inputs, step status, project.json
-    history.py      snapshots of a project ("Arbeitsstände"): restore and cleanup
-    workspace.py    recently opened projects
-    widgets.py      header, path rows, step cards, history panel
-    dialogs.py      new project, new default, snapshot name, snapshot cleanup
-    testswindow.py  the test suite in a window
+    main.py         startet die Anwendung
+    window.py       das Hauptfenster: Startseite plus ein Reiter pro offenem Projekt
+    startpage.py    oben das Ablaufdiagramm, unten die Projekte auf der Platte
+    flow.py         das Ablaufdiagramm: Schritte, Eingaben, Übergaben, Ergebnisse;
+                    ein Klick auf ein Feld öffnet seine Beschreibung
+    flowtexts.py    die kurzen Beschreibungen hinter diesen Feldern
+    projectview.py  ein Projekt: links Schrittkarten und Verlauf, rechts der
+                    aktuelle Schritt
+    steps/          die drei Schrittseiten (Schema, Mapping, Simulation)
+    config/         die Seite Konfiguration, die Kopie der Variante, die IDS von Schritt 3
+    project.py      Project: Ordneraufbau, Eingaben, Schrittstatus, project.json
+    history.py      Stände eines Projekts («Arbeitsstände»): wiederherstellen und aufräumen
+    workspace.py    zuletzt geöffnete Projekte
+    widgets.py      Kopf, Pfadzeilen, Schrittkarten, Verlaufsbereich
+    dialogs.py      neues Projekt, neue Vorgabe, Name eines Stands, Stände aufräumen
+    testswindow.py  die Testsammlung in einem Fenster
 """

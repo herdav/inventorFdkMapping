@@ -1,32 +1,33 @@
 """
-Project: one plant in one folder.
+Project: eine Anlage in einem Ordner.
 
-    <project>/
-      project.json        name, variant, inputs, the IDS of step 3, step status
-      input/              the drawing (DXF) and the Revit export (IFC)
-      config/             everything that configures this project:
-        edits.json          manual settings of step 1
-        plant.yaml          written by step 1, hand-edited in step 2
-        variant/            the project's own copy of the variant, only when
-                            the configuration was adapted (see app.config)
-        ids/                IDS files step 3 chose, changed or wrote, only
-                            when it did (see app.config.projectids)
+    <projekt>/
+      project.json        Name, Variante, Eingaben, die IDS von Schritt 3, Schrittstatus
+      input/              die Zeichnung (DXF) und der Revit-Export (IFC)
+      config/             alles, was dieses Projekt konfiguriert:
+        edits.json          manuelle Setzungen von Schritt 1
+        plant.yaml          von Schritt 1 geschrieben, in Schritt 2 von Hand ergänzt
+        variant/            die eigene Kopie der Variante, nur wenn die
+                            Konfiguration angepasst wurde (siehe app.config)
+        ids/                IDS-Dateien, die Schritt 3 gewählt, geändert oder
+                            geschrieben hat, nur wenn er das tat (siehe app.config.projectids)
       out/schema/         schema.json, schema.svg, bericht.md
       out/mapping/        <name>_fdk.ifc, model.json, bericht.md
       out/simulation/     szenario.json, pruefung.json, pruefbericht.md
-      history/            snapshots, see history.py
+      history/            Stände, siehe history.py
 
-The variant named in project.json is the default of the plant type under
-variants/.  While config/variant/ exists, the project runs on that copy
-instead; the default is never written.  Step 3 checks against the IDS of
-that configuration unless project.json names one of the project's own.
+Die in project.json genannte Variante ist die Vorgabe des Anlagentyps unter
+variants/.  Solange config/variant/ existiert, läuft das Projekt stattdessen
+mit dieser Kopie; die Vorgabe wird nie geschrieben.  Schritt 3 prüft gegen
+die IDS dieser Konfiguration, ausser project.json nennt eine eigene des Projekts.
 
-A step is "done" when it was completed on the files it recorded.  It turns
-"stale" when one of those files changed afterwards (plant.yaml edited after
-the mapping ran, mapping.csv changed), when an earlier step turned stale (a
-change upstream reaches every step below it), or when the page itself says
-so (the model was reloaded and the check is pending).  It is "open" when
-its own output is gone or it never ran.
+Ein Schritt ist «erledigt» (done), wenn er auf den Dateien abgeschlossen
+wurde, die er festgehalten hat.  Er wird «veraltet» (stale), wenn sich eine
+dieser Dateien danach geändert hat (plant.yaml nach dem Mapping bearbeitet,
+mapping.csv geändert), wenn ein früherer Schritt veraltet ist (eine Änderung
+weiter oben erreicht jeden Schritt darunter) oder wenn die Seite selbst es
+sagt (das Modell wurde neu geladen, die Prüfung steht aus).  Er ist «offen»
+(open), wenn seine eigene Ausgabe fehlt oder er nie lief.
 """
 
 from __future__ import annotations
@@ -63,22 +64,25 @@ SCENARIO_FILE = "out/simulation/szenario.json"
 CHECK_RESULT_FILE = "out/simulation/pruefung.json"
 CHECK_REPORT_FILE = "out/simulation/pruefbericht.md"
 
-# Which files of the variant each step's result depends on.
+# Von welchen Dateien der Variante das Ergebnis jedes Schritts abhängt.
 VARIANT_FILES_OF = {"schema": ("variant",),
                     "mapping": ("variant", "table"),
                     "simulation": ("variant", "ids")}
 
 
 def now() -> str:
+    """Jetzt als ISO-Zeitstempel auf die Sekunde."""
     return datetime.now().isoformat(timespec="seconds")
 
 
 def slug(text: str) -> str:
+    """Ein Ordnername aus einem Text; leer ergibt «projekt»."""
     text = re.sub(r"[^\w\-]+", "-", text.strip(), flags=re.UNICODE).strip("-")
     return text or "projekt"
 
 
 def file_hash(path: Path) -> str | None:
+    """Ein kurzer Hash des Dateiinhalts; None, wenn es die Datei nicht gibt."""
     path = Path(path)
     if not path.is_file():
         return None
@@ -87,16 +91,19 @@ def file_hash(path: Path) -> str | None:
 
 @dataclass
 class StepState:
+    """Status eines Schritts mit Zeitpunkt, Zusammenfassung und Fingerabdruck der Dateien."""
     status: str = "open"                 # open | done | stale
     at: str | None = None
     summary: str = ""
     fingerprint: dict[str, str | None] = field(default_factory=dict)
 
     def as_json(self) -> dict:
+        """Der Status als einfache Daten für project.json."""
         return asdict(self)
 
     @classmethod
     def from_json(cls, data: dict | None) -> "StepState":
+        """Das Gegenstück zu as_json; fehlende Felder bekommen Vorgaben."""
         data = data or {}
         return cls(status=data.get("status", "open"), at=data.get("at"),
                    summary=data.get("summary", ""),
@@ -104,6 +111,7 @@ class StepState:
 
 
 class Project:
+    """Ein Projekt: Ordner, Eingaben, Konfiguration und Status der drei Schritte."""
 
     def __init__(self, folder: Path, name: str, variant: str,
                  inputs: dict[str, str] | None = None,
@@ -118,9 +126,9 @@ class Project:
         self.created = created or now()
         self.modified = modified or self.created
         self.current_step = current_step if current_step in STEPS else "schema"
-        self.ids = ids or None               # the project's own IDS for step 3, relative
+        self.ids = ids or None               # die eigene IDS des Projekts für Schritt 3, relativ
 
-    # ── files ──────────────────────────────────────────────────────────────
+    # ── Dateien ───────────────────────────────────────────────────────────────
 
     @property
     def file(self) -> Path:
@@ -130,12 +138,13 @@ class Project:
         return self.folder / relative
 
     def input_path(self, kind: str) -> Path | None:
+        """Der Pfad einer Eingabe ("dxf", "ifc"), oder None."""
         rel = self.inputs.get(kind)
         return self.folder / rel if rel else None
 
     def set_input(self, kind: str, source: Path | None, copy: bool = True) -> Path | None:
-        """Registers an input; a file outside the project is copied into
-        input/ so the project stays self-contained."""
+        """Registriert eine Eingabe; eine Datei ausserhalb des Projekts wird nach
+        input/ kopiert, damit das Projekt in sich geschlossen bleibt."""
         if source is None:
             self.inputs.pop(kind, None)
             return None
@@ -172,6 +181,7 @@ class Project:
 
     @property
     def enriched_ifc(self) -> Path | None:
+        """Wohin Schritt 2 das angereicherte IFC schreibt; None ohne IFC-Eingabe."""
         ifc = self.input_path("ifc")
         if ifc is None:
             return None
@@ -193,7 +203,7 @@ class Project:
     def check_report_path(self) -> Path:
         return self.path(CHECK_REPORT_FILE)
 
-    # ── the variant: the default, or the project's own copy ────────────────
+    # ── die Variante: die Vorgabe oder die eigene Kopie des Projekts ──────────
 
     @property
     def own_variant_dir(self) -> Path:
@@ -201,6 +211,7 @@ class Project:
 
     @property
     def has_own_variant(self) -> bool:
+        """True, solange config/variant/ eine variant.yaml enthält."""
         return (self.own_variant_dir / VARIANT_FILE).exists()
 
     @property
@@ -208,41 +219,41 @@ class Project:
         return VARIANTS_DIR / self.variant
 
     def variant_folder(self) -> Path:
-        """Where the configuration in force lives."""
+        """Wo die geltende Konfiguration liegt."""
         return self.own_variant_dir if self.has_own_variant else self.default_variant_dir
 
     def load_variant(self) -> Variant:
-        """The configuration in force.  Raises FileNotFoundError when the
-        default the project names is not under variants/."""
+        """Die geltende Konfiguration.  Wirft FileNotFoundError, wenn die Vorgabe, die
+        das Projekt nennt, nicht unter variants/ liegt."""
         return load_variant(self.variant_folder())
 
     def variant_files(self) -> dict[str, Path]:
-        """variant.yaml, mapping.csv and the IDS in force, for the
-        fingerprints.  A variant that cannot be read still names its yaml."""
+        """variant.yaml, mapping.csv und die geltende IDS, für die Fingerabdrücke.
+        Eine Variante, die sich nicht lesen lässt, nennt trotzdem ihre YAML."""
         try:
             return self.load_variant().files()
         except (OSError, RuntimeError, ValueError):
             return {"variant": self.variant_folder() / VARIANT_FILE}
 
-    # ── the IDS of step 3: the configuration's, or one of the project ──────
+    # ── die IDS von Schritt 3: die der Konfiguration oder eine des Projekts ───
 
     @property
     def ids_dir(self) -> Path:
         return self.path(IDS_DIR)
 
     def ids_in_force(self) -> Path | None:
-        """The IDS step 3 checks against: the one the project chose, else
-        the one the configuration in force names."""
+        """Die IDS, gegen die Schritt 3 prüft: die vom Projekt gewählte, sonst die,
+        die die geltende Konfiguration nennt."""
         if self.ids:
             return self.path(self.ids)
         return self.variant_files().get("ids")
 
-    # ── status ─────────────────────────────────────────────────────────────
+    # ── Status ────────────────────────────────────────────────────────────────
 
     def watched_files(self, step: str) -> dict[str, Path | None]:
-        """The files a step's result depends on, for the staleness check:
-        its inputs and the parts of the variant it reads, with the
-        project's own IDS in place of the variant's."""
+        """Die Dateien, von denen das Ergebnis eines Schritts abhängt, für die Prüfung
+        auf «veraltet»: seine Eingaben und die Teile der Variante, die er liest, mit
+        der eigenen IDS des Projekts anstelle der IDS der Variante."""
         if step == "schema":
             own = {"dxf": self.input_path("dxf"), "edits": self.edits_path}
         elif step == "mapping":
@@ -257,8 +268,8 @@ class Project:
         return own
 
     def variant_digest(self) -> str | None:
-        """A hash of the configuration in force, not of its file: a copy
-        with a comment header or another name is the same configuration."""
+        """Ein Hash der geltenden Konfiguration, nicht ihrer Datei: Eine Kopie mit
+        Kommentarkopf oder anderem Namen ist dieselbe Konfiguration."""
         try:
             data = self.load_variant().effective()
         except (OSError, RuntimeError, ValueError):
@@ -267,6 +278,7 @@ class Project:
         return hashlib.sha1(text.encode("utf-8")).hexdigest()[:16]
 
     def fingerprint(self, step: str) -> dict[str, str | None]:
+        """Der Fingerabdruck eines Schritts: Hash jeder beobachteten Datei."""
         out = {}
         for key, path in self.watched_files(step).items():
             if key == "variant":
@@ -276,14 +288,15 @@ class Project:
         return out
 
     def complete_step(self, step: str, summary: str) -> None:
+        """Setzt einen Schritt auf erledigt und hält den Fingerabdruck seiner Dateien fest."""
         self.steps[step] = StepState(status="done", at=now(), summary=summary,
                                      fingerprint=self.fingerprint(step))
         self.touch()
 
     def invalidate_step(self, step: str, summary: str | None = None) -> None:
-        """The page declares its result outdated although no file changed
-        (the model was reloaded, the check is pending).  The step stays
-        stale until it completes again."""
+        """Die Seite erklärt ihr Ergebnis für veraltet, obwohl sich keine Datei
+        geändert hat (das Modell wurde neu geladen, die Prüfung steht aus).  Der
+        Schritt bleibt veraltet, bis er wieder abgeschlossen wird."""
         state = self.steps[step]
         if state.status == "open":
             return
@@ -294,11 +307,12 @@ class Project:
         self.touch()
 
     def reset_step(self, step: str) -> None:
+        """Setzt einen Schritt zurück auf offen."""
         self.steps[step] = StepState()
         self.touch()
 
     def produced_files(self, step: str) -> list[Path]:
-        """What a completed step leaves behind; gone means the step is open."""
+        """Was ein abgeschlossener Schritt hinterlässt; fehlt es, ist der Schritt offen."""
         if step == "schema":
             return [self.plant_path]
         if step == "mapping":
@@ -306,9 +320,9 @@ class Project:
         return [self.check_report_path]
 
     def refresh_status(self) -> None:
-        """Marks a done step stale when the files it was completed on
-        changed or an earlier step is stale, and open when its own output
-        is gone."""
+        """Setzt einen erledigten Schritt auf veraltet, wenn sich die Dateien geändert
+        haben, auf denen er abgeschlossen wurde, oder ein früherer Schritt veraltet
+        ist, und auf offen, wenn seine eigene Ausgabe fehlt."""
         upstream_fresh = True
         for step in STEPS:
             state = self.steps[step]
@@ -326,11 +340,13 @@ class Project:
         return self.steps[step].status
 
     def touch(self) -> None:
+        """Merkt die Änderungszeit des Projekts."""
         self.modified = now()
 
-    # ── persistence ────────────────────────────────────────────────────────
+    # ── Speichern ─────────────────────────────────────────────────────────────
 
     def as_json(self) -> dict:
+        """Das Projekt als dict für project.json."""
         return {
             "name": self.name,
             "variant": self.variant,
@@ -343,12 +359,14 @@ class Project:
         }
 
     def save(self) -> None:
+        """Schreibt project.json."""
         self.folder.mkdir(parents=True, exist_ok=True)
         self.file.write_text(json.dumps(self.as_json(), indent=2, ensure_ascii=False) + "\n",
                              encoding="utf-8")
 
     @classmethod
     def load(cls, folder: Path) -> "Project":
+        """Liest ein Projekt aus seinem Ordner und frischt den Schrittstatus auf."""
         folder = Path(folder)
         file = folder / PROJECT_FILE
         if not file.exists():
@@ -366,6 +384,7 @@ class Project:
     @classmethod
     def create(cls, folder: Path, name: str, variant: str,
                dxf: Path | None = None, ifc: Path | None = None) -> "Project":
+        """Legt ein neues Projekt mit seinen Ordnern an; die Eingaben werden nach input/ kopiert."""
         folder = Path(folder)
         if (folder / PROJECT_FILE).exists():
             raise FileExistsError(f"Im Ordner gibt es schon ein Projekt: {folder}")
@@ -381,10 +400,12 @@ class Project:
 
     @staticmethod
     def is_project(folder: Path) -> bool:
+        """True, wenn der Ordner eine project.json enthält."""
         return (Path(folder) / PROJECT_FILE).exists()
 
 
 def find_projects(root: Path = PROJECTS_DIR) -> list[Path]:
+    """Die Projektordner unter root, nach Name sortiert."""
     root = Path(root)
     if not root.exists():
         return []

@@ -1,10 +1,11 @@
 """
-The IDS step 3 checks against.  By default the one the configuration in
-force names (simulation.ids of the variant, or of the project's copy of
-it); a project may choose another IDS, change one or write a new one.
-Those files live under config/ids/, project.json names the one in force
-(`ids`), and they go with every snapshot.  A file under variants/ is never
-written: to change the default IDS, it is copied into the project first.
+Die IDS, gegen die Schritt 3 prüft.  Vorgegeben ist die, die die geltende
+Konfiguration nennt (simulation.ids der Variante oder der Kopie des
+Projekts); ein Projekt kann eine andere IDS wählen, eine ändern oder eine
+neue schreiben.  Diese Dateien liegen unter config/ids/, project.json nennt
+die geltende (`ids`), und sie gehen mit jedem Stand mit.  Eine Datei unter
+variants/ wird nie geschrieben: Um die Vorgabe-IDS zu ändern, wird sie zuerst
+ins Projekt kopiert.
 """
 
 from __future__ import annotations
@@ -18,7 +19,7 @@ SUFFIX = ".ids"
 
 
 def inside(project: Project, path: Path) -> bool:
-    """Whether a file belongs to the project, and so may be written here."""
+    """Ob eine Datei zum Projekt gehört und darum hier geschrieben werden darf."""
     try:
         return Path(path).resolve().is_relative_to(project.folder.resolve())
     except (OSError, ValueError):
@@ -26,8 +27,8 @@ def inside(project: Project, path: Path) -> bool:
 
 
 def relative(project: Project, path: Path) -> str:
-    """The path as the project names it, config/ids/x.ids; the full path
-    for a file outside."""
+    """Der Pfad, wie das Projekt ihn nennt, config/ids/x.ids; der volle Pfad für
+    eine Datei ausserhalb."""
     try:
         return Path(path).resolve().relative_to(project.folder.resolve()).as_posix()
     except ValueError:
@@ -35,8 +36,8 @@ def relative(project: Project, path: Path) -> str:
 
 
 def free_target(folder: Path, name: str, content: bytes | None = None) -> Path:
-    """folder/name, or name-2, name-3 … while a different file has that
-    name.  A file with the same content is taken as it is."""
+    """folder/name, oder name-2, name-3 …, solange eine andere Datei so heisst.
+    Eine Datei mit gleichem Inhalt wird genommen, wie sie ist."""
     stem, suffix = Path(name).stem, Path(name).suffix
     target, n = folder / name, 2
     while target.exists() and (content is None or target.read_bytes() != content):
@@ -46,9 +47,9 @@ def free_target(folder: Path, name: str, content: bytes | None = None) -> Path:
 
 
 def use(project: Project, path: Path | None) -> Path | None:
-    """Puts an IDS in force for step 3 and returns where it is.  A file
-    from outside the project is copied into config/ids/ first; None goes
-    back to the IDS of the configuration.  The caller saves the project."""
+    """Setzt eine IDS für Schritt 3 in Kraft und gibt zurück, wo sie liegt.  Eine
+    Datei von ausserhalb des Projekts wird zuerst nach config/ids/ kopiert; None
+    geht zurück auf die IDS der Konfiguration.  Der Aufrufer speichert das Projekt."""
     if path is None:
         project.ids = None
         project.touch()
@@ -66,8 +67,8 @@ def use(project: Project, path: Path | None) -> Path | None:
 
 
 def create(project: Project, title: str, text: str) -> Path:
-    """Writes a new IDS under config/ids/, named after its title, and puts
-    it in force."""
+    """Schreibt eine neue IDS unter config/ids/, nach ihrem Titel benannt, und
+    setzt sie in Kraft."""
     target = free_target(project.ids_dir, slug(title) + SUFFIX)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(text, encoding="utf-8")
@@ -75,7 +76,7 @@ def create(project: Project, title: str, text: str) -> Path:
 
 
 def describe(project: Project, path: Path | None) -> str:
-    """Where the IDS in force comes from, in a few words."""
+    """Woher die geltende IDS kommt, in wenigen Worten."""
     if project.ids:
         return "eigene des Projekts"
     if path is not None and inside(project, path):

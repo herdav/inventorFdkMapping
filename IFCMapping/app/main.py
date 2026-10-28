@@ -1,8 +1,8 @@
 """
-Starts IFCMapping.
+Startet IFCMapping.
 
-    python ifcmapping.py                         # the start page
-    python ifcmapping.py projects/Testanlage-1   # opens this project as well
+    python ifcmapping.py                         # die Startseite
+    python ifcmapping.py projects/Testanlage-1   # öffnet zusätzlich dieses Projekt
 """
 
 from __future__ import annotations
@@ -19,7 +19,9 @@ from common.variant import VARIANTS_DIR, find_variants
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Startet die Anwendung; jeder Ordner in argv wird als Projekt geöffnet."""
     argv = list(sys.argv if argv is None else argv)
+    # OpenGL 3.3 Core für die 3D-Ansicht von Schritt 3, gesetzt bevor die Anwendung entsteht
     fmt = QtGui.QSurfaceFormat()
     fmt.setVersion(3, 3)
     fmt.setProfile(QtGui.QSurfaceFormat.OpenGLContextProfile.CoreProfile)

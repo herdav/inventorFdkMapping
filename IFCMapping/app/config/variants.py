@@ -1,14 +1,14 @@
 """
-Which configuration a project runs on, and how it changes hands.
+Mit welcher Konfiguration ein Projekt läuft und wie sie den Besitzer wechselt.
 
-The folders under variants/ are the defaults of the plant types.  The
-application never writes into them.  A project that wants something
-different first takes a copy (adopt): variant.yaml, mapping.csv and the
-IDS go to config/variant/, the yaml gets `based_on: <default>` at its
-top, and from then on the project runs on that copy.  The copy is edited
-in the Konfiguration page, stored with every snapshot, and can be dropped
-again (back to the default) or laid down as a new default under
-variants/ for other projects to pick (publish).
+Die Ordner unter variants/ sind die Vorgaben der Anlagentypen.  Die Anwendung
+schreibt nie hinein.  Ein Projekt, das etwas anderes will, nimmt zuerst eine
+Kopie (adopt): variant.yaml, mapping.csv und die IDS kommen nach
+config/variant/, die YAML bekommt oben `based_on: <Vorgabe>`, und von da an
+läuft das Projekt mit dieser Kopie.  Die Kopie wird auf der Seite
+Konfiguration bearbeitet, mit jedem Stand gesichert und kann wieder
+verworfen (zurück zur Vorgabe) oder als neue Vorgabe unter variants/
+abgelegt werden, damit andere Projekte sie wählen können (publish).
 """
 
 from __future__ import annotations
@@ -26,8 +26,8 @@ ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
 
 
 def resolve_variant(project: Project) -> Variant:
-    """The configuration in force.  When the default the project names is
-    not on disk, the first one there stands in; the caller says so."""
+    """Die geltende Konfiguration.  Liegt die Vorgabe, die das Projekt nennt, nicht
+    auf der Platte, springt die erste vorhandene ein; der Aufrufer sagt es."""
     try:
         return project.load_variant()
     except FileNotFoundError:
@@ -38,22 +38,22 @@ def resolve_variant(project: Project) -> Variant:
 
 
 def base_name(project: Project, variant: Variant) -> str:
-    """The display name of the default this configuration comes from."""
+    """Der Anzeigename der Vorgabe, aus der diese Konfiguration stammt."""
     if variant.base is not None:
         return variant.base.name
     return variant.name
 
 
 def describe(project: Project, variant: Variant) -> str:
-    """One line for the sidebar and the start page."""
+    """Eine Zeile für die Seitenleiste und die Startseite."""
     if project.has_own_variant:
         return f"eigene, aus {base_name(project, variant)}"
     return f"Vorgabe {variant.name}"
 
 
 def adopt(project: Project) -> Variant:
-    """Copies the default into the project.  Returns the copy; an existing
-    copy is left as it is."""
+    """Kopiert die Vorgabe ins Projekt.  Gibt die Kopie zurück; eine bestehende
+    Kopie bleibt, wie sie ist."""
     if project.has_own_variant:
         return project.load_variant()
     base = load_variant(project.default_variant_dir)
@@ -83,14 +83,14 @@ def adopt(project: Project) -> Variant:
 
 
 def drop(project: Project) -> None:
-    """Removes the project's copy; the default is in force again."""
+    """Entfernt die Kopie des Projekts; die Vorgabe gilt wieder."""
     if project.own_variant_dir.exists():
         shutil.rmtree(project.own_variant_dir, ignore_errors=True)
     project.touch()
 
 
 def check_new_id(new_id: str) -> str | None:
-    """A German line saying what is wrong with a folder name, or None."""
+    """Eine deutsche Zeile, die sagt, was an einem Ordnernamen nicht stimmt, oder None."""
     if not ID_PATTERN.match(new_id):
         return "Der Ordnername braucht Kleinbuchstaben, Ziffern, - oder _ und beginnt mit einem Buchstaben oder einer Ziffer."
     if (VARIANTS_DIR / new_id).exists():
@@ -99,9 +99,9 @@ def check_new_id(new_id: str) -> str | None:
 
 
 def publish(project: Project, new_id: str, name: str) -> Variant:
-    """Lays the project's copy down as variants/<new_id>/ and puts the
-    project onto that default: the copy is gone, the new default is in
-    force.  Raises ValueError when the name is taken or malformed."""
+    """Legt die Kopie des Projekts als variants/<new_id>/ ab und stellt das
+    Projekt auf diese Vorgabe um: Die Kopie ist weg, die neue Vorgabe gilt.
+    Wirft ValueError, wenn der Name vergeben oder ungültig ist."""
     problem = check_new_id(new_id)
     if problem:
         raise ValueError(problem)

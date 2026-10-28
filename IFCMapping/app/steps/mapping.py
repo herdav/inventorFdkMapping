@@ -1,7 +1,8 @@
 """
-Step 2: the FDK mapping.  The MappingPanel of fdkMapping does the work; this
-page binds it to the project: the IFC from input/, plant.yaml from config/,
-mapping.csv from the variant, the results into out/mapping/.
+Schritt 2: das FDK-Mapping.  Die Arbeit macht das MappingPanel von
+fdkMapping; diese Seite bindet es an das Projekt: das IFC aus input/,
+plant.yaml aus config/, mapping.csv aus der Variante, die Ergebnisse nach
+out/mapping/.
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ from fdkMapping.pipeline import MappingResult
 
 
 class MappingStep(StepPage):
+    """Die Seite von Schritt 2."""
 
     step = "mapping"
 
@@ -26,6 +28,7 @@ class MappingStep(StepPage):
         self._build()
 
     def _build(self) -> None:
+        """Kopf, Dateizeilen für IFC, plant.yaml und mapping.csv, das MappingPanel und die NavBar."""
         layout = QtWidgets.QVBoxLayout(self)
         layout.setContentsMargins(18, 14, 18, 12)
         layout.setSpacing(10)
@@ -68,9 +71,10 @@ class MappingStep(StepPage):
         self.nav.add_button("Ausgabeordner", lambda: open_path(self, self.project.out_dir("mapping")))
         layout.addWidget(self.nav)
 
-    # ── project binding ────────────────────────────────────────────────────
+    # ── Bindung ans Projekt ───────────────────────────────────────────────────
 
     def enter(self) -> None:
+        """Gibt dem Panel die Dateien des Projekts und zeigt den Stand des Schritts."""
         self.ifc_row.set_path(self.project.input_path("ifc"))
         self.plant_row.set_path(self.project.plant_path)
         self.mapping_row.set_path(self.ctx.variant.file("mapping", "table"))
@@ -93,9 +97,11 @@ class MappingStep(StepPage):
         self._update_next()
 
     def reload(self) -> None:
-        self.panel.yaml_editor.load(None)  # the next enter() configures again
+        """Verwirft den geladenen Editorinhalt; das nächste enter() konfiguriert neu."""
+        self.panel.yaml_editor.load(None)  # das nächste enter() konfiguriert neu
 
     def can_leave(self) -> bool:
+        """Nicht während eines Laufs; fragt nach ungespeicherter plant.yaml."""
         if self.panel.handle is not None:
             QtWidgets.QMessageBox.information(self, "Lauf aktiv", "Das Mapping läuft noch.")
             return False
@@ -114,6 +120,7 @@ class MappingStep(StepPage):
         return True
 
     def _set_ifc(self, path: Path | None) -> None:
+        """Übernimmt ein neues IFC ins Projekt."""
         if path is not None and not path.is_file():
             QtWidgets.QMessageBox.warning(self, "Datei fehlt", f"Nicht gefunden:\n{path}")
             self.ifc_row.set_path(self.project.input_path("ifc"))
@@ -124,6 +131,7 @@ class MappingStep(StepPage):
         self.enter()
 
     def _on_yaml_saved(self) -> None:
+        """Nach dem Speichern der plant.yaml: Projekt speichern und den Modellbaum auffrischen."""
         self.project.touch()
         self.project.save()
         self.project_changed.emit()
@@ -132,12 +140,14 @@ class MappingStep(StepPage):
             self.panel.model_tree.refresh()
 
     def _update_next(self) -> None:
+        """«Weiter» geht erst, wenn das angereicherte IFC existiert."""
         enriched = self.project.enriched_ifc
         self.nav.next_button.setEnabled(enriched is not None and enriched.exists())
 
-    # ── completing the step ────────────────────────────────────────────────
+    # ── den Schritt abschliessen ──────────────────────────────────────────────
 
     def _on_finished(self, result: MappingResult) -> None:
+        """Ein Probelauf meldet nur; ein schreibender Lauf schliesst den Schritt ab."""
         r = result.report
         if result.dry_run:
             self.nav.status.set(r.summary() + ", Probelauf. Haken entfernen und erneut ausführen, "

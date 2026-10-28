@@ -1,8 +1,8 @@
 """
-The widgets every page of the app shares: a header, a path row, the step
-cards on the left, the history panel, a status label, the bottom navigation
-bar.  The generic ones (labels, chips, the toggle switch) are in
-common.widgets.
+Die Widgets, die alle Seiten der App teilen: ein Kopf, eine Pfadzeile, die
+Schrittkarten links, der Verlaufsbereich, eine Statuszeile, die untere
+Navigationsleiste.  Die allgemeinen (Beschriftungen, Chips, der Kippschalter)
+liegen in common.widgets.
 """
 
 from __future__ import annotations
@@ -17,6 +17,7 @@ from common.theme import COLOURS, STATUS_COLOURS
 
 
 class Header(QtWidgets.QWidget):
+    """Titel und Untertitel einer Seite."""
 
     def __init__(self, title: str, subtitle: str = "") -> None:
         super().__init__()
@@ -34,6 +35,7 @@ class Header(QtWidgets.QWidget):
 
 
 class StatusLabel(QtWidgets.QLabel):
+    """Eine Statuszeile, deren Farbe der Stufe folgt."""
 
     def __init__(self, text: str = "Bereit") -> None:
         super().__init__(text)
@@ -43,13 +45,14 @@ class StatusLabel(QtWidgets.QLabel):
         self.set(text, "muted")
 
     def set(self, text: str, level: str = "muted") -> None:
+        """Setzt Text und Farbe der Stufe."""
         self.setText(text)
         self.setStyleSheet(f"color: {COLOURS.get(level, STATUS_COLOURS.get(level, COLOURS['muted']))};")
 
 
 class TabCloseButton(QtWidgets.QToolButton):
-    """The close mark of a project tab: a quiet cross that only lights up
-    under the pointer.  Styled through QToolButton#tabclose in the theme."""
+    """Das Schliesszeichen eines Projektreiters: ein ruhiges Kreuz, das erst unter
+    dem Mauszeiger aufleuchtet.  Gestaltet über QToolButton#tabclose im Theme."""
 
     def __init__(self) -> None:
         super().__init__()
@@ -63,7 +66,7 @@ class TabCloseButton(QtWidgets.QToolButton):
 
 
 class PathRow(QtWidgets.QWidget):
-    """Label, line edit and a chooser button; emits changed(Path or None)."""
+    """Beschriftung, Eingabefeld und ein Wählknopf; meldet changed(Path oder None)."""
 
     changed = QtCore.Signal(object)
 
@@ -92,15 +95,18 @@ class PathRow(QtWidgets.QWidget):
         row.addWidget(self.button)
 
     def path(self) -> Path | None:
+        """Der Pfad im Feld, oder None."""
         text = self.field.text().strip()
         return Path(text) if text else None
 
     def set_path(self, path: Path | None) -> None:
+        """Setzt den Pfad, ohne changed auszulösen."""
         self.field.blockSignals(True)
         self.field.setText(str(path) if path else "")
         self.field.blockSignals(False)
 
     def choose(self) -> None:
+        """Öffnet den Datei- oder Ordnerdialog und übernimmt die Wahl."""
         start = self.field.text() or ""
         if self.mode == "dir":
             chosen = QtWidgets.QFileDialog.getExistingDirectory(self, self.title, start)
@@ -115,7 +121,7 @@ class PathRow(QtWidgets.QWidget):
 
 
 class StepCard(QtWidgets.QFrame):
-    """One step in the left column: number, title, status."""
+    """Ein Schritt in der linken Spalte: Nummer, Titel, Status."""
 
     clicked = QtCore.Signal(str)
 
@@ -144,6 +150,7 @@ class StepCard(QtWidgets.QFrame):
         self.set_active(False)
 
     def set_status(self, status: str, summary: str = "") -> None:
+        """Färbt Nummer und Statuszeile nach dem Status und zeigt die Zusammenfassung."""
         colour = STATUS_COLOURS.get(status, COLOURS["muted"])
         word = STATUS_WORDS.get(status, status)
         self.status.setText(word + (f": {summary}" if summary else ""))
@@ -153,6 +160,7 @@ class StepCard(QtWidgets.QFrame):
             f"background: {colour};")
 
     def set_active(self, active: bool) -> None:
+        """Hebt die Karte als aktuelle Seite hervor."""
         self.setProperty("active", "true" if active else "false")
         self.style().unpolish(self)
         self.style().polish(self)
@@ -164,6 +172,7 @@ class StepCard(QtWidgets.QFrame):
 
 
 class Stepper(QtWidgets.QWidget):
+    """Die drei Schrittkarten untereinander; meldet selected(Schritt)."""
 
     selected = QtCore.Signal(str)
 
@@ -181,16 +190,18 @@ class Stepper(QtWidgets.QWidget):
             self.cards[step] = card
 
     def set_active(self, step: str) -> None:
+        """Hebt die Karte des gezeigten Schritts hervor."""
         for key, card in self.cards.items():
             card.set_active(key == step)
 
     def set_status(self, step: str, status: str, summary: str = "") -> None:
+        """Setzt Status und Zusammenfassung eines Schritts."""
         self.cards[step].set_status(status, summary)
 
 
 class ConfigCard(QtWidgets.QFrame):
-    """The configuration in the left column: which one is in force, and a
-    click to the page that shows it."""
+    """Die Konfiguration in der linken Spalte: welche gilt, und ein Klick zur
+    Seite, die sie zeigt."""
 
     clicked = QtCore.Signal()
 
@@ -211,11 +222,13 @@ class ConfigCard(QtWidgets.QFrame):
         self.set_active(False)
 
     def set_text(self, text: str, own: bool) -> None:
+        """Zeigt, welche Konfiguration gilt; eine eigene Kopie in der Akzentfarbe."""
         colour = COLOURS["accent"] if own else COLOURS["muted"]
         self.status.setText(text)
         self.status.setStyleSheet(f"color: {colour}; font-size: 12px;")
 
     def set_active(self, active: bool) -> None:
+        """Hebt die Karte als aktuelle Seite hervor."""
         self.setProperty("active", "true" if active else "false")
         self.style().unpolish(self)
         self.style().polish(self)
@@ -227,8 +240,8 @@ class ConfigCard(QtWidgets.QFrame):
 
 
 class HistoryPanel(QtWidgets.QWidget):
-    """The snapshots of a project, newest first, with restore, delete and a
-    cleanup of several at once."""
+    """Die Stände eines Projekts, neueste zuerst, mit Wiederherstellen, Löschen
+    und dem Aufräumen mehrerer auf einmal."""
 
     save_requested = QtCore.Signal()
     restore_requested = QtCore.Signal(object)     # Snapshot
@@ -280,6 +293,7 @@ class HistoryPanel(QtWidgets.QWidget):
         self._update_buttons()
 
     def show_snapshots(self, snapshots: list[Snapshot]) -> None:
+        """Füllt die Liste der Stände; automatische erscheinen gedämpft."""
         self.list.clear()
         for snap in snapshots:
             done = [s for s in STEPS if snap.steps.get(s) == "done"]
@@ -294,10 +308,12 @@ class HistoryPanel(QtWidgets.QWidget):
         self._update_buttons()
 
     def current(self) -> Snapshot | None:
+        """Der gewählte Stand, oder None."""
         items = self.list.selectedItems()
         return items[0].data(QtCore.Qt.ItemDataRole.UserRole) if items else None
 
     def _update_buttons(self) -> None:
+        """Wiederherstellen und Löschen gehen nur mit einer Auswahl."""
         has = self.current() is not None
         self.restore_button.setEnabled(has)
         self.delete_button.setEnabled(has)
@@ -314,7 +330,7 @@ class HistoryPanel(QtWidgets.QWidget):
 
 
 class NavBar(QtWidgets.QWidget):
-    """Status on the left, the page's own buttons and back/next on the right."""
+    """Links der Status, rechts die eigenen Knöpfe der Seite und Zurück/Weiter."""
 
     back = QtCore.Signal()
     next = QtCore.Signal()
@@ -340,6 +356,7 @@ class NavBar(QtWidgets.QWidget):
 
     def add_button(self, text: str, handler, tooltip: str = "",
                    primary: bool = False) -> QtWidgets.QPushButton:
+        """Fügt einen eigenen Knopf der Seite links von Zurück/Weiter ein."""
         button = QtWidgets.QPushButton(text)
         if primary:
             button.setObjectName("run")

@@ -1,15 +1,16 @@
 """
-FlowDiagram: how the three steps and their files hang together, painted
-from the same step titles the rest of the app uses.  Four rows: the
-configuration of the variant that every step reads, the inputs from
-outside, the steps, and what every step leaves behind.  A file that one
-step writes and the next one reads sits between the two steps as a
-handover box, drawn in the accent colour, so it appears once and the
-chain reads left to right.  The inputs carry a colour of their own.
+FlowDiagram: wie die drei Schritte und ihre Dateien zusammenhängen, gezeichnet
+aus denselben Schritttiteln, die der Rest der App verwendet.  Vier Zeilen: die
+Konfiguration der Variante, die jeder Schritt liest, die Eingaben von aussen,
+die Schritte und was jeder Schritt hinterlässt.  Eine Datei, die ein Schritt
+schreibt und der nächste liest, sitzt als Übergabefeld zwischen den beiden
+Schritten, in der Akzentfarbe gezeichnet, so erscheint sie einmal, und die
+Kette liest sich von links nach rechts.  Die Eingaben tragen eine eigene Farbe.
 
-Every box answers the pointer: it lights up under it together with the
-arrows that leave it, and a click opens a small window with a short
-description (app.flowtexts) that stays open and follows the next click.
+Jedes Feld reagiert auf den Mauszeiger: Es leuchtet darunter auf, zusammen
+mit den Pfeilen, die es verlassen, und ein Klick öffnet ein kleines Fenster
+mit einer kurzen Beschreibung (app.flowtexts), das offen bleibt und dem
+nächsten Klick folgt.
 """
 
 from __future__ import annotations
@@ -30,24 +31,26 @@ OUTPUTS = {"schema": "schema.json, schema.svg, Bericht",
            "simulation": "Prüfbericht, Szenario, Ansicht als Bild"}
 ROW_NAMES = ("Vorgabe", "Eingabe", "Schritt", "Ergebnis")
 
-LABEL_W = 84          # the row names on the left
-ARROW = 24            # room for an arrow between two boxes in the step row
+LABEL_W = 84          # die Zeilennamen links
+ARROW = 24            # Platz für einen Pfeil zwischen zwei Feldern in der Schrittzeile
 HEIGHTS = (34, 36, 66, 40)
-GAP = 24              # between rows, room for a vertical arrow
-STEP_W, HANDOVER_W = 1.0, 0.58    # weights of the boxes in the step row
-INPUT_SHARE = 0.62    # an input box takes the left part of its step column
+GAP = 24              # zwischen den Zeilen, Platz für einen senkrechten Pfeil
+STEP_W, HANDOVER_W = 1.0, 0.58    # Gewichte der Felder in der Schrittzeile
+INPUT_SHARE = 0.62    # ein Eingabefeld nimmt den linken Teil seiner Schrittspalte
 
 
 @dataclass
 class Box:
-    key: str               # the key into app.flowtexts.DETAILS
+    """Ein Feld des Diagramms mit Schlüssel, Art, Rechteck und Text."""
+    key: str               # der Schlüssel in app.flowtexts.DETAILS
     kind: str              # variant | input | step | handover | output
     rect: QtCore.QRectF
     text: str
-    number: int = 0        # the step number of a step box
+    number: int = 0        # die Schrittnummer eines Schrittfelds
 
     @property
     def title(self) -> str:
+        """Der Titel im Beschreibungsfenster."""
         if self.kind == "step":
             return f"Schritt {self.number}: {self.text}"
         if self.kind == "variant":
@@ -57,12 +60,14 @@ class Box:
 
 @dataclass
 class Arrow:
-    source: str            # the key of the box the arrow leaves
+    """Ein Pfeil mit dem Feld, das er verlässt."""
+    source: str            # der Schlüssel des Felds, das der Pfeil verlässt
     start: QtCore.QPointF
     end: QtCore.QPointF
 
 
 class FlowDiagram(QtWidgets.QWidget):
+    """Das Ablaufdiagramm auf der Startseite."""
 
     def __init__(self) -> None:
         super().__init__()
@@ -77,10 +82,10 @@ class FlowDiagram(QtWidgets.QWidget):
     def sizeHint(self) -> QtCore.QSize:                       # noqa: N802
         return QtCore.QSize(1000, self.minimumHeight())
 
-    # ── geometry ───────────────────────────────────────────────────────────
+    # ── Geometrie ─────────────────────────────────────────────────────────────
 
     def _rows(self) -> list[tuple[float, float]]:
-        """(top, height) per row."""
+        """(oben, Höhe) pro Zeile."""
         out, y = [], 5.0
         for h in HEIGHTS:
             out.append((y, h))
@@ -88,7 +93,7 @@ class FlowDiagram(QtWidgets.QWidget):
         return out
 
     def _slots(self) -> tuple[list[tuple[float, float]], list[tuple[float, float]]]:
-        """(left, width) of every step box and of every handover box."""
+        """(links, Breite) jedes Schrittfelds und jedes Übergabefelds."""
         x0 = LABEL_W + 6
         usable = self.width() - x0 - 4
         handovers = len(STEPS) - 1
@@ -103,8 +108,8 @@ class FlowDiagram(QtWidgets.QWidget):
         return steps, hands
 
     def layout_boxes(self) -> tuple[list[Box], list[Arrow]]:
-        """Every box and every arrow at the current width; an arrow knows
-        the box it leaves."""
+        """Jedes Feld und jeder Pfeil bei der aktuellen Breite; ein Pfeil kennt das
+        Feld, das er verlässt."""
         (y_var, h_var), (y_in, h_in), (y_step, h_step), (y_out, h_out) = self._rows()
         steps, hands = self._slots()
         P = QtCore.QPointF
@@ -117,7 +122,7 @@ class FlowDiagram(QtWidgets.QWidget):
             key = f"step:{step}"
             box = QtCore.QRectF(left, y_step, width, h_step)
             boxes.append(Box(key, "step", box, STEP_TITLES[step], i + 1))
-            # the variant reaches every step, down the right part of the column
+            # die Variante erreicht jeden Schritt, rechts in der Spalte hinunter
             x = left + width * 0.86
             arrows.append(Arrow("variant", P(x, variant.bottom() + 2), P(x, box.top() - 2)))
             text = INPUTS.get(step)
@@ -141,12 +146,13 @@ class FlowDiagram(QtWidgets.QWidget):
         return boxes, arrows
 
     def box_at(self, pos: QtCore.QPointF) -> Box | None:
+        """Das Feld an einer Position, oder None."""
         return next((b for b in self.layout_boxes()[0] if b.rect.contains(pos)), None)
 
-    # ── the pointer ────────────────────────────────────────────────────────
+    # ── der Mauszeiger ────────────────────────────────────────────────────────
 
     def hover_at(self, pos: QtCore.QPointF) -> str | None:
-        """Lights up the box under a position and its arrows; returns its key."""
+        """Lässt das Feld unter einer Position samt Pfeilen aufleuchten; gibt seinen Schlüssel zurück."""
         box = self.box_at(pos)
         key = box.key if box else None
         if key != self.hovered:
@@ -174,7 +180,7 @@ class FlowDiagram(QtWidgets.QWidget):
                 self.open_detail(box.key)
 
     def open_detail(self, key: str) -> "FlowDetailDialog | None":
-        """The description of a box, in a window that stays open."""
+        """Die Beschreibung eines Felds, in einem Fenster, das offen bleibt."""
         box = next((b for b in self.layout_boxes()[0] if b.key == key), None)
         if box is None:
             return None
@@ -186,9 +192,10 @@ class FlowDiagram(QtWidgets.QWidget):
         self.detail.activateWindow()
         return self.detail
 
-    # ── painting ───────────────────────────────────────────────────────────
+    # ── Zeichnen ──────────────────────────────────────────────────────────────
 
     def paintEvent(self, event: QtGui.QPaintEvent) -> None:    # noqa: N802
+        """Zeichnet Zeilennamen, Pfeile (die hervorgehobenen zuletzt) und Felder."""
         painter = QtGui.QPainter(self)
         painter.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
         painter.setRenderHint(QtGui.QPainter.RenderHint.TextAntialiasing)
@@ -214,6 +221,7 @@ class FlowDiagram(QtWidgets.QWidget):
                 self._hover(painter, box.rect)
 
     def _row_name(self, painter: QtGui.QPainter, rect: QtCore.QRectF, name: str) -> None:
+        """Ein Zeilenname links in kleinen Grossbuchstaben."""
         font = QtGui.QFont(painter.font())
         font.setPointSizeF(max(7.5, font.pointSizeF() - 1.5))
         font.setLetterSpacing(QtGui.QFont.SpacingType.AbsoluteSpacing, 1.0)
@@ -225,6 +233,7 @@ class FlowDiagram(QtWidgets.QWidget):
 
     def _box(self, painter: QtGui.QPainter, rect: QtCore.QRectF, text: str,
              fill: str | None, border: str, colour: str) -> None:
+        """Ein schlichtes Feld mit Rahmen und zentriertem Text."""
         painter.setPen(QtGui.QPen(QtGui.QColor(border), 1))
         painter.setBrush(QtGui.QColor(fill) if fill else QtCore.Qt.BrushStyle.NoBrush)
         painter.drawRoundedRect(rect, 6, 6)
@@ -234,9 +243,9 @@ class FlowDiagram(QtWidgets.QWidget):
 
     def _tinted(self, painter: QtGui.QPainter, rect: QtCore.QRectF, text: str,
                 colour: str, padding: int) -> None:
-        """A box in a colour of its own: the handover (a file one step
-        writes and the next one reads) in the accent, an input in the
-        input colour."""
+        """Ein Feld in eigener Farbe: die Übergabe (eine Datei, die ein Schritt
+        schreibt und der nächste liest) in der Akzentfarbe, eine Eingabe in der
+        Eingabefarbe."""
         fill = QtGui.QColor(colour)
         fill.setAlpha(60)
         painter.setPen(QtGui.QPen(QtGui.QColor(colour), 1.2))
@@ -247,6 +256,7 @@ class FlowDiagram(QtWidgets.QWidget):
                          int(QtCore.Qt.AlignmentFlag.AlignCenter | QtCore.Qt.TextFlag.TextWordWrap), text)
 
     def _step(self, painter: QtGui.QPainter, rect: QtCore.QRectF, number: int, title: str) -> None:
+        """Ein Schrittfeld mit Nummernkreis und Titel."""
         painter.setPen(QtGui.QPen(QtGui.QColor(COLOURS["accent"]), 1.5))
         painter.setBrush(QtGui.QColor(COLOURS["raised"]))
         painter.drawRoundedRect(rect, 6, 6)
@@ -266,15 +276,15 @@ class FlowDiagram(QtWidgets.QWidget):
         painter.setFont(QtGui.QFont())
 
     def _hover(self, painter: QtGui.QPainter, rect: QtCore.QRectF) -> None:
-        """The box under the pointer: a little lighter, with a bright edge."""
+        """Das Feld unter dem Mauszeiger: etwas heller, mit hellem Rand."""
         painter.setPen(QtGui.QPen(QtGui.QColor(COLOURS["text"]), 1.6))
         painter.setBrush(QtGui.QColor(255, 255, 255, 22))
         painter.drawRoundedRect(rect.adjusted(-1, -1, 1, 1), 7, 7)
 
     def _arrow(self, painter: QtGui.QPainter, start: QtCore.QPointF, end: QtCore.QPointF,
                lit: bool) -> None:
-        """An arrow; a lit one (leaving the box under the pointer) is
-        brighter, thicker and has a larger head."""
+        """Ein Pfeil; ein hervorgehobener (er verlässt das Feld unter dem Mauszeiger)
+        ist heller, dicker und hat eine grössere Spitze."""
         colour = QtGui.QColor(COLOURS["text"] if lit else COLOURS["muted"])
         painter.setPen(QtGui.QPen(colour, 2.2 if lit else 1.2))
         painter.drawLine(start, end)
@@ -292,8 +302,8 @@ class FlowDiagram(QtWidgets.QWidget):
 
 
 class FlowDetailDialog(QtWidgets.QDialog):
-    """The description of one box in a small window that stays open; a
-    click on the next box replaces what it says."""
+    """Die Beschreibung eines Felds in einem kleinen Fenster, das offen bleibt; ein
+    Klick auf das nächste Feld ersetzt, was es sagt."""
 
     def __init__(self, parent: QtWidgets.QWidget | None = None) -> None:
         super().__init__(parent)
@@ -323,6 +333,7 @@ class FlowDetailDialog(QtWidgets.QDialog):
         layout.addLayout(row)
 
     def show_box(self, kind: str, title: str, text: str) -> None:
+        """Zeigt Art, Titel und Beschreibung eines Felds."""
         self.kind.setText(kind.upper())
         self.title.setText(title)
         self.text.setText(text)

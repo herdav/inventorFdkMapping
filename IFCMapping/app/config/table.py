@@ -1,9 +1,10 @@
 """
-MappingTableEditor: mapping.csv as a table, one row per Revit type, the
-columns as fdkMapping reads them.  Rows can be added and removed; saving
-checks that every row names its type and its IFC class, and its FDK
-object type or, for an object outside the catalogue, at least the name
-that becomes its ObjectType.  Read-only for a default variant.
+MappingTableEditor: mapping.csv als Tabelle, eine Zeile pro Revit-Typ, die
+Spalten so, wie fdkMapping sie liest.  Zeilen lassen sich hinzufügen und
+entfernen; beim Speichern wird geprüft, dass jede Zeile ihren Typ und ihre
+IFC-Klasse nennt und ihren FDK-Objekttyp oder, für ein Objekt ausserhalb des
+Katalogs, wenigstens den Namen, der sein ObjectType wird.  Schreibgeschützt
+für eine Vorgabe.
 """
 
 from __future__ import annotations
@@ -37,6 +38,7 @@ WIDTHS = {"revit_type": 130, "fdk_id": 100, "fdk_name": 160, "ifc_class": 170,
 
 
 class MappingTableEditor(QtWidgets.QWidget):
+    """Der Reiter mapping.csv; meldet saved(Pfad) nach jedem Speichern."""
 
     saved = QtCore.Signal(Path)
 
@@ -87,9 +89,10 @@ class MappingTableEditor(QtWidgets.QWidget):
         layout.addLayout(row)
         self._update_buttons()
 
-    # ── state ──────────────────────────────────────────────────────────────
+    # ── Zustand ───────────────────────────────────────────────────────────────
 
     def rows(self) -> list[dict]:
+        """Der Inhalt der Tabelle als Liste von dicts, Spalte -> getrimmter Text."""
         out = []
         for r in range(self.table.rowCount()):
             row = {}
@@ -101,13 +104,16 @@ class MappingTableEditor(QtWidgets.QWidget):
 
     @property
     def dirty(self) -> bool:
+        """True, wenn die Tabelle von der geladenen Datei abweicht."""
         return self.rows() != self._loaded
 
     @property
     def read_only(self) -> bool:
+        """True, wenn die Tabelle nicht geschrieben werden darf."""
         return self._read_only
 
     def set_read_only(self, read_only: bool, why: str = "") -> None:
+        """Schaltet Bearbeiten und Knöpfe aus; why erscheint in der Zustandszeile."""
         self._read_only = read_only
         self._why = why
         trigger = (QtWidgets.QAbstractItemView.EditTrigger.NoEditTriggers if read_only
@@ -119,9 +125,10 @@ class MappingTableEditor(QtWidgets.QWidget):
             button.setVisible(not read_only)
         self._update_buttons()
 
-    # ── files ──────────────────────────────────────────────────────────────
+    # ── Dateien ───────────────────────────────────────────────────────────────
 
     def load(self, path: Path | None) -> None:
+        """Lädt mapping.csv in die Tabelle; eine fehlende Datei ergibt eine leere Tabelle."""
         self.path = Path(path) if path else None
         rows: list[dict] = []
         if self.path is not None and self.path.exists():
@@ -133,9 +140,11 @@ class MappingTableEditor(QtWidgets.QWidget):
         self._update_buttons()
 
     def reload(self) -> None:
+        """Lädt die Datei neu und verwirft Änderungen."""
         self.load(self.path)
 
     def _fill(self, rows: list[dict]) -> None:
+        """Füllt die Tabelle mit diesen Zeilen, ohne Änderungssignale."""
         self.table.blockSignals(True)
         self.table.setRowCount(0)
         for row in rows:
@@ -143,25 +152,28 @@ class MappingTableEditor(QtWidgets.QWidget):
         self.table.blockSignals(False)
 
     def _append(self, row: dict) -> None:
+        """Hängt eine Zeile an die Tabelle an."""
         r = self.table.rowCount()
         self.table.insertRow(r)
         for c, column in enumerate(MAPPING_COLUMNS):
             self.table.setItem(r, c, QtWidgets.QTableWidgetItem(row.get(column, "")))
 
     def add_row(self) -> None:
+        """Hängt eine leere Zeile an und beginnt sie zu bearbeiten."""
         self._append({c: "" for c in MAPPING_COLUMNS})
         self.table.setCurrentCell(self.table.rowCount() - 1, 0)
         self.table.editItem(self.table.item(self.table.rowCount() - 1, 0))
         self._update_buttons()
 
     def remove_row(self) -> None:
+        """Entfernt die gewählte Zeile."""
         current = self.table.currentRow()
         if current >= 0:
             self.table.removeRow(current)
             self._update_buttons()
 
     def problems(self) -> list[str]:
-        """German lines about rows that cannot be saved."""
+        """Deutsche Zeilen zu Zeilen, die sich nicht speichern lassen."""
         out = []
         seen: set[str] = set()
         for i, row in enumerate(self.rows(), 1):
@@ -179,6 +191,7 @@ class MappingTableEditor(QtWidgets.QWidget):
         return out
 
     def save(self) -> bool:
+        """Prüft die Zeilen und schreibt mapping.csv; False, wenn nicht gespeichert wurde."""
         if self.path is None or self._read_only:
             return False
         problems = self.problems()
@@ -198,6 +211,7 @@ class MappingTableEditor(QtWidgets.QWidget):
         return True
 
     def _update_buttons(self) -> None:
+        """Knöpfe und Zustandszeile nach Datei, Änderungen und Schreibschutz."""
         has = self.path is not None
         self.save_button.setEnabled(has and self.dirty and not self._read_only)
         self.reload_button.setEnabled(has and self.path.exists())

@@ -1,7 +1,8 @@
 """
-The short descriptions behind the boxes of the flow diagram on the start
-page: what a box is, what happens there, where its files go.  One entry
-per box key of app.flow; the test of the start page keeps the two in step.
+Die kurzen Beschreibungen hinter den Feldern des Ablaufdiagramms auf der
+Startseite: was ein Feld ist, was dort geschieht, wohin seine Dateien gehen.
+Ein Eintrag pro Feldschlüssel von app.flow; der Test der Startseite hält
+beide im Gleichschritt.
 """
 
 from __future__ import annotations

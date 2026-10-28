@@ -1,7 +1,7 @@
 """
-ProjectView: one open project.  Left the project card, the configuration
-card, the three step cards and the snapshots; right the current page: a
-step, or the configuration.
+ProjectView: ein offenes Projekt.  Links die Projektkarte, die
+Konfigurationskarte, die drei Schrittkarten und die Stände; rechts die
+aktuelle Seite: ein Schritt oder die Konfiguration.
 """
 
 from __future__ import annotations
@@ -26,6 +26,7 @@ CONFIG = "config"
 
 
 class ProjectView(QtWidgets.QWidget):
+    """Die Ansicht eines Projekts; meldet changed, wenn sich die Seitenleiste ändert."""
 
     changed = QtCore.Signal()
 
@@ -38,11 +39,13 @@ class ProjectView(QtWidgets.QWidget):
 
     @property
     def project(self) -> Project:
+        """Das Projekt dieser Ansicht."""
         return self.ctx.project
 
-    # ── layout ─────────────────────────────────────────────────────────────
+    # ── Aufbau ────────────────────────────────────────────────────────────────
 
     def _build(self) -> None:
+        """Seitenleiste (Projekt, Konfiguration, Schritte, Stände) und der Seitenstapel."""
         layout = QtWidgets.QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
@@ -108,17 +111,19 @@ class ProjectView(QtWidgets.QWidget):
         self.stack.addWidget(self.config_page)
         layout.addWidget(self.stack, 1)
 
-    # ── navigation ─────────────────────────────────────────────────────────
+    # ── Navigation ────────────────────────────────────────────────────────────
 
     def current_page(self):
+        """Die sichtbare Seite."""
         return self.stack.currentWidget()
 
     def current_step(self) -> str:
-        """The step shown, or "config"."""
+        """Der gezeigte Schritt, oder "config"."""
         index = self.stack.currentIndex()
         return STEPS[index] if index < len(STEPS) else CONFIG
 
     def show_step(self, step: str, force: bool = False) -> None:
+        """Wechselt zu einem Schritt, wenn die aktuelle Seite das zulässt; force übergeht die Rückfrage."""
         if step not in STEPS:
             return
         if not force and step != self.current_step() and not self.current_page().can_leave():
@@ -132,6 +137,7 @@ class ProjectView(QtWidgets.QWidget):
         self.refresh_sidebar()
 
     def show_config(self) -> None:
+        """Wechselt zur Seite Konfiguration, wenn die aktuelle Seite das zulässt."""
         if self.current_step() == CONFIG:
             return
         if not self.current_page().can_leave():
@@ -141,9 +147,10 @@ class ProjectView(QtWidgets.QWidget):
         self.config_card.set_active(True)
         self.config_page.enter()
 
-    # ── state ──────────────────────────────────────────────────────────────
+    # ── Zustand ───────────────────────────────────────────────────────────────
 
     def refresh_sidebar(self) -> None:
+        """Frischt Schrittstatus, Projektangaben, Konfigurationskarte und Stände auf."""
         self.project.refresh_status()
         for step in STEPS:
             state = self.project.steps[step]
@@ -157,12 +164,13 @@ class ProjectView(QtWidgets.QWidget):
         self.changed.emit()
 
     def on_project_changed(self) -> None:
+        """Speichert das Projekt nach einer Änderung durch eine Seite."""
         self.project.save()
         self.refresh_sidebar()
 
     def on_config_changed(self) -> None:
-        """The configuration in force changed: adapted, saved, taken back
-        or laid down as a default.  Every page reads it again."""
+        """Die geltende Konfiguration hat sich geändert: angepasst, gespeichert,
+        zurückgenommen oder als Vorgabe abgelegt.  Jede Seite liest sie neu."""
         self.project.save()
         self.reload_pages()
         if self.current_step() == CONFIG:
@@ -172,29 +180,33 @@ class ProjectView(QtWidgets.QWidget):
         self.refresh_sidebar()
 
     def reload_pages(self) -> None:
-        """Conventions from the configuration in force, and every page
-        drops what it holds; the current one is entered by the caller."""
+        """Konventionen aus der geltenden Konfiguration, und jede Seite verwirft, was
+        sie hält; die aktuelle betritt der Aufrufer."""
         self.ctx.rebind(variants.resolve_variant(self.project))
         for page in self.pages.values():
             page.reload()
 
     def on_completed(self, step: str, summary: str) -> None:
+        """Ein Schritt ist abgeschlossen: Status festhalten, nach Schritt 1 und 2 einen Stand anlegen."""
         self.project.complete_step(step, summary)
-        # A later step that was done on the old files is stale now.
+        # Ein späterer Schritt, der auf den alten Dateien erledigt war, ist jetzt veraltet.
         self.project.refresh_status()
         self.project.save()
-        # Steps 1 and 2 produce the files the later steps build on; those are
-        # the states worth going back to.  Step 3 only records its result.
+        # Schritte 1 und 2 erzeugen die Dateien, auf denen die späteren aufbauen;
+        # das sind die Stände, zu denen sich die Rückkehr lohnt.  Schritt 3 hält nur
+        # sein Ergebnis fest.
         if step in ("schema", "mapping"):
             take_snapshot(self.project, f"{STEP_TITLES[step]} abgeschlossen", automatic=True)
         self.refresh_sidebar()
 
     def can_close(self) -> bool:
+        """True, wenn keine Seite ungespeicherte Änderungen festhält."""
         return all(page.can_leave() for page in self.pages.values()) and self.config_page.can_leave()
 
-    # ── snapshots ──────────────────────────────────────────────────────────
+    # ── Stände ────────────────────────────────────────────────────────────────
 
     def save_snapshot(self) -> None:
+        """Sichert nach Rückfrage nach einem Namen einen Arbeitsstand."""
         if not self.current_page().can_leave():
             return
         dialog = SnapshotNameDialog(self)
@@ -205,6 +217,7 @@ class ProjectView(QtWidgets.QWidget):
         self.refresh_sidebar()
 
     def restore(self, snapshot: Snapshot) -> None:
+        """Stellt nach Rückfrage einen Stand wieder her und lädt alle Seiten neu."""
         answer = QtWidgets.QMessageBox.question(
             self, "Arbeitsstand wiederherstellen",
             f"Zurück zu „{snapshot.label}“ vom {snapshot.when}?\n\n"
@@ -224,6 +237,7 @@ class ProjectView(QtWidgets.QWidget):
             self.show_step(self.project.current_step, force=True)
 
     def delete(self, snapshot: Snapshot) -> None:
+        """Löscht nach Rückfrage einen Stand."""
         answer = QtWidgets.QMessageBox.question(
             self, "Arbeitsstand löschen", f"„{snapshot.label}“ vom {snapshot.when} löschen?")
         if answer == QtWidgets.QMessageBox.StandardButton.Yes:
@@ -231,7 +245,7 @@ class ProjectView(QtWidgets.QWidget):
             self.refresh_sidebar()
 
     def cleanup_snapshots(self) -> None:
-        """Several snapshots at once; the dialog suggests old automatic ones."""
+        """Mehrere Stände auf einmal; der Dialog schlägt alte automatische vor."""
         snapshots = list_snapshots(self.project)
         if not snapshots:
             QtWidgets.QMessageBox.information(self, "Arbeitsstände bereinigen",

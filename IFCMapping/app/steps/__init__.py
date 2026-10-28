@@ -1,12 +1,13 @@
 """
-The three step pages of a project.  Each is a QWidget that gets a
-StepContext (project, variant, conventions), shows a header, its own body
-and a NavBar, and talks to the ProjectView through signals:
+Die drei Schrittseiten eines Projekts.  Jede ist ein QWidget, das einen
+StepContext (Projekt, Variante, Konventionen) bekommt, einen Kopf, ihren
+eigenen Inhalt und eine NavBar zeigt und über Signale mit der ProjectView
+spricht:
 
-    completed(summary)   the step finished its work on the current files
-    go(step)             navigate to another step
-    project_changed()    inputs or files of the project changed, save and
-                         refresh the sidebar
+    completed(summary)   der Schritt hat seine Arbeit auf den aktuellen Dateien beendet
+    go(step)             zu einem anderen Schritt wechseln
+    project_changed()    Eingaben oder Dateien des Projekts haben sich geändert,
+                         speichern und die Seitenleiste auffrischen
 """
 
 from __future__ import annotations
@@ -24,6 +25,9 @@ from ifcSimulation.conventions import Conventions as SimConventions
 
 @dataclass
 class StepContext:
+    """Was alle Schrittseiten eines Projekts teilen: Projekt, Variante und die
+    Konventionen der drei Pakete.
+    """
     project: Project
     variant: Variant
     drawing: DrawingConventions
@@ -32,14 +36,15 @@ class StepContext:
 
     @classmethod
     def build(cls, project: Project, variant: Variant) -> "StepContext":
+        """Baut den Kontext und leitet die Konventionen aus der Variante her."""
         ctx = cls(project, variant, DrawingConventions(), MappingConventions(), SimConventions())
         ctx.rebind(variant)
         return ctx
 
     def rebind(self, variant: Variant) -> None:
-        """The configuration changed (adapted, saved, taken back): the
-        conventions of all three steps follow.  The pages are told through
-        their reload()."""
+        """Die Konfiguration hat sich geändert (angepasst, gespeichert,
+        zurückgenommen): Die Konventionen aller drei Schritte folgen.  Die Seiten
+        erfahren es über ihr reload()."""
         self.variant = variant
         self.drawing = DrawingConventions.from_variant(variant)
         self.mapping = MappingConventions.from_variant(variant)
@@ -47,6 +52,7 @@ class StepContext:
 
 
 class StepPage(QtWidgets.QWidget):
+    """Die Basis einer Schrittseite mit den Signalen completed, go und project_changed."""
 
     completed = QtCore.Signal(str)
     go = QtCore.Signal(str)
@@ -60,15 +66,17 @@ class StepPage(QtWidgets.QWidget):
 
     @property
     def project(self) -> Project:
+        """Das Projekt dieser Seite."""
         return self.ctx.project
 
     def enter(self) -> None:
-        """Called whenever the page becomes the current one."""
+        """Wird aufgerufen, wann immer die Seite zur aktuellen wird."""
 
     def can_leave(self) -> bool:
+        """False hält den Wechsel auf; die Seite fragt vorher nach ungespeicherter Arbeit."""
         return True
 
     def reload(self) -> None:
-        """The project files or the configuration changed underneath (a
-        snapshot was restored, the variant was adapted).  The page drops
-        what it holds; the next enter() reads again."""
+        """Die Projektdateien oder die Konfiguration haben sich darunter geändert
+        (ein Stand wurde wiederhergestellt, die Variante angepasst).  Die Seite
+        verwirft, was sie hält; das nächste enter() liest neu."""

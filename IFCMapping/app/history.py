@@ -1,17 +1,18 @@
 """
-Snapshots ("Arbeitsstände"): a copy of everything a project has produced so
-far, so that a few steps can be taken back.
+Stände («Arbeitsstände»): eine Kopie von allem, was ein Projekt bisher
+erzeugt hat, damit sich ein paar Schritte zurücknehmen lassen.
 
-    <project>/history/<YYYYmmdd-HHMMSS>_<label>/
-      snapshot.json     label, time, step status at that moment
-      project.json      the project file as it was
+    <projekt>/history/<YYYYmmdd-HHMMSS>_<label>/
+      snapshot.json     Name, Zeitpunkt, Schrittstatus zu diesem Zeitpunkt
+      project.json      die Projektdatei, wie sie war
       config/           edits.json, plant.yaml
-      out/              the outputs of the three steps
+      out/              die Ausgaben der drei Schritte
 
-A snapshot is taken by the app whenever a step completes and on request.
-Restoring a snapshot first takes a safety snapshot of the current state, so
-nothing is ever lost by going back.  A cleanup deletes several at once and
-suggests the automatic ones beyond the newest few.
+Die App legt einen Stand an, wenn ein Schritt abgeschlossen wird, und auf
+Wunsch.  Beim Wiederherstellen wird zuerst ein Sicherheitsstand des aktuellen
+Zustands angelegt, so geht beim Zurückgehen nie etwas verloren.  Das
+Aufräumen löscht mehrere auf einmal und schlägt die automatischen über die
+neuesten paar hinaus vor.
 """
 
 from __future__ import annotations
@@ -27,11 +28,12 @@ from app.project import CONFIG_DIR, OUT_DIR, PROJECT_FILE, STEPS, Project, slug
 
 SNAPSHOT_FILE = "snapshot.json"
 COPIED = (CONFIG_DIR, OUT_DIR)
-KEEP_AUTOMATIC = 3            # the newest automatic snapshots a cleanup leaves alone
+KEEP_AUTOMATIC = 3            # die neuesten automatischen Stände, die das Aufräumen stehen lässt
 
 
 @dataclass
 class Snapshot:
+    """Ein gespeicherter Stand eines Projekts."""
     folder: Path
     label: str
     at: str
@@ -40,6 +42,7 @@ class Snapshot:
 
     @property
     def when(self) -> str:
+        """Der Zeitpunkt als deutsches Datum mit Uhrzeit."""
         try:
             return datetime.fromisoformat(self.at).strftime("%d.%m.%Y %H:%M:%S")
         except ValueError:
@@ -47,6 +50,7 @@ class Snapshot:
 
 
 def take_snapshot(project: Project, label: str, automatic: bool = False) -> Snapshot:
+    """Kopiert config/, out/ und project.json in einen neuen Ordner unter history/."""
     at = datetime.now()
     stamp = at.strftime("%Y%m%d-%H%M%S")
     folder = project.history_dir / f"{stamp}_{slug(label)[:40]}"
@@ -71,7 +75,7 @@ def take_snapshot(project: Project, label: str, automatic: bool = False) -> Snap
 
 
 def list_snapshots(project: Project) -> list[Snapshot]:
-    """Newest first."""
+    """Neueste zuerst."""
     out = []
     if not project.history_dir.exists():
         return out
@@ -90,9 +94,10 @@ def list_snapshots(project: Project) -> list[Snapshot]:
 
 
 def _empty_folder(folder: Path) -> None:
-    """Removes the contents of a folder but keeps the folder itself.  Windows
-    refuses to remove a folder somebody else has a handle on (an explorer
-    window, the indexer), and the folder is about to be filled again anyway."""
+    """Entfernt den Inhalt eines Ordners, behält aber den Ordner selbst.  Windows
+    weigert sich, einen Ordner zu entfernen, auf den jemand anderes ein Handle
+    hat (ein Explorer-Fenster, die Indizierung), und der Ordner wird ohnehin
+    gleich wieder gefüllt."""
     if not folder.exists():
         folder.mkdir(parents=True, exist_ok=True)
         return
@@ -109,8 +114,8 @@ def _empty_folder(folder: Path) -> None:
 
 
 def restore_snapshot(project: Project, snapshot: Snapshot) -> Project:
-    """Puts config/, out/ and project.json back as they were.  Returns the
-    reloaded project.  The current state is saved first."""
+    """Setzt config/, out/ und project.json zurück, wie sie waren.  Gibt das neu
+    geladene Projekt zurück.  Der aktuelle Stand wird vorher gesichert."""
     take_snapshot(project, "vor Wiederherstellung", automatic=True)
     for sub in COPIED:
         target = project.path(sub)
@@ -128,25 +133,27 @@ def restore_snapshot(project: Project, snapshot: Snapshot) -> Project:
 
 
 def delete_snapshot(snapshot: Snapshot) -> None:
+    """Löscht einen Stand von der Platte."""
     shutil.rmtree(snapshot.folder, ignore_errors=True)
 
 
 def snapshot_size(snapshot: Snapshot) -> int:
-    """The bytes a snapshot takes on disk."""
+    """Die Bytes, die ein Stand auf der Platte belegt."""
     return sum(p.stat().st_size for p in snapshot.folder.rglob("*") if p.is_file())
 
 
 def cleanup_candidates(snapshots: list[Snapshot], keep: int = KEEP_AUTOMATIC) -> list[Snapshot]:
-    """What a cleanup suggests: the automatic snapshots beyond the newest
-    `keep` of them.  A snapshot saved under a name is never suggested, and
-    the newest automatic ones stay as the usual way back after a step."""
+    """Was das Aufräumen vorschlägt: die automatischen Stände über die neuesten
+    `keep` hinaus.  Ein unter einem Namen gespeicherter Stand wird nie
+    vorgeschlagen, und die neuesten automatischen bleiben als gewohnter Weg
+    zurück nach einem Schritt."""
     automatic = sorted((s for s in snapshots if s.automatic),
                        key=lambda s: (s.at, s.folder.name), reverse=True)
     return automatic[keep:]
 
 
 def delete_snapshots(snapshots: list[Snapshot]) -> int:
-    """Deletes several snapshots and returns the bytes freed."""
+    """Löscht mehrere Stände und gibt die freigegebenen Bytes zurück."""
     freed = 0
     for snapshot in snapshots:
         freed += snapshot_size(snapshot)

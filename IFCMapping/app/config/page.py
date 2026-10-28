@@ -1,9 +1,9 @@
 """
-ConfigPage: everything that configures the project, in one place.  At the
-top which configuration is in force, the default of the variant or the
-project's own copy, and the buttons that move between the two.  Below,
-one tab per file: variant.yaml, mapping.csv, the IDS, and the two project
-files edits.json and plant.yaml.  A default is shown but never written.
+ConfigPage: alles, was das Projekt konfiguriert, an einem Ort.  Oben, welche
+Konfiguration gilt, die Vorgabe der Variante oder die eigene Kopie des
+Projekts, und die Knöpfe, die zwischen beiden wechseln.  Darunter ein Reiter
+pro Datei: variant.yaml, mapping.csv, die IDS und die beiden Projektdateien
+edits.json und plant.yaml.  Eine Vorgabe wird gezeigt, aber nie geschrieben.
 """
 
 from __future__ import annotations
@@ -28,9 +28,10 @@ LOCKED = "Vorgabe, schreibgeschützt. Zum Anpassen oben „Im Projekt anpassen�
 
 
 class ConfigPage(QtWidgets.QWidget):
+    """Die Seite Konfiguration eines Projekts."""
 
-    changed = QtCore.Signal()          # the configuration in force changed
-    go = QtCore.Signal(str)            # navigate to a step
+    changed = QtCore.Signal()          # die geltende Konfiguration hat sich geändert
+    go = QtCore.Signal(str)            # zu einem Schritt wechseln
 
     def __init__(self, ctx: StepContext) -> None:
         super().__init__()
@@ -39,11 +40,13 @@ class ConfigPage(QtWidgets.QWidget):
 
     @property
     def project(self):
+        """Das Projekt dieser Seite."""
         return self.ctx.project
 
-    # ── layout ─────────────────────────────────────────────────────────────
+    # ── Aufbau ────────────────────────────────────────────────────────────────
 
     def _build(self) -> None:
+        """Kopf, Karte mit der geltenden Konfiguration und den Knöpfen, darunter die Reiter."""
         layout = QtWidgets.QVBoxLayout(self)
         layout.setContentsMargins(18, 14, 18, 12)
         layout.setSpacing(10)
@@ -104,6 +107,7 @@ class ConfigPage(QtWidgets.QWidget):
         layout.addLayout(bottom)
 
     def _ids_tab(self) -> QtWidgets.QWidget:
+        """Der Reiter IDS: Hinweiszeile, Knopf «Regeln anzeigen» und der Editor."""
         box = QtWidgets.QWidget()
         column = QtWidgets.QVBoxLayout(box)
         column.setContentsMargins(0, 8, 0, 0)
@@ -123,6 +127,7 @@ class ConfigPage(QtWidgets.QWidget):
         return box
 
     def _project_tab(self) -> QtWidgets.QWidget:
+        """Der Reiter Projektdateien: edits.json und plant.yaml nebeneinander, nur lesbar."""
         split = QtWidgets.QSplitter(QtCore.Qt.Orientation.Horizontal)
         self.edits_view = TextFileEditor(json_validator)
         self.plant_view = TextFileEditor(yaml_validator)
@@ -153,12 +158,14 @@ class ConfigPage(QtWidgets.QWidget):
         split.setSizes([500, 700])
         return split
 
-    # ── project binding ────────────────────────────────────────────────────
+    # ── Bindung ans Projekt ───────────────────────────────────────────────────
 
     def enter(self) -> None:
+        """Beim Betreten der Seite alles neu laden."""
         self.reload()
 
     def reload(self) -> None:
+        """Lädt alle Dateien der geltenden Konfiguration und die Projektdateien neu."""
         variant = self.ctx.variant
         own = self.project.has_own_variant
         files = variant.files()
@@ -178,6 +185,7 @@ class ConfigPage(QtWidgets.QWidget):
         self._render_source(variant, own)
 
     def _render_source(self, variant, own: bool) -> None:
+        """Die Karte oben: Vorgabe oder eigene Kopie, mit den passenden Knöpfen."""
         self.adopt_button.setVisible(not own)
         self.drop_button.setVisible(own)
         self.publish_button.setVisible(own)
@@ -202,6 +210,7 @@ class ConfigPage(QtWidgets.QWidget):
         self.status.set(f"Konfiguration: {variants.describe(self.project, variant)}", "muted")
 
     def can_leave(self) -> bool:
+        """Fragt nach ungespeicherten Änderungen; False heisst, auf der Seite bleiben."""
         dirty = [(name, editor) for name, editor in (
             ("variant.yaml", self.variant_editor), ("mapping.csv", self.table),
             ("die IDS", self.ids_editor)) if editor.dirty and not editor.read_only]
@@ -220,9 +229,10 @@ class ConfigPage(QtWidgets.QWidget):
             editor.reload()
         return True
 
-    # ── moving between default and copy ────────────────────────────────────
+    # ── Wechsel zwischen Vorgabe und Kopie ────────────────────────────────────
 
     def _adopt(self) -> None:
+        """Legt nach Rückfrage die eigene Kopie im Projekt an."""
         answer = QtWidgets.QMessageBox.question(
             self, "Im Projekt anpassen",
             f"variant.yaml, mapping.csv und die IDS der Vorgabe {self.ctx.variant.name} werden "
@@ -238,6 +248,7 @@ class ConfigPage(QtWidgets.QWidget):
         self.changed.emit()
 
     def _drop(self) -> None:
+        """Löscht nach Rückfrage die eigene Kopie; die Vorgabe gilt wieder."""
         if not self.can_leave():
             return
         answer = QtWidgets.QMessageBox.warning(
@@ -252,6 +263,7 @@ class ConfigPage(QtWidgets.QWidget):
         self.changed.emit()
 
     def _publish(self) -> None:
+        """Legt die eigene Kopie als neue Vorgabe unter variants/ ab."""
         if not self.can_leave():
             return
         dialog = PublishVariantDialog(self, self.project.name)
@@ -270,6 +282,7 @@ class ConfigPage(QtWidgets.QWidget):
             f"{variant.name}; neue Projekte können sie wählen.")
 
     def _show_rules(self) -> None:
+        """Zeigt die Regeln der IDS im Editor, so wie Schritt 3 sie liest."""
         text = self.ids_editor.text()
         if not text.strip():
             return

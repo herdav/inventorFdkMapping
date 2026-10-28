@@ -1,8 +1,8 @@
 """
-Step 1: the schema from the drawing.  The SchemaPanel of dxfSchema does the
-work; this page binds it to the project: the DXF and the IFC from input/,
-the manual settings in config/edits.json, plant.yaml into config/, the
-other outputs into out/schema/.
+Schritt 1: das Schema aus der Zeichnung.  Die Arbeit macht das SchemaPanel
+von dxfSchema; diese Seite bindet es an das Projekt: DXF und IFC aus input/,
+die manuellen Setzungen in config/edits.json, plant.yaml nach config/, die
+übrigen Ausgaben nach out/schema/.
 """
 
 from __future__ import annotations
@@ -19,6 +19,7 @@ from dxfSchema.export.plantyaml import export_plant_yaml
 
 
 def same_file(a: Path | None, b: Path | None) -> bool:
+    """True, wenn beide Pfade dieselbe Datei meinen (oder beide None sind)."""
     if a is None or b is None:
         return a is b
     try:
@@ -28,6 +29,7 @@ def same_file(a: Path | None, b: Path | None) -> bool:
 
 
 class SchemaStep(StepPage):
+    """Die Seite von Schritt 1."""
 
     step = "schema"
 
@@ -36,6 +38,7 @@ class SchemaStep(StepPage):
         self._build()
 
     def _build(self) -> None:
+        """Kopf, Dateizeilen mit «Einlesen», das SchemaPanel und die NavBar."""
         layout = QtWidgets.QVBoxLayout(self)
         layout.setContentsMargins(18, 14, 18, 12)
         layout.setSpacing(10)
@@ -75,9 +78,10 @@ class SchemaStep(StepPage):
             "config/plant.yaml für Schritt 2 erzeugen")
         layout.addWidget(self.nav)
 
-    # ── project binding ────────────────────────────────────────────────────
+    # ── Bindung ans Projekt ───────────────────────────────────────────────────
 
     def enter(self) -> None:
+        """Zeigt die Eingaben des Projekts und liest die Zeichnung beim ersten Betreten."""
         self.dxf_row.set_path(self.project.input_path("dxf"))
         self.ifc_row.set_path(self.project.input_path("ifc"))
         dxf = self.project.input_path("dxf")
@@ -87,16 +91,19 @@ class SchemaStep(StepPage):
         self._update_buttons()
 
     def reload(self) -> None:
+        """Verwirft das geladene Schema; das nächste enter() liest neu."""
         self.panel.dirty = False
-        self.panel.clear()                 # the next enter() reads again
+        self.panel.clear()                 # das nächste enter() liest neu
 
     def can_leave(self) -> bool:
+        """Fragt nach ungespeicherten Setzungen."""
         return self.panel.confirm_discard()
 
     def _set_input(self, kind: str, path: Path | None) -> None:
-        """A new file for the project.  The row also reports when the focus
-        merely left the field, so an unchanged path is no change; a new
-        drawing asks about unsaved settings before it replaces the schema."""
+        """Eine neue Datei für das Projekt.  Die Zeile meldet sich auch, wenn der
+        Fokus das Feld bloss verlassen hat, darum ist ein unveränderter Pfad keine
+        Änderung; eine neue Zeichnung fragt nach ungespeicherten Setzungen, bevor sie
+        das Schema ersetzt."""
         row = self.dxf_row if kind == "dxf" else self.ifc_row
         current = self.project.input_path(kind)
         if path is not None and not path.is_file():
@@ -123,6 +130,7 @@ class SchemaStep(StepPage):
         self.project_changed.emit()
 
     def read(self) -> None:
+        """Liest die Zeichnung des Projekts mit Setzungen, Modell und Konventionen."""
         if not self.panel.confirm_discard():
             return
         dxf = self.project.input_path("dxf")
@@ -133,19 +141,25 @@ class SchemaStep(StepPage):
         self._update_buttons()
 
     def _on_panel_status(self, text: str, level: str) -> None:
+        """Leitet die Statuszeile des Panels in die NavBar."""
         self.nav.status.set(text, level)
 
     def _on_panel_changed(self) -> None:
+        """Nach einer Änderung im Panel; gespeichert heisst, die Bearbeitungsdatei hat sich geändert."""
         self._update_buttons()
-        if not self.panel.dirty:                     # saved: the edits file changed
+        if not self.panel.dirty:                     # gespeichert: die Bearbeitungsdatei hat sich geändert
             self.project_changed.emit()
 
     def _update_buttons(self) -> None:
+        """«plant.yaml erzeugen» geht nur mit geladenem Schema."""
         self.generate_button.setEnabled(self.panel.schema is not None)
 
-    # ── completing the step ────────────────────────────────────────────────
+    # ── den Schritt abschliessen ──────────────────────────────────────────────
 
     def generate(self) -> None:
+        """Speichert die Setzungen, schreibt die Ausgaben und plant.yaml und schliesst
+        den Schritt ab; fragt vorher bei offenen Verknüpfungen nach.
+        """
         schema = self.panel.schema
         if schema is None:
             return

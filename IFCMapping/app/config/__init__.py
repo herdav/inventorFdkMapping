@@ -1,9 +1,10 @@
 """
-The configuration of a project, and the page that shows it.
+Die Konfiguration eines Projekts und die Seite, die sie zeigt.
 
-    variants.py   the default under variants/ or the project's own copy
-                  under config/variant/: resolve, adopt, drop, publish
-    table.py      mapping.csv as an editable table
-    page.py       the Konfiguration page: variant.yaml, mapping.csv, the
-                  IDS and the project files, editable where allowed
+    variants.py     die Vorgabe unter variants/ oder die eigene Kopie des Projekts
+                    unter config/variant/: auflösen, übernehmen, verwerfen, veröffentlichen
+    table.py        mapping.csv als bearbeitbare Tabelle
+    page.py         die Seite Konfiguration: variant.yaml, mapping.csv, die IDS
+                    und die Projektdateien, bearbeitbar, wo erlaubt
+    projectids.py   die IDS von Schritt 3: wählen, übernehmen, neu anlegen
 """
