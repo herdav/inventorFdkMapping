@@ -23,20 +23,28 @@ from app.flowtexts import DETAILS, KIND_WORDS
 from app.project import STEP_TITLES, STEPS
 from common.theme import COLOURS
 
-VARIANT = "Vorgabe der Variante: variant.yaml, mapping.csv, IDS   (oder die eigene Kopie des Projekts)"
+VARIANT_FILES = "variant.yaml, mapping.csv, IDS"
+VARIANT = f"{VARIANT_FILES}: Vorgabe der Variante oder eigene Kopie des Projekts"
 INPUTS = {"schema": "Anlagenschema als DXF", "mapping": "Modell als IFC4X3_ADD2", "simulation": None}
 HANDOVER = {"schema": "plant.yaml", "mapping": "IFC nach FDK\n<Name>_fdk.ifc\nmodel.json"}
 OUTPUTS = {"schema": "schema.json, schema.svg, Bericht",
            "mapping": "Bericht",
            "simulation": "Prüfbericht, Szenario, Ansicht als Bild"}
-ROW_NAMES = ("Vorgabe", "Eingabe", "Schritt", "Ergebnis")
+ROW_NAMES = ("Konfiguration", "Eingabe", "Schritt", "Ergebnis")
 
-LABEL_W = 84          # die Zeilennamen links
+LABEL_GAP = 40        # vom Ende des längsten Zeilennamens bis zu den Feldern
 ARROW = 24            # Platz für einen Pfeil zwischen zwei Feldern in der Schrittzeile
 HEIGHTS = (34, 36, 66, 40)
 GAP = 24              # zwischen den Zeilen, Platz für einen senkrechten Pfeil
 STEP_W, HANDOVER_W = 1.0, 0.58    # Gewichte der Felder in der Schrittzeile
 INPUT_SHARE = 0.62    # ein Eingabefeld nimmt den linken Teil seiner Schrittspalte
+
+
+def label_font(font: QtGui.QFont) -> QtGui.QFont:
+    """Die Schrift der Zeilennamen: die des Diagramms, halbfett."""
+    bold = QtGui.QFont(font)
+    bold.setWeight(QtGui.QFont.Weight.DemiBold)
+    return bold
 
 
 @dataclass
@@ -54,7 +62,7 @@ class Box:
         if self.kind == "step":
             return f"Schritt {self.number}: {self.text}"
         if self.kind == "variant":
-            return "Vorgabe der Variante"
+            return VARIANT_FILES        # «Konfiguration» steht schon darüber, als Art
         return self.text.replace("\n", ", ")
 
 
@@ -92,9 +100,17 @@ class FlowDiagram(QtWidgets.QWidget):
             y += h + GAP
         return out
 
+    def _label_width(self) -> float:
+        """Die Breite der Spalte mit den Zeilennamen: der längste Name, gemessen in der
+        Schrift, in der _row_name ihn zeichnet, und LABEL_GAP bis zu den Feldern.  So
+        bleibt der Abstand in jeder Schrift und Skalierung derselbe."""
+        self.ensurePolished()                     # die Schrift aus dem Stylesheet
+        metrics = QtGui.QFontMetricsF(label_font(self.font()))
+        return max(metrics.horizontalAdvance(name) for name in ROW_NAMES) + LABEL_GAP
+
     def _slots(self) -> tuple[list[tuple[float, float]], list[tuple[float, float]]]:
         """(links, Breite) jedes Schrittfelds und jedes Übergabefelds."""
-        x0 = LABEL_W + 6
+        x0 = self._label_width()
         usable = self.width() - x0 - 4
         handovers = len(STEPS) - 1
         unit = (usable - ARROW * 2 * handovers) / (STEP_W * len(STEPS) + HANDOVER_W * handovers)
@@ -199,8 +215,9 @@ class FlowDiagram(QtWidgets.QWidget):
         painter = QtGui.QPainter(self)
         painter.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
         painter.setRenderHint(QtGui.QPainter.RenderHint.TextAntialiasing)
+        column = self._label_width()
         for (y, h), name in zip(self._rows(), ROW_NAMES):
-            self._row_name(painter, QtCore.QRectF(0, y, LABEL_W, h), name)
+            self._row_name(painter, QtCore.QRectF(0, y, column, h), name)
         boxes, arrows = self.layout_boxes()
         for arrow in arrows:
             if arrow.source != self.hovered:
@@ -222,9 +239,7 @@ class FlowDiagram(QtWidgets.QWidget):
 
     def _row_name(self, painter: QtGui.QPainter, rect: QtCore.QRectF, name: str) -> None:
         """Ein Zeilenname links, halbfett und gedämpft wie eine Zwischenüberschrift."""
-        font = QtGui.QFont(painter.font())
-        font.setWeight(QtGui.QFont.Weight.DemiBold)
-        painter.setFont(font)
+        painter.setFont(label_font(painter.font()))
         painter.setPen(QtGui.QColor(COLOURS["muted"]))
         painter.drawText(rect, int(QtCore.Qt.AlignmentFlag.AlignVCenter | QtCore.Qt.AlignmentFlag.AlignLeft),
                          name)

@@ -7,7 +7,7 @@ beide im Gleichschritt.
 
 from __future__ import annotations
 
-KIND_WORDS = {"variant": "Vorgabe", "input": "Eingabe", "step": "Schritt",
+KIND_WORDS = {"variant": "Konfiguration", "input": "Eingabe", "step": "Schritt",
               "handover": "Übergabe an den nächsten Schritt", "output": "Ergebnis"}
 
 DETAILS: dict[str, str] = {

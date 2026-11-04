@@ -633,6 +633,35 @@ class Pages(unittest.TestCase):
         page.variant_editor.reload()
         self.assertEqual(page.variant_editor.state.text(), "variant.yaml")
 
+    def test_the_first_row_of_the_flow_is_the_configuration(self) -> None:
+        """Die erste Zeile des Ablaufdiagramms heisst «Konfiguration»: Ihr Feld nennt
+        zuerst die drei Dateien, dann, woher sie kommen.  Sein Fenster zeigt die Art
+        «Konfiguration» und darunter die drei Dateien als Titel; kein Titel wiederholt
+        die Art seines Felds.  «Vorgabe» bleibt der Name der unveränderten Variante.
+        Die Spalte der Zeilennamen richtet sich nach dem längsten: Auch hinter
+        «Konfiguration» bleibt LABEL_GAP bis zu den Feldern, in jeder Schrift; die
+        der offscreen-Plattform ist breiter als Segoe UI."""
+        from app import flow
+        from app.flowtexts import KIND_WORDS
+        from app.startpage import StartPage
+        self.assertEqual(flow.ROW_NAMES, ("Konfiguration", "Eingabe", "Schritt", "Ergebnis"))
+        page = StartPage(StubWorkspace([]))
+        page.resize(1200, 700)
+        boxes = page.flow.layout_boxes()[0]
+        metrics = QtGui.QFontMetricsF(flow.label_font(page.flow.font()))
+        left = min(b.rect.left() for b in boxes)
+        for name in flow.ROW_NAMES:
+            self.assertGreaterEqual(left - metrics.horizontalAdvance(name), flow.LABEL_GAP - 0.01, name)
+        self.assertAlmostEqual(left - metrics.horizontalAdvance("Konfiguration"), flow.LABEL_GAP, delta=0.01)
+        box = next(b for b in boxes if b.key == "variant")
+        self.assertEqual(box.text, "variant.yaml, mapping.csv, IDS: Vorgabe der Variante oder eigene Kopie des Projekts")
+        dialog = page.flow.open_detail("variant")
+        self.assertEqual((dialog.kind.text(), dialog.title.text()), ("Konfiguration", "variant.yaml, mapping.csv, IDS"))
+        self.assertIn("Die Vorgabe unter variants/ bleibt unverändert", dialog.text.text())
+        dialog.close()
+        for other in boxes:
+            self.assertNotEqual(other.title, KIND_WORDS[other.kind], f"{other.key}: the title repeats the kind")
+
 
 class WindowsShown(QtCore.QObject):
     """Merkt sich jedes Fenster, das die App zeigt, mit seiner Klasse und seinem Text;
