@@ -3,9 +3,9 @@ Die Navigation über der 3D-Ansicht: der ViewCube oben rechts, mittig darunter
 der Umschalter der Projektion, unten links das Achsenkreuz.  Sie sind keine
 Widgets, sondern Teil des Bildes: Viewer3D malt sie mit QPainter über die Szene
 und fragt hier, was unter dem Mauszeiger liegt.  Wie der Würfel liegt und wo
-ein Klick ihn trifft, rechnet viewcube.py.  Die Farben kommen bei jedem Zeichnen
-aus common.theme, so folgen sie einem Wechsel des Themes; runde Ecken hat hier
-nichts.
+ein Klick ihn trifft, rechnet viewcube.py, wo die Namen am Achsenkreuz stehen,
+triad_labels.  Die Farben kommen bei jedem Zeichnen aus common.theme, so folgen
+sie einem Wechsel des Themes; runde Ecken hat hier nichts.
 """
 
 from __future__ import annotations
@@ -29,6 +29,15 @@ AXES = (("x", (1, 0, 0), "#d0584f"),               # mittlere Töne, auf dunklem
 TOGGLE_TIPS = {False: "Perspektivische Projektion; ein Klick oder die Taste P schaltet auf orthogonal um.",
                True: "Orthogonale Projektion; ein Klick oder die Taste P schaltet auf perspektivisch um."}
 
+# Die Namen am Achsenkreuz, in Pixeln; triad_labels erklärt sie
+AXIS = TRIAD_BOX * 0.34              # die Länge einer Achse quer zum Blick
+GAP = 9.0                            # von der Spitze einer Achse bis zur Mitte ihres Namens
+DODGE = 17.0                         # so weit von der Mitte steht der Name einer Achse längs zum Blick
+SHORT = (0.06, 0.33)                 # zwischen diesen Längen (Anteil von AXIS) gleitet er an die Spitze
+TOGETHER = (8.0, 30.0)               # zwei Achsen in einem kleineren Winkel (Grad) liegen beisammen ...
+APART = 7.0                          # ... und ihre Namen rücken je so weit quer zur Seite
+SWAP = (1.0, 9.0)                    # so weit zur dritten Achse hin (von, bis) tauschen sie die Seiten
+
 
 def _polygon(points) -> QtGui.QPolygonF:
     """Bildschirmpunkte (x, y) als QPolygonF."""
@@ -45,6 +54,68 @@ def _label(text: str, font: QtGui.QFont) -> QtGui.QPainterPath:
                                 LABEL.center().y() + (metrics.ascent() - metrics.descent()) / 2),
                  font, text)
     return path
+
+
+def _smooth(low: float, high: float, value: float) -> float:
+    """0 bis low, 1 ab high, dazwischen ein weicher Übergang ohne Knick."""
+    t = min(1.0, max(0.0, (value - low) / (high - low)))
+    return t * t * (3.0 - 2.0 * t)
+
+
+def triad_labels(right, up, back) -> dict[str, tuple[float, float]]:
+    """Wo die Namen x, y und z am Achsenkreuz stehen, als Versatz (x nach rechts, y
+    nach unten) von seiner Mitte, für die Basis right, up, back der Kamera.  Jeder
+    Platz hängt stetig vom Blick ab, so springt kein Name, wenn die Ansicht dreht.
+
+    Ein Name steht GAP hinter der Spitze seiner Achse.  Zeigt die Achse fast zum Auge
+    oder von ihm weg, ist ihre Richtung auf dem Bildschirm unbestimmt; dann steht der
+    Name DODGE von der Mitte gegenüber den beiden anderen Achsen, in den Ansichten
+    Vorne, Rechts, Oben usw. also frei, und gleitet an die Spitze, während die Achse
+    von SHORT[0] auf SHORT[1] wächst.  Zeigt die kurze Achse in den Winkel zwischen
+    den beiden anderen, gleitet ihr Name dabei einmal nahe der Mitte über eine von
+    ihnen: Stetig kommt er nicht anders aus dem Winkel auf die freie Seite.
+
+    Zeigen zwei Achsen auf dem Bildschirm in dieselbe Richtung, weist die eine zum
+    Auge, die andere von ihm weg.  Ihre Namen rücken quer auseinander: der Name der
+    vorderen Achse von der dritten weg, der der hinteren zu ihr hin.  Liegt der
+    vordere Name um SWAP zur dritten Achse hin, tauschen die beiden die Seiten.
+    Einmal müssen sie sich dabei kreuzen, stetig geht es nicht anders; das geschieht
+    knapp neben den sechs Ansichten, in denen zwei Achsen genau übereinander liegen
+    (etwa Rechts-Vorne oder Vorne-Oben), nicht in ihnen.
+    """
+    ends = [(float(right[i]), -float(up[i])) for i in range(3)]
+    depth = [float(back[i]) for i in range(3)]         # > 0: die Achse zeigt zum Auge
+    lengths = [math.hypot(x, y) for x, y in ends]
+    unit = [(x / n, y / n) if n > 1e-12 else (0.0, 0.0) for (x, y), n in zip(ends, lengths)]
+    sure = [_smooth(*SHORT, n) for n in lengths]       # 0: Richtung unbestimmt, 1: Name an der Spitze
+    spots = []
+    for i in range(3):
+        j, k = (a for a in range(3) if a != i)
+        fx, fy = -(ends[j][0] + ends[k][0]), -(ends[j][1] + ends[k][1])    # weg von den beiden anderen
+        far = max(math.hypot(fx, fy), 1e-9)
+        reach = lengths[i] * AXIS + GAP
+        spots.append([sure[i] * reach * unit[i][0] + (1 - sure[i]) * DODGE * fx / far,
+                      sure[i] * reach * unit[i][1] + (1 - sure[i]) * DODGE * fy / far])
+    placed = [list(spot) for spot in spots]
+    near, wide = math.cos(math.radians(TOGETHER[0])), math.cos(math.radians(TOGETHER[1]))
+    for i, j in ((0, 1), (0, 2), (1, 2)):
+        together = sure[i] * sure[j] * _smooth(wide, near, unit[i][0] * unit[j][0] + unit[i][1] * unit[j][1])
+        if together <= 0.0:
+            continue
+        third = 3 - i - j
+        front, rear = (i, j) if depth[i] > depth[j] else (j, i)
+        mx, my = unit[i][0] + unit[j][0], unit[i][1] + unit[j][1]
+        norm = math.hypot(mx, my)
+        nx, ny = -my / norm, mx / norm                  # quer zu beiden, weg von der dritten Achse
+        if nx * ends[third][0] + ny * ends[third][1] > 0:
+            nx, ny = -nx, -ny
+        towards = (spots[rear][0] - spots[front][0]) * nx + (spots[rear][1] - spots[front][1]) * ny
+        shift = APART * together * (1.0 - 2.0 * _smooth(*SWAP, towards))
+        placed[front][0] += shift * nx
+        placed[front][1] += shift * ny
+        placed[rear][0] -= shift * nx
+        placed[rear][1] -= shift * ny
+    return {name: (x, y) for (name, _, _), (x, y) in zip(AXES, placed)}
 
 
 class Navigation:
@@ -127,28 +198,32 @@ class Navigation:
         painter.setPen(QtGui.QColor(COLOURS["text"]))
         painter.drawText(self.toggle, QtCore.Qt.AlignmentFlag.AlignCenter, "Ortho" if ortho else "Persp")
 
+    def triad_labels(self) -> dict[str, QtCore.QPointF]:
+        """Wo die Namen x, y und z gerade stehen, auf dem Bildschirm (siehe triad_labels)."""
+        centre = self.triad.center()
+        return {name: centre + QtCore.QPointF(x, y)
+                for name, (x, y) in triad_labels(self.cube.right, self.cube.up, self.cube.back).items()}
+
     def _paint_triad(self, painter: QtGui.QPainter, font: QtGui.QFont) -> None:
         """Das Achsenkreuz: x, y und z, wie sie gerade auf dem Bildschirm liegen,
-        die hinterste Achse zuerst."""
+        die hinterste Achse zuerst; die Namen darüber, so verdeckt keine Achse einen."""
         right, up, back = self.cube.right, self.cube.up, self.cube.back
         centre = self.triad.center()
-        length = TRIAD_BOX * 0.34
+        order = sorted(AXES, key=lambda a: float(np.dot(a[1], back)))
+        for _, axis, colour in order:
+            pen = QtGui.QPen(QtGui.QColor(colour), 2.0)
+            pen.setCapStyle(QtCore.Qt.PenCapStyle.FlatCap)
+            painter.setPen(pen)
+            end = QtCore.QPointF(float(np.dot(axis, right)), -float(np.dot(axis, up)))
+            painter.drawLine(centre, centre + end * AXIS)
         text = QtGui.QFont(font)
         text.setPixelSize(12)
         text.setWeight(QtGui.QFont.Weight.DemiBold)
         painter.setFont(text)
-        ends = {label: QtCore.QPointF(float(np.dot(axis, right)), -float(np.dot(axis, up)))
-                for label, axis, _ in AXES}
-        for label, axis, colour in sorted(AXES, key=lambda a: float(np.dot(a[1], back))):
-            end = ends[label]
-            pen = QtGui.QPen(QtGui.QColor(colour), 2.0)
-            pen.setCapStyle(QtCore.Qt.PenCapStyle.FlatCap)
-            painter.setPen(pen)
-            painter.drawLine(centre, centre + end * length)
-            if math.hypot(end.x(), end.y()) < 0.3:
-                # Zeigt die Achse fast zum Auge, weicht ihr Name den beiden anderen aus
-                away = -sum((ends[other] for other in ends if other != label), QtCore.QPointF())
-                end = away * (0.5 / max(math.hypot(away.x(), away.y()), 1e-6))
-            tip = centre + end * (length + 9)
-            painter.drawText(QtCore.QRectF(tip.x() - 8, tip.y() - 8, 16, 16),
-                             QtCore.Qt.AlignmentFlag.AlignCenter, label)
+        metrics = QtGui.QFontMetricsF(text)
+        spots = self.triad_labels()
+        for name, _, colour in order:
+            painter.setPen(QtGui.QColor(colour))
+            # Die Tinte mittig auf den Platz; mittig in einem Kasten stünde ein Name
+            # zwei bis drei Pixel zu tief, weil die Zeile auch Ober- und Unterlänge hat
+            painter.drawText(spots[name] - metrics.tightBoundingRect(name).center(), name)

@@ -1,11 +1,11 @@
 """
-Die Navigation der 3D-Ansicht: Kamera, ViewCube und die Lage von Würfel,
-Umschalter und Achsenkreuz als reine Rechnung (gui/camera.py, gui/viewcube.py,
-gui/navigation.py) und, wo es OpenGL gibt, die Ansicht selbst mit Würfel,
-Umschalter der Projektion, Bild der Ansicht und Vorschaubild.  Die Sammlung
-läuft auf der offscreen-Plattform von Qt, dort gibt es kein OpenGL, und die
-Tests der Ansicht werden übersprungen; für sich allein laufen sie mit einem
-unsichtbaren Fenster:
+Die Navigation der 3D-Ansicht: Kamera, ViewCube, die Lage von Würfel,
+Umschalter und Achsenkreuz und die Namen am Achsenkreuz als reine Rechnung
+(gui/camera.py, gui/viewcube.py, gui/navigation.py) und, wo es OpenGL gibt, die
+Ansicht selbst mit Würfel, Umschalter der Projektion, Bild der Ansicht und
+Vorschaubild.  Die Sammlung läuft auf der offscreen-Plattform von Qt, dort gibt
+es kein OpenGL, und die Tests der Ansicht werden übersprungen; für sich allein
+laufen sie mit einem unsichtbaren Fenster:
 
     python -m unittest ifcSimulation.tests.test_viewcube      (aus ifcMapping/)
 """
@@ -25,13 +25,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from ifcSimulation.gui.camera import (align_yaw, angles, basis, clip_planes, depth_range,  # noqa: E402
                                       eye, fit, half_height, main_direction,
                                       projection_matrix, shortest, view_matrix, wrap)
-from ifcSimulation.gui.navigation import CUBE_BOX, MARGIN, Navigation  # noqa: E402
+from ifcSimulation.gui.navigation import (AXIS, CUBE_BOX, MARGIN, SHORT, TRIAD_BOX,  # noqa: E402
+                                          Navigation, triad_labels)
 from ifcSimulation.gui.viewcube import CubeView, name_of, regions, view_of  # noqa: E402
 from ifcSimulation.model import Mesh  # noqa: E402
 
 DEG = math.radians
 YAWS = (-math.pi, -2.0, -math.pi / 2, -0.3, 0.0, 0.7, math.pi / 2, 2.5, math.pi)
 PITCHES = (-math.pi / 2, -1.0, -0.2, 0.0, 0.5, 1.2, math.pi / 2)
+PAIRS = (("x", "y"), ("x", "z"), ("y", "z"))
 
 
 def project(matrix: np.ndarray, point) -> np.ndarray:
@@ -294,6 +296,207 @@ class CubeRegions(unittest.TestCase):
         self.assertEqual((nav.triad.left(), nav.triad.bottom()), (MARGIN, 480 - MARGIN))
         self.assertIsNone(nav.item_at(QPointF(320, 240)))
         self.assertIsNone(nav.item_at(QPointF(640 - MARGIN - 2, MARGIN + 2)), "the box corner is scene")
+
+
+def label_places(yaw: float, pitch: float) -> dict[str, tuple[float, float]]:
+    """Die Namen am Achsenkreuz für Drehwinkel und Neigung in Grad."""
+    return triad_labels(*basis(DEG(yaw), DEG(pitch)))
+
+
+def moved(a: dict, b: dict) -> float:
+    """Wie weit der Name, der am weitesten wandert, von a nach b wandert, in Pixeln."""
+    return max(math.dist(a[name], b[name]) for name in "xyz")
+
+
+def closest(places: dict) -> float:
+    """Der kleinste Abstand zweier Namen, in Pixeln."""
+    return min(math.dist(places[a], places[b]) for a, b in PAIRS)
+
+
+def to_segment(point, end) -> float:
+    """Der Abstand eines Punkts zur Strecke von der Mitte bis end."""
+    length = end[0] ** 2 + end[1] ** 2
+    t = 0.0 if length < 1e-12 else max(0.0, min(1.0, (point[0] * end[0] + point[1] * end[1]) / length))
+    return math.hypot(point[0] - t * end[0], point[1] - t * end[1])
+
+
+def cube_view(region) -> tuple[float, float]:
+    """Drehwinkel und Neigung in Grad, aus denen ein Feld des Würfels blickt."""
+    yaw, pitch = view_of(region, DEG(-90), 0.0, DEG(-90))
+    return math.degrees(yaw), math.degrees(pitch)
+
+
+# Die halbe Breite und Höhe der Tinte jedes Namens, Segoe UI Semibold in 12 Pixeln,
+# wie Navigation sie mittig auf den Platz setzt; das «y» hat eine Unterlänge
+INK = {"x": (3.0, 3.0), "y": (3.5, 4.5), "z": (3.0, 3.0)}
+FACE_VIEWS = {"Vorne": (-90, 0), "Hinten": (90, 0), "Rechts": (0, 0), "Links": (180, 0),
+              "Oben": (-90, 90), "Unten": (-90, -90)}
+
+
+def box_gap(centre, half, end) -> float:
+    """Der Abstand vom Kasten um centre (halbe Breite und Höhe half) zur Strecke von
+    der Mitte bis end; 0, wenn die Strecke den Kasten schneidet."""
+    (cx, cy), (hx, hy) = centre, half
+    low_x, high_x, low_y, high_y = cx - hx, cx + hx, cy - hy, cy + hy
+    first, last = 0.0, 1.0                      # der Teil der Strecke im Kasten (Liang-Barsky)
+    for p, q in ((-end[0], -low_x), (end[0], high_x), (-end[1], -low_y), (end[1], high_y)):
+        if abs(p) < 1e-12:
+            if q < 0:
+                first, last = 1.0, 0.0
+        elif p < 0:
+            first = max(first, q / p)
+        else:
+            last = min(last, q / p)
+    if first <= last:
+        return 0.0
+
+    def to_box(x: float, y: float) -> float:
+        return math.hypot(max(low_x - x, 0.0, x - high_x), max(low_y - y, 0.0, y - high_y))
+    corners = ((low_x, low_y), (low_x, high_y), (high_x, low_y), (high_x, high_y))
+    return min(to_box(0.0, 0.0), to_box(*end), *(to_segment(corner, end) for corner in corners))
+
+
+def clearance(yaw: float, pitch: float) -> float:
+    """Wie weit die Tinte der Namen mindestens von den beiden anderen Achsen bleibt,
+    vom Rand der 2 Pixel breiten Linie aus gemessen; unter 0 liegt ein Name darauf."""
+    right, up, _ = basis(DEG(yaw), DEG(pitch))
+    places = label_places(yaw, pitch)
+    return min(box_gap(places[name], INK[name], (float(right[j]) * AXIS, -float(up[j]) * AXIS)) - 1.0
+               for i, name in enumerate("xyz") for j in range(3) if j != i)
+
+
+def ink_apart(places: dict) -> float:
+    """Der kleinste Abstand der Tinte zweier Namen, in Pixeln."""
+    return min(math.hypot(max(abs(places[a][0] - places[b][0]) - INK[a][0] - INK[b][0], 0.0),
+                          max(abs(places[a][1] - places[b][1]) - INK[a][1] - INK[b][1], 0.0))
+               for a, b in PAIRS)
+
+
+class TriadLabels(unittest.TestCase):
+    """Die Namen x, y und z am Achsenkreuz: Ihr Platz hängt stetig vom Blick ab, beim
+    langsamen Drehen wie in der Drehung nach einem Klick auf den Würfel, auch von oben
+    und von unten.  Sie bleiben bei ihren Achsen und auseinander, ausser knapp neben
+    den sechs Ansichten, in denen zwei Achsen genau übereinander liegen (Rechts-Vorne,
+    Links-Hinten, Vorne-Oben, Links-Oben, Rechts-Unten, Hinten-Unten): Dort tauschen
+    zwei Namen die Seiten, und stetig geht das nicht, ohne dass sie sich kreuzen.  Der
+    Name einer Achse, die zum Auge oder von ihm weg zeigt, steht frei gegenüber den
+    beiden anderen; in den Ansichten des Würfels und nahe den sechs Ansichten von
+    vorne, rechts, oben usw. bleibt die Tinte jedes Namens neben den anderen Achsen."""
+
+    STEP = 0.5                    # Grad
+    MOVE = 3.0                    # so weit wandert ein Name pro Schritt höchstens, in Pixeln
+
+    def test_no_label_jumps_while_the_view_turns(self) -> None:
+        """Drehwinkel und Neigung in Schritten von 0.5° über den ganzen Bereich, die
+        Neigung bis ±90°; zwei Ansichten nebeneinander liegen in beiden Richtungen nur
+        einen Schritt auseinander.  Früher sprang der Name einer Achse, die kürzer als
+        0.3 wurde, auf die andere Seite der Mitte."""
+        yaws = [-180 + i * self.STEP for i in range(int(360 / self.STEP) + 1)]
+        pitches = [-90 + i * self.STEP for i in range(int(180 / self.STEP) + 1)]
+        worst, where = 0.0, None
+        below = None
+        for pitch in pitches:
+            row = [label_places(yaw, pitch) for yaw in yaws]
+            for i, yaw in enumerate(yaws):
+                steps = [moved(row[i - 1], row[i])] if i else []
+                if below is not None:
+                    steps.append(moved(below[i], row[i]))
+                if steps and max(steps) > worst:
+                    worst, where = max(steps), (yaw, pitch)
+            below = row
+        self.assertLessEqual(worst, self.MOVE, f"a label jumps {worst:.2f} px near yaw/pitch {where}")
+        self.assertGreater(worst, 1.0, "the labels do move")
+
+    def test_the_turns_of_the_cube_glide(self) -> None:
+        """Die Drehung nach einem Klick auf jedes der 26 Felder, von verschiedenen
+        Ansichten aus und auch der zweite Klick auf Oben, der in der Draufsicht dreht:
+        Viewer3D führt Drehwinkel und Neigung gleichmässig von der alten zur neuen
+        Stellung; in Schritten von höchstens 0.5° wandert kein Name weiter als 3 Pixel."""
+        aligned = DEG(-120)
+        starts = ((-55, 28), (0, 0), (-90, 90), (30, -90), (100, -30), (170, 60), (-135, 35.26), (-45, 0))
+        for yaw0, pitch0 in starts:
+            for region in regions():
+                yaw1, pitch1 = view_of(region, DEG(yaw0), DEG(pitch0), aligned)
+                yaw1 = math.degrees(shortest(DEG(yaw0), yaw1))
+                pitch1 = math.degrees(pitch1)
+                count = max(1, math.ceil(max(abs(yaw1 - yaw0), abs(pitch1 - pitch0)) / self.STEP))
+                path = [label_places(yaw0 + (yaw1 - yaw0) * t / count, pitch0 + (pitch1 - pitch0) * t / count)
+                        for t in range(count + 1)]
+                worst = max((moved(a, b) for a, b in zip(path, path[1:])), default=0.0)
+                self.assertLessEqual(worst, self.MOVE, f"from {(yaw0, pitch0)} to {name_of(region)}")
+
+    def test_labels_stay_with_their_axes(self) -> None:
+        """Ein Name steht hinter der Spitze seiner Achse, 8.5 bis 12 Pixel von ihr; zeigt die
+        Achse fast zum Auge oder von ihm weg, steht er nahe der Mitte.  Keiner verlässt das
+        Quadrat des Achsenkreuzes."""
+        for yaw in range(-180, 181, 2):
+            for pitch in range(-90, 91, 2):
+                right, up, _ = basis(DEG(yaw), DEG(pitch))
+                places = label_places(yaw, pitch)
+                for i, name in enumerate("xyz"):
+                    end = (float(right[i]), -float(up[i]))
+                    tip = (end[0] * AXIS, end[1] * AXIS)
+                    place = places[name]
+                    case = f"{name} at {yaw}/{pitch}"
+                    if math.hypot(*end) >= SHORT[1]:
+                        self.assertTrue(8.5 <= math.dist(place, tip) <= 12.0, case)
+                    else:
+                        self.assertLessEqual(math.hypot(*place), 19.0, case)
+                    self.assertLessEqual(max(abs(place[0]), abs(place[1])), TRIAD_BOX / 2, case)
+
+    def test_labels_keep_apart_unless_two_axes_coincide_nearby(self) -> None:
+        """In den 26 Ansichten des Würfels stehen die Namen mindestens 11 Pixel auseinander
+        und 8 Pixel neben den anderen Achsen, auch wo zwei Achsen genau übereinander liegen
+        (Rechts-Vorne: x und y) und wo eine zum Auge zeigt (Vorne).  Näher als 10 Pixel
+        kommen sich zwei Namen in weniger als 2 % aller Ansichten und nur bis 17° neben
+        einer der sechs Ansichten, in denen zwei Achsen übereinander liegen."""
+        for region in regions():
+            yaw, pitch = cube_view(region)
+            right, up, _ = basis(DEG(yaw), DEG(pitch))
+            places = label_places(yaw, pitch)
+            self.assertGreaterEqual(closest(places), 11.0, name_of(region))
+            for i, name in enumerate("xyz"):
+                for j in range(3):
+                    if j != i:
+                        end = (float(right[j]) * AXIS, -float(up[j]) * AXIS)
+                        self.assertGreaterEqual(to_segment(places[name], end), 8.0, f"{name_of(region)}: {name}")
+        np.testing.assert_allclose(label_places(-45, 0)["x"][0], label_places(-45, 0)["y"][0], atol=1e-9,
+                                   err_msg="Rechts-Vorne: x and y side by side over the same tip")
+        coincide = [np.array(v, dtype=float) / math.sqrt(2) for v in
+                    ((1, -1, 0), (-1, 1, 0), (1, 0, -1), (-1, 0, 1), (0, 1, -1), (0, -1, 1))]
+        views = near = 0
+        for yaw in range(-180, 180, 1):
+            for pitch in range(-90, 91, 1):
+                views += 1
+                if closest(label_places(yaw, pitch)) < 10.0:
+                    near += 1
+                    back = basis(DEG(yaw), DEG(pitch))[2]
+                    nearest = min(math.degrees(math.acos(min(1.0, float(back @ v)))) for v in coincide)
+                    self.assertLess(nearest, 17.0, f"two labels meet at {yaw}/{pitch}")
+        self.assertLess(near / views, 0.02)
+
+    def test_the_ink_stays_off_the_other_axes_in_and_near_the_face_views(self) -> None:
+        """Gemessen an der Tinte, nicht an der Mitte eines Namens: In den 26 Ansichten
+        des Würfels bleibt sie 3 Pixel neben den anderen Achsen und 4 Pixel neben den
+        anderen Namen.  Bis 6° neben den sechs Ansichten von vorne, rechts, oben usw.
+        (Drehwinkel und Neigung) berührt kein Name eine andere Achse, und in einem
+        Fenster von ±20° Drehwinkel und ±10° Neigung um sie (oben und unten um ±80°
+        Neigung) in weniger als einer von acht Ansichten.  Früher stand das «y» in der
+        Ansicht Vorne im Winkel zwischen x und z, die Unterlänge auf der x-Achse."""
+        for region in regions():
+            yaw, pitch = cube_view(region)
+            self.assertGreaterEqual(clearance(yaw, pitch), 3.0, name_of(region))
+            self.assertGreaterEqual(ink_apart(label_places(yaw, pitch)), 4.0, name_of(region))
+        for face, (yaw, pitch) in FACE_VIEWS.items():
+            for dy in range(-6, 7):
+                for dp in range(-6, 7):
+                    view = (yaw + dy, max(-90, min(90, pitch + dp)))
+                    self.assertGreater(clearance(*view), 0.5, f"{face}: {view}")
+            centre = max(-80, min(80, pitch))
+            views = [(yaw + dy, max(-90, min(90, centre + dp)))
+                     for dy in range(-20, 21, 2) for dp in range(-10, 11, 2)]
+            touching = sum(clearance(*view) <= 0.5 for view in views)
+            self.assertLess(touching / len(views), 1 / 8, face)
 
 
 def block(lo, hi) -> Mesh:
