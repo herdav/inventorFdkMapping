@@ -134,19 +134,25 @@ class CameraMath(unittest.TestCase):
                 self.assertLessEqual(near, max(nearest, distance * 0.01))
                 self.assertGreater(far, farthest)
 
-    def test_fit_puts_every_point_in_the_picture(self) -> None:
+    def test_fit_puts_every_point_in_the_middle_of_the_picture(self) -> None:
+        """Alle Punkte im Bild und in seiner Mitte: In der Richtung, die den Abstand
+        bestimmt, reichen sie auf beiden Seiten bis auf den Rand von 4 % (0.92 in
+        normierten Koordinaten), in der anderen bleibt auf beiden Seiten gleich viel
+        frei; auch perspektivisch, wo die nahe Seite grösser erscheint."""
         points = np.random.default_rng(7).uniform((-5, -1, 0), (11, 9, 8), size=(500, 3))
         for ortho in (False, True):
-            for yaw, pitch in ((DEG(-55), DEG(28)), (DEG(-90), math.pi / 2), (2.0, -0.4)):
+            for yaw, pitch in ((DEG(-55), DEG(28)), (DEG(-90), math.pi / 2), (2.0, -0.4), (0.0, 0.0)):
                 for aspect in (0.5, 1.6):
+                    case = f"ortho={ortho} yaw={yaw:.2f} pitch={pitch:.2f} aspect={aspect}"
                     target, distance = fit(points, yaw, pitch, aspect, ortho)
                     nearest, farthest = depth_range(points.min(0), points.max(0), target, distance, yaw, pitch)
                     near, far = clip_planes(nearest, farthest, distance, ortho)
                     matrix = projection_matrix(aspect, distance, ortho, near, far) @ view_matrix(
                         target, distance, yaw, pitch)
                     ndc = np.array([project(matrix, p) for p in points])
-                    self.assertLessEqual(np.abs(ndc[:, :2]).max(), 0.93)
-                    self.assertGreater(np.abs(ndc[:, :2]).max(), 0.85, "tight, not just inside")
+                    low, high = ndc[:, :2].min(axis=0), ndc[:, :2].max(axis=0)
+                    np.testing.assert_allclose(low + high, 0.0, atol=1e-9, err_msg=f"centred, {case}")
+                    self.assertAlmostEqual(float(high.max()), 0.92, places=9, msg=f"tight, {case}")
                     self.assertLessEqual(np.abs(ndc[:, 2]).max(), 1.0)
 
 

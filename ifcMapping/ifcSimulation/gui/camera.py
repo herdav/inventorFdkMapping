@@ -130,23 +130,48 @@ def clip_planes(nearest: float, farthest: float, distance: float, ortho: bool) -
 def fit(points, yaw: float, pitch: float, aspect: float, ortho: bool,
         margin: float = 0.04) -> tuple[np.ndarray, float]:
     """Ziel und Abstand, mit denen alle Punkte für diesen Blick ins Bild passen;
-    margin ist der Anteil des Bildes, der auf jeder Seite frei bleibt.  Das Ziel
-    liegt in der Mitte der Punkte, wie sie auf dem Bildschirm erscheinen."""
+    margin ist der Anteil des Bildes, der auf jeder Seite frei bleibt.  Die Punkte
+    stehen in der Mitte des Bildes, wie sie auf dem Bildschirm erscheinen: In der
+    Richtung, die den Abstand bestimmt, reichen sie auf beiden Seiten bis an den
+    freien Rand, in der anderen bleibt links und rechts (oben und unten) gleich viel
+    frei.  Das Ziel liegt in der Tiefe ihrer Mitte."""
     right, up, back = basis(yaw, pitch)
     p = np.asarray(points, dtype=float).reshape(-1, 3)
     x, y, z = p @ right, p @ up, p @ back
-    centre = ((x.max() + x.min()) / 2 * right + (y.max() + y.min()) / 2 * up
-              + (z.max() + z.min()) / 2 * back)
-    q = p - centre
-    x, y, z = np.abs(q @ right), np.abs(q @ up), q @ back
     t = math.tan(math.radians(FOV / 2)) * (1 - 2 * margin)
+    middle = (z.max() + z.min()) / 2
     if ortho:
-        distance = max(y.max(), x.max() / aspect) / t
-    else:
-        # Ein Punkt, der um z näher am Auge liegt, braucht ein Auge, das um
-        # seine Ausdehnung durch den halben Öffnungswinkel weiter weg steht
-        distance = max((z + y / t).max(), (z + x / (t * aspect)).max())
-    return centre, max(float(distance), 1e-6)
+        distance = max((y.max() - y.min()) / 2, (x.max() - x.min()) / (2 * aspect)) / t
+        target = (x.max() + x.min()) / 2 * right + (y.max() + y.min()) / 2 * up + middle * back
+        return target, max(float(distance), 1e-6)
+    # Perspektivisch: das Auge (ex, ey, ez) in den Koordinaten right, up, back.  Ein
+    # Punkt liegt links der rechten Bildkante, wenn x - ex <= k · (ez - z) ist, mit
+    # k = t · aspect, also x + k · z <= ex + k · ez; ebenso für die linke Kante, oben
+    # und unten.  Berühren die Punkte beide Kanten einer Richtung, ergibt die Summe
+    # der beiden Bedingungen ez; es gilt das grössere ez der beiden Richtungen.  Quer
+    # steht das Auge dort, wo die Punkte auf beiden Seiten gleich weit reichen.
+    kx, ky = t * aspect, t
+    ez = max(((x + kx * z).max() + (kx * z - x).max()) / (2 * kx),
+             ((y + ky * z).max() + (ky * z - y).max()) / (2 * ky))
+    depth = np.maximum(ez - z, 1e-12)
+    target = _centred(x, depth) * right + _centred(y, depth) * up + middle * back
+    return target, max(float(ez - middle), 1e-6)
+
+
+def _centred(values: np.ndarray, depth: np.ndarray) -> float:
+    """Die Stelle c quer zur Blickrichtung, von der aus die Punkte im Bild auf beiden
+    Seiten gleich weit reichen: max((v - c) / d) = -min((v - c) / d) für die
+    Koordinaten v und Tiefen d.  Beide Seiten sinken, wenn c wächst, darum findet
+    Halbieren die Stelle."""
+    lo, hi = float(values.min()), float(values.max())
+    for _ in range(60):
+        c = (lo + hi) / 2
+        seen = (values - c) / depth
+        if seen.max() + seen.min() > 0:
+            lo = c
+        else:
+            hi = c
+    return (lo + hi) / 2
 
 
 # ── Hauptrichtung des Grundrisses ─────────────────────────────────────────────
