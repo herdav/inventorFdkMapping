@@ -3,7 +3,7 @@
   "variant": "schaltposten",
   "created": "2026-09-09T17:46:57",
   "modified": "2026-10-28T12:21:19",
-  "current_step": "schema",
+  "current_step": "simulation",
   "inputs": {
     "dxf": "input/Schaltplan-2.dxf",
     "ifc": "input/Schaltposten-2_IFC4X3_ADD2.ifc"
