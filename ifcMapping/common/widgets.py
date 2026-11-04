@@ -1,13 +1,14 @@
 """
 widgets — die kleinen Bausteine, die alle Fenster von ifcMapping teilen:
-Beschriftungen mit einer Rolle, ein Kippschalter, Chips, ein umbrechendes
-Layout, ein scrollender Dialog und ein Weg, eine Datei mit dem System zu
-öffnen.  Nichts hier weiss von Projekten, Schritten oder Modellen; das lebt in
-app/ und in den Paketen.
+Beschriftungen mit einer Rolle, ein Kippschalter, ein Umschalter aus
+aneinanderstossenden Knöpfen, Chips, ein umbrechendes Layout, ein scrollender
+Dialog und ein Weg, eine Datei mit dem System zu öffnen.  Nichts hier weiss
+von Projekten, Schritten oder Modellen; das lebt in app/ und in den Paketen.
 """
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from pathlib import Path
 
 from PySide6 import QtCore, QtGui, QtWidgets
@@ -129,6 +130,98 @@ class ToggleSwitch(QtWidgets.QAbstractButton):
                                  self.width() - track.right() - self.GAP, self.height())
             painter.drawText(rect, QtCore.Qt.AlignmentFlag.AlignVCenter
                              | QtCore.Qt.AlignmentFlag.AlignLeft, self.text())
+
+
+class SegmentedSwitch(QtWidgets.QWidget):
+    """Ein Umschalter aus aneinanderstossenden, eckigen Knöpfen, von denen genau
+    einer gewählt ist: [ Probelauf | Schreiben ] in Schritt 2, die Linsen in
+    Schritt 3.
+
+    Jede Option ist ein ankreuzbarer QPushButton in einer QButtonGroup, so gehen
+    Tabulator, Pfeiltasten, Leertaste, Tooltips und der gesperrte Zustand wie bei
+    jedem Knopf; Grund und Schrift gibt QPushButton#segment im Stylesheet.  Um
+    jeden Knopf bleibt ein Pixel frei: Dort zeichnet der Umschalter Rahmen und
+    Fugen in der Randfarbe und um den gewählten Knopf und den unter der Maus einen
+    Rand in der Akzentfarbe, aus COLOURS beim Zeichnen.  chosen(key) kommt nur,
+    wenn der Benutzer eine andere Option wählt; set_current wählt still."""
+
+    chosen = QtCore.Signal(str)
+
+    def __init__(self, options: Iterable[tuple[str, ...]] = (), current: str | None = None,
+                 parent: QtWidgets.QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.row = QtWidgets.QHBoxLayout(self)
+        self.row.setContentsMargins(1, 1, 1, 1)           # die Fugen, siehe paintEvent
+        self.row.setSpacing(1)
+        self.group = QtWidgets.QButtonGroup(self)
+        self.buttons: dict[str, QtWidgets.QPushButton] = {}
+        self._current: str | None = None
+        self.setSizePolicy(QtWidgets.QSizePolicy.Policy.Fixed,
+                           QtWidgets.QSizePolicy.Policy.Fixed)
+        self.set_options(options, current)
+
+    def set_options(self, options: Iterable[tuple[str, ...]], current: str | None = None) -> None:
+        """Baut die Knöpfe neu, einen pro Option (Schlüssel, Text) oder (Schlüssel,
+        Text, Tooltip); gewählt ist current, sonst die erste."""
+        for button in self.buttons.values():
+            self.group.removeButton(button)
+        clear_layout(self.row)
+        self.buttons = {}
+        for key, text, *tip in options:
+            button = QtWidgets.QPushButton(text)
+            button.setObjectName("segment")
+            button.setCheckable(True)
+            button.setToolTip(tip[0] if tip else "")
+            button.installEventFilter(self)
+            button.clicked.connect(lambda _=False, k=key: self._click(k))
+            self.group.addButton(button)
+            self.row.addWidget(button)
+            self.buttons[key] = button
+        self._current = None
+        self.set_current(current if current in self.buttons else next(iter(self.buttons), None))
+
+    def current(self) -> str | None:
+        """Der Schlüssel der gewählten Option."""
+        return self._current
+
+    def set_current(self, key: str | None) -> None:
+        """Wählt eine Option, ohne chosen zu senden; ein unbekannter Schlüssel ändert nichts."""
+        button = self.buttons.get(key)
+        if button is None:
+            return
+        button.setChecked(True)
+        self._current = key
+        self.update()
+
+    def _click(self, key: str) -> None:
+        """Ein Klick, die Leertaste oder eine Pfeiltaste hat key gewählt."""
+        if key == self._current:
+            return
+        self._current = key
+        self.update()
+        self.chosen.emit(key)
+
+    def eventFilter(self, obj: QtCore.QObject, event: QtCore.QEvent) -> bool:   # noqa: N802
+        """Betritt oder verlässt die Maus einen Knopf, wandert sein Rand mit."""
+        if event.type() in (QtCore.QEvent.Type.Enter, QtCore.QEvent.Type.Leave):
+            self.update()
+        return False
+
+    def paintEvent(self, event: QtGui.QPaintEvent) -> None:   # noqa: N802
+        """Rahmen und Fugen in der Randfarbe; um den gewählten Knopf und den unter der
+        Maus ein Rand in der Akzentfarbe, gesperrt nur um den gewählten, gedämpft.
+        Die Knöpfe decken alles übrige."""
+        painter = QtGui.QPainter(self)
+        painter.fillRect(self.rect(), QtGui.QColor(COLOURS["border"]))
+        enabled = self.isEnabled()
+        for button in self.buttons.values():
+            if button.isChecked():
+                ring = COLOURS["accent"] if enabled else COLOURS["muted"]
+            elif enabled and button.underMouse():
+                ring = COLOURS["accent"]
+            else:
+                continue
+            painter.fillRect(button.geometry().adjusted(-1, -1, 1, 1), QtGui.QColor(ring))
 
 
 def chip(text: str, tone: str = "accent", mono: bool = False) -> QtWidgets.QLabel:

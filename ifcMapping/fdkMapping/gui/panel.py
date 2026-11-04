@@ -4,6 +4,11 @@ der Modellbaum (das Eingangs-IFC, wie es ankommt, um einen Befund zu einem
 Teil zurückzuverfolgen) und die model.json, die der Lauf schrieb, roh und als
 Adjazenz.  Dateien kennt es nur über configure(); das eigenständige Fenster
 und die ifcMapping-App legen ihre eigenen Dateizeilen darum.
+
+Ein Lauf ist ein Probelauf oder schreibt, je nach dem Umschalter «Probelauf |
+Schreiben» links über dem Bericht.  Ein neues Panel steht auf Probelauf; dann
+liegt über dem Bericht ein gelber Balken, und der Knopf heisst «Probelauf
+starten», auf Schreiben «Ausführen und schreiben».
 """
 
 from __future__ import annotations
@@ -13,12 +18,15 @@ from pathlib import Path
 from PySide6 import QtCore, QtWidgets
 
 from common.theme import COLOURS, append_log, make_log_pane
+from common.widgets import SegmentedSwitch
 from fdkMapping.conventions import Conventions
 from fdkMapping.gui.modeljsonview import ModelJsonView
 from fdkMapping.gui.modeltree import ModelTree
 from fdkMapping.gui.worker import MappingWorker, WorkerHandle
 from fdkMapping.gui.yamledit import PlantYamlEditor
 from fdkMapping.pipeline import MappingResult, output_targets
+
+DRY_RUN, WRITE = "dry_run", "write"                 # die Schlüssel der beiden Stellungen des Umschalters
 
 
 class MappingPanel(QtWidgets.QWidget):
@@ -41,18 +49,20 @@ class MappingPanel(QtWidgets.QWidget):
         self._build()
 
     def _build(self) -> None:
-        """Oben Probelauf, Fortschritt und «Ausführen», darunter die vier Reiter."""
+        """Oben der Umschalter, Fortschritt und der Startknopf, darunter der Balken des
+        Probelaufs und die vier Reiter."""
         layout = QtWidgets.QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(8)
 
         row = QtWidgets.QHBoxLayout()
-        self.dry_run_box = QtWidgets.QCheckBox("Probelauf, nichts schreiben")
-        self.dry_run_box.setChecked(True)
-        self.dry_run_box.setToolTip(
-            "Rechnet alles durch und prüft die Konfiguration gegen das "
-            "Modell, schreibt aber keine Datei")
-        row.addWidget(self.dry_run_box)
+        self.dry_run_switch = SegmentedSwitch(
+            [(DRY_RUN, "Probelauf", "Rechnet alles durch und prüft die Konfiguration gegen das "
+                                    "Modell, schreibt aber keine Datei"),
+             (WRITE, "Schreiben", "Schreibt das angereicherte IFC, die model.json und den "
+                                  "Bericht in den Ausgabeordner")], DRY_RUN)
+        self.dry_run_switch.chosen.connect(self._show_mode)
+        row.addWidget(self.dry_run_switch)
         row.addStretch(1)
         self.progress = QtWidgets.QProgressBar()
         self.progress.setRange(0, 0)
@@ -60,15 +70,20 @@ class MappingPanel(QtWidgets.QWidget):
         self.progress.setFixedWidth(150)
         self.progress.hide()
         row.addWidget(self.progress)
-        self.run_button = QtWidgets.QPushButton("Ausführen")
+        self.run_button = QtWidgets.QPushButton()
         self.run_button.setObjectName("run")
         self.run_button.setDefault(True)
         self.run_button.clicked.connect(lambda: self.start())
         row.addWidget(self.run_button)
         layout.addLayout(row)
 
+        self.dry_run_bar = QtWidgets.QLabel("Probelauf: Es wird nichts geschrieben.")
+        self.dry_run_bar.setObjectName("notice")
+        self.dry_run_bar.setWordWrap(True)
+        layout.addWidget(self.dry_run_bar)
+
         self.tabs = QtWidgets.QTabWidget()
-        self.log = make_log_pane("Noch nichts gelaufen. IFC wählen und auf Ausführen klicken.")
+        self.log = make_log_pane()
         self.tabs.addTab(self.log, "Bericht")
         self.yaml_editor = PlantYamlEditor()
         self.tabs.addTab(self.yaml_editor, "plant.yaml")
@@ -81,6 +96,26 @@ class MappingPanel(QtWidgets.QWidget):
         self.tabs.setTabToolTip(3, "Nachher: die model.json des letzten Laufs, roh, als Adjazenzliste "
                                    "und als Adjazenzmatrix")
         layout.addWidget(self.tabs, 1)
+        self._show_mode()
+
+    # ── Probelauf oder schreiben ──────────────────────────────────────────────
+
+    @property
+    def dry_run(self) -> bool:
+        """Was der Umschalter sagt: True auf «Probelauf», False auf «Schreiben»."""
+        return self.dry_run_switch.current() != WRITE
+
+    def set_dry_run(self, on: bool) -> None:
+        """Stellt den Umschalter auf «Probelauf» (True) oder «Schreiben» (False)."""
+        self.dry_run_switch.set_current(DRY_RUN if on else WRITE)
+        self._show_mode()
+
+    def _show_mode(self) -> None:
+        """Knopf, Balken und der Hinweis im leeren Bericht folgen dem Umschalter."""
+        self.run_button.setText("Probelauf starten" if self.dry_run else "Ausführen und schreiben")
+        self.log.setPlaceholderText(f"Noch nichts gelaufen. IFC wählen und auf „{self.run_button.text()}“ "
+                                    f"klicken.")
+        self.dry_run_bar.setVisible(self.dry_run)
 
     # ── Konfiguration ─────────────────────────────────────────────────────────
 
@@ -116,13 +151,15 @@ class MappingPanel(QtWidgets.QWidget):
         return out
 
     def update_buttons(self) -> None:
-        """«Ausführen» geht nur, wenn alle Dateien da sind und nichts läuft."""
+        """Der Startknopf geht nur, wenn alle Dateien da sind und nichts läuft."""
         self.run_button.setEnabled(not self.missing() and self.handle is None)
 
     # ── Ausführen ─────────────────────────────────────────────────────────────
 
     def start(self, dry_run: bool | None = None) -> None:
-        """Startet einen Lauf im Hintergrund; fragt vorher nach ungespeicherter plant.yaml."""
+        """Startet einen Lauf im Hintergrund; fragt vorher nach ungespeicherter plant.yaml.
+        Ohne dry_run gilt der Umschalter; ein ausdrücklicher Wert stellt ihn um, damit
+        Balken und Knopf zeigen, was läuft."""
         problems = self.missing()
         if problems:
             QtWidgets.QMessageBox.warning(self, "Datei fehlt", "\n".join(problems))
@@ -134,7 +171,9 @@ class MappingPanel(QtWidgets.QWidget):
             if answer == QtWidgets.QMessageBox.StandardButton.Yes and not self.yaml_editor.save():
                 return
         if dry_run is None:
-            dry_run = self.dry_run_box.isChecked()
+            dry_run = self.dry_run
+        elif dry_run != self.dry_run:
+            self.set_dry_run(dry_run)
         self.log.clear()
         self.tabs.setCurrentIndex(0)
         self._set_busy(True)
@@ -152,7 +191,7 @@ class MappingPanel(QtWidgets.QWidget):
         """Schaltet Fortschrittsbalken und Knöpfe für die Dauer eines Laufs um."""
         self.run_button.setEnabled(not busy)
         self.progress.setVisible(busy)
-        self.dry_run_box.setEnabled(not busy)
+        self.dry_run_switch.setEnabled(not busy)
         self.busy_changed.emit(busy)
 
     def _stop(self) -> None:

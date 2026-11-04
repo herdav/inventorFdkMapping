@@ -1,5 +1,5 @@
 """
-Die Bedienelemente der linken Spalte: die Knöpfe der Linsen, die Schalter als
+Die Bedienelemente der linken Spalte: der Umschalter der Linsen, die Schalter als
 Kippschalter, die Sektoren mit ihren Einspeisern und die Prüfkarte.  Jedes
 zeichnet sich aus (index, state, sim) und meldet über Signale, was der
 Benutzer getan hat; keines ändert das Modell selbst.  Unter Spannung erscheint
@@ -11,7 +11,7 @@ from __future__ import annotations
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from common.theme import COLOURS
-from common.widgets import ToggleSwitch, clear_layout, muted
+from common.widgets import SegmentedSwitch, ToggleSwitch, clear_layout, muted
 from ifcSimulation.graph import is_open
 from ifcSimulation.ids import Ids, IdsResult, ifc_spelling
 from ifcSimulation.lenses import GREY, PALETTES, Context, Lens, state_colour, type_key
@@ -51,40 +51,13 @@ class StateDot(QtWidgets.QWidget):
         painter.drawEllipse(rect)
 
 
-class LensBar(QtWidgets.QWidget):
-    """Ein ankreuzbarer Knopf pro Linse."""
-
-    chosen = QtCore.Signal(str)
-
-    def __init__(self) -> None:
-        super().__init__()
-        self.row = QtWidgets.QHBoxLayout(self)
-        self.row.setContentsMargins(0, 0, 0, 0)
-        self.row.setSpacing(4)
-        self.group = QtWidgets.QButtonGroup(self)
-        self.buttons: dict[str, QtWidgets.QPushButton] = {}
+class LensBar(SegmentedSwitch):
+    """Die Linsen als Umschalter, ein Knopf pro Linse; chosen(id) meldet eine
+    andere Wahl, set_current(id) wählt still."""
 
     def set_lenses(self, lenses: list[Lens], current: str) -> None:
-        """Baut die Knöpfe für die Linsen neu auf; current ist gedrückt."""
-        clear_layout(self.row)
-        for button in list(self.buttons.values()):
-            self.group.removeButton(button)
-        self.buttons = {}
-        for lens in lenses:
-            button = QtWidgets.QPushButton(lens.label)
-            button.setObjectName("small")
-            button.setCheckable(True)
-            button.setChecked(lens.id == current)
-            button.clicked.connect(lambda _=False, lid=lens.id: self.chosen.emit(lid))
-            self.group.addButton(button)
-            self.row.addWidget(button)
-            self.buttons[lens.id] = button
-        self.row.addStretch(1)
-
-    def set_current(self, lens_id: str) -> None:
-        button = self.buttons.get(lens_id)
-        if button is not None:
-            button.setChecked(True)
+        """Baut die Knöpfe für die Linsen neu auf; current ist gewählt."""
+        self.set_options([(lens.id, lens.label, lens.hint) for lens in lenses], current)
 
 
 class LegendRow(QtWidgets.QWidget):

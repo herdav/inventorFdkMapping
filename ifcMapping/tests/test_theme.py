@@ -3,15 +3,16 @@ Die beiden Themes und der Wechsel zur Laufzeit: Beide Paletten nennen dieselben
 Farben, ein Wechsel schreibt in dieselben dicts, set_theme merkt sich die Wahl
 und meldet sie, und was schon gezeichnet ist, folgt: Berichtszeilen, Labels mit
 einer Stufe, getönte Einträge, die Zeichenfläche und die Texte von Schritt 1,
-der Inspektor von Schritt 3, die 3D-Ansicht mit ViewCube, Umschalter und
-Achsenkreuz, das Menü «Ansicht».  Ein Wechsel färbt nur um: Die Logiktabelle
-bleibt, wohin sie gerollt ist.  Auf dem weissen Grund bleibt sichtbar, was auf
-dem dunklen ohnehin auffällt: der Menüeintrag unter der Maus, die Trennlinien,
-der Rand eines blassen Farbquadrats; wo sich zwei Bildlaufleisten treffen,
-steht kein Kästchen.  Die Wahl landet in einer INI-Datei der Tests, nie in den
-Einstellungen des Benutzers, und ihr Ordner verschwindet mit dem Test.  Die
-Rahmen unter Windows (Titelleiste nach Theme, eckige Ecken) werfen nie einen
-Fehler, auch ohne DWM, unter Windows 10 oder ausserhalb von Windows.
+Balken und Umschalter des Probelaufs in Schritt 2, der Inspektor von Schritt 3,
+die 3D-Ansicht mit ViewCube, Umschalter und Achsenkreuz, das Menü «Ansicht».
+Ein Wechsel färbt nur um: Die Logiktabelle bleibt, wohin sie gerollt ist.  Auf
+dem weissen Grund bleibt sichtbar, was auf dem dunklen ohnehin auffällt: der
+Menüeintrag unter der Maus, die Trennlinien, der Rand eines blassen
+Farbquadrats; wo sich zwei Bildlaufleisten treffen, steht kein Kästchen.  Die
+Wahl landet in einer INI-Datei der Tests, nie in den Einstellungen des
+Benutzers, und ihr Ordner verschwindet mit dem Test.  Die Rahmen unter Windows
+(Titelleiste nach Theme, eckige Ecken) werfen nie einen Fehler, auch ohne DWM,
+unter Windows 10 oder ausserhalb von Windows.
 
 Wie test_gui auf der offscreen-Plattform von Qt; jeder Test endet im dunklen Theme
 und ohne offene Fenster, denn ein Wechsel poliert jedes Widget neu, auch die
@@ -209,6 +210,32 @@ class Themes(unittest.TestCase):
         self.assertEqual(divider.palette().color(window).name(), LIGHT["border"])
         self.assertLess(closed_ground().lightness(), QtGui.QColor(LIGHT["surface"]).lightness(),
                         "a closed switch stands out from the white table")
+
+    def test_step_two_shows_the_dry_run_in_the_colours_of_the_theme(self) -> None:
+        """Der Balken des Probelaufs: links ein Streifen in der Warnfarbe, dahinter ein
+        zarter gelber Grund, darauf Text in der normalen Schriftfarbe, gut lesbar.  Der
+        Umschalter darüber: Rahmen und Fugen in der Randfarbe, um den gewählten Knopf
+        die Akzentfarbe.  Ein Wechsel färbt beides um."""
+        from fdkMapping.gui.panel import MappingPanel
+        panel = MappingPanel()
+        panel.resize(800, 400)
+        panel.show()
+        bar, switch = panel.dry_run_bar, panel.dry_run_switch
+        chosen = switch.buttons["dry_run"].geometry()
+
+        def seen() -> tuple[str, ...]:
+            strip = bar.grab().toImage()
+            middle = strip.height() // 2
+            frame = switch.grab().toImage()
+            return (strip.pixelColor(1, middle).name(), strip.pixelColor(strip.width() - 2, middle).name(),
+                    text_colour(bar), frame.pixelColor(chosen.left() - 1, chosen.center().y()).name(),
+                    frame.pixelColor(frame.width() - 1, chosen.center().y()).name())
+        for name, palette in (("dark", DARK), ("light", LIGHT)):
+            theme.set_theme(name)
+            self.assertEqual(seen(), (palette["warn"], palette["warn_ground"], palette["text"],
+                                      palette["accent"], palette["border"]), name)
+            self.assertGreater(contrast(QtGui.QColor(palette["text"]), QtGui.QColor(palette["warn_ground"])), 7)
+            self.assertGreater(contrast(QtGui.QColor(palette["warn"]), QtGui.QColor(palette["window"])), 3)
 
     def test_dividers_are_drawn_in_the_border_colour(self) -> None:
         """Die Trennlinien der Startseite und der Projektansicht sind Flächen in der

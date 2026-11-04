@@ -137,10 +137,11 @@ def type_key(el: dict) -> str | None:
 
 @dataclass(frozen=True)
 class Lens:
-    """Eine Linse: id, Name am Bildschirm und die Malfunktion."""
+    """Eine Linse: id, Name am Bildschirm, die Malfunktion und ein Satz als Tooltip."""
     id: str
     label: str
     paint: Callable[[dict, Context], tuple[str, float]]
+    hint: str = ""
 
 
 def state_colour(el: dict, ctx: Context) -> tuple[str, float]:
@@ -173,5 +174,7 @@ def build_lenses(conv: Conventions | None = None) -> list[Lens]:
             return conv.colour_outside, 0.35
         return colour, 1.0
 
-    return [Lens("schaltzustand", "Schaltzustand", state_colour),
-            Lens("objekttyp", "Objekttyp", objekttyp)]
+    return [Lens("schaltzustand", "Schaltzustand", state_colour,
+                 "Unter Spannung in der Farbe des Sektors, spannungslos grau"),
+            Lens("objekttyp", "Objekttyp", objekttyp,
+                 "Jeder FDK-Objekttyp in einer eigenen Farbe; die Legende zeigt einen Typ allein")]

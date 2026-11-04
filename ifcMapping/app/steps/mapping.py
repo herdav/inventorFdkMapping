@@ -93,7 +93,8 @@ class MappingStep(StepPage):
         elif state.status == "stale":
             self.nav.status.set("Veraltet: plant.yaml oder IFC haben sich seit dem Lauf geändert", "warn")
         else:
-            self.nav.status.set("Bereit für den Probelauf", "muted")
+            self.nav.status.set("Bereit für den Probelauf" if self.panel.dry_run else "Bereit zum Schreiben",
+                                "muted")
         self._update_next()
 
     def reload(self) -> None:
@@ -150,8 +151,8 @@ class MappingStep(StepPage):
         """Ein Probelauf meldet nur; ein schreibender Lauf schliesst den Schritt ab."""
         r = result.report
         if result.dry_run:
-            self.nav.status.set(r.summary() + ", Probelauf. Haken entfernen und erneut ausführen, "
-                                "um zu schreiben.", "warn" if r.warnings or r.errors else "step")
+            self.nav.status.set(r.summary() + ", Probelauf. Auf „Schreiben“ umstellen und erneut "
+                                "ausführen, um zu schreiben.", "warn" if r.warnings or r.errors else "step")
             return
         if r.errors:
             self.nav.status.set(r.summary() + ", die Ausgabe ist unvollständig", "error")

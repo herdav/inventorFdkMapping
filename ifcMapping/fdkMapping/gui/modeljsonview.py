@@ -63,7 +63,7 @@ class ModelJsonView(QtWidgets.QWidget):
         self.raw.setReadOnly(True)
         self.raw.setFont(QtGui.QFontDatabase.systemFont(QtGui.QFontDatabase.SystemFont.FixedFont))
         self.raw.setLineWrapMode(QtWidgets.QPlainTextEdit.LineWrapMode.NoWrap)
-        self.raw.setPlaceholderText("Noch keine model.json. Ein Lauf ohne Probelauf schreibt sie.")
+        self.raw.setPlaceholderText("Noch keine model.json. Ein Lauf auf „Schreiben“ schreibt sie.")
         self.tabs.addTab(self.raw, "Roh")
         self.graph = GraphView(BASIS)
         self.tabs.addTab(self.graph, "Graph")
@@ -88,7 +88,7 @@ class ModelJsonView(QtWidgets.QWidget):
         self.model = None
         if self.path is None or not self.path.is_file():
             self.where.setText("Kein Ausgabeordner gewählt." if self.path is None else
-                               f"{self.path.name} gibt es noch nicht; ein Lauf ohne Probelauf schreibt sie.")
+                               f"{self.path.name} gibt es noch nicht; ein Lauf auf „Schreiben“ schreibt sie.")
             self.raw.setPlainText("")
             self.graph.set_edges(None)
             return False

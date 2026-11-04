@@ -96,6 +96,87 @@ class Panels(unittest.TestCase):
         mapping = MappingPanel()
         self.assertTrue(mapping.missing(), "nothing configured, so something is missing")
 
+    def test_step_two_starts_on_the_dry_run(self) -> None:
+        """Ein neues MappingPanel steht auf «Probelauf»: Über dem Bericht liegt der
+        Balken, der Knopf heisst «Probelauf starten».  Auf «Schreiben» ist der Balken
+        weg und der Knopf heisst «Ausführen und schreiben».  start() ohne Wert läuft,
+        wie der Umschalter steht, und sperrt ihn, bis der Lauf endet; ein
+        ausdrücklicher Wert stellt ihn um.  Der Lauf selbst ist hier ein Stummel."""
+        from unittest import mock
+        from common.report import Report, silent_sink
+        from common.widgets import SegmentedSwitch
+        from fdkMapping.gui import panel as module
+        from fdkMapping.pipeline import MappingResult
+        found = [v for v in find_variants() if v.id == "schaltposten"]
+        if not found:
+            self.skipTest("no schaltposten variant on disk")
+        panel = module.MappingPanel()
+        switch = panel.dry_run_switch
+        self.assertIsInstance(switch, SegmentedSwitch)
+        self.assertEqual([b.text() for b in switch.buttons.values()], ["Probelauf", "Schreiben"])
+        self.assertTrue(all(b.toolTip() for b in switch.buttons.values()))
+        self.assertEqual(switch.current(), "dry_run")
+        self.assertTrue(panel.dry_run)
+        self.assertEqual((panel.run_button.text(), panel.run_button.objectName()), ("Probelauf starten", "run"))
+        self.assertTrue(panel.dry_run_bar.isVisibleTo(panel))
+        self.assertEqual(panel.dry_run_bar.text(), "Probelauf: Es wird nichts geschrieben.")
+        self.assertIn("„Probelauf starten“", panel.log.placeholderText())
+        switch.buttons["write"].click()
+        self.assertFalse(panel.dry_run)
+        self.assertEqual(panel.run_button.text(), "Ausführen und schreiben")
+        self.assertFalse(panel.dry_run_bar.isVisibleTo(panel))
+        self.assertIn("„Ausführen und schreiben“", panel.log.placeholderText())
+        panel.set_dry_run(True)
+        self.assertEqual((switch.current(), panel.run_button.text()), ("dry_run", "Probelauf starten"))
+        self.assertTrue(panel.dry_run_bar.isVisibleTo(panel))
+
+        panel.configure(self.ifc, found[0].file("mapping", "table"),
+                        Path(__file__).resolve().parent / "fixtures" / "plant.yaml",
+                        Path(self.tmp.name) / "out-stub")
+        self.assertEqual(panel.missing(), [])
+        result = MappingResult(report=Report(sink=silent_sink), dry_run=True)
+        with mock.patch.object(module, "MappingWorker") as worker, mock.patch.object(module, "WorkerHandle"):
+            panel.start()
+            self.assertIs(worker.call_args.args[4], True, "the switch says Probelauf")
+            self.assertFalse(switch.isEnabled(), "no switching during a run")
+            self.assertFalse(panel.run_button.isEnabled())
+            panel._on_finished(result)
+            self.assertTrue(switch.isEnabled())
+            switch.buttons["write"].click()
+            panel.start()
+            self.assertIs(worker.call_args.args[4], False, "the switch says Schreiben")
+            panel._on_finished(result)
+            panel.start(dry_run=True)
+            self.assertIs(worker.call_args.args[4], True)
+            self.assertTrue(panel.dry_run and panel.dry_run_bar.isVisibleTo(panel), "the switch follows")
+            panel._on_finished(result)
+        self.assertFalse((Path(self.tmp.name) / "out-stub").exists(), "the stub wrote nothing")
+
+    def test_the_lens_switch_is_the_same_switch(self) -> None:
+        """Die Linsen von Schritt 3 sind derselbe Umschalter wie «Probelauf |
+        Schreiben»: ein Klick wählt eine andere Linse und meldet das einmal, derselbe
+        Knopf noch einmal tut nichts, ein Szenario stellt ihn still um."""
+        from common.widgets import SegmentedSwitch
+        from ifcSimulation.gui.panel import SimulationPanel
+        panel = SimulationPanel()
+        self.assertTrue(panel.load_ifc(self.ifc))
+        bar = panel.lens_bar
+        self.assertIsInstance(bar, SegmentedSwitch)
+        self.assertEqual(list(bar.buttons), ["schaltzustand", "objekttyp"])
+        self.assertTrue(all(b.toolTip() for b in bar.buttons.values()))
+        self.assertEqual(bar.current(), "schaltzustand")
+        changed: list[int] = []
+        panel.scenario_changed.connect(lambda: changed.append(1))
+        bar.buttons["objekttyp"].click()
+        self.assertEqual((panel.lens_id, changed), ("objekttyp", [1]))
+        self.assertTrue(panel.palette_chooser.isVisibleTo(panel))
+        bar.buttons["objekttyp"].click()
+        self.assertEqual(changed, [1], "the chosen lens again: nothing to tell")
+        self.assertTrue(panel.apply_scenario(dict(panel.scenario(), lens="schaltzustand")))
+        self.assertEqual((bar.current(), panel.lens_id, changed), ("schaltzustand", "schaltzustand", [1]))
+        self.assertTrue(bar.buttons["schaltzustand"].isChecked())
+        self.assertFalse(panel.palette_chooser.isVisibleTo(panel))
+
     def test_simulation_panel_loads_switches_and_remembers(self) -> None:
         from ifcSimulation.gui.panel import SimulationPanel
         panel = SimulationPanel()

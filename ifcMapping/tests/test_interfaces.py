@@ -49,7 +49,8 @@ class PanelInterfaces(unittest.TestCase):
         self.check(MappingPanel,
                    {"finished": 1, "failed": 1, "status": 2, "busy_changed": 1},
                    {"configure": ["input_path", "mapping_path", "plant_path", "out_dir", "conv"],
-                    "missing": [], "start": ["dry_run"], "shutdown": []})
+                    "missing": [], "start": ["dry_run"], "set_dry_run": ["on"], "shutdown": []})
+        self.assertIsInstance(MappingPanel.dry_run, property)
 
     def test_simulation_panel(self) -> None:
         from ifcSimulation.gui.panel import SimulationPanel
@@ -127,9 +128,13 @@ class SharedModules(unittest.TestCase):
             self.assertTrue(callable(getattr(winframe, name, None)), name)
         for name in ("DWMWA_USE_IMMERSIVE_DARK_MODE", "DWMWA_WINDOW_CORNER_PREFERENCE", "DWMWCP_DONOTROUND"):
             self.assertIsInstance(getattr(winframe, name, None), int, name)
-        for name in ("heading", "muted", "open_path", "ToggleSwitch", "FlowLayout",
+        for name in ("heading", "muted", "open_path", "ToggleSwitch", "SegmentedSwitch", "FlowLayout",
                      "chip", "chips_row", "ScrollDialog", "clear_layout"):
             self.assertTrue(hasattr(widgets, name), name)
+        self.assertIsInstance(widgets.SegmentedSwitch.chosen, QtCore.Signal)
+        for name, params in (("set_options", ["options", "current"]), ("set_current", ["key"]),
+                             ("current", [])):
+            self.assertEqual(names_of(inspect.signature(getattr(widgets.SegmentedSwitch, name))), params, name)
         for name in ("TextFileEditor", "yaml_validator", "json_validator"):
             self.assertTrue(hasattr(editor, name), name)
         from common import graph, graphview
@@ -155,6 +160,12 @@ class SharedModules(unittest.TestCase):
         from ifcSimulation.gui.dialogs import IdsReportDialog
         self.assertEqual(names_of(inspect.signature(IdsReportDialog.__init__)),
                          ["parent", "result", "model_name", "on_select", "schema"])
+        import dataclasses
+        from common.widgets import SegmentedSwitch
+        from ifcSimulation.gui.controls import LensBar
+        from ifcSimulation.lenses import Lens
+        self.assertEqual([f.name for f in dataclasses.fields(Lens)], ["id", "label", "paint", "hint"])
+        self.assertTrue(issubclass(LensBar, SegmentedSwitch), "one switch for step 2 and step 3")
 
 
 if __name__ == "__main__":

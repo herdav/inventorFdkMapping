@@ -79,6 +79,9 @@ def _widgets(c: dict[str, str]) -> str:
         QPushButton#quiet:hover {{ border-color: {c['border']}; }}
         QPushButton#swatch {{ border: 2px solid {c['border']}; padding: 3px 10px; }}
         QPushButton#swatch[edited="true"] {{ border-color: {c['accent']}; }}
+        QPushButton#segment {{ background: {c['raised']}; border: none; padding: 3px 12px; }}
+        QPushButton#segment:checked {{ background: {c['surface']}; color: {c['accent']}; }}
+        QPushButton#segment:disabled {{ color: {c['muted']}; }}
         QPlainTextEdit, QTextEdit {{
             background: {c['canvas']};
             border: 1px solid {c['border']};
@@ -167,6 +170,12 @@ def _widgets(c: dict[str, str]) -> str:
         QLabel#heading {{ font-size: 13px; font-weight: 600; color: {c['muted']}; }}
         QLabel#muted {{ color: {c['muted']}; }}
         QLabel#cardstatus {{ font-size: 12px; }}
+        QLabel#notice {{
+            background: {c['warn_ground']};
+            border-left: 4px solid {c['warn']};
+            padding: 6px 10px;
+            color: {c['text']};
+        }}
         QLabel#stepnumber {{
             border-radius: 14px;
             font-weight: 600;

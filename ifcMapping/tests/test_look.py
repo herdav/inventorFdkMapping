@@ -1,6 +1,7 @@
 """
 Das Aussehen jenseits der Farben: Alles ist eckig, rund bleiben nur die
-Schrittnummern, die Chips, die Kippschalter, die Punkte und die Radioknöpfe.
+Schrittnummern, die Chips, die Kippschalter, die Punkte und die Radioknöpfe;
+die Knöpfe eines Umschalters stossen eckig aneinander.
 Kein Text steht nur in Grossbuchstaben: Überschriften behalten ihre
 Schreibweise, und eine Entity aus der IDS erscheint, wie IFC sie schreibt
 (IfcActuator), während die IDS selbst und die Prüfung bei IFCACTUATOR bleiben.
@@ -101,6 +102,36 @@ class SquareCorners(unittest.TestCase):
             flow.grab()
         self.assertEqual(rounded.call_count, 0)
         self.assertEqual(ellipse.call_count, 3, "the number badges stay circles")
+
+    def test_a_segmented_switch_is_joined_and_square(self) -> None:
+        """Die Knöpfe eines Umschalters stossen aneinander, getrennt von einer Fuge
+        von einem Pixel; der gewählte ist ringsum umrandet, bis in die Ecken, und
+        unter der Maus ebenso.  Gesperrt bleibt nur der gewählte umrandet, gedämpft."""
+        from PySide6 import QtCore
+        from common.widgets import SegmentedSwitch
+        switch = SegmentedSwitch([("a", "Probelauf"), ("b", "Schreiben"), ("c", "Drittens")], "b")
+        switch.show()
+        first, chosen, last = (switch.buttons[key].geometry() for key in "abc")
+        self.assertEqual((first.left(), chosen.left(), last.left()),
+                         (1, first.right() + 2, chosen.right() + 2), "one pixel between, nothing more")
+        self.assertEqual(switch.width(), last.right() + 2)
+
+        def rings(image: QtGui.QImage, rect: QtCore.QRect) -> set[str]:
+            corners = [(rect.left() - 1, rect.top() - 1), (rect.right() + 1, rect.top() - 1),
+                       (rect.left() - 1, rect.bottom() + 1), (rect.right() + 1, rect.bottom() + 1)]
+            return {image.pixelColor(x, y).name() for x, y in corners}
+        colours = theme.COLOURS
+        image = switch.grab().toImage()
+        self.assertEqual(rings(image, chosen), {colours["accent"]})
+        self.assertEqual(rings(image, first) - {colours["accent"]}, {colours["border"]},
+                         "the outer corners in the border colour")
+        switch.buttons["c"].setAttribute(QtCore.Qt.WidgetAttribute.WA_UnderMouse, True)
+        self.assertEqual(rings(switch.grab().toImage(), last), {colours["accent"]}, "under the mouse")
+        switch.setEnabled(False)
+        image = switch.grab().toImage()
+        self.assertEqual(rings(image, chosen), {colours["muted"]})
+        self.assertEqual(rings(image, last) - {colours["muted"]}, {colours["border"]})
+        switch.close()
 
     def test_tree_swatches_are_square(self) -> None:
         from ifcSimulation.gui.tree import StructureTree

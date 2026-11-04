@@ -53,6 +53,7 @@ PALETTES: dict[str, dict[str, str]] = {
         "step":      "#7fc7a4",
         "note":      "#8b94a3",
         "warn":      "#e0b060",
+        "warn_ground": "#3a3424",    # der zarte gelbe Grund eines Hinweisbalkens (Probelauf), Text darauf normal
         "error":     "#e07070",
         "canvas":    "#191d23",
         "dead":      "#5c636e",
@@ -77,6 +78,7 @@ PALETTES: dict[str, dict[str, str]] = {
         "step":      "#1a7f37",
         "note":      "#59636e",
         "warn":      "#9a6700",
+        "warn_ground": "#fff8c5",
         "error":     "#cf222e",
         "canvas":    "#ffffff",      # weiss: das Raster und durchscheinende Teile der 3D-Ansicht bleiben sichtbar
         "dead":      "#8c959f",
