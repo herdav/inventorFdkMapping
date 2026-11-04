@@ -9,4 +9,7 @@ links als Baum aus Dokumenten und Kapiteln, rechts der Text, wie GitHub ihn zeig
     view.py      die Seite im Fenster (QtWebEngine): Links, Anker, Suche, Theme
     findbar.py   die Suchleiste über dem Text (Strg+F)
     window.py    das Fenster, eines pro Anwendung: show_help()
+
+Nur docs.py lädt die App beim Start; die übrigen Module und mit ihnen
+QtWebEngine und markdown-it erst, wenn die Hilfe zum ersten Mal aufgeht.
 """

@@ -3,6 +3,8 @@ MainWindow: eine Menüleiste, die Startseite und ein Reiter pro offenem
 Projekt.  Die App öffnet auf der Startseite; ein Projekt wird geladen, wenn
 es dort, über das Menü oder auf der Kommandozeile gewählt wird.  Im Menü
 «Ansicht» wechselt das Theme (Dunkel oder Hell) sofort und bleibt gemerkt.
+F1 öffnet die Hilfe (app.help) bei dem Dokument, das die gezeigte Seite
+beschreibt.
 """
 
 from __future__ import annotations
@@ -14,13 +16,14 @@ from PySide6 import QtGui, QtWidgets
 
 from app.config import variants
 from app.dialogs import NewProjectDialog
+from app.help.docs import ARCHITECTURE, CONTEXTS, START
 from app.project import PROJECTS_DIR, Project
 from app.projectview import ProjectView
 from app.startpage import StartPage
 from app.widgets import TabCloseButton
 from app.workspace import Workspace
 from common.theme import THEMES, current_theme, notifier, set_theme
-from common.variant import ROOT, VARIANTS_DIR, find_variants
+from common.variant import VARIANTS_DIR, find_variants
 from common.widgets import open_path
 
 
@@ -80,9 +83,9 @@ class MainWindow(QtWidgets.QMainWindow):
         self.theme_group.triggered.connect(self._choose_theme)
         notifier.changed.connect(self._show_theme)
         help_menu = bar.addMenu("&Hilfe")
-        help_menu.addAction("&Beschreibung (README)", lambda: open_path(self, ROOT / "README.md"))
-        help_menu.addAction("&Architektur und Schnittstellen",
-                            lambda: open_path(self, ROOT / "ARCHITECTURE.md"))
+        self.help_action = help_menu.addAction("&Hilfe", QtGui.QKeySequence.StandardKey.HelpContents,
+                                               lambda: self.show_help())
+        help_menu.addAction("&Architektur und Schnittstellen", lambda: self.show_help(ARCHITECTURE))
         help_menu.addSeparator()
         help_menu.addAction("&Über ifcMapping", self.about)
 
@@ -210,6 +213,17 @@ class MainWindow(QtWidgets.QMainWindow):
         action = self.theme_actions.get(name)
         if action is not None:
             action.setChecked(True)
+
+    def show_help(self, goal: str = "") -> None:
+        """Öffnet das Fenster der Hilfe bei goal (ein Dokument, wahlweise mit #Anker),
+        ohne goal bei dem Dokument zur gezeigten Seite (F1)."""
+        from app.help.window import show_help     # QtWebEngine und markdown-it erst mit der Hilfe
+        show_help(goal or self.help_target(), self)
+
+    def help_target(self) -> str:
+        """Das Dokument zur gezeigten Seite: die Startseite, ein Schritt oder die Konfiguration."""
+        view = self.tabs.currentWidget()
+        return CONTEXTS[view.current_step() if isinstance(view, ProjectView) else START]
 
     def about(self) -> None:
         """Der Dialog «Über ifcMapping»."""

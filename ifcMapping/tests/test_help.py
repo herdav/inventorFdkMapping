@@ -2,11 +2,12 @@
 Die Hilfe (app/help): welche Dokumente sie zeigt und in welcher Reihenfolge,
 ihre Kapitel, die Anker der Überschriften wie bei GitHub, dass jeder Link in
 den Dokumenten ein Ziel hat (eine Datei, ein Anker eine Überschrift darin),
-die Ziele von F1, HTML und Stylesheet der Seiten.  Diese Tests brauchen kein
-Fenster und laufen in der Sammlung mit; der Test der Links schützt jede
+die Ziele von F1 und das Menü «Hilfe», HTML und Stylesheet der Seiten, und
+dass die App ohne QtWebEngine und markdown-it startet.  Diese Tests brauchen
+kein Fenster und laufen in der Sammlung mit; der Test der Links schützt jede
 spätere Änderung an den Dokumenten.
 
-Das Fenster selbst (Baum, Links, Verlauf, Suche, Theme, daneben die
+Das Fenster selbst (Baum, Links, Verlauf, Suche, Theme, F1, daneben die
 3D-Ansicht) braucht QtWebEngine und damit die native Plattform; auf der
 offscreen-Plattform der Sammlung wird es übersprungen, ohne QtWebEngine zu
 laden.  Für sich allein läuft es mit unsichtbaren Fenstern:
@@ -18,8 +19,11 @@ from __future__ import annotations
 
 import os
 import re
+import subprocess
+import sys
 import tempfile
 import time
+import types
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -52,6 +56,11 @@ def application() -> QtWidgets.QApplication:
         app = QtWidgets.QApplication([])
         theme.apply_theme(app, "dark")
     return app
+
+
+def workspace() -> mock.Mock:
+    """Ein Workspace ohne QSettings und ohne Projekte."""
+    return mock.Mock(**{"geometry.return_value": None, "known_projects.return_value": []})
 
 
 def links(text: str) -> list[str]:
@@ -197,6 +206,66 @@ class Pages(unittest.TestCase):
             for rule in ("font-size: 16px", "line-height: 1.5", '"Segoe UI"', "Consolas", "max-width: 980px",
                          "tr:nth-child(2n)", "border-left: .25em solid"):
                 self.assertIn(rule, sheet)
+
+
+class Startup(unittest.TestCase):
+
+    def test_the_app_starts_without_qtwebengine_and_markdown_it(self) -> None:
+        """Was main.py lädt, lädt weder QtWebEngine noch markdown-it noch die Teile der
+        Hilfe ausser docs.py; das geschieht erst, wenn die Hilfe aufgeht."""
+        script = ("import sys; import app.main; "
+                  "print(sorted(m for m in sys.modules if m.startswith(('markdown_it', 'PySide6.QtWebEngine', "
+                  "'app.help.window', 'app.help.view', 'app.help.render'))))")
+        result = subprocess.run([sys.executable, "-c", script], cwd=ROOT, capture_output=True, text=True,
+                                timeout=120)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip().splitlines()[-1], "[]")
+
+
+class HelpMenu(unittest.TestCase):
+    """Das Menü «Hilfe» und das Ziel von F1 auf jeder Seite, ohne das Fenster."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        from app.project import Project
+        from app.window import MainWindow
+        cls.app = application()
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.project = Project.create(Path(cls.tmp.name) / "p", "Test", "schaltposten")
+        cls.window = MainWindow(workspace())
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        cls.window.close()
+        cls.window.deleteLater()
+        QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+        cls.tmp.cleanup()
+
+    def test_the_menu_has_the_help_architecture_and_about(self) -> None:
+        menu = next(a.menu() for a in self.window.menuBar().actions() if a.text() == "&Hilfe")
+        actions = menu.actions()
+        self.assertEqual([a.text() for a in actions],
+                         ["&Hilfe", "&Architektur und Schnittstellen", "", "&Über ifcMapping"])
+        self.assertTrue(actions[2].isSeparator())
+        self.assertEqual(actions[0].shortcut(), QtGui.QKeySequence(QtCore.Qt.Key.Key_F1))
+        opened = types.SimpleNamespace(show_help=mock.Mock())
+        with mock.patch.dict(sys.modules, {"app.help.window": opened}):
+            actions[0].trigger()
+            actions[1].trigger()
+        self.assertEqual(opened.show_help.call_args_list,
+                         [mock.call("README.md", self.window), mock.call("ARCHITECTURE.md", self.window)])
+
+    def test_f1_names_the_document_of_each_page(self) -> None:
+        self.assertEqual(self.window.help_target(), "README.md")
+        view = self.window.open_project(self.project.folder)
+        for step, document in (("schema", "dxfSchema/README.md"), ("mapping", "fdkMapping/README.md"),
+                               ("simulation", "ifcSimulation/README.md")):
+            view.show_step(step, force=True)
+            self.assertEqual(self.window.help_target(), document)
+        view.show_config()
+        self.assertEqual(self.window.help_target(), "variants/README.md")
+        self.window.tabs.setCurrentIndex(0)
+        self.assertEqual(self.window.help_target(), "README.md")
 
 
 # ── Das Fenster, nur nativ ────────────────────────────────────────────────────
@@ -447,6 +516,31 @@ class HelpWindowTests(unittest.TestCase):
         theme.set_theme("dark")
         dark = rgb(theme.PALETTES["dark"][PAGE])
         self.assertTrue(until(lambda: self.js("getComputedStyle(document.body).backgroundColor") == dark))
+
+    def test_f1_opens_the_document_of_each_page(self) -> None:
+        from app.project import Project
+        from app.window import MainWindow
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        main = MainWindow(workspace())
+        self.addCleanup(main.deleteLater)
+        self.addCleanup(main.close)
+        view = main.open_project(Project.create(Path(tmp.name) / "p", "Test", "schaltposten").folder)
+        pages = [(lambda s=step: view.show_step(s, force=True), document)
+                 for step, document in (("schema", "dxfSchema/README.md"), ("mapping", "fdkMapping/README.md"),
+                                        ("simulation", "ifcSimulation/README.md"))]
+        pages += [(view.show_config, "variants/README.md"), (lambda: main.tabs.setCurrentIndex(0), "README.md")]
+        for enter, document in pages:
+            enter()
+            self.go(main.help_action.trigger)
+            self.assertEqual(self.window.current().document, document)
+            self.assertTrue(self.window.isVisible())
+        # F1 noch einmal auf derselben Seite: Das Fenster bleibt, wo es war
+        self.go(lambda: self.window.view.scroll_to("", 600))
+        self.assertGreater(self.scrolled(), 500)
+        main.help_action.trigger()
+        settle()
+        self.assertGreater(self.scrolled(), 500)
 
     def test_the_help_and_the_3d_view_share_the_process(self) -> None:
         """Die 3D-Ansicht (OpenGL) zeichnet, auch wenn die Hilfe offen ist, und die Hilfe neben ihr."""

@@ -10,7 +10,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from PySide6 import QtGui, QtWidgets
+from PySide6 import QtCore, QtGui, QtWidgets
 
 from app.window import MainWindow
 from app.workspace import Workspace
@@ -29,6 +29,8 @@ def main(argv: list[str] | None = None) -> int:
     fmt.setDepthBufferSize(24)
     fmt.setSamples(4)
     QtGui.QSurfaceFormat.setDefaultFormat(fmt)
+    # QtWebEngine (die Hilfe) teilt die OpenGL-Kontexte; es muss vor der Anwendung stehen
+    QtCore.QCoreApplication.setAttribute(QtCore.Qt.ApplicationAttribute.AA_ShareOpenGLContexts)
 
     app = QtWidgets.QApplication(argv)
     app.setApplicationName("ifcMapping")

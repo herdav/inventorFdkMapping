@@ -12,7 +12,7 @@ Schritte pro Projekt.
                     aktuelle Schritt
     steps/          die drei Schrittseiten (Schema, Mapping, Simulation)
     config/         die Seite Konfiguration, die Kopie der Variante, die IDS von Schritt 3
-    help/           die Hilfe: die Dokumente als Baum und Text wie auf GitHub
+    help/           die Hilfe: die Dokumente als Baum und Text wie auf GitHub, F1
     project.py      Project: Ordneraufbau, Eingaben, Schrittstatus, project.json
     history.py      Stände eines Projekts («Arbeitsstände»): wiederherstellen und aufräumen
     workspace.py    zuletzt geöffnete Projekte
