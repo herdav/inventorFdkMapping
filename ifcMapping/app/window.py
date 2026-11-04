@@ -4,7 +4,8 @@ Projekt.  Die App öffnet auf der Startseite; ein Projekt wird geladen, wenn
 es dort, über das Menü oder auf der Kommandozeile gewählt wird.  Im Menü
 «Ansicht» wechselt das Theme (Dunkel oder Hell) sofort und bleibt gemerkt.
 F1 öffnet die Hilfe (app.help) bei dem Dokument, das die gezeigte Seite
-beschreibt.
+beschreibt, auch in den Fenstern, die eine Seite öffnet (die IDS oder die
+Logiktabelle von Schritt 3).
 """
 
 from __future__ import annotations
@@ -12,7 +13,7 @@ from __future__ import annotations
 import shutil
 from pathlib import Path
 
-from PySide6 import QtGui, QtWidgets
+from PySide6 import QtCore, QtGui, QtWidgets
 
 from app.config import variants
 from app.dialogs import NewProjectDialog
@@ -85,6 +86,9 @@ class MainWindow(QtWidgets.QMainWindow):
         help_menu = bar.addMenu("&Hilfe")
         self.help_action = help_menu.addAction("&Hilfe", QtGui.QKeySequence.StandardKey.HelpContents,
                                                lambda: self.show_help())
+        # F1 gilt auch in den Fenstern, die eine Seite öffnet (siehe help_target), nur unter
+        # einem modalen Dialog nicht
+        self.help_action.setShortcutContext(QtCore.Qt.ShortcutContext.ApplicationShortcut)
         help_menu.addAction("&Architektur und Schnittstellen", lambda: self.show_help(ARCHITECTURE))
         help_menu.addSeparator()
         help_menu.addAction("&Über ifcMapping", self.about)
@@ -216,12 +220,21 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def show_help(self, goal: str = "") -> None:
         """Öffnet das Fenster der Hilfe bei goal (ein Dokument, wahlweise mit #Anker),
-        ohne goal bei dem Dokument zur gezeigten Seite (F1)."""
+        ohne goal bei dem Dokument zur Seite, auf der man ist (F1)."""
         from app.help.window import show_help     # QtWebEngine und markdown-it erst mit der Hilfe
         show_help(goal or self.help_target(), self)
 
     def help_target(self) -> str:
-        """Das Dokument zur gezeigten Seite: die Startseite, ein Schritt oder die Konfiguration."""
+        """Das Dokument zur Seite, auf der man ist: die Startseite, ein Schritt oder die
+        Konfiguration.  Ist ein Fenster aktiv, das eine Seite geöffnet hat (die IDS
+        oder die Logiktabelle von Schritt 3), gilt diese Seite, auch wenn das
+        Hauptfenster inzwischen eine andere zeigt; sonst, auch in der Hilfe selbst,
+        die Seite, die das Hauptfenster zeigt."""
+        active = QtWidgets.QApplication.activeWindow()
+        for view in self.views():
+            step = view.step_of(active)
+            if step is not None:
+                return CONTEXTS[step]
         view = self.tabs.currentWidget()
         return CONTEXTS[view.current_step() if isinstance(view, ProjectView) else START]
 

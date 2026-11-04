@@ -197,12 +197,15 @@ Projekte wählen können.
 Die Hilfe zeigt die Dokumente der Anwendung in einem eigenen Fenster: dieses
 README, den [Überblick](OVERVIEW.md), die READMEs der drei Schritte und der
 [Varianten](variants/README.md) und [ARCHITECTURE.md](ARCHITECTURE.md).  `F1`
-im Hauptfenster öffnet sie bei dem Dokument, das die gezeigte Seite
-beschreibt: auf der Startseite bei diesem README, in einem Schritt beim README
-seines Pakets, auf der Seite *Konfiguration* bei dem der Varianten.  Dasselbe
-tut *Hilfe → Hilfe*; *Hilfe → Architektur und Schnittstellen* öffnet
-ARCHITECTURE.md.  Zeigt das Fenster dieses Dokument schon, holt `F1` es nur
-nach vorn, an derselben Stelle.
+öffnet sie bei dem Dokument, das die Seite beschreibt, auf der man ist: auf
+der Startseite bei diesem README, in einem Schritt beim README seines Pakets,
+auf der Seite *Konfiguration* bei dem der Varianten.  In einem Fenster, das
+eine Seite öffnet, etwa der IDS oder der Logiktabelle von Schritt 3, gilt
+diese Seite, auch wenn das Hauptfenster inzwischen eine andere zeigt; in der
+Hilfe selbst die Seite des Hauptfensters.  Dasselbe tut *Hilfe → Hilfe*;
+*Hilfe → Architektur und Schnittstellen* öffnet ARCHITECTURE.md.  Zeigt das
+Fenster dieses Dokument schon, holt `F1` es nur nach vorn, an derselben
+Stelle.
 
 Links im Fenster steht ein Baum mit den Dokumenten und ihren Kapiteln.  Ein
 Klick auf ein Dokument zeigt es von oben, ein Klick auf ein Kapitel springt

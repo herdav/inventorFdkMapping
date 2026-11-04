@@ -121,6 +121,20 @@ class ProjectView(QtWidgets.QWidget):
         index = self.stack.currentIndex()
         return STEPS[index] if index < len(STEPS) else CONFIG
 
+    def step_of(self, widget: QtWidgets.QWidget | None) -> str | None:
+        """Die Seite, zu der ein Widget gehört, auch über die Grenze eines eigenen
+        Fensters hinweg, das sie geöffnet hat (die IDS, die Logiktabelle von
+        Schritt 3): ein Schritt, "config" oder None, wenn es zu keiner Seite
+        dieses Projekts gehört."""
+        while widget is not None:
+            if widget is self.config_page:
+                return CONFIG
+            for step, page in self.pages.items():
+                if widget is page:
+                    return step
+            widget = widget.parentWidget()
+        return None
+
     def show_step(self, step: str, force: bool = False) -> None:
         """Wechselt zu einem Schritt, wenn die aktuelle Seite das zulässt; force übergeht die Rückfrage."""
         if step not in STEPS:

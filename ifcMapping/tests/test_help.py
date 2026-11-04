@@ -2,9 +2,10 @@
 Die Hilfe (app/help): welche Dokumente sie zeigt und in welcher Reihenfolge,
 ihre Kapitel, die Anker der Überschriften wie bei GitHub, dass jeder Link in
 den Dokumenten ein Ziel hat (eine Datei, ein Anker eine Überschrift darin) und
-dass sie nur verwenden, was die Hilfe wie GitHub zeigt, die Ziele von F1 und
-das Menü «Hilfe», HTML und Stylesheet der Seiten, die Suchleiste, und dass
-die App ohne QtWebEngine und markdown-it startet.  Diese Tests brauchen kein Fenster und laufen in der Sammlung mit; die
+dass sie nur verwenden, was die Hilfe wie GitHub zeigt, die Ziele von F1 (auch
+in den Fenstern einer Seite) und das Menü «Hilfe», HTML und Stylesheet der
+Seiten, die Suchleiste, und dass die App ohne QtWebEngine und markdown-it
+startet.  Diese Tests brauchen kein Fenster und laufen in der Sammlung mit; die
 Tests der Dokumente schützen jede spätere Änderung an ihnen.
 
 Das Fenster selbst (Baum, Links, Verlauf, Suche, Theme, F1, daneben die
@@ -326,6 +327,47 @@ class HelpMenu(unittest.TestCase):
                     opened.show_help.reset_mock()
                     QTest.keyClick(widget, QtCore.Qt.Key.Key_F1)
                     opened.show_help.assert_called_once_with(document, self.window)
+
+    def test_f1_in_a_window_of_a_page_opens_the_document_of_that_page(self) -> None:
+        """Die Fenster, die eine Seite öffnet (die IDS von Schritt 3, ein Dialog der
+        Konfiguration), nehmen F1 wie das Hauptfenster, mit dem Dokument ihrer Seite,
+        auch wenn das Hauptfenster inzwischen eine andere zeigt.  In einem Fenster,
+        das zu keiner Seite gehört, wie der Hilfe selbst, gilt die Seite des
+        Hauptfensters.  Wie oben nur offscreen, wo ein Fenster ohne Bildschirm aktiv wird."""
+        from PySide6.QtTest import QTest
+        if not self.app.platformName().startswith("offscreen"):
+            self.skipTest("an active window without a screen needs the offscreen platform")
+        self.window.show()
+        self.addCleanup(self.window.activateWindow)         # zuletzt: wie vorher, auf der Startseite
+        self.addCleanup(self.window.tabs.setCurrentIndex, 0)
+        view = self.window.open_project(self.project.folder)
+        view.show_step("simulation", force=True)
+        page = view.pages["simulation"]
+        if page.ctx.simulation.ids_path is None:
+            self.skipTest("the variant names no IDS")
+        page.edit_ids()
+        editor = page.ids_editor
+        self.addCleanup(editor.close)
+        dialog = QtWidgets.QDialog(view.config_page)
+        self.addCleanup(dialog.deleteLater)
+        self.addCleanup(dialog.close)
+        alone = QtWidgets.QWidget()                     # ohne Eltern, wie das Fenster der Hilfe
+        self.addCleanup(alone.deleteLater)
+        self.addCleanup(alone.close)
+        view.show_step("mapping", force=True)           # das Hauptfenster zeigt jetzt Schritt 2
+        opened = types.SimpleNamespace(show_help=mock.Mock())
+        with mock.patch.dict(sys.modules, {"app.help.window": opened}):
+            for window, focus, expected in ((editor, editor.editor.editor, "ifcSimulation/README.md"),
+                                            (dialog, dialog, "variants/README.md"),
+                                            (alone, alone, "fdkMapping/README.md")):
+                window.show()
+                window.activateWindow()
+                QtWidgets.QApplication.processEvents()
+                self.assertIs(QtWidgets.QApplication.activeWindow(), window)
+                opened.show_help.reset_mock()
+                QTest.keyClick(focus, QtCore.Qt.Key.Key_F1)
+                opened.show_help.assert_called_once_with(expected, self.window)
+
 
 class FindBarAlone(unittest.TestCase):
     """Die Suchleiste für sich; sie braucht kein QtWebEngine und läuft in der Sammlung
