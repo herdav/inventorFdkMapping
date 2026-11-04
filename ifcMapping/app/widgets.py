@@ -31,8 +31,8 @@ class Header(QtWidgets.QWidget):
         self.subtitle = QtWidgets.QLabel(subtitle)
         self.subtitle.setObjectName("subtitle")
         self.subtitle.setWordWrap(True)
-        self.subtitle.setVisible(bool(subtitle))
         column.addWidget(self.subtitle)
+        self.subtitle.setVisible(bool(subtitle))     # erst im Layout, sonst ginge es als Fenster auf
 
 
 class StatusLabel(QtWidgets.QLabel):
@@ -343,15 +343,16 @@ class NavBar(QtWidgets.QWidget):
         self.extra = QtWidgets.QHBoxLayout()
         self.extra.setSpacing(8)
         row.addLayout(self.extra)
+        # Erst ins Layout, dann sichtbar: Ohne Eltern ginge ein Knopf als eigenes Fenster auf
         self.back_button = QtWidgets.QPushButton(back_text or "")
         self.back_button.clicked.connect(self.back.emit)
-        self.back_button.setVisible(bool(back_text))
         row.addWidget(self.back_button)
+        self.back_button.setVisible(bool(back_text))
         self.next_button = QtWidgets.QPushButton(next_text or "")
         self.next_button.setObjectName("run")
         self.next_button.clicked.connect(self.next.emit)
-        self.next_button.setVisible(bool(next_text))
         row.addWidget(self.next_button)
+        self.next_button.setVisible(bool(next_text))
 
     def add_button(self, text: str, handler, tooltip: str = "",
                    primary: bool = False) -> QtWidgets.QPushButton:

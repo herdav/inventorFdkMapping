@@ -2,7 +2,8 @@
 Smoke-Tests der Oberfläche auf der offscreen-Plattform von Qt: Die drei Panels
 lassen sich bauen, ein Modell lädt in Schritt 3 und reagiert auf einen
 Schalter, die Seite Konfiguration bearbeitet eine Kopie, die Startseite listet
-ein Projekt und zeichnet ihr Ablaufdiagramm.  Kein Fenster wird gezeigt;
+ein Projekt und zeichnet ihr Ablaufdiagramm, und kein Teil einer Seite geht als
+eigenes Fenster auf.  Auf dem Bildschirm erscheint nichts;
 QT_QPA_PLATFORM=offscreen wird hier gesetzt, bevor die Anwendung entsteht, so
 laufen diese Tests überall, wo die anderen laufen.
 """
@@ -16,7 +17,7 @@ from pathlib import Path
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6 import QtGui, QtWidgets  # noqa: E402
+from PySide6 import QtCore, QtGui, QtWidgets  # noqa: E402
 
 from app.config import variants  # noqa: E402
 from app.project import Project  # noqa: E402
@@ -544,6 +545,51 @@ class Pages(unittest.TestCase):
         self.assertEqual(editor.path, default, "the open editor follows")
         self.assertTrue(editor.editor.read_only)
         editor.close()
+
+
+class WindowsShown(QtCore.QObject):
+    """Merkt sich jedes Fenster, das die App zeigt, mit seiner Klasse und seinem Text;
+    das zweite, spontane Show des Fenstersystems zählt nicht."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.shown: list[str] = []
+
+    def eventFilter(self, watched: QtCore.QObject, event: QtCore.QEvent) -> bool:   # noqa: N802
+        if (event.type() == QtCore.QEvent.Type.Show and not event.spontaneous()
+                and watched.isWidgetType() and watched.isWindow()):
+            text = watched.text() if isinstance(watched, (QtWidgets.QLabel, QtWidgets.QAbstractButton)) else ""
+            self.shown.append(f"{watched.metaObject().className()} {text}".strip())
+        return False
+
+
+class NoStrayWindows(unittest.TestCase):
+    """Kein Teil einer Seite geht als eigenes Fenster auf.  setVisible(True) an einem
+    Widget, das noch in keinem Layout steckt, zeigte es kurz als Fenster auf dem
+    Bildschirm (so ging es den Untertiteln der Seiten und den Knöpfen Zurück/Weiter)."""
+
+    def test_opening_a_project_shows_no_other_window(self) -> None:
+        from app.window import MainWindow
+        app = application()
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        project = Project.create(Path(tmp.name) / "p", "Test", "schaltposten")
+        watch = WindowsShown()
+        app.installEventFilter(watch)
+        try:
+            window = MainWindow(StubWorkspace([project.folder]))
+            self.addCleanup(window.deleteLater)
+            self.addCleanup(window.close)
+            window.show()
+            view = window.open_project(project.folder)
+            for step in ("schema", "mapping", "simulation"):
+                view.show_step(step, force=True)
+            view.show_config()
+            window.tabs.setCurrentIndex(0)
+        finally:
+            app.removeEventFilter(watch)
+        # das Hauptfenster auch zweimal: Qt legt es neu an, wenn die 3D-Ansicht dazukommt
+        self.assertEqual(set(watch.shown), {"MainWindow"})
 
 
 if __name__ == "__main__":
