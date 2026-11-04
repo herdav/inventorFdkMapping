@@ -70,7 +70,8 @@ Sektormitglieder und Perimeter über das Namenssuffix (`A` ergibt `FD_A`,
 `FS_A`), die Antriebe über die Nummer (`S_3` ergibt `MA_3`, `G_3`).  Die Datei
 enthält nur, was das CAD nicht weiss: die Topologie, die Einspeisung, die
 Grundstellung, die Sektorfarben.  dxfSchema schreibt die Topologie aus der
-Zeichnung; `control`, `drives` und `assembly` bleiben Handarbeit.
+Zeichnung; `control`, `drives` und `assembly` übernimmt es aus der bisherigen
+Datei oder leitet sie aus dem Modell her, von Hand lassen sie sich anpassen.
 
 ## Was das Skript tut
 

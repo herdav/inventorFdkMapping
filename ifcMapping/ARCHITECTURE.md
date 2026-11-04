@@ -199,8 +199,8 @@ Pset- und Netznamen kommen aus `variant.yaml → mapping.psets` und
 `ifcSimulation.conventions`.
 
 Test: `EnrichedIfcContract` baut das kleinste solche IFC mit ifcopenshell und
-liest es zurück; `EndToEnd` lässt die echte Kette laufen, wenn das
-Beispielprojekt auf der Platte liegt.
+liest es zurück; `EndToEnd` lässt die echte Kette an der Testanlage
+`projects/Testanlage-1` laufen, von der Zeichnung bis zur IDS-Prüfung.
 
 ## 6. Vertrag D: `variant.yaml` (→ alle drei)
 
@@ -249,11 +249,12 @@ prüft `tests/test_interfaces.py`.
 | Objekt | Zweck |
 |---|---|
 | `common.report.Report(sink)` | `info/step/note/warn/error`, `summary()`, `as_markdown(title, source, clean_line)`, `ok`; `print_sink`, `silent_sink` |
-| `common.variant` | `Variant` (`id`, `name`, `description`, `based_on`, `base`, `get(*keys)`, `section(key)`, `file(*keys)`, `effective()`, `files()`), `load_variant(path, root)`, `find_variants`, `default_variant`, `ROOT`, `VARIANTS_DIR`, `VARIANT_FILE` |
-| `common.theme` | `THEMES` (`dark` Dunkel, die Vorgabe, und `light` Hell), `PALETTES`, `COLOURS` und `STATUS_COLOURS` (die Farben des geltenden Themes; ein Wechsel schreibt in dieselben dicts), `STATUS_WORDS`, `SOURCE_WORDS`, `current_theme()`, `apply_theme(app, name=None)` (beim Start; `None` ist die gespeicherte Wahl), `set_theme(name)` (zur Laufzeit: anwenden, unter `theme` in `QSettings("ifcMapping", "ifcMapping")` speichern, melden, jedes Widget neu zeichnen), Signal `notifier.changed(name)` nach einem Wechsel, `set_tone(widget, tone)`, `tint(item, foreground, background, column, alpha)`, `append_log(log, level, text)`, `make_log_pane()`; das Stylesheet baut `common.stylesheet` aus den Farben |
+| `common.variant` | `Variant` (`id`, `name`, `description`, `based_on`, `base`, `get(*keys)`, `section(key)`, `file(*keys)`, `effective()`, `files()`), `load_variant(path, root)`, `find_variants`, `default_variant`, `ROOT`, `VARIANTS_DIR`, `VARIANT_FILE`, `BASED_ON` (der Schlüssel `based_on`) |
+| `common.names` | `known_as(name, candidates)`: wofür ein Anlagenname im Modell steht, er selbst oder sein erstes gezähltes Stück (`FD_Blau` → `FD_Blau:1`); für dxfSchema und fdkMapping |
+| `common.theme` | `THEMES` (`dark` Dunkel, die Vorgabe, und `light` Hell), `PALETTES`, `COLOURS` und `STATUS_COLOURS` (die Farben des geltenden Themes; ein Wechsel schreibt in dieselben dicts), `STATUS_WORDS`, `SOURCE_WORDS`, `OPEN_LEVELS` (die Stufen, die als offen gelten), `current_theme()`, `apply_theme(app, name=None)` (beim Start; `None` ist die gespeicherte Wahl), `set_theme(name)` (zur Laufzeit: anwenden, unter `theme` in `QSettings("ifcMapping", "ifcMapping")` speichern, melden, jedes Widget neu zeichnen), Signal `notifier.changed(name)` nach einem Wechsel, `set_tone(widget, tone)`, `tone_colour(tone)` (die Farbe einer Stufe), `tint(item, foreground, background, column, alpha)`, `append_log(log, level, text)`, `make_log_pane()`; das Stylesheet baut `common.stylesheet` aus den Farben |
 | `common.winframe` | die Fensterrahmen unter Windows: die Titelleiste passend zum Theme und eckige Ecken, auch wo Windows 11 sie rundet (`DWMWA_WINDOW_CORNER_PREFERENCE` = `DWMWCP_DONOTROUND`); `window_attributes(dark)` nennt die DWM-Attribute jedes Fensters, `follow(app, dark)` setzt sie an offenen Fenstern und über einen Ereignisfilter an jedem, das sich zeigt (Dialoge, Meldungen, Menüs, Auswahllisten, Tooltips), `style_window(widget, dark)`, `supported(app)`; `apply_theme` ruft es auf |
 | `common.translation` | `install_translations(app) -> bool`: lädt jede Datei aus `CATALOGUES` (`qtbase_de`, `qtwebengine_de`) aus `translations_folder()`, dem Übersetzungsordner von Qt (`QLibraryInfo.path(TranslationsPath)`, bei PySide6 `PySide6/translations`), in je einen `SwissTranslator` (ss statt ß; was die Übersetzung nicht kennt, bleibt englisch) und setzt sie ein, damit Qt seine eigenen Texte deutsch schreibt (Standardknöpfe wie Ja, Abbrechen, Speichern, die Kontextmenüs der Textfelder, die Texte von QtWebEngine in der Hilfe); `False` ohne Meldung, wenn keine lädt, ein zweiter Aufruf setzt nichts doppelt ein; die App und die drei eigenständigen Fenster rufen es gleich nach dem Anlegen der `QApplication` auf |
-| `common.widgets` | `heading`, `muted`, `open_path`, `ToggleSwitch`, `SegmentedSwitch(options, current)` (aneinanderstossende, eckige Knöpfe, genau einer gewählt; Signal `chosen(key)` nur bei einer anderen Wahl des Benutzers, `set_options(options, current)` mit Optionen `(Schlüssel, Text[, Tooltip])`, `set_current(key)` still, `current()`, Attribut `buttons`; der Umschalter «Probelauf \| Schreiben» in Schritt 2 und die Linsen in Schritt 3), `FlowLayout`, `chip`, `chips_row`, `ScrollDialog`, `clear_layout` |
+| `common.widgets` | `heading`, `muted`, `open_path`, `blend(a, b, t)` (die Mischfarbe zweier Farben), `ToggleSwitch`, `SegmentedSwitch(options, current)` (aneinanderstossende, eckige Knöpfe, genau einer gewählt; Signal `chosen(key)` nur bei einer anderen Wahl des Benutzers, `set_options(options, current)` mit Optionen `(Schlüssel, Text[, Tooltip])`, `set_current(key)` still, `current()`, Attribut `buttons`; der Umschalter «Probelauf \| Schreiben» in Schritt 2 und die Linsen in Schritt 3), `FlowLayout`, `chip`, `chips_row`, `ScrollDialog`, `clear_layout` |
 | `common.editor` | `TextFileEditor(validator, placeholder, save_text)`: `load(path)`, `reload()`, `save() -> bool`, `set_read_only(flag, why)`, `text()`, `dirty`, `path`, Signal `saved(path)`; `yaml_validator`, `json_validator` |
 | `common.graph` | `Edge` (a, b, Netz), `adjacency_of(edges, network, directed) -> Adjacency` (`nodes`, `neighbours`, `matrix()`, `incoming()`, `edge_count()`), `networks_of`, `natural`, `LEVELS` |
 | `common.graphview` | `GraphView(basis)`: `set_edges({level: [Edge]})`, Attribute `level`, `network`, `directed` (ein `ToggleSwitch`), `list`, `matrix`, `current`; verwendet von Schritt 1 (`dxfSchema.wiring.edges_of`) und Schritt 2 (`fdkMapping.adjacency.edges_of`) |
@@ -265,7 +266,7 @@ prüft `tests/test_interfaces.py`.
 | `gui.panel.SchemaPanel()` | Signale `changed()`, `loaded(bool)`, `status(text, level)`; `load(dxf_path, edits_path, model_path, conv)`, `set_model(path)`, `clear()`, `refresh()`, `save_edits() -> bool`, `confirm_discard() -> bool`, `open_items() -> list[str]`, `report() -> Report`, `append(level, text)`, `undo()`, `redo()`; Attribute `schema`, `dirty`, `edits_path` |
 | `pipeline.load_schema(input, edits, report, model, conv) -> Schema` | lesen, herleiten, Setzungen anwenden, prüfen |
 | `pipeline.run(...) -> dict` | die Kommandozeile in einem Aufruf |
-| `export.outputs.write_outputs(schema, out_dir, report, edits_name)` | `schema.json`, `schema.svg`, `bericht.md` |
+| `export.outputs.write_outputs(schema, out_dir, report, edits_name)` | `plant.yaml` (aus der Zeichnung allein), `schema.json`, `schema.svg`, `bericht.md` |
 | `export.plantyaml.export_plant_yaml(schema, target, report, keep_from, edits_name)` | schreibt `plant.yaml`, behält die Handabschnitte |
 | `export.plantyaml.template_candidates(folder)` | aus welcher YAML die Abschnitte übernommen werden |
 | `conventions.Conventions.from_variant(variant)` | |
@@ -276,7 +277,7 @@ prüft `tests/test_interfaces.py`.
 |---|---|
 | `gui.panel.MappingPanel()` | Signale `finished(MappingResult)`, `failed(str)`, `status(text, level)`, `busy_changed(bool)`; `configure(input_path, mapping_path, plant_path, out_dir, conv)`, `missing() -> list[str]`, `start(dry_run=None)` (`None`: wie der Umschalter steht; ein Wert stellt ihn um), `set_dry_run(on)`, `shutdown()`, `model_json_path()`; Property `dry_run` (der Umschalter «Probelauf \| Schreiben», ein neues Panel steht auf Probelauf); Attribute `dry_run_switch` (`common.widgets.SegmentedSwitch`, Schlüssel `dry_run` und `write`, gesperrt während eines Laufs), `dry_run_bar` (der gelbe Balken, nur auf Probelauf), `run_button` («Probelauf starten» oder «Ausführen und schreiben»), `yaml_editor` (`PlantYamlEditor`, ein `common.editor.TextFileEditor`), `model_tree`, `model_json` (`ModelJsonView`: roh, Adjazenzliste und -matrix), `handle`, `last_result` |
 | `adjacency.edges_of(model)`, `adjacency(model, level, system, directed) -> Adjacency`, `systems_of(model)` | die Verdrahtung einer model.json als Kanten für `common.graph`, nur aus `connections[]` |
-| `pipeline.run_mapping(input, mapping, plant, out_dir, dry_run, report, conv) -> MappingResult` | die neun Schritte |
+| `pipeline.run_mapping(input, mapping, plant, out_dir, dry_run, report, conv) -> MappingResult` | die zehn Schritte |
 | `pipeline.output_targets(input, out_dir) -> {ifc, json, report}` | wohin die Dateien gehen |
 | `pipeline.MappingResult` | `report`, `dry_run`, `schema`, `products`, `targets`, `written`, `checks` |
 | `conventions.Conventions.from_variant(variant)` | |

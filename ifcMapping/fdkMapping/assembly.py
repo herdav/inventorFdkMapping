@@ -1,5 +1,5 @@
 """
-Schritt 7: eine IfcElementAssembly mit PredefinedType
+Schritt 8: eine IfcElementAssembly mit PredefinedType
 TRACTION_SWITCHING_ASSEMBLY über allem, was zum Posten gehört (FDK OBJ_FS_90).
 Die Concept Template «Spatial Containment» von IFC4.3 verortet die Teile über
 die Baugruppe, darum werden sie aus IfcRelContainedInSpatialStructure

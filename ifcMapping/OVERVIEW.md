@@ -89,10 +89,11 @@ Status), `input/` (Zeichnung und IFC-Export), `config/` (`edits.json` aus
 Schritt 1, `plant.yaml` und nach dem Anpassen die eigene `variant/` des
 Projekts), `out/` (ein Ordner pro Schritt) und `history/`.  Jedes offene
 Projekt ist ein Reiter; Projekte unter `projects/` erscheinen von selbst auf
-der Startseite und lassen sich dort aus der Liste nehmen oder löschen.  Jede
-Projektzeile zeigt links ein kleines Bild der 3D-Ansicht, das Schritt 3 beim
-Verlassen seiner Seite nach `out/simulation/vorschau.png` schreibt; ohne
-dieses Bild bleibt der Rahmen leer.
+der Startseite und lassen sich dort löschen, eines von anderswo auch nur aus
+der Liste nehmen.  Jede Projektzeile zeigt links ein kleines Bild der
+3D-Ansicht, das Schritt 3 beim Verlassen seiner Seite nach
+`out/simulation/vorschau.png` schreibt; ohne dieses Bild bleibt der Rahmen
+leer.
 
 Die Karte *Konfiguration* öffnet alles, was das Projekt steuert:
 `variant.yaml`, `mapping.csv` als Tabelle, die IDS und die beiden

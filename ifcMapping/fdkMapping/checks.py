@@ -1,5 +1,5 @@
 """
-Schritt 8: die drei Graphregeln mit dem höchsten Ertrag.
+Schritt 9: die drei Graphregeln mit dem höchsten Ertrag.
 
     B1  jeder Sektor hat mindestens eine Speisezuweisung; ein Sektor, der von
         zwei Gerüsten gespeist wird, hat zwei

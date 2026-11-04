@@ -115,10 +115,16 @@ class SharedModules(unittest.TestCase):
             self.assertIn(heading, text)
 
     def test_theme_and_widgets_exist(self) -> None:
-        from common import editor, theme, widgets
-        for name in ("COLOURS", "STATUS_COLOURS", "THEMES", "PALETTES", "current_theme", "apply_theme",
-                     "set_theme", "notifier", "set_tone", "tint", "append_log", "make_log_pane"):
+        from common import editor, names, theme, variant, widgets
+        for name in ("COLOURS", "STATUS_COLOURS", "STATUS_WORDS", "SOURCE_WORDS", "OPEN_LEVELS", "THEMES",
+                     "PALETTES", "current_theme", "apply_theme", "set_theme", "notifier", "set_tone",
+                     "tone_colour", "tint", "append_log", "make_log_pane"):
             self.assertTrue(hasattr(theme, name), name)
+        self.assertEqual(names_of(inspect.signature(theme.tone_colour)), ["tone"])
+        self.assertEqual(names_of(inspect.signature(names.known_as)), ["name", "candidates"])
+        for name in ("load_variant", "find_variants", "default_variant", "ROOT", "VARIANTS_DIR", "VARIANT_FILE",
+                     "BASED_ON"):
+            self.assertTrue(hasattr(variant, name), name)
         self.assertIsInstance(theme.ThemeNotifier.changed, QtCore.Signal)
         self.assertEqual(names_of(inspect.signature(theme.apply_theme)), ["app", "name"])
         self.assertEqual(names_of(inspect.signature(theme.set_theme)), ["name"])
@@ -133,9 +139,10 @@ class SharedModules(unittest.TestCase):
         self.assertTrue(issubclass(translation.SwissTranslator, QtCore.QTranslator))
         self.assertEqual(translation.CATALOGUES, ("qtbase_de", "qtwebengine_de"))
         self.assertTrue(callable(translation.translations_folder))
-        for name in ("heading", "muted", "open_path", "ToggleSwitch", "SegmentedSwitch", "FlowLayout",
+        for name in ("heading", "muted", "open_path", "blend", "ToggleSwitch", "SegmentedSwitch", "FlowLayout",
                      "chip", "chips_row", "ScrollDialog", "clear_layout"):
             self.assertTrue(hasattr(widgets, name), name)
+        self.assertEqual(names_of(inspect.signature(widgets.blend)), ["a", "b", "t"])
         self.assertIsInstance(widgets.SegmentedSwitch.chosen, QtCore.Signal)
         for name, params in (("set_options", ["options", "current"]), ("set_current", ["key"]),
                              ("current", [])):

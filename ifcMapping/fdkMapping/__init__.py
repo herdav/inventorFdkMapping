@@ -14,9 +14,9 @@ Module, in der Reihenfolge, in der ein Lauf sie durchgeht:
     ifc           Hilfsfunktionen auf ifcopenshell: umklassieren, Property Sets, Namen
     reclassify    Schritte 1 bis 3: Vorkommen, Typen, räumliche Zonen
     ports         Schritt 4: Ports und Verbindungen, zwei Netze
-    systems       Schritte 5 und 6: Sektoren und Antriebssysteme
-    assembly      Schritt 7: der Schaltposten als IfcElementAssembly
-    checks        Schritt 8: B1, B2, B3
+    systems       Schritte 5 bis 7: Sektoren, Antriebssysteme, Wurzelsystem
+    assembly      Schritt 8: der Schaltposten als IfcElementAssembly
+    checks        Schritt 9: B1, B2, B3
     modeljson     der Portgraph als model.json (Contract von ifcSimulation)
     pipeline      run_mapping()
     cli           die Kommandozeile

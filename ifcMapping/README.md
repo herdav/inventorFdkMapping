@@ -115,7 +115,8 @@ projects/<name>/
                         variant.yaml (mit based_on), mapping.csv, die IDS
     ids/                IDS-Dateien, die Schritt 3 gewählt, geändert oder geschrieben hat
   out/
-    schema/             schema.json, schema.svg, bericht.md
+    schema/             plant.yaml (aus der Zeichnung allein; es gilt die unter config/),
+                        schema.json, schema.svg, bericht.md
     mapping/            <name>_fdk.ifc, model.json, bericht.md
     simulation/         szenario.json (Schalterstellungen), pruefung.json, pruefbericht.md,
                         vorschau.png (das Bild auf der Startseite)
@@ -265,7 +266,7 @@ auf die sich die App verlässt), die Logik von Schrittstatus und Konfiguration,
 die Simulationstests von ifcSimulation und den Regressionstest von Schritt 1
 an den Zeichnungen in `tests/fixtures/` (das Beispiel, reduziert auf
 Layertabelle und Entities).  Die ganze Kette von der Zeichnung bis zur
-Prüfung läuft an der Testanlage `projects/Testanlage-1`.  Dazu kommen die
+IDS-Prüfung läuft an der Testanlage `projects/Testanlage-1`.  Dazu kommen die
 GUI-Smoke-Tests, die jedes Panel und jede Seite auf der offscreen-Plattform
 von Qt bauen, ohne ein Fenster zu öffnen, die Tests der beiden Themes und des
 Aussehens (eckig, nichts nur in Grossbuchstaben, die Texte von Qt deutsch),

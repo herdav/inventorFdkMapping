@@ -1,5 +1,5 @@
 """
-Schritte 5 und 6: Sektoren und Schalterantriebssysteme, beide IfcSystem, und
+Schritte 5 bis 7: Sektoren und Schalterantriebssysteme, beide IfcSystem, und
 das Wurzelsystem über den Sektoren.
 
 Ein Sektor (FDK OBJ_FS_86) trägt keine Geometrie.  Er enthält seine Leiter

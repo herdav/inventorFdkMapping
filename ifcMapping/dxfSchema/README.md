@@ -13,7 +13,9 @@ python dxfSchema/dxfSchemaGui.py [input/plan.dxf]        # eigenes Fenster
 ```
 
 Ohne Argument nimmt die Kommandozeile die neueste Zeichnung unter
-`projects/` und das neueste IFC daneben.  `--variant` wählt einen anderen
+`projects/`.  Ohne `--model` prüft sie die Bezeichnungen gegen das neueste
+IFC unter `projects/`, gleich aus welchem Projekt; `--model` nennt das
+richtige, `--no-model` lässt die Prüfung weg.  `--variant` wählt einen anderen
 Variantenordner als den ersten unter `variants/`.
 
 Erzeugt wird:

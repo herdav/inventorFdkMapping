@@ -1,5 +1,5 @@
 """
-run_mapping(): das ganze Mapping in neun Schritten, gemeinsam genutzt von der
+run_mapping(): das ganze Mapping in zehn Schritten, gemeinsam genutzt von der
 Kommandozeile, dem eigenständigen Fenster und der ifcMapping-App.
 """
 
@@ -77,7 +77,7 @@ def run_mapping(input_path: Path, mapping_path: Path, plant_path: Path,
                f"In Revit als IFC4X3_ADD2 exportieren, sonst bleibt das "
                f"Mapping unvollständig")
 
-    # Die Schritte 1 bis 8, in der Reihenfolge, in der sie aufeinander aufbauen
+    # Die Schritte 1 bis 9, in der Reihenfolge, in der sie aufeinander aufbauen
     by_designation, rows = reclassify_occurrences(f, mapping, conv, r)
     reclassify_types(f, mapping, r)
     detach_zones(f, by_designation, rows, r)

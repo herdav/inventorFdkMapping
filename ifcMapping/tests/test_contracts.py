@@ -9,8 +9,9 @@ diese Datei sorgt dafür, dass niemand einen bricht, ohne es zu merken.
 
 Die Fixtures in tests/fixtures sind echte Ausgaben des Beispiels Schaltposten,
 klein genug, um im Repository zu liegen.  Der IFC-Vertrag wird an einem hier
-mit ifcopenshell gebauten IFC getestet und, wenn das lokale Beispielprojekt
-vorhanden ist, an der echten Kette von Anfang bis Ende.
+mit ifcopenshell gebauten IFC getestet und an der echten Kette von Anfang bis
+Ende, von der Zeichnung bis zur IDS-Prüfung, an der Testanlage
+projects/Testanlage-1 aus dem Repository.
 
 Ausführen aus dem Ordner ifcMapping:  python -m unittest discover
 """
@@ -843,8 +844,9 @@ class VariantContract(unittest.TestCase):
 
 class EndToEnd(unittest.TestCase):
     """dxfSchema -> plant.yaml -> fdkMapping -> angereichertes IFC + model.json ->
-    ifcSimulation, am Beispielprojekt.  Übersprungen, wenn die Projektdaten nicht
-    auf diesem Rechner liegen (sie sind nicht im Repository)."""
+    ifcSimulation (Simulation und IDS-Prüfung), an der Testanlage
+    projects/Testanlage-1, die zum Repository gehört.  Übersprungen nur, wenn ihre
+    Zeichnung, ihr IFC oder die Variante fehlen."""
 
     def setUp(self) -> None:
         dxfs = sorted((EXAMPLE / "input").glob("*.dxf")) if EXAMPLE.exists() else []
@@ -903,6 +905,12 @@ class EndToEnd(unittest.TestCase):
             from_json = reader.load_model_json(result.targets["json"])
             self.assertEqual({e["gid"] for e in from_json.model["elements"]},
                              {e["gid"] for e in loaded.model["elements"]})
+            # die Prüfung: Die Testanlage folgt jeder Regel der IDS der Variante
+            ids_path = self.variant.file("simulation", "ids")
+            checked = run_ids(parse_ids(ids_path.read_text(encoding="utf-8"), ids_path.stem), loaded.entities)
+            self.assertGreater(checked.total, 0)
+            self.assertEqual((checked.passed, checked.failed, checked.untested), (checked.total, 0, 0),
+                             [s.name for s in checked.specs if s.status != "pass"])
 
 
 if __name__ == "__main__":
