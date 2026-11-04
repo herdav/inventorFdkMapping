@@ -16,6 +16,7 @@ import numpy as np
 from PySide6 import QtCore, QtGui
 
 from common.theme import COLOURS
+from common.widgets import blend
 from ifcSimulation.gui.viewcube import FACES, CubeView
 
 MARGIN = 12                          # Abstand von Würfel und Achsenkreuz zum Rand
@@ -32,13 +33,6 @@ TOGGLE_TIPS = {False: "Perspektivische Projektion; ein Klick oder die Taste P sc
 def _polygon(points) -> QtGui.QPolygonF:
     """Bildschirmpunkte (x, y) als QPolygonF."""
     return QtGui.QPolygonF([QtCore.QPointF(x, y) for x, y in points])
-
-
-def _mix(a: QtGui.QColor, b: QtGui.QColor, t: float) -> QtGui.QColor:
-    """Die Farbe zwischen a (t = 0) und b (t = 1)."""
-    return QtGui.QColor.fromRgbF(a.redF() + (b.redF() - a.redF()) * t,
-                                 a.greenF() + (b.greenF() - a.greenF()) * t,
-                                 a.blueF() + (b.blueF() - a.blueF()) * t)
 
 
 class Navigation:
@@ -74,11 +68,10 @@ class Navigation:
         """Die sichtbaren Flächen des Würfels mit ihren Namen; das Feld lit auf allen
         Flächen, die es berührt."""
         faces = self.cube.faces()
-        raised, border = QtGui.QColor(COLOURS["raised"]), QtGui.QColor(COLOURS["border"])
         painter.setPen(QtCore.Qt.PenStyle.NoPen)
         for face in faces:
             # Eine Fläche, die schräg zum Auge steht, rückt zur Randfarbe hin: Tiefe ohne Licht
-            painter.setBrush(_mix(raised, border, 0.7 * (1.0 - face.facing)))
+            painter.setBrush(blend(COLOURS["raised"], COLOURS["border"], 0.7 * (1.0 - face.facing)))
             painter.drawPolygon(_polygon(face.corners))
         if lit is not None:
             painter.setBrush(QtGui.QColor(COLOURS["accent"]))
@@ -99,12 +92,11 @@ class Navigation:
             on_accent = lit == FACES[face.name][0]
             painter.setTransform(transform)
             painter.setFont(fitted)
-            painter.setPen(QtGui.QColor(COLOURS.get("on_accent", COLOURS["window"]) if on_accent
-                                        else COLOURS["text"]))
+            painter.setPen(QtGui.QColor(COLOURS["on_accent" if on_accent else "text"]))
             painter.drawText(LABEL, QtCore.Qt.AlignmentFlag.AlignCenter, face.name)
             painter.resetTransform()
 
-        pen = QtGui.QPen(border, 1.0)
+        pen = QtGui.QPen(QtGui.QColor(COLOURS["border"]), 1.0)
         pen.setJoinStyle(QtCore.Qt.PenJoinStyle.MiterJoin)
         painter.setPen(pen)
         painter.setBrush(QtCore.Qt.BrushStyle.NoBrush)

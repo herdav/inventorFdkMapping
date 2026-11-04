@@ -589,15 +589,10 @@ class SimulationPanel(QtWidgets.QWidget):
                 + (f", {r.untested} ungeprüft" if r.untested else ""))
 
     def snapshot(self) -> QtGui.QImage:
-        """Die 3D-Ansicht als Bild, so wie der Bildschirm sie zeigt.  Die Ansicht mischt
-        durchscheinende Teile und das Raster auch in den Alphakanal; als vormultipliziert
-        gelesen fielen sie auf hellem Grund weg oder würden schwarz.  Es zählen darum
-        die Farben, wie sie gezeichnet sind, ohne den Alphakanal."""
-        image = self.viewer.snapshot()
-        if image.format() == QtGui.QImage.Format.Format_ARGB32_Premultiplied:
-            image = image.copy()
-            image.reinterpretAsFormat(QtGui.QImage.Format.Format_RGB32)
-        return image
+        """Die 3D-Ansicht als Bild, so wie der Bildschirm sie zeigt, ohne Würfel,
+        Umschalter und Achsenkreuz; deckend, auch wo durchscheinende Teile und das
+        Raster liegen (siehe Viewer3D.snapshot)."""
+        return self.viewer.snapshot()
 
     def preview(self, width: int, height: int) -> QtGui.QImage:
         """Ein Vorschaubild des ganzen Modells, width x height Pixel, auf

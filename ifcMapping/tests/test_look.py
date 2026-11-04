@@ -4,14 +4,16 @@ Schrittnummern, die Chips, die Kippschalter, die Punkte und die Radioknöpfe.
 Kein Text steht nur in Grossbuchstaben: Überschriften behalten ihre
 Schreibweise, und eine Entity aus der IDS erscheint, wie IFC sie schreibt
 (IfcActuator), während die IDS selbst und die Prüfung bei IFCACTUATOR bleiben.
-Die Tests selbst gehören nicht in die App.  Die Ecken der Fenster unter
-Windows prüft test_theme (WindowFrames).
+Das gilt auch für den ViewCube, den Umschalter der Projektion und das
+Achsenkreuz über der 3D-Ansicht.  Die Tests selbst gehören nicht in die App.
+Die Ecken der Fenster unter Windows prüft test_theme (WindowFrames).
 
 Wie test_gui auf der offscreen-Plattform von Qt.
 """
 
 from __future__ import annotations
 
+import math
 import os
 import re
 import sys
@@ -56,6 +58,24 @@ def rounded_selectors(sheet: str) -> set[str]:
     return found
 
 
+def paint_navigation(ortho: bool = False, lit: tuple | None = None):
+    """Würfel, Umschalter und Achsenkreuz in der Anfangsstellung der 3D-Ansicht,
+    gemalt wie von Viewer3D, auf durchsichtigem Grund von 400 x 300 Pixeln; dazu
+    die Navigation, die sie gemalt hat (ohne OpenGL)."""
+    from ifcSimulation.gui.navigation import Navigation
+    nav = Navigation(400, 300, math.radians(-55.0), math.radians(28.0))
+    image = QtGui.QImage(400, 300, QtGui.QImage.Format.Format_ARGB32_Premultiplied)
+    image.fill(0)
+    painter = QtGui.QPainter(image)
+    painter.setRenderHints(QtGui.QPainter.RenderHint.Antialiasing
+                           | QtGui.QPainter.RenderHint.TextAntialiasing)
+    try:
+        nav.paint(painter, QtGui.QFont(), ortho, lit)
+    finally:
+        painter.end()
+    return nav, image
+
+
 class SquareCorners(unittest.TestCase):
 
     @classmethod
@@ -86,6 +106,18 @@ class SquareCorners(unittest.TestCase):
         from ifcSimulation.gui.tree import StructureTree
         image = StructureTree()._icon("#d64541", 1.0).pixmap(10, 10).toImage()
         self.assertEqual(image.pixelColor(0, 0).alpha(), 255, "a filled corner")
+
+    def test_the_view_cube_and_its_switch_are_square(self) -> None:
+        """Über der 3D-Ansicht rundet nichts eine Ecke: Der Umschalter der Projektion
+        ist ein Rechteck, auch mit dem Rand unter dem Mauszeiger, der Würfel ein Vieleck."""
+        with mock.patch.object(QtGui.QPainter, "drawRoundedRect") as rounded, \
+                mock.patch.object(QtGui.QPainter, "drawEllipse") as ellipse:
+            nav, image = paint_navigation(lit=("toggle", None))
+        self.assertEqual((rounded.call_count, ellipse.call_count), (0, 0))
+        corner = nav.toggle.topLeft().toPoint()
+        # Ein Strich von 1 Pixel deckt das Eckpixel nicht ganz; gerundet bliebe es leer
+        self.assertGreater(image.pixelColor(corner).alpha(), 128, "a drawn corner, not a round one")
+        self.assertEqual(image.pixelColor(corner.x() - 1, corner.y() - 1).alpha(), 0)
 
     def test_step_three_sets_no_rounded_inline_style(self) -> None:
         """Die Legende der Objekttypen (gewählte Zeile) und der Ergebnisbalken der
@@ -152,6 +184,18 @@ class NormalCase(unittest.TestCase):
         detail = page.flow.open_detail("step:mapping")
         self.assertEqual(detail.kind.text(), "Schritt")
         detail.close()
+
+    def test_the_view_cube_names_its_faces_in_normal_case(self) -> None:
+        """Die Flächen heissen Oben, Vorne, Rechts und so fort, der Umschalter zeigt
+        Persp oder Ortho, das Achsenkreuz x, y und z."""
+        from ifcSimulation.gui.viewcube import FACES
+        self.assertEqual(set(FACES), {"Oben", "Unten", "Vorne", "Hinten", "Links", "Rechts"})
+        with mock.patch.object(QtGui.QPainter, "drawText") as draw:
+            paint_navigation(ortho=False)
+            paint_navigation(ortho=True)
+        drawn = {c.args[-1] for c in draw.call_args_list if c.args and isinstance(c.args[-1], str)}
+        self.assertTrue({"Oben", "Vorne", "Rechts", "Persp", "Ortho", "x", "y", "z"} <= drawn, drawn)
+        self.assertEqual({text for text in drawn if text == text.upper()}, set())
 
     def test_the_inspector_groups_in_normal_case(self) -> None:
         from ifcSimulation.gui.panel import SimulationPanel

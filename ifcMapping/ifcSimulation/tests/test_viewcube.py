@@ -2,10 +2,10 @@
 Die Navigation der 3D-Ansicht: Kamera, ViewCube und die Lage von Würfel,
 Umschalter und Achsenkreuz als reine Rechnung (gui/camera.py, gui/viewcube.py,
 gui/navigation.py) und, wo es OpenGL gibt, die Ansicht selbst mit Würfel,
-Umschalter der Projektion und Vorschaubild.  Die Sammlung läuft auf
-der offscreen-Plattform von Qt, dort gibt es kein OpenGL, und die Tests der
-Ansicht werden übersprungen; für sich allein laufen sie mit einem unsichtbaren
-Fenster:
+Umschalter der Projektion, Bild der Ansicht und Vorschaubild.  Die Sammlung
+läuft auf der offscreen-Plattform von Qt, dort gibt es kein OpenGL, und die
+Tests der Ansicht werden übersprungen; für sich allein laufen sie mit einem
+unsichtbaren Fenster:
 
     python -m unittest ifcSimulation.tests.test_viewcube      (aus ifcMapping/)
 """
@@ -450,20 +450,42 @@ class ViewerNavigation(unittest.TestCase):
 
     def test_the_colours_follow_the_theme_on_the_next_repaint(self) -> None:
         """Ein Wechsel des Themes schreibt neue Farben in COLOURS; die Ansicht holt sie
-        beim nächsten Zeichnen, hier am Grund des Umschalters."""
-        from PySide6 import QtGui
-        from common.theme import COLOURS
+        beim nächsten Zeichnen, hier am Grund des Umschalters und über dem Raster."""
+        from common import theme
         v = self.viewer
         corner = v.navigation().toggle.topLeft()
         dpr = v.devicePixelRatioF()
         x, y = round((corner.x() + 4) * dpr), round((corner.y() + 4) * dpr)
-        before = COLOURS["raised"]
-        self.assertEqual(v.grabFramebuffer().pixelColor(x, y).name(), QtGui.QColor(before).name())
         try:
-            COLOURS["raised"] = "#eef1f4"
-            self.assertEqual(v.grabFramebuffer().pixelColor(x, y).name(), "#eef1f4")
+            for name in ("light", "dark"):
+                theme.apply_theme(self.app, name)
+                frame = v.grabFramebuffer()
+                self.assertEqual(frame.pixelColor(x, y).name(), theme.PALETTES[name]["raised"], name)
+                self.assertEqual(frame.pixelColor(2, 2).name(), theme.PALETTES[name]["canvas"], name)
         finally:
-            COLOURS["raised"] = before
+            theme.apply_theme(self.app, "dark")
+
+    def test_the_snapshot_is_opaque_and_leaves_the_navigation_out(self) -> None:
+        """«Ansicht als Bild» ist auch auf hellem Grund unter dem Raster und der
+        durchscheinenden Platte deckend und zeigt weder Würfel noch Umschalter noch
+        Achsenkreuz."""
+        from common import theme
+        v = self.viewer
+        corner = v.navigation().toggle.topLeft()
+        dpr = v.devicePixelRatioF()
+        x, y = round((corner.x() + 4) * dpr), round((corner.y() + 4) * dpr)
+        try:
+            theme.apply_theme(self.app, "light")
+            shot = v.snapshot()
+            frame = v.grabFramebuffer()
+        finally:
+            theme.apply_theme(self.app, "dark")
+        bits = np.frombuffer(shot.constBits(), dtype=np.uint8)
+        pixels = bits.reshape(shot.height(), shot.bytesPerLine())[:, :shot.width() * 4]
+        self.assertEqual(pixels.reshape(shot.height(), shot.width(), 4)[:, :, 3].min(), 255)
+        raised = theme.PALETTES["light"]["raised"]
+        self.assertEqual(frame.pixelColor(x, y).name(), raised, "the screen shows the switch")
+        self.assertNotEqual(shot.pixelColor(x, y).name(), raised, "the picture does not")
 
     def test_dragging_turns_on_the_cube_only(self) -> None:
         v = self.viewer

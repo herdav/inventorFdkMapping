@@ -3,7 +3,8 @@ Die beiden Themes und der Wechsel zur Laufzeit: Beide Paletten nennen dieselben
 Farben, ein Wechsel schreibt in dieselben dicts, set_theme merkt sich die Wahl
 und meldet sie, und was schon gezeichnet ist, folgt: Berichtszeilen, Labels mit
 einer Stufe, getönte Einträge, die Zeichenfläche und die Texte von Schritt 1,
-der Inspektor von Schritt 3, das Menü «Ansicht».  Die Wahl landet in einer
+der Inspektor von Schritt 3, die 3D-Ansicht mit ViewCube, Umschalter und
+Achsenkreuz, das Menü «Ansicht».  Die Wahl landet in einer
 INI-Datei der Tests, nie in den Einstellungen des Benutzers.  Die Rahmen unter
 Windows (Titelleiste nach Theme, eckige Ecken) werfen nie einen Fehler, auch
 ohne DWM, unter Windows 10 oder ausserhalb von Windows.
@@ -234,6 +235,28 @@ class Themes(unittest.TestCase):
         item = panel.tree._items[switch][0]
         self.assertEqual(item.foreground(1).color().name(), LIGHT["muted"])
         self.assertEqual(text_colour(panel.hint), LIGHT["warn"])
+
+    def test_the_3d_view_and_its_navigation_follow(self) -> None:
+        """Würfel, Umschalter und Achsenkreuz holen ihre Farben bei jedem Zeichnen aus
+        COLOURS, so wie die Szene; ein Wechsel lässt die 3D-Ansicht neu zeichnen."""
+        from ifcSimulation.gui.viewer import Viewer3D
+        from tests.test_look import paint_navigation
+        corner = (1, -1, 1)                       # Rechts-Vorne-Oben, dort steht keine Schrift
+        nav, image = paint_navigation(lit=("cube", corner))
+        points = [(nav.toggle.topLeft() + QtCore.QPointF(4, 4)).toPoint(),          # Grund des Umschalters
+                  QtCore.QPoint(int(nav.toggle.left()), int(nav.toggle.center().y())),   # sein Rand
+                  QtCore.QPointF(*nav.cube.centre_of(corner)).toPoint()]           # das Feld unter der Maus
+
+        def seen(picture: QtGui.QImage) -> list[str]:
+            return [picture.pixelColor(point).name() for point in points]
+        self.assertEqual(seen(image), [DARK["raised"], DARK["border"], DARK["accent"]])
+        viewer = Viewer3D()
+        repainted: list[QtWidgets.QWidget] = []
+        with mock.patch.object(Viewer3D, "update", lambda widget, *args: repainted.append(widget)):
+            theme.set_theme("light")
+        self.assertIn(viewer, repainted, "the 3D view paints itself anew")
+        self.assertEqual(seen(paint_navigation(lit=("cube", corner))[1]),
+                         [LIGHT["raised"], LIGHT["border"], LIGHT["accent"]])
 
     def test_the_view_menu_switches_and_shows_the_theme(self) -> None:
         from app.window import MainWindow

@@ -301,7 +301,7 @@ class Viewer3D(QOpenGLWidget):
 
     def snapshot(self) -> QtGui.QImage:
         """Die Ansicht, wie sie gerade gezeichnet ist, als Bild, ohne Würfel,
-        Umschalter und Achsenkreuz."""
+        Umschalter und Achsenkreuz; deckend in jedem Pixel (siehe paintGL)."""
         self._bare = True
         try:
             image = self.grabFramebuffer()
@@ -512,6 +512,8 @@ class Viewer3D(QOpenGLWidget):
         self.program.setUniformValue("emissive", QVector3D(0.0, 0.0, 0.0))
 
         gl.glEnable(GL_BLEND)
+        # Farbe wie üblich, die Deckkraft aber bleibt 1: So ist das Bild auch unter dem
+        # Raster und durchscheinenden Teilen deckend, für snapshot() und grab()
         gl.glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA)
         if self._grid is not None:
             self.gl.glUniform1f(self._flat, 1.0)
