@@ -6,6 +6,11 @@ geltenden Themes und die Farbe jeder Stufe.  Was im Programm nach einer Stufe
 gefärbt wird (theme.set_tone), steht hier als Regel auf die Eigenschaft
 «tone»; ein neues Stylesheet färbt so alles um, ohne dass ein Widget seine
 Farbe selbst kennt.
+
+Alles ist eckig: Knöpfe, Felder, Karten, Listen, Reiter, Menüs, Bildlaufleisten.
+Rund sind nur die Schrittnummern und die Chips; Kippschalter, Punkte und
+Radioknöpfe zeichnen ihre Form selbst.  Die Bildlaufleisten stehen hier, weil
+Fusion ihren Griff sonst rund zeichnet.
 """
 
 from __future__ import annotations
@@ -22,7 +27,6 @@ def _widgets(c: dict[str, str]) -> str:
         QWidget {{ font-size: 13px; }}
         QGroupBox {{
             border: 1px solid {c['border']};
-            border-radius: 6px;
             margin-top: 14px;
             padding: 10px 10px 8px 10px;
         }}
@@ -35,7 +39,6 @@ def _widgets(c: dict[str, str]) -> str:
         QLineEdit, QComboBox, QSpinBox {{
             background: {c['surface']};
             border: 1px solid {c['border']};
-            border-radius: 4px;
             padding: 4px 7px;
             selection-background-color: {c['accent']};
         }}
@@ -49,7 +52,6 @@ def _widgets(c: dict[str, str]) -> str:
         QPushButton, QToolButton {{
             background: {c['raised']};
             border: 1px solid {c['border']};
-            border-radius: 4px;
             padding: 6px 14px;
         }}
         QPushButton:hover, QToolButton:hover {{ border-color: {c['accent']}; }}
@@ -79,20 +81,17 @@ def _widgets(c: dict[str, str]) -> str:
         QPlainTextEdit, QTextEdit {{
             background: {c['canvas']};
             border: 1px solid {c['border']};
-            border-radius: 6px;
             padding: 6px;
             selection-background-color: {c['accent']};
         }}
         QGraphicsView {{
             background: {c['canvas']};
             border: 1px solid {c['border']};
-            border-radius: 6px;
         }}
         QTableWidget, QListWidget, QTreeWidget {{
             background: {c['surface']};
             gridline-color: {c['border']};
             border: 1px solid {c['border']};
-            border-radius: 4px;
             alternate-background-color: {c['raised']};
         }}
         QListWidget::item {{ padding: 4px 6px; }}
@@ -108,15 +107,12 @@ def _widgets(c: dict[str, str]) -> str:
         }}
         QTabWidget::pane {{
             border: 1px solid {c['border']};
-            border-radius: 4px;
             top: -1px;
         }}
         QTabBar::tab {{
             background: {c['raised']};
             border: 1px solid {c['border']};
             border-bottom: none;
-            border-top-left-radius: 4px;
-            border-top-right-radius: 4px;
             padding: 5px 12px;
             margin-right: 2px;
             color: {c['muted']};
@@ -128,14 +124,14 @@ def _widgets(c: dict[str, str]) -> str:
         QRadioButton, QCheckBox {{ spacing: 6px; }}
         QMenuBar {{ background: {c['window']}; border-bottom: 1px solid {c['border']};
                     padding: 2px 6px; }}
-        QMenuBar::item {{ padding: 4px 10px; border-radius: 4px; }}
+        QMenuBar::item {{ padding: 4px 10px; }}
         QMenuBar::item:selected {{ background: {c['raised']}; }}
         QMenu {{ background: {c['raised']}; border: 1px solid {c['border']}; padding: 4px; }}
-        QMenu::item {{ padding: 5px 24px 5px 12px; border-radius: 4px; }}
+        QMenu::item {{ padding: 5px 24px 5px 12px; }}
         QMenu::item:selected {{ background: {c['accent']}; color: {c['on_accent']}; }}
         QMenu::item:disabled {{ color: {c['muted']}; }}
         QMenu::separator {{ height: 1px; background: {c['border']}; margin: 4px 6px; }}
-        QToolButton#tabclose {{ background: transparent; border: none; border-radius: 8px;
+        QToolButton#tabclose {{ background: transparent; border: none;
                                 padding: 0; color: {c['muted']}; font-size: 11px; }}
         QToolButton#tabclose:hover {{ background: {c['border']}; color: {c['text']}; }}
         QToolTip {{ background: {c['raised']}; color: {c['text']};
@@ -143,15 +139,22 @@ def _widgets(c: dict[str, str]) -> str:
         QProgressBar {{
             background: {c['surface']};
             border: none;
-            border-radius: 2px;
             max-height: 4px;
         }}
-        QProgressBar::chunk {{ background: {c['accent']}; border-radius: 2px; }}
+        QProgressBar::chunk {{ background: {c['accent']}; }}
         QScrollArea {{ border: none; }}
+        QScrollBar {{ background: transparent; border: none; margin: 0; }}
+        QScrollBar:vertical {{ width: 11px; }}
+        QScrollBar:horizontal {{ height: 11px; }}
+        QScrollBar::handle {{ background: {c['border']}; border: none; }}
+        QScrollBar::handle:hover {{ background: {c['muted']}; }}
+        QScrollBar::handle:vertical {{ min-height: 28px; }}
+        QScrollBar::handle:horizontal {{ min-width: 28px; }}
+        QScrollBar::add-line, QScrollBar::sub-line {{ width: 0; height: 0; border: none; background: none; }}
+        QScrollBar::add-page, QScrollBar::sub-page {{ background: none; }}
         QFrame#card {{
             background: {c['surface']};
             border: 1px solid {c['border']};
-            border-radius: 6px;
         }}
         QFrame#card[active="true"] {{ border-color: {c['accent']}; }}
         QFrame#sidebar {{ background: {c['surface']}; }}

@@ -1,16 +1,18 @@
 """
 winframe — die Fensterrahmen unter Windows passend zum Theme: eine dunkle
-oder eine helle Titelleiste.
+oder eine helle Titelleiste und eckige Ecken, auch wo Windows 11 sie rundet.
 
-Titelleiste und Rahmen eines Fensters zeichnet der Desktop Window Manager
-(DWM).  window_attributes() nennt, was jedes Fenster bei ihm gesetzt bekommt;
-ein weiteres Attribut kommt dort dazu und gilt dann für jedes Fenster.
+Titelleiste, Rahmen und Ecken eines Fensters zeichnet der Desktop Window
+Manager (DWM).  window_attributes() nennt, was jedes Fenster bei ihm gesetzt
+bekommt; ein weiteres Attribut kommt dort dazu und gilt dann für jedes Fenster.
 follow() setzt die Attribute an allen offenen Fenstern und legt einmal einen
 Ereignisfilter auf die Anwendung, der sie an jedem Fenster setzt, das sich
-zeigt, bevor es auf dem Bildschirm erscheint.  Ausserhalb von Windows, auf
-einer anderen Qt-Plattform (offscreen) oder ohne dwmapi tut nichts hier etwas,
-und ein Fehler des DWM wird übergangen: Der Rahmen ist dann der, den Windows
-gibt.
+zeigt, bevor es auf dem Bildschirm erscheint: Hauptfenster, Dialoge,
+Meldungen, Menüs, die Liste eines Auswahlfelds, Tooltips.  Ausserhalb von
+Windows, auf einer anderen Qt-Plattform (offscreen) oder ohne dwmapi tut nichts
+hier etwas, und ein Fehler des DWM wird übergangen: Der Rahmen ist dann der,
+den Windows gibt (Windows 10 kennt die Ecken nicht und lehnt nur dieses
+Attribut ab).  Die Dateidialoge des Systems zeichnet Windows selbst.
 """
 
 from __future__ import annotations
@@ -23,12 +25,15 @@ import shiboken6
 from PySide6 import QtCore, QtWidgets
 
 DWMWA_USE_IMMERSIVE_DARK_MODE = 20       # 1 dunkle Titelleiste, 0 helle
+DWMWA_WINDOW_CORNER_PREFERENCE = 33      # wie Windows 11 die Ecken zeichnet
+DWMWCP_DONOTROUND = 1                    # eckig
 SHOW = QtCore.QEvent.Type.Show
 
 
 def window_attributes(dark: bool) -> dict[int, int]:
     """Die DWM-Attribute jedes Fensters im Theme: Attribut -> Wert."""
-    return {DWMWA_USE_IMMERSIVE_DARK_MODE: 1 if dark else 0}
+    return {DWMWA_USE_IMMERSIVE_DARK_MODE: 1 if dark else 0,
+            DWMWA_WINDOW_CORNER_PREFERENCE: DWMWCP_DONOTROUND}
 
 
 @lru_cache(maxsize=None)

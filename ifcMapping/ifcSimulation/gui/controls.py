@@ -112,7 +112,7 @@ class LegendRow(QtWidgets.QWidget):
             font.setBold(True)
             self.label.setFont(font)
             self.setAttribute(QtCore.Qt.WidgetAttribute.WA_StyledBackground, True)
-            self.setStyleSheet(f"LegendRow {{ background: {COLOURS['raised']}; border-radius: 4px; }}")
+            self.setStyleSheet(f"LegendRow {{ background: {COLOURS['raised']}; }}")
         elif dimmed:
             self.label.setObjectName("muted")
         row.addWidget(self.label, 1)
@@ -344,7 +344,7 @@ class CheckCard(QtWidgets.QFrame):
                     continue
                 part = QtWidgets.QLabel("")
                 part.setFixedHeight(6)
-                part.setStyleSheet(f"background: {colour}; border-radius: 3px;")
+                part.setStyleSheet(f"background: {colour};")
                 bar.addWidget(part, n)
             self.column.addLayout(bar)
             self.column.addWidget(QtWidgets.QLabel(

@@ -236,7 +236,7 @@ class FlowDiagram(QtWidgets.QWidget):
         """Ein schlichtes Feld mit Rahmen und zentriertem Text."""
         painter.setPen(QtGui.QPen(QtGui.QColor(border), 1))
         painter.setBrush(QtGui.QColor(fill) if fill else QtCore.Qt.BrushStyle.NoBrush)
-        painter.drawRoundedRect(rect, 6, 6)
+        painter.drawRect(rect)
         painter.setPen(QtGui.QColor(colour))
         painter.drawText(rect.adjusted(10, 2, -10, -2),
                          int(QtCore.Qt.AlignmentFlag.AlignCenter | QtCore.Qt.TextFlag.TextWordWrap), text)
@@ -250,16 +250,17 @@ class FlowDiagram(QtWidgets.QWidget):
         fill.setAlpha(60)
         painter.setPen(QtGui.QPen(QtGui.QColor(colour), 1.2))
         painter.setBrush(fill)
-        painter.drawRoundedRect(rect, 6, 6)
+        painter.drawRect(rect)
         painter.setPen(QtGui.QColor(COLOURS["text"]))
         painter.drawText(rect.adjusted(padding, 1, -padding, -1),
                          int(QtCore.Qt.AlignmentFlag.AlignCenter | QtCore.Qt.TextFlag.TextWordWrap), text)
 
     def _step(self, painter: QtGui.QPainter, rect: QtCore.QRectF, number: int, title: str) -> None:
-        """Ein Schrittfeld mit Nummernkreis und Titel."""
+        """Ein Schrittfeld mit Nummernkreis und Titel; eckig wie jedes Feld, nur die
+        Nummer sitzt in einem Kreis."""
         painter.setPen(QtGui.QPen(QtGui.QColor(COLOURS["accent"]), 1.5))
         painter.setBrush(QtGui.QColor(COLOURS["raised"]))
-        painter.drawRoundedRect(rect, 6, 6)
+        painter.drawRect(rect)
         badge = QtCore.QRectF(rect.left() + 12, rect.center().y() - 12, 24, 24)
         painter.setPen(QtCore.Qt.PenStyle.NoPen)
         painter.setBrush(QtGui.QColor(COLOURS["accent"]))
@@ -282,7 +283,7 @@ class FlowDiagram(QtWidgets.QWidget):
         veil.setAlpha(22)
         painter.setPen(QtGui.QPen(QtGui.QColor(COLOURS["text"]), 1.6))
         painter.setBrush(veil)
-        painter.drawRoundedRect(rect.adjusted(-1, -1, 1, 1), 7, 7)
+        painter.drawRect(rect.adjusted(-1, -1, 1, 1))
 
     def _arrow(self, painter: QtGui.QPainter, start: QtCore.QPointF, end: QtCore.QPointF,
                lit: bool) -> None:

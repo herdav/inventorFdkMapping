@@ -124,6 +124,8 @@ class SharedModules(unittest.TestCase):
         from common import winframe
         for name in ("window_attributes", "follow", "style_window", "supported"):
             self.assertTrue(callable(getattr(winframe, name, None)), name)
+        for name in ("DWMWA_USE_IMMERSIVE_DARK_MODE", "DWMWA_WINDOW_CORNER_PREFERENCE", "DWMWCP_DONOTROUND"):
+            self.assertIsInstance(getattr(winframe, name, None), int, name)
         for name in ("heading", "muted", "open_path", "ToggleSwitch", "FlowLayout",
                      "chip", "chips_row", "ScrollDialog", "clear_layout"):
             self.assertTrue(hasattr(widgets, name), name)

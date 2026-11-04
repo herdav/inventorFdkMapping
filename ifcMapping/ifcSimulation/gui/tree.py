@@ -117,9 +117,7 @@ class StructureTree(QtWidgets.QWidget):
             painter = QtGui.QPainter(pixmap)
             c = QtGui.QColor(colour)
             c.setAlphaF(max(0.35, min(1.0, opacity)))
-            painter.setBrush(c)
-            painter.setPen(QtCore.Qt.PenStyle.NoPen)
-            painter.drawRoundedRect(0, 0, 10, 10, 2, 2)
+            painter.fillRect(0, 0, 10, 10, c)
             painter.end()
             self._icons[key] = QtGui.QIcon(pixmap)
         return self._icons[key]

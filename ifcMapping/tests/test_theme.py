@@ -5,7 +5,8 @@ und meldet sie, und was schon gezeichnet ist, folgt: Berichtszeilen, Labels mit
 einer Stufe, getönte Einträge, die Zeichenfläche und die Texte von Schritt 1,
 der Inspektor von Schritt 3, das Menü «Ansicht».  Die Wahl landet in einer
 INI-Datei der Tests, nie in den Einstellungen des Benutzers.  Die Rahmen unter
-Windows werfen nie einen Fehler, auch ohne DWM.
+Windows (Titelleiste nach Theme, eckige Ecken) werfen nie einen Fehler, auch
+ohne DWM, unter Windows 10 oder ausserhalb von Windows.
 
 Wie test_gui auf der offscreen-Plattform von Qt; jeder Test endet im dunklen Theme
 und ohne offene Fenster, denn ein Wechsel poliert jedes Widget neu, auch die
@@ -302,6 +303,35 @@ class WindowFrames(unittest.TestCase):
         self.assertEqual(len(calls), 2 * len(winframe.window_attributes(True)),
                          "every attribute, once per window that shows, and only for windows")
         self.assertFalse(winframe.supported(self.app), "offscreen has no window frames")
+
+    def test_windows_keep_square_corners(self) -> None:
+        corners = winframe.DWMWA_WINDOW_CORNER_PREFERENCE
+        self.assertEqual((corners, winframe.DWMWCP_DONOTROUND), (33, 1))
+        for dark in (True, False):
+            self.assertEqual(winframe.window_attributes(dark)[corners], 1, "in both themes")
+
+    def test_windows_10_refuses_only_the_corners(self) -> None:
+        """Windows 10 kennt das Attribut der Ecken nicht: Es lehnt nur dieses ab, die
+        Titelleiste folgt trotzdem dem Theme, und nichts wirft."""
+        calls: list[int] = []
+
+        def windows_10(_hwnd, attribute, _data, _size) -> int:
+            calls.append(attribute)
+            return -2147024809 if attribute == winframe.DWMWA_WINDOW_CORNER_PREFERENCE else 0  # E_INVALIDARG
+        with mock.patch.object(winframe, "_setter", return_value=windows_10):
+            self.assertFalse(winframe.style_window(QtWidgets.QWidget(), True))
+        self.assertEqual(sorted(calls), sorted(winframe.window_attributes(True)))
+
+    def test_off_windows_nothing_happens(self) -> None:
+        widget = QtWidgets.QWidget()
+        winframe._setter.cache_clear()
+        try:
+            with mock.patch.object(winframe.sys, "platform", "linux"):
+                self.assertIsNone(winframe._setter())
+                self.assertFalse(winframe.style_window(widget, True))
+                winframe.follow(self.app, True)
+        finally:
+            winframe._setter.cache_clear()
 
 
 if __name__ == "__main__":
