@@ -297,8 +297,9 @@ class SchemaView(QtWidgets.QGraphicsView):
                bold: bool = False, dx: float = 0.0, dy: float = 0.0,
                align: str = "left") -> QtWidgets.QGraphicsItem:
         """Eine Beschriftung, an einen Zeichnungspunkt geheftet.  Sie behält bei jedem
-        Zoom ihre Pixelgrösse, darum sind auch dx und dy Pixel, und ein dunkler
-        Hintergrund hält sie lesbar, wo sie einen Leiter kreuzt."""
+        Zoom ihre Pixelgrösse, darum sind auch dx und dy Pixel, und ein Grund in der
+        Farbe der Zeichenfläche, fast deckend, hält sie lesbar, wo sie einen Leiter
+        kreuzt."""
         font = QtGui.QFont()
         font.setPointSize(size)
         font.setBold(bold)
