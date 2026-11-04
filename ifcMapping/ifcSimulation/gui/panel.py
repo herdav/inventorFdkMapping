@@ -598,3 +598,9 @@ class SimulationPanel(QtWidgets.QWidget):
             image = image.copy()
             image.reinterpretAsFormat(QtGui.QImage.Format.Format_RGB32)
         return image
+
+    def preview(self, width: int, height: int) -> QtGui.QImage:
+        """Ein Vorschaubild des ganzen Modells, width x height Pixel, auf
+        durchsichtigem Grund; leer, solange die 3D-Ansicht kein OpenGL hat oder
+        kein Modell zeigt (siehe Viewer3D.render_preview)."""
+        return self.viewer.render_preview(width, height)

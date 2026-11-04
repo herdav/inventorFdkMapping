@@ -23,9 +23,10 @@ Rechnung des Würfels in viewcube.py.
 
 Die Auswahl zeichnet die IDs in einen unsichtbaren Puffer und liest ein Pixel
 zurück; undurchsichtige Elemente gewinnen gegen durchscheinende, so geht ein
-Klick durch einen durchsichtigen Mast hindurch auf den Schalter dahinter.  Die
-Farben kommen beim Zeichnen aus common.theme, so folgt die Ansicht einem
-Wechsel des Themes.
+Klick durch einen durchsichtigen Mast hindurch auf den Schalter dahinter.
+render_preview() zeichnet das ganze Modell ohne Raster und Navigation auf
+durchsichtigem Grund, als Vorschaubild.  Die Farben kommen beim Zeichnen aus
+common.theme, so folgt die Ansicht einem Wechsel des Themes.
 """
 
 from __future__ import annotations
@@ -60,6 +61,9 @@ SLOP = 4                             # so weit darf die Maus bei einem Klick wan
 TURN_MS = 250                        # so lange dreht ein Klick auf den Würfel die Ansicht
 LIGHT = (0.35, -0.5, 1.0)            # Richtung des Lichts in der Welt
 GREY = (0.55, 0.56, 0.58, 1.0)       # ein Element ohne Farbe
+
+PREVIEW_SAMPLES = 4                  # Multisampling des Vorschaubilds ...
+PREVIEW_SCALE = 2                    # ... das ausserdem doppelt so gross gezeichnet und verkleinert wird
 
 VERTEX_SHADER = """
 #version 330 core
@@ -304,6 +308,57 @@ class Viewer3D(QOpenGLWidget):
         finally:
             self._bare = False
             self.update()
+        return image
+
+    def render_preview(self, width: int, height: int) -> QtGui.QImage:
+        """Das ganze Modell als Bild von width x height Pixeln, für den Drehwinkel,
+        die Neigung und die Projektion, die gerade gelten, eng eingepasst; in den
+        Farben, mit denen es gemalt ist, ohne Hervorhebung, ohne Raster, Würfel,
+        Umschalter und Achsenkreuz, auf durchsichtigem Grund (vormultipliziertes
+        Alpha).  Gezeichnet wird doppelt so gross mit Multisampling, dann
+        verkleinert; Kamera und OpenGL bleiben, wie sie waren.  Ein leeres QImage,
+        solange das Widget keinen OpenGL-Kontext hat (es war noch nie zu sehen)
+        oder keine Geometrie."""
+        if self.gl is None or self.program is None or not self._meshes or width < 1 or height < 1:
+            return QtGui.QImage()
+        aspect = width / height
+        target, distance = camera.fit(np.vstack(list(self._positions.values())), self.yaw, self.pitch,
+                                      aspect, self.ortho)
+        scale = PREVIEW_SCALE if max(width, height) * PREVIEW_SCALE <= 8192 else 1
+        gl = self.gl
+        self.makeCurrent()
+        fmt = QOpenGLFramebufferObjectFormat()
+        fmt.setAttachment(QOpenGLFramebufferObject.Attachment.CombinedDepthStencil)
+        fmt.setSamples(PREVIEW_SAMPLES)
+        fbo = QOpenGLFramebufferObject(width * scale, height * scale, fmt)
+        fbo.bind()
+        gl.glViewport(0, 0, width * scale, height * scale)
+        gl.glClearColor(0.0, 0.0, 0.0, 0.0)
+        gl.glDepthMask(True)
+        gl.glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
+        gl.glEnable(GL_DEPTH_TEST)
+        gl.glEnable(GL_BLEND)
+        # Farbe wie üblich, Deckkraft aber aufaddiert: So bleibt das Bild
+        # vormultipliziert, auch wo sich durchscheinende Elemente überlagern
+        gl.glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA)
+        self.program.bind()
+        self.program.setUniformValue("mvp", self._matrix(aspect, target, distance, self._bounds))
+        self.program.setUniformValue("lightDir", QVector3D(*LIGHT))
+        self.program.setUniformValue("emissive", QVector3D(0.0, 0.0, 0.0))
+        self._draw_elements(None)
+        self.program.release()
+        gl.glDisable(GL_BLEND)
+        image = fbo.toImage()
+        fbo.release()
+        del fbo                                   # freigeben, solange der Kontext gilt
+        dpr = self.devicePixelRatioF()
+        gl.glBindFramebuffer(GL_FRAMEBUFFER, self.defaultFramebufferObject())
+        gl.glViewport(0, 0, round(self.width() * dpr), round(self.height() * dpr))
+        self.doneCurrent()
+        image = image.convertToFormat(QtGui.QImage.Format.Format_ARGB32_Premultiplied)
+        if scale > 1:
+            image = image.scaled(width, height, QtCore.Qt.AspectRatioMode.IgnoreAspectRatio,
+                                 QtCore.Qt.TransformationMode.SmoothTransformation)
         return image
 
     # ── OpenGL einrichten ─────────────────────────────────────────────────────

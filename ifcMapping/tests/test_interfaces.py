@@ -64,7 +64,8 @@ class PanelInterfaces(unittest.TestCase):
                     "set_lens": ["lens_id"], "set_focus_type": ["key"],
                     "show_logic_table": [], "dock_logic_table": ["docked"], "hide_logic_table": [],
                     "show_rules": [], "show_report": [],
-                    "summary": [], "check_summary": [], "snapshot": []})
+                    "summary": [], "check_summary": [], "snapshot": [],
+                    "preview": ["width", "height"]})
 
 
 class ConventionInterfaces(unittest.TestCase):

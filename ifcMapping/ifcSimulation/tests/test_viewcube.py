@@ -1,8 +1,8 @@
 """
 Die Navigation der 3D-Ansicht: Kamera, ViewCube und die Lage von Würfel,
 Umschalter und Achsenkreuz als reine Rechnung (gui/camera.py, gui/viewcube.py,
-gui/navigation.py) und, wo es OpenGL gibt, die Ansicht selbst mit Würfel
-und Umschalter der Projektion.  Die Sammlung läuft auf
+gui/navigation.py) und, wo es OpenGL gibt, die Ansicht selbst mit Würfel,
+Umschalter der Projektion und Vorschaubild.  Die Sammlung läuft auf
 der offscreen-Plattform von Qt, dort gibt es kein OpenGL, und die Tests der
 Ansicht werden übersprungen; für sich allein laufen sie mit einem unsichtbaren
 Fenster:
@@ -371,6 +371,30 @@ class ViewerNavigation(unittest.TestCase):
         from PySide6.QtTest import QTest
         from ifcSimulation.gui.viewer import TURN_MS
         QTest.qWait(TURN_MS * 2)
+
+    def test_the_preview_is_the_model_alone_on_a_transparent_ground(self) -> None:
+        from PySide6 import QtGui
+        v = self.viewer
+        before = (v.yaw, v.pitch, v.distance, tuple(v.target), v.ortho)
+        frame = v.grabFramebuffer()
+        for ortho in (False, True):
+            v.set_projection(ortho)
+            image = v.render_preview(160, 100)
+            self.assertEqual((image.width(), image.height()), (160, 100))
+            self.assertEqual(image.format(), QtGui.QImage.Format.Format_ARGB32_Premultiplied)
+            for x, y in ((0, 0), (159, 0), (0, 99), (159, 99)):
+                self.assertEqual(image.pixelColor(x, y).alpha(), 0, (ortho, x, y))
+            bits = np.frombuffer(image.constBits(), dtype=np.uint8)
+            alpha = bits.reshape(100, image.bytesPerLine())[:, :160 * 4].reshape(100, 160, 4)[:, :, 3]
+            self.assertEqual(alpha[25:75, 40:120].max(), 255, "the opaque block fills the middle")
+            plate = np.count_nonzero((alpha > 64) & (alpha < 90))
+            self.assertGreater(plate, 100, "the plate keeps its own opacity, 0.3")
+        v.set_projection(before[4])
+        self.assertEqual((v.yaw, v.pitch, v.distance, tuple(v.target), v.ortho), before, "camera unchanged")
+        self.assertEqual(v.grabFramebuffer(), frame, "OpenGL draws the view as before")
+        empty = type(v)()
+        self.assertTrue(empty.render_preview(16, 16).isNull(), "no context, no image")
+        empty.deleteLater()
 
     def test_two_clicks_on_top_give_the_plan_then_level_the_plant(self) -> None:
         v = self.viewer
