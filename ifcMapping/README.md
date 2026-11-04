@@ -201,12 +201,9 @@ verlässt), die Logik von Schrittstatus und Konfiguration, die Simulationstests
 von ifcSimulation, die GUI-Smoke-Tests, die jedes Panel und jede Seite auf der
 offscreen-Plattform von Qt bauen, ohne ein Fenster zu öffnen, und den
 Regressionstest von Schritt 1 an den Zeichnungen in `tests/fixtures/` (das
-Beispiel, reduziert auf Layertabelle und Entities).  Dieselbe Sammlung läuft
-in der Anwendung: Menü *Tests → Tests ausführen*, eine Zeile pro Schicht mit
-dem, was sie bewacht, eine pro Test mit Ergebnis und Dauer, die Meldung eines
-fehlgeschlagenen Tests darunter.  `python -m tests.runner` gibt denselben Lauf
-als JSON-Zeilen aus.  Die ganze Kette von der Zeichnung bis zur Prüfung läuft
-zusätzlich, wenn das Beispielprojekt auf dem Rechner liegt.
+Beispiel, reduziert auf Layertabelle und Entities).  Die ganze Kette von der
+Zeichnung bis zur Prüfung läuft zusätzlich, wenn das Beispielprojekt auf dem
+Rechner liegt.
 
 ## Aufbau
 

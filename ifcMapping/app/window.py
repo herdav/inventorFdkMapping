@@ -17,7 +17,6 @@ from app.dialogs import NewProjectDialog
 from app.project import PROJECTS_DIR, Project
 from app.projectview import ProjectView
 from app.startpage import StartPage
-from app.testswindow import TestsWindow
 from app.widgets import TabCloseButton
 from app.workspace import Workspace
 from common.theme import THEMES, current_theme, notifier, set_theme
@@ -53,7 +52,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.start.refresh()
 
     def _build_menu(self) -> None:
-        """Die Menüs Projekt, Ansicht, Tests und Hilfe."""
+        """Die Menüs Projekt, Ansicht und Hilfe."""
         bar = self.menuBar()
         project = bar.addMenu("&Projekt")
         project.addAction("&Neues Projekt …", QtGui.QKeySequence.StandardKey.New, self.new_project)
@@ -80,8 +79,6 @@ class MainWindow(QtWidgets.QMainWindow):
         self._show_theme(current_theme())
         self.theme_group.triggered.connect(self._choose_theme)
         notifier.changed.connect(self._show_theme)
-        tests = bar.addMenu("&Tests")
-        tests.addAction("Tests &ausführen …", QtGui.QKeySequence("Ctrl+T"), self.show_tests)
         help_menu = bar.addMenu("&Hilfe")
         help_menu.addAction("&Beschreibung (README)", lambda: open_path(self, ROOT / "README.md"))
         help_menu.addAction("&Architektur und Schnittstellen",
@@ -203,15 +200,6 @@ class MainWindow(QtWidgets.QMainWindow):
         view = self.tabs.currentWidget()
         if isinstance(view, ProjectView):
             self.close_view(view)
-
-    def show_tests(self) -> None:
-        """Die Testsammlung in einem eigenen Fenster, gleich gestartet."""
-        if getattr(self, "tests_window", None) is None:
-            self.tests_window = TestsWindow(self)
-        self.tests_window.show()
-        self.tests_window.raise_()
-        self.tests_window.activateWindow()
-        self.tests_window.run()
 
     def _choose_theme(self, action: QtGui.QAction) -> None:
         """Wechselt auf das Theme der gewählten Aktion; set_theme merkt es sich."""

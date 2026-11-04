@@ -362,8 +362,8 @@ python -m dxfSchema --help && python -m fdkMapping --help && python -m ifcSimula
 erreicht hat, ist ein fehlender Test.  Die Änderung, die ihn behebt, ergänzt
 in der Schicht, in der der Fehler lag, den Test, der ihn erzwungen hätte: Die
 Prüfung, dass `mapping.csv` und die IDS dieselben Klassen nennen, ist das
-Muster.  Die Sammlung läuft auch in der App (Menü *Tests*), ein Lauf kostet
-also nur einen Klick.
+Muster.  Ein Lauf der ganzen Sammlung ist ein Befehl,
+`python -m unittest discover`, und dauert Sekunden.
 
 Konventionen, die überall gelten: Code und Konfigurationsschlüssel englisch;
 Kommentare, Docstrings und Dokumentation deutsch; Text für den Benutzer und

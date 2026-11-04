@@ -17,5 +17,4 @@ Schritte pro Projekt.
     workspace.py    zuletzt geöffnete Projekte
     widgets.py      Kopf, Pfadzeilen, Schrittkarten, Verlaufsbereich
     dialogs.py      neues Projekt, neue Vorgabe, Name eines Stands, Stände aufräumen
-    testswindow.py  die Testsammlung in einem Fenster
 """

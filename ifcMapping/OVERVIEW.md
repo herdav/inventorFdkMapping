@@ -282,9 +282,7 @@ IFC, `variant.yaml` und dass `mapping.csv` mit der IDS übereinstimmt), die
 Schnittstellentests, die Logik von Schrittstatus und Konfiguration, die
 Simulationstests von ifcSimulation, die GUI-Smoke-Tests auf der
 offscreen-Plattform von Qt und den Regressionstest von Schritt 1 an den
-Zeichnungen in `tests/fixtures/`.  Dieselbe Sammlung läuft in der Anwendung
-unter *Tests → Tests ausführen*; `python -m tests.runner` gibt den Lauf als
-JSON-Zeilen aus.
+Zeichnungen in `tests/fixtures/`.
 
 | Paket | Wofür |
 |---|---|

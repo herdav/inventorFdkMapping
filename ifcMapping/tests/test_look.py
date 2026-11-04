@@ -4,7 +4,8 @@ Schrittnummern, die Chips, die Kippschalter, die Punkte und die Radioknöpfe.
 Kein Text steht nur in Grossbuchstaben: Überschriften behalten ihre
 Schreibweise, und eine Entity aus der IDS erscheint, wie IFC sie schreibt
 (IfcActuator), während die IDS selbst und die Prüfung bei IFCACTUATOR bleiben.
-Die Ecken der Fenster unter Windows prüft test_theme (WindowFrames).
+Die Tests selbst gehören nicht in die App.  Die Ecken der Fenster unter
+Windows prüft test_theme (WindowFrames).
 
 Wie test_gui auf der offscreen-Plattform von Qt.
 """
@@ -242,6 +243,35 @@ class EntitySpelling(unittest.TestCase):
         self.assertIn("IFCSWITCHINGDEVICE", ids.result_markdown(result, "mini"),
                       "pruefbericht.md and pruefung.json stay as the check wrote them")
         dialog.close()
+
+
+class NoTestsInTheApp(unittest.TestCase):
+    """Die Tests gehören in die Entwicklung: Die App hat kein Menü «Tests» und kein
+    Testfenster mehr, die Sammlung läuft mit python -m unittest discover."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.app = application()
+
+    def test_the_menu_bar_has_no_tests_menu(self) -> None:
+        from app.window import MainWindow
+        window = MainWindow(StubWorkspace([]))
+        menus = [action.menu() for action in window.menuBar().actions()]
+        self.assertEqual([menu.title() for menu in menus], ["&Projekt", "&Ansicht", "&Hilfe"])
+        shortcuts = [action.shortcut().toString() for menu in menus for action in menu.actions()]
+        self.assertNotIn("Ctrl+T", shortcuts)
+        self.assertFalse(hasattr(window, "show_tests"))
+
+    def test_nothing_imports_the_tests_window_or_the_runner(self) -> None:
+        import importlib.util
+        for name in ("app.testswindow", "tests.runner"):
+            self.assertIsNone(importlib.util.find_spec(name), name)
+        here = Path(__file__).resolve()
+        for path in here.parents[1].rglob("*.py"):
+            if path != here:
+                text = path.read_text(encoding="utf-8")
+                self.assertNotIn("testswindow", text, path)
+                self.assertNotIn("tests.runner", text, path)
 
 
 if __name__ == "__main__":
