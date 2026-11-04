@@ -162,7 +162,7 @@ def _widgets(c: dict[str, str]) -> str:
         QFrame#divider {{ background: {c['border']}; }}
         QLabel#title {{ font-size: 18px; font-weight: 600; }}
         QLabel#subtitle {{ color: {c['muted']}; }}
-        QLabel#heading {{ font-size: 11px; color: {c['muted']}; letter-spacing: 1px; }}
+        QLabel#heading {{ font-size: 13px; font-weight: 600; color: {c['muted']}; }}
         QLabel#muted {{ color: {c['muted']}; }}
         QLabel#cardstatus {{ font-size: 12px; }}
         QLabel#stepnumber {{

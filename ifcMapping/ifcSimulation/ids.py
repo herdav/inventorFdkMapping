@@ -19,6 +19,8 @@ gar keine Regel.
 
 Geprüft wird gegen `entities` aus ifcSimulation.ifc: IFC-Klasse,
 PredefinedType, einfache Attribute und Property Sets, alles wie geschrieben.
+Die IDS nennt Entities in Grossbuchstaben (IFCACTUATOR); gezeigt werden sie,
+wie IFC sie schreibt (IfcActuator, ifc_spelling), Datei und Prüfung bleiben.
 """
 
 from __future__ import annotations
@@ -26,6 +28,7 @@ from __future__ import annotations
 import re
 from dataclasses import asdict, dataclass, field
 from datetime import date
+from functools import lru_cache
 from typing import Callable
 from xml.etree import ElementTree as ET
 from xml.sax.saxutils import escape, quoteattr
@@ -94,6 +97,11 @@ class Ids:
     copyright: str | None
     ifc_versions: list[str]
     specs: list[Spec]
+
+    @property
+    def schema(self) -> str | None:
+        """Das erste IFC-Schema, das die IDS nennt (IFC4X3_ADD2), oder None."""
+        return self.ifc_versions[0] if self.ifc_versions else None
 
 
 @dataclass
@@ -356,6 +364,43 @@ def plain(m: Matcher | None) -> str:
     if m is None:
         return "?"
     return m.values[0] if m.type == "simple" else m.wanted
+
+
+FALLBACK_SCHEMA = "IFC4X3_ADD2"
+IFC_WORD = re.compile(r"\bIFC[A-Z0-9_]+\b")       # ein Wort in Grossbuchstaben, das mit IFC beginnt
+
+
+def ifc_spelling(text: str, schema: str | None = None) -> str:
+    """Der Text mit jedem Namen des IFC-Schemas, wie IFC ihn schreibt:
+    IFCACTUATOR wird IfcActuator, IFCBOOLEAN wird IfcBoolean.  Eine IDS schreibt
+    Entities in Grossbuchstaben, und so bleiben sie in der Datei und in der
+    Prüfung; nur was das Programm zeigt, geht hier durch.  Ein Wort, das das
+    Schema nicht kennt, bleibt, wie es steht: IFC4X3_ADD2, Werte wie
+    SWITCHDISCONNECTOR, ein schon richtig geschriebener Name.  schema ist das
+    Schema der IDS oder des Modells; ohne eines, oder wenn es den Namen nicht
+    kennt, gilt IFC4X3_ADD2."""
+    if not text or "IFC" not in text:
+        return text
+    schemas = list(dict.fromkeys(name for name in (schema, FALLBACK_SCHEMA) if name))
+
+    def spell(match: re.Match) -> str:
+        for name in schemas:
+            found = _spelled(match.group(0), name)
+            if found:
+                return found
+        return match.group(0)
+    return IFC_WORD.sub(spell, text)
+
+
+@lru_cache(maxsize=None)
+def _spelled(word: str, schema: str) -> str | None:
+    """Wie die Schemadefinition von ifcopenshell einen Namen schreibt; None, wenn
+    sie ihn nicht kennt.  Einmal nachgeschlagen pro Wort und Schema."""
+    try:
+        from ifcopenshell import ifcopenshell_wrapper
+        return ifcopenshell_wrapper.schema_by_name(schema).declaration_by_name(word).name()
+    except Exception:                       # noqa: BLE001  kein ifcopenshell, kein solches Schema oder kein solcher Name
+        return None
 
 
 # ── Prüfen ────────────────────────────────────────────────────────────────

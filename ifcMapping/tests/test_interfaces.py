@@ -143,12 +143,17 @@ class SharedModules(unittest.TestCase):
         for name in ifcSimulation.__all__:
             self.assertTrue(hasattr(ifcSimulation, name), name)
         from ifcSimulation import ids, ifc, modeljson
-        for module, names in ((ids, ("parse_ids", "run_ids", "result_markdown",
-                                     "result_to_json", "result_from_json", "describe_facet")),
+        for module, names in ((ids, ("parse_ids", "run_ids", "result_markdown", "result_to_json",
+                                     "result_from_json", "describe_facet", "ifc_spelling")),
                               (modeljson, ("load_model_json", "adopt_default_state", "SCHEMA", "REQUIRED")),
                               (ifc, ("read_ifc",))):
             for name in names:
                 self.assertTrue(hasattr(module, name), f"{module.__name__}.{name}")
+        self.assertEqual(names_of(inspect.signature(ids.ifc_spelling)), ["text", "schema"])
+        self.assertIsInstance(ids.Ids.schema, property)
+        from ifcSimulation.gui.dialogs import IdsReportDialog
+        self.assertEqual(names_of(inspect.signature(IdsReportDialog.__init__)),
+                         ["parent", "result", "model_name", "on_select", "schema"])
 
 
 if __name__ == "__main__":

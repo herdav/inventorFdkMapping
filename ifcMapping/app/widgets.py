@@ -14,6 +14,7 @@ from PySide6 import QtCore, QtGui, QtWidgets
 from app.history import Snapshot
 from app.project import STATUS_WORDS, STEP_SUBTITLES, STEP_TITLES, STEPS
 from common.theme import set_tone, tint
+from common.widgets import heading
 
 
 class Header(QtWidgets.QWidget):
@@ -253,9 +254,7 @@ class HistoryPanel(QtWidgets.QWidget):
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(6)
         head = QtWidgets.QHBoxLayout()
-        title = QtWidgets.QLabel("ARBEITSSTÄNDE")
-        title.setObjectName("heading")
-        head.addWidget(title, 1)
+        head.addWidget(heading("Arbeitsstände"), 1)
         self.save_button = QtWidgets.QPushButton("Sichern …")
         self.save_button.setObjectName("small")
         self.save_button.setToolTip("Den jetzigen Stand mit einem Namen ablegen")

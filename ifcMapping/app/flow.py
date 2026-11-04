@@ -221,14 +221,13 @@ class FlowDiagram(QtWidgets.QWidget):
                 self._hover(painter, box.rect)
 
     def _row_name(self, painter: QtGui.QPainter, rect: QtCore.QRectF, name: str) -> None:
-        """Ein Zeilenname links in kleinen Grossbuchstaben."""
+        """Ein Zeilenname links, halbfett und gedämpft wie eine Zwischenüberschrift."""
         font = QtGui.QFont(painter.font())
-        font.setPointSizeF(max(7.5, font.pointSizeF() - 1.5))
-        font.setLetterSpacing(QtGui.QFont.SpacingType.AbsoluteSpacing, 1.0)
+        font.setWeight(QtGui.QFont.Weight.DemiBold)
         painter.setFont(font)
         painter.setPen(QtGui.QColor(COLOURS["muted"]))
         painter.drawText(rect, int(QtCore.Qt.AlignmentFlag.AlignVCenter | QtCore.Qt.AlignmentFlag.AlignLeft),
-                         name.upper())
+                         name)
         painter.setFont(QtGui.QFont())
 
     def _box(self, painter: QtGui.QPainter, rect: QtCore.QRectF, text: str,
@@ -338,7 +337,7 @@ class FlowDetailDialog(QtWidgets.QDialog):
 
     def show_box(self, kind: str, title: str, text: str) -> None:
         """Zeigt Art, Titel und Beschreibung eines Felds."""
-        self.kind.setText(kind.upper())
+        self.kind.setText(kind)
         self.title.setText(title)
         self.text.setText(text)
         self.setWindowTitle(title)

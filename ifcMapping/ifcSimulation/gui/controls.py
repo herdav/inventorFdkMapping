@@ -13,7 +13,7 @@ from PySide6 import QtCore, QtGui, QtWidgets
 from common.theme import COLOURS
 from common.widgets import ToggleSwitch, clear_layout, muted
 from ifcSimulation.graph import is_open
-from ifcSimulation.ids import Ids, IdsResult
+from ifcSimulation.ids import Ids, IdsResult, ifc_spelling
 from ifcSimulation.lenses import GREY, PALETTES, Context, Lens, state_colour, type_key
 from ifcSimulation.model import Index, natural_key
 from ifcSimulation.simulate import LIVE, Simulation, switches_feeding
@@ -328,7 +328,7 @@ class CheckCard(QtWidgets.QFrame):
             row.addStretch(1)
             self.column.addLayout(row)
             return
-        title = QtWidgets.QLabel(ids.title)
+        title = QtWidgets.QLabel(ifc_spelling(ids.title, ids.schema))
         title.setStyleSheet("font-weight: 600;")
         title.setWordWrap(True)
         self.column.addWidget(title)

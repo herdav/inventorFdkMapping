@@ -1,6 +1,9 @@
 """
 Das Aussehen jenseits der Farben: Alles ist eckig, rund bleiben nur die
 Schrittnummern, die Chips, die Kippschalter, die Punkte und die Radioknöpfe.
+Kein Text steht nur in Grossbuchstaben: Überschriften behalten ihre
+Schreibweise, und eine Entity aus der IDS erscheint, wie IFC sie schreibt
+(IfcActuator), während die IDS selbst und die Prüfung bei IFCACTUATOR bleiben.
 Die Ecken der Fenster unter Windows prüft test_theme (WindowFrames).
 
 Wie test_gui auf der offscreen-Plattform von Qt.
@@ -10,6 +13,7 @@ from __future__ import annotations
 
 import os
 import re
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -22,11 +26,24 @@ from PySide6 import QtGui, QtWidgets  # noqa: E402
 from common import theme  # noqa: E402
 from common.stylesheet import stylesheet  # noqa: E402
 from common.variant import find_variants  # noqa: E402
+from ifcSimulation import ids  # noqa: E402
 from tests.test_contracts import build_ifc  # noqa: E402
 from tests.test_gui import StubWorkspace, application  # noqa: E402
 
 ROUND = {"QLabel#stepnumber", "QLabel#chip"}       # was im Stylesheet rund bleibt
 RADIUS = re.compile(r"border(?:-(?:top|bottom)-(?:left|right))?-radius\s*:\s*(\d+)")
+SHOUTED = re.compile(r"\bIFC[A-Z]{3,}\b")           # eine Entity, wie die IDS sie schreibt
+
+
+def variant_ids() -> Path | None:
+    """Die IDS der Variante schaltposten, oder None, wenn sie nicht auf der Platte liegt."""
+    variant = next((v for v in find_variants() if v.id == "schaltposten"), None)
+    return variant.file("simulation", "ids") if variant is not None else None
+
+
+def headings(widget: QtWidgets.QWidget) -> list[str]:
+    """Die Texte aller Zwischenüberschriften in einem Widget."""
+    return [label.text() for label in widget.findChildren(QtWidgets.QLabel, "heading")]
 
 
 def rounded_selectors(sheet: str) -> set[str]:
@@ -88,6 +105,143 @@ class SquareCorners(unittest.TestCase):
         styled = [w for w in panel.findChildren(QtWidgets.QWidget) if w.styleSheet()]
         self.assertTrue(any("background" in w.styleSheet() for w in styled))
         self.assertEqual([w.styleSheet() for w in styled if "radius" in w.styleSheet()], [])
+
+
+class NormalCase(unittest.TestCase):
+    """Überschriften behalten ihre Schreibweise; was sie als Überschrift zeigt,
+    ist das Stylesheet, nicht Grossbuchstaben."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.app = application()
+
+    def test_heading_keeps_the_case(self) -> None:
+        from common.widgets import heading
+        label = heading("Arbeitsstände")
+        self.assertEqual((label.text(), label.objectName()), ("Arbeitsstände", "heading"))
+        rule = re.search(r"QLabel#heading\s*\{([^}]*)\}", self.app.styleSheet()).group(1)
+        self.assertIn("font-weight: 600", rule)
+        self.assertNotIn("letter-spacing", rule)
+
+    def test_pages_and_panels_write_headings_in_normal_case(self) -> None:
+        from app.projectview import ProjectView
+        from app.config import variants
+        from app.project import Project
+        from app.startpage import StartPage
+        from ifcSimulation.gui.panel import SimulationPanel
+        with tempfile.TemporaryDirectory() as folder:
+            project = Project.create(Path(folder) / "p", "Test", "schaltposten")
+            view = ProjectView(project, variants.resolve_variant(project))
+            texts = headings(view) + headings(StartPage(StubWorkspace([]))) + headings(SimulationPanel())
+        for word in ("Projekt", "Schritte", "Arbeitsstände", "Projekte", "Ansicht", "Schaltgeräte",
+                     "Sektoren", "Prüfung", "Struktur", "Auswahl"):
+            self.assertIn(word, texts)
+        self.assertEqual([t for t in texts if t == t.upper()], [])
+
+    def test_the_flow_diagram_names_its_rows_in_normal_case(self) -> None:
+        from app.flow import ROW_NAMES
+        from app.startpage import StartPage
+        page = StartPage(StubWorkspace([]))
+        page.resize(1200, 700)
+        with mock.patch.object(QtGui.QPainter, "drawText") as draw:
+            page.flow.grab()
+        drawn = {c.args[-1] for c in draw.call_args_list if c.args and isinstance(c.args[-1], str)}
+        self.assertTrue(set(ROW_NAMES) <= drawn, drawn)
+        self.assertFalse({name.upper() for name in ROW_NAMES} & drawn)
+        detail = page.flow.open_detail("step:mapping")
+        self.assertEqual(detail.kind.text(), "Schritt")
+        detail.close()
+
+    def test_the_inspector_groups_in_normal_case(self) -> None:
+        from ifcSimulation.gui.panel import SimulationPanel
+        with tempfile.TemporaryDirectory() as folder:
+            ifc = Path(folder) / "mini_fdk.ifc"
+            build_ifc(ifc)
+            panel = SimulationPanel()
+            self.assertTrue(panel.load_ifc(ifc))
+        panel.select(panel.index.by_name["S_1"]["gid"])
+        html = panel.inspector.label.text()
+        self.assertIn("Aus dem IFC", html)
+        self.assertIn("Aus Simulation und Bedienung", html)
+        self.assertNotIn("AUS DEM IFC", html)
+        self.assertIn("IfcSwitchingDevice", html)
+
+
+class EntitySpelling(unittest.TestCase):
+    """ids.ifc_spelling: die eine Stelle, die eine Entity der IDS für die Anzeige
+    so schreibt, wie IFC sie schreibt."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.app = application()
+
+    def test_known_unknown_and_already_spelled_names(self) -> None:
+        spell = ids.ifc_spelling
+        self.assertEqual(spell("IFCACTUATOR"), "IfcActuator")
+        self.assertEqual(spell("IFCBUILDINGELEMENTPROXY"), "IfcBuildingElementProxy")
+        self.assertEqual(spell("IFCBOOLEAN"), "IfcBoolean", "a type of the schema, too")
+        self.assertEqual(spell("IFCNOSUCHENTITY"), "IFCNOSUCHENTITY", "unknown stays")
+        self.assertEqual(spell("IfcActuator"), "IfcActuator", "already as IFC writes it")
+        for kept in ("IFC4X3_ADD2", "OBJ_FS_[0-9]+", "SWITCHDISCONNECTOR", "IFC-Klasse, IFC4.3", "", "GUID"):
+            self.assertEqual(spell(kept), kept)
+        self.assertEqual(spell("Entity ist IfcBuildingElementProxy, erwartet „IFCACTUATOR“"),
+                         "Entity ist IfcBuildingElementProxy, erwartet „IfcActuator“")
+
+    def test_the_schema_named_comes_first(self) -> None:
+        spell = ids.ifc_spelling
+        self.assertEqual(spell("IFCELECTRICDISTRIBUTIONPOINT", "IFC2X3"), "IfcElectricDistributionPoint")
+        self.assertEqual(spell("IFCELECTRICDISTRIBUTIONPOINT"), "IFCELECTRICDISTRIBUTIONPOINT",
+                         "not in IFC4X3_ADD2")
+        self.assertEqual(spell("IFCSPATIALZONE", "IFC2X3"), "IfcSpatialZone", "then IFC4X3_ADD2")
+        self.assertEqual(spell("IFCACTUATOR", "IFC9"), "IfcActuator", "an unknown schema falls back")
+
+    def test_without_ifcopenshell_the_text_stays(self) -> None:
+        ids._spelled.cache_clear()
+        try:
+            with mock.patch.dict(sys.modules, {"ifcopenshell": None}):
+                self.assertEqual(ids.ifc_spelling("IFCACTUATOR"), "IFCACTUATOR")
+        finally:
+            ids._spelled.cache_clear()
+
+    def test_the_rules_dialog_shows_ifc_spelling_and_the_ids_keeps_capitals(self) -> None:
+        from ifcSimulation.gui.dialogs import IdsRulesDialog
+        path = variant_ids()
+        if path is None:
+            self.skipTest("no schaltposten variant on disk")
+        text = path.read_text(encoding="utf-8")
+        parsed = ids.parse_ids(text, path.stem)
+        self.assertEqual(parsed.schema, "IFC4X3_ADD2")
+        dialog = IdsRulesDialog(None, parsed, None)
+        chips = {label.text() for label in dialog.findChildren(QtWidgets.QLabel, "chip")}
+        self.assertTrue({"IfcActuator", "IfcSwitchingDevice", "IfcBuildingElementProxy"} <= chips)
+        self.assertTrue({"SWITCHDISCONNECTOR", "OBJ_FS_[0-9]+", "required"} <= chips,
+                        "PredefinedType values, Pattern and cardinality stay")
+        self.assertEqual({c for c in chips if SHOUTED.fullmatch(c)}, set())
+        shown = " ".join(label.text() for label in dialog.findChildren(QtWidgets.QLabel))
+        self.assertIn("IfcSpatialZone", shown, "the descriptions, too")
+        self.assertEqual(SHOUTED.findall(shown), [])
+        self.assertTrue({"Applicability", "Requirements"} <= set(headings(dialog)))
+        first = parsed.specs[0].applicability[0].facet
+        self.assertIn("IFCACTUATOR", first.name.values, "the IDS and the check keep capitals")
+        self.assertEqual(path.read_text(encoding="utf-8"), text)
+        dialog.close()
+
+    def test_the_report_spells_the_reasons_and_the_result_keeps_them(self) -> None:
+        from ifcSimulation.gui.dialogs import IdsReportDialog
+        reason = "Entity ist IfcBuildingElementProxy, erwartet „IFCSWITCHINGDEVICE“"
+        result = ids.IdsResult(
+            title="IDS", description=None, entities=1, total=1, failed=1,
+            specs=[ids.SpecResult(name="Leistungsschalter", description=None, instructions=None,
+                                  status="fail", applicable=1, passed=0, note=None,
+                                  failures=[{"gid": "g", "name": "S_1", "reason": reason}])])
+        dialog = IdsReportDialog(None, result, "mini", None, "IFC4X3_ADD2")
+        tree = dialog.findChild(QtWidgets.QTreeWidget)
+        self.assertEqual(tree.topLevelItem(0).child(0).text(0),
+                         "S_1: Entity ist IfcBuildingElementProxy, erwartet „IfcSwitchingDevice“")
+        self.assertEqual(result.specs[0].failures[0]["reason"], reason)
+        self.assertIn("IFCSWITCHINGDEVICE", ids.result_markdown(result, "mini"),
+                      "pruefbericht.md and pruefung.json stay as the check wrote them")
+        dialog.close()
 
 
 if __name__ == "__main__":

@@ -16,8 +16,10 @@ from common.theme import COLOURS, set_tone
 
 
 def heading(text: str) -> QtWidgets.QLabel:
-    """Eine Zwischenüberschrift in Grossbuchstaben."""
-    label = QtWidgets.QLabel(text.upper())
+    """Eine Zwischenüberschrift, geschrieben, wie sie übergeben wird, nie in
+    Grossbuchstaben; als Überschrift erkennbar macht sie QLabel#heading im
+    Stylesheet (halbfett, gedämpft)."""
+    label = QtWidgets.QLabel(text)
     label.setObjectName("heading")
     return label
 

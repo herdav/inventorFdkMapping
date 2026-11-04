@@ -494,7 +494,8 @@ class SimulationPanel(QtWidgets.QWidget):
         if self.result is None or self.index is None:
             return
         self._close_report()
-        self.report_dialog = IdsReportDialog(self, self.result, self.index.name, self.select)
+        self.report_dialog = IdsReportDialog(self, self.result, self.index.name, self.select,
+                                             self.ids.schema if self.ids is not None else None)
         self.report_dialog.setModal(False)
         self.report_dialog.show()
         self.report_dialog.raise_()

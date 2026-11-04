@@ -1,6 +1,8 @@
 """
 Die Dialoge der Simulation: die Regeln einer IDS, bevor etwas geprüft wird,
-der Bericht danach und das Speichern der Ansicht als Bild.
+der Bericht danach und das Speichern der Ansicht als Bild.  Was aus der IDS
+kommt, zeigen beide mit den Entities, wie IFC sie schreibt (ids.ifc_spelling:
+IfcActuator statt IFCACTUATOR); Werte wie PredefinedType und Pattern bleiben.
 """
 
 from __future__ import annotations
@@ -10,8 +12,8 @@ from pathlib import Path
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from common.theme import COLOURS, notifier, set_tone, tint
-from common.widgets import ScrollDialog, chip, chips_row, muted
-from ifcSimulation.ids import Ids, IdsResult, describe_facet
+from common.widgets import ScrollDialog, chip, chips_row, heading, muted
+from ifcSimulation.ids import Ids, IdsResult, describe_facet, ifc_spelling
 
 CARDINALITY = {"required": "required", "prohibited": "prohibited", "optional": "optional"}
 
@@ -31,7 +33,9 @@ class IdsRulesDialog(ScrollDialog):
     startet die Prüfung, on_open öffnet die IDS selbst; beide dürfen None sein."""
 
     def __init__(self, parent, ids: Ids, on_run, on_open=None) -> None:
-        super().__init__(parent, ids.title, ids.description or "")
+        super().__init__(parent, ifc_spelling(ids.title, ids.schema),
+                         ifc_spelling(ids.description or "", ids.schema))
+        self.schema = ids.schema              # für die Schreibweise der Entities
         # Einmal gezeigt, danach weg, mitsamt der Verbindung zum Theme
         self.setAttribute(QtCore.Qt.WidgetAttribute.WA_DeleteOnClose)
         meta = [("Version", ids.version), ("Datum", ids.date), ("Autor", ids.author),
@@ -78,10 +82,10 @@ class IdsRulesDialog(ScrollDialog):
         column.setContentsMargins(14, 12, 14, 12)
         column.setSpacing(6)
         title = QtWidgets.QLabel("")
-        self.titles.append((title, number, spec.name))
+        self.titles.append((title, number, ifc_spelling(spec.name, self.schema)))
         column.addWidget(title)
         if spec.description:
-            column.addWidget(muted(spec.description))
+            column.addWidget(muted(ifc_spelling(spec.description, self.schema)))
         grid = QtWidgets.QGridLayout()
         grid.setHorizontalSpacing(20)
         top = QtCore.Qt.AlignmentFlag.AlignTop
@@ -92,13 +96,14 @@ class IdsRulesDialog(ScrollDialog):
         grid.setColumnStretch(1, 1)
         column.addLayout(grid)
         if spec.instructions:
-            column.addWidget(muted(spec.instructions))
+            column.addWidget(muted(ifc_spelling(spec.instructions, self.schema)))
         return card
 
-    @staticmethod
-    def _constraint_parts(facet, d: dict) -> list[QtWidgets.QWidget]:
+    def _constraint_parts(self, facet, d: dict) -> list[QtWidgets.QWidget]:
         """Eine Zeile: ein Wort, das sagt, wie die Werte gelten, dann die Werte als
-        Chips.  Nichts wird doppelt gesagt."""
+        Chips.  Nichts wird doppelt gesagt.  Die Entities einer Entity-Facet stehen,
+        wie IFC sie schreibt; ein Pattern und jeder andere Wert bleiben, wie die IDS
+        sie nennt."""
         if d["type"] == "broken":
             return [word(d["constraint"])]
         if d["type"] == "exists":
@@ -108,7 +113,10 @@ class IdsRulesDialog(ScrollDialog):
         if lead:
             parts.append(word(lead))
         if d["values"]:
-            parts += [chip(v, mono=d["type"] == "pattern") for v in d["values"]]
+            pattern = d["type"] == "pattern"
+            entities = facet.kind == "entity" and not pattern
+            parts += [chip(ifc_spelling(v, self.schema) if entities else v, mono=pattern)
+                      for v in d["values"]]
         else:
             parts.append(word(d["constraint"]))          # ein Bereich: «mindestens 3 und höchstens 10»
         if facet.kind == "entity" and facet.predefined_type is not None:
@@ -136,9 +144,7 @@ class IdsRulesDialog(ScrollDialog):
         column = QtWidgets.QVBoxLayout(box)
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(4)
-        head = QtWidgets.QLabel(heading_text.upper())
-        head.setObjectName("heading")
-        column.addWidget(head)
+        column.addWidget(heading(heading_text))
         if not entries:
             column.addWidget(muted("alle Objekte"))
         for entry in entries:
@@ -156,7 +162,7 @@ class IdsRulesDialog(ScrollDialog):
             column.addLayout(row)
             column.addWidget(chips_row(self._constraint_parts(entry.facet, d)))
             if entry.instructions:
-                column.addWidget(muted(entry.instructions))
+                column.addWidget(muted(ifc_spelling(entry.instructions, self.schema)))
         if note:
             column.addWidget(muted(note))
         return box
@@ -164,10 +170,14 @@ class IdsRulesDialog(ScrollDialog):
 
 class IdsReportDialog(ScrollDialog):
     """Das Ergebnis, Regel für Regel.  Ein Klick auf einen Namen wählt das Objekt
-    im Fenster dahinter; der Bericht bleibt offen, das Panel zeigt ihn nicht-modal."""
+    im Fenster dahinter; der Bericht bleibt offen, das Panel zeigt ihn nicht-modal.
+    schema ist das Schema der geprüften IDS, für die Schreibweise der Entities in
+    den Gründen; das Ergebnis selbst behält, was die Prüfung schrieb."""
 
-    def __init__(self, parent, result: IdsResult, model_name: str, on_select) -> None:
-        super().__init__(parent, "Prüfbericht", f"{result.title}, geprüft an {model_name}")
+    def __init__(self, parent, result: IdsResult, model_name: str, on_select,
+                 schema: str | None = None) -> None:
+        super().__init__(parent, "Prüfbericht",
+                         f"{ifc_spelling(result.title, schema)}, geprüft an {model_name}")
         summary = [chip(f"{result.passed} erfüllt", "step")]
         if result.failed:
             summary.append(chip(f"{result.failed} verletzt", "error"))
@@ -182,14 +192,15 @@ class IdsReportDialog(ScrollDialog):
         tree.setAlternatingRowColors(True)
         for spec in result.specs:
             counts = "ungeprüft" if spec.status == "untested" else f"{spec.passed} von {spec.applicable}"
-            item = QtWidgets.QTreeWidgetItem([f"{MARK[spec.status]}  {spec.name}", counts])
+            item = QtWidgets.QTreeWidgetItem([f"{MARK[spec.status]}  {ifc_spelling(spec.name, schema)}",
+                                              counts])
             tint(item, MARK_TONE[spec.status], column=0)
             if spec.note:
-                note = QtWidgets.QTreeWidgetItem([spec.note, ""])
+                note = QtWidgets.QTreeWidgetItem([ifc_spelling(spec.note, schema), ""])
                 tint(note, "muted", column=0)
                 item.addChild(note)
             for bad in spec.failures:
-                child = QtWidgets.QTreeWidgetItem([f"{bad['name']}: {bad['reason']}", ""])
+                child = QtWidgets.QTreeWidgetItem([f"{bad['name']}: {ifc_spelling(bad['reason'], schema)}", ""])
                 child.setData(0, QtCore.Qt.ItemDataRole.UserRole, bad["gid"])
                 tint(child, "text", column=0)
                 item.addChild(child)

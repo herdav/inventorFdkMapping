@@ -9,6 +9,7 @@ from PySide6 import QtCore, QtWidgets
 
 from common.theme import COLOURS
 from ifcSimulation.graph import POWER, is_open
+from ifcSimulation.ids import ifc_spelling
 from ifcSimulation.model import Index, Node
 from ifcSimulation.simulate import DEAD, LIVE, Simulation
 
@@ -63,8 +64,9 @@ class Inspector(QtWidgets.QScrollArea):
         muted_c, text_c, live_c = COLOURS["muted"], COLOURS["text"], colour or COLOURS["live"]
 
         def group(title: str) -> str:
+            # eine Zwischenüberschrift wie QLabel#heading: halbfett und gedämpft
             return (f"<tr><td colspan='2' style='padding:10px 0 4px; color:{muted_c}; "
-                    f"font-size:11px; letter-spacing:1px;'>{title.upper()}</td></tr>")
+                    f"font-weight:600;'>{title}</td></tr>")
 
         def row(key: str, value: str) -> str:
             return (f"<tr><td style='color:{muted_c}; padding:2px 10px 2px 0; "
@@ -75,12 +77,12 @@ class Inspector(QtWidgets.QScrollArea):
             return (f"<span style='color:{live_c}'>{DOT}</span> unter Spannung" if on
                     else "spannungsfrei")
 
+        entity = ifc_spelling(el["class"], (index.model.get("model") or {}).get("ifcSchema"))
         html = ["<table cellspacing='0' cellpadding='0'>", group("Aus dem IFC"),
                 row("Bezeichnung", el["name"]),
                 row("Objekttyp", el.get("type") or ""),
                 row("FDK", el.get("fdk") or "keine"),
-                row("Entity", f"{el['class']}, {el['predefined']}"
-                    if el.get("predefined") else el["class"])]
+                row("Entity", f"{entity}, {el['predefined']}" if el.get("predefined") else entity)]
         chain = path_to(structure, gid)
         if len(chain) > 1:
             html.append(row("Struktur", " › ".join(n.name for n in chain[:-1])))

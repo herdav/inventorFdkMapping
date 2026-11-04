@@ -281,8 +281,9 @@ prüft `tests/test_interfaces.py`.
 | `model.Index(model)`, `model.Loaded`, `model.Node`, `model.natural_key` | |
 | `graph.default_state`, `graph.is_open`, `simulate.simulate(index, state) -> Simulation`, `simulate.switches_feeding`, `simulate.islands`, `simulate.combinations(index) -> (devices, states)`, `simulate.row_of(devices, state) -> int` | die Logiktabelle: jede Kombination von Stellungen, höchstens `MAX_COMBINED` Geräte |
 | `lenses.build_lenses(conv) -> list[Lens]`, `lenses.Context(index, state, sim, conv)`, `lenses.state_colour(el, ctx)` | zwei Linsen, `schaltzustand` und `objekttyp`; `state_colour` ist die eine Regel für unter Spannung und spannungslos |
-| `ids.parse_ids(xml, title) -> Ids`, `run_ids(ids, entities) -> IdsResult`, `result_markdown`, `result_to_json`, `result_from_json`, `describe_facet`, `new_ids_text(title, pset, key)` | |
-| `gui.dialogs.IdsRulesDialog(parent, ids, on_run, on_open)`, `IdsReportDialog` (`choose(gid)`), `save_image_dialog` | |
+| `ids.parse_ids(xml, title) -> Ids` (`Ids.schema`: das erste Schema, das die IDS nennt), `run_ids(ids, entities) -> IdsResult`, `result_markdown`, `result_to_json`, `result_from_json`, `describe_facet`, `new_ids_text(title, pset, key)` | |
+| `ids.ifc_spelling(text, schema) -> str` | die Namen des IFC-Schemas in einem Text, wie IFC sie schreibt (`IFCACTUATOR` → `IfcActuator`), nachgeschlagen in ifcopenshell, sonst `IFC4X3_ADD2`; nur für die Anzeige, die IDS-Datei, die Prüfung und die Berichte bleiben in Grossbuchstaben |
+| `gui.dialogs.IdsRulesDialog(parent, ids, on_run, on_open)`, `IdsReportDialog(parent, result, model_name, on_select, schema)` (`choose(gid)`), `save_image_dialog` | |
 | `gui.logictable.LogicTable`, `LogicTableWindow` | die Tabelle: Signale `chosen(state)`, `dock_toggled()`, `close_requested()`; `set_model(index, state)`, `set_state(state)`, `set_docked(flag)`, `select_row(row)`, `current_row()`, Attribut `model`; das Fenster hält sie nur (`hold(table)`), solange sie nicht angedockt ist |
 | `gui.idseditor.IdsEditor`, `ids_validator(text)` | Signale `saved(path)`, `copy_requested()`; `load(path, read_only, note, copy_text)`, `confirm_close() -> bool`, Attribut `path` |
 | `conventions.Conventions.from_variant(variant)` | Felder inkl. `ids_path` |
