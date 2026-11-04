@@ -10,7 +10,7 @@ from pathlib import Path
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
-from common.theme import COLOURS, apply_dark_theme
+from common.theme import apply_theme, set_tone
 from common.variant import default_variant
 from fdkMapping.conventions import Conventions
 from fdkMapping.gui.panel import MappingPanel
@@ -124,7 +124,7 @@ class MainWindow(QtWidgets.QMainWindow):
         """Statuszeile und die Knöpfe für Bericht und Ausgabeordner."""
         row = QtWidgets.QHBoxLayout()
         self.status = QtWidgets.QLabel("Bereit")
-        self.status.setObjectName("muted")
+        set_tone(self.status, "muted")
         row.addWidget(self.status)
         row.addStretch(1)
         self.open_report_button = QtWidgets.QPushButton("Bericht öffnen")
@@ -181,7 +181,7 @@ class MainWindow(QtWidgets.QMainWindow):
     def _set_status(self, text: str, level: str) -> None:
         """Zeigt eine Statuszeile in der Farbe der Stufe."""
         self.status.setText(text)
-        self.status.setStyleSheet(f"color: {COLOURS.get(level, COLOURS['muted'])};")
+        set_tone(self.status, level)
 
     def _on_finished(self, result: MappingResult) -> None:
         """Nach einem Lauf, der geschrieben hat, lassen sich Bericht und Ordner öffnen."""
@@ -207,7 +207,7 @@ def main() -> int:
     """Startet das Fenster; ein erstes Argument ist das IFC, das vorgewählt wird."""
     app = QtWidgets.QApplication(sys.argv)
     app.setApplicationName("fdkMapping")
-    apply_dark_theme(app)
+    apply_theme(app)                     # die Wahl aus der App, sonst Dunkel
     preset = Path(sys.argv[1]) if len(sys.argv) > 1 else None
     window = MainWindow(preset)
     window.show()

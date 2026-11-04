@@ -1,7 +1,8 @@
 """
 MainWindow: eine Menüleiste, die Startseite und ein Reiter pro offenem
 Projekt.  Die App öffnet auf der Startseite; ein Projekt wird geladen, wenn
-es dort, über das Menü oder auf der Kommandozeile gewählt wird.
+es dort, über das Menü oder auf der Kommandozeile gewählt wird.  Im Menü
+«Ansicht» wechselt das Theme (Dunkel oder Hell) sofort und bleibt gemerkt.
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ from app.startpage import StartPage
 from app.testswindow import TestsWindow
 from app.widgets import TabCloseButton
 from app.workspace import Workspace
+from common.theme import THEMES, current_theme, notifier, set_theme
 from common.variant import ROOT, VARIANTS_DIR, find_variants
 from common.widgets import open_path
 
@@ -51,7 +53,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.start.refresh()
 
     def _build_menu(self) -> None:
-        """Die Menüs Projekt, Tests und Hilfe."""
+        """Die Menüs Projekt, Ansicht, Tests und Hilfe."""
         bar = self.menuBar()
         project = bar.addMenu("&Projekt")
         project.addAction("&Neues Projekt …", QtGui.QKeySequence.StandardKey.New, self.new_project)
@@ -65,6 +67,19 @@ class MainWindow(QtWidgets.QMainWindow):
         project.addAction("Ordner &variants/ öffnen", lambda: open_path(self, VARIANTS_DIR))
         project.addSeparator()
         project.addAction("&Beenden", QtGui.QKeySequence.StandardKey.Quit, self.close)
+        view = bar.addMenu("&Ansicht")
+        self.theme_group = QtGui.QActionGroup(self)
+        self.theme_group.setExclusive(True)
+        self.theme_actions: dict[str, QtGui.QAction] = {}
+        for name, word in THEMES.items():
+            action = view.addAction(f"&{word}")
+            action.setCheckable(True)
+            action.setData(name)
+            self.theme_group.addAction(action)
+            self.theme_actions[name] = action
+        self._show_theme(current_theme())
+        self.theme_group.triggered.connect(self._choose_theme)
+        notifier.changed.connect(self._show_theme)
         tests = bar.addMenu("&Tests")
         tests.addAction("Tests &ausführen …", QtGui.QKeySequence("Ctrl+T"), self.show_tests)
         help_menu = bar.addMenu("&Hilfe")
@@ -197,6 +212,16 @@ class MainWindow(QtWidgets.QMainWindow):
         self.tests_window.raise_()
         self.tests_window.activateWindow()
         self.tests_window.run()
+
+    def _choose_theme(self, action: QtGui.QAction) -> None:
+        """Wechselt auf das Theme der gewählten Aktion; set_theme merkt es sich."""
+        set_theme(action.data())
+
+    def _show_theme(self, name: str) -> None:
+        """Hakt das geltende Theme im Menü an, auch nach einem Wechsel von anderswo."""
+        action = self.theme_actions.get(name)
+        if action is not None:
+            action.setChecked(True)
 
     def about(self) -> None:
         """Der Dialog «Über ifcMapping»."""

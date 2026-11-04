@@ -16,7 +16,7 @@ main.py ── app/ ───┬──▶ dxfSchema/      ──┐
 
 | Paket | Rolle | Hängt ab von |
 |---|---|---|
-| `common/` | Bericht, Variantenleser, Farbschema, allgemeine Widgets, Hilfen für Bezeichnungen (`names.py`) | PySide6, pyyaml |
+| `common/` | Bericht, Variantenleser, die zwei Themes (Dunkel, Hell), allgemeine Widgets, Hilfen für Bezeichnungen (`names.py`) | PySide6, pyyaml |
 | `dxfSchema/` | Schritt 1: Zeichnung (DXF) → Topologie → `plant.yaml` | `common` |
 | `fdkMapping/` | Schritt 2: Revit-IFC + `plant.yaml` → angereichertes IFC, `model.json` | `common`, ifcopenshell |
 | `ifcSimulation/` | Schritt 3: angereichertes IFC → Portgraph, Simulation, 3D, IDS-Prüfung | `common`, ifcopenshell, numpy |
@@ -241,7 +241,8 @@ prüft `tests/test_interfaces.py`.
 |---|---|
 | `common.report.Report(sink)` | `info/step/note/warn/error`, `summary()`, `as_markdown(title, source, clean_line)`, `ok`; `print_sink`, `silent_sink` |
 | `common.variant` | `Variant` (`id`, `name`, `description`, `based_on`, `base`, `get(*keys)`, `section(key)`, `file(*keys)`, `effective()`, `files()`), `load_variant(path, root)`, `find_variants`, `default_variant`, `ROOT`, `VARIANTS_DIR`, `VARIANT_FILE` |
-| `common.theme` | `COLOURS`, `STATUS_COLOURS`, `STATUS_WORDS`, `SOURCE_WORDS`, `apply_dark_theme(app)`, `append_log(log, level, text)`, `make_log_pane()` |
+| `common.theme` | `THEMES` (`dark` Dunkel, die Vorgabe, und `light` Hell), `PALETTES`, `COLOURS` und `STATUS_COLOURS` (die Farben des geltenden Themes; ein Wechsel schreibt in dieselben dicts), `STATUS_WORDS`, `SOURCE_WORDS`, `current_theme()`, `apply_theme(app, name=None)` (beim Start; `None` ist die gespeicherte Wahl), `set_theme(name)` (zur Laufzeit: anwenden, unter `theme` in `QSettings("ifcMapping", "ifcMapping")` speichern, melden, jedes Widget neu zeichnen), Signal `notifier.changed(name)` nach einem Wechsel, `set_tone(widget, tone)`, `tint(item, foreground, background, column, alpha)`, `append_log(log, level, text)`, `make_log_pane()`; das Stylesheet baut `common.stylesheet` aus den Farben |
+| `common.winframe` | die Titelleisten unter Windows passend zum Theme: `window_attributes(dark)` nennt die DWM-Attribute jedes Fensters, `follow(app, dark)` setzt sie an offenen Fenstern und über einen Ereignisfilter an jedem, das sich zeigt; `apply_theme` ruft es auf |
 | `common.widgets` | `heading`, `muted`, `open_path`, `ToggleSwitch`, `FlowLayout`, `chip`, `chips_row`, `ScrollDialog`, `clear_layout` |
 | `common.editor` | `TextFileEditor(validator, placeholder, save_text)`: `load(path)`, `reload()`, `save() -> bool`, `set_read_only(flag, why)`, `text()`, `dirty`, `path`, Signal `saved(path)`; `yaml_validator`, `json_validator` |
 | `common.graph` | `Edge` (a, b, Netz), `adjacency_of(edges, network, directed) -> Adjacency` (`nodes`, `neighbours`, `matrix()`, `incoming()`, `edge_count()`), `networks_of`, `natural`, `LEVELS` |

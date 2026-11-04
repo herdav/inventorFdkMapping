@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
-from common.theme import COLOURS
+from common.theme import tint
 from ifcSimulation.model import Node
 
 GID, KIND = QtCore.Qt.ItemDataRole.UserRole, QtCore.Qt.ItemDataRole.UserRole + 1
@@ -81,9 +81,9 @@ class StructureTree(QtWidgets.QWidget):
         item.setData(0, GID, node.gid)
         item.setData(0, KIND, node.kind)
         item.setToolTip(0, f"{node.label}\n{node.gid}" if node.gid else node.label)
-        item.setForeground(1, QtGui.QColor(COLOURS["muted"]))
+        tint(item, "muted", column=1)
         if node.kind in QUIET:
-            item.setForeground(0, QtGui.QColor(COLOURS["muted"]))
+            tint(item, "muted", column=0)
         if node.kind == "group":
             font = item.font(0)
             font.setBold(True)

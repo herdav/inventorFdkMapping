@@ -26,7 +26,7 @@ from PySide6 import QtWidgets
 from app.config import projectids
 from app.steps import StepContext, StepPage
 from app.widgets import Header, NavBar
-from common.theme import COLOURS
+from common.theme import set_tone
 from common.widgets import open_path
 from ifcSimulation.gui.dialogs import save_image_dialog
 from ifcSimulation.gui.idseditor import IdsEditor
@@ -72,7 +72,7 @@ class SimulationStep(StepPage):
         source.setSpacing(8)
         source.addWidget(self._row_label("Modell"))
         self.source_label = QtWidgets.QLabel("noch keines geladen")
-        self.source_label.setObjectName("muted")
+        set_tone(self.source_label, "muted")
         source.addWidget(self.source_label, 1)
         self.from_step_button = QtWidgets.QPushButton("Aus Schritt 2 laden")
         self.from_step_button.setObjectName("run")
@@ -149,7 +149,7 @@ class SimulationStep(StepPage):
         self.panel.clear()
         self._foreign = False
         self.source_label.setText("noch keines geladen")
-        self.source_label.setStyleSheet(f"color: {COLOURS['muted']};")
+        set_tone(self.source_label, "muted")
         self.panel.set_conventions(self.ctx.simulation)
         self._bind_ids()
         if self.ids_editor is not None and not self.ids_editor.editor.dirty:
@@ -171,7 +171,7 @@ class SimulationStep(StepPage):
         self.ids_label.setText(f"{path.name}   ({projectids.describe(self.project, path)})" if path
                                else "keine, die Konfiguration nennt keine (simulation.ids)")
         self.ids_label.setToolTip(str(path) if path else "")
-        self.ids_label.setStyleSheet(f"color: {COLOURS['accent'] if own else COLOURS['text']};")
+        set_tone(self.ids_label, "accent" if own else None)
         self.default_ids_button.setVisible(own)
 
     def _ids_changed(self) -> None:
@@ -339,7 +339,7 @@ class SimulationStep(StepPage):
     def _on_loaded(self, loaded: Loaded) -> None:
         """Zeigt das geladene Modell in der Modellzeile und stellt das gespeicherte Szenario her."""
         self.source_label.setText(f"{self.panel.index.name}   ({Path(loaded.source).name})")
-        self.source_label.setStyleSheet(f"color: {COLOURS['text']};")
+        set_tone(self.source_label, None)
         self._restore_scenario()
 
     # ── Szenario: Schalterstellungen und Linse, pro Modelldatei ───────────────

@@ -14,7 +14,7 @@ from pathlib import Path
 
 from PySide6 import QtCore, QtWidgets
 
-from common.theme import COLOURS
+from common.theme import set_tone
 from fdkMapping.config import MAPPING_COLUMNS
 
 DELIMITER = ";"
@@ -66,7 +66,7 @@ class MappingTableEditor(QtWidgets.QWidget):
         layout.addWidget(self.table, 1)
         row = QtWidgets.QHBoxLayout()
         self.state = QtWidgets.QLabel("")
-        self.state.setObjectName("muted")
+        set_tone(self.state, "muted")
         self.state.setSizePolicy(QtWidgets.QSizePolicy.Policy.Ignored,
                                  QtWidgets.QSizePolicy.Policy.Preferred)
         row.addWidget(self.state, 1)
@@ -222,11 +222,11 @@ class MappingTableEditor(QtWidgets.QWidget):
         self.state.setToolTip(str(self.path))
         if self._read_only:
             self.state.setText(self._why or f"{self.path.name}, schreibgeschützt")
-            self.state.setStyleSheet(f"color: {COLOURS['muted']};")
+            set_tone(self.state, "muted")
         elif self.dirty:
             self.state.setText("Geändert, noch nicht gespeichert")
-            self.state.setStyleSheet(f"color: {COLOURS['warn']};")
+            set_tone(self.state, "warn")
         else:
             self.state.setText(f"{self.path.name}, {self.table.rowCount()} Typen"
                                if self.path.exists() else f"{self.path.name} gibt es noch nicht")
-            self.state.setStyleSheet(f"color: {COLOURS['muted']};")
+            set_tone(self.state, "muted")

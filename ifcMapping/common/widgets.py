@@ -12,7 +12,7 @@ from pathlib import Path
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
-from common.theme import COLOURS
+from common.theme import COLOURS, set_tone
 
 
 def heading(text: str) -> QtWidgets.QLabel:
@@ -105,7 +105,7 @@ class ToggleSwitch(QtWidgets.QAbstractButton):
         track = QtCore.QRectF(1.0, (self.height() - self.TRACK.height()) / 2.0,
                               self.TRACK.width(), self.TRACK.height())
         enabled = self.isEnabled()
-        fill = (blend(COLOURS["border"], COLOURS["accent"], self._knob)
+        fill = (blend(COLOURS["track"], COLOURS["accent"], self._knob)
                 if enabled else QtGui.QColor(COLOURS["raised"]))
         painter.setPen(QtCore.Qt.PenStyle.NoPen)
         painter.setBrush(fill)
@@ -118,8 +118,8 @@ class ToggleSwitch(QtWidgets.QAbstractButton):
             painter.setPen(QtCore.Qt.PenStyle.NoPen)
         radius = track.height() / 2 - 2.5
         x = track.left() + 2.5 + radius + self._knob * (track.width() - 5 - 2 * radius)
-        painter.setBrush(QtGui.QColor(COLOURS["window"] if enabled and self._knob > 0.5
-                                      else COLOURS["text"] if enabled else COLOURS["muted"]))
+        painter.setBrush(QtGui.QColor(COLOURS["on_accent"] if enabled and self._knob > 0.5
+                                      else COLOURS["knob"] if enabled else COLOURS["muted"]))
         painter.drawEllipse(QtCore.QPointF(x, track.center().y()), radius, radius)
         if self.text():
             painter.setPen(QtGui.QColor(COLOURS["text"] if enabled else COLOURS["muted"]))
@@ -129,13 +129,15 @@ class ToggleSwitch(QtWidgets.QAbstractButton):
                              | QtCore.Qt.AlignmentFlag.AlignLeft, self.text())
 
 
-def chip(text: str, colour: str | None = None, mono: bool = False) -> QtWidgets.QLabel:
-    """Ein Chip: ein umrandetes Etikett in einer Farbe, auf Wunsch in Festbreitenschrift."""
+def chip(text: str, tone: str = "accent", mono: bool = False) -> QtWidgets.QLabel:
+    """Ein Chip: ein umrandetes Etikett in der Farbe einer Stufe (siehe
+    theme.set_tone), auf Wunsch in Festbreitenschrift.  Form und Farbe stehen im
+    Stylesheet unter QLabel#chip."""
     label = QtWidgets.QLabel(text)
-    colour = colour or COLOURS["accent"]
-    font = "font-family: Consolas, monospace; " if mono else ""
-    label.setStyleSheet(f"padding: 1px 8px; border-radius: 9px; color: {colour}; "
-                        f"border: 1px solid {colour}; {font}font-size: 12px;")
+    label.setObjectName("chip")
+    if mono:
+        label.setProperty("mono", "true")
+    set_tone(label, tone)
     return label
 
 

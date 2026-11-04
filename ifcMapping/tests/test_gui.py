@@ -27,7 +27,8 @@ from tests.test_contracts import build_ifc  # noqa: E402
 
 
 def application() -> QtWidgets.QApplication:
-    """Die eine QApplication der Tests, beim ersten Aufruf mit OpenGL-Format und Theme angelegt."""
+    """Die eine QApplication der Tests, beim ersten Aufruf mit OpenGL-Format und dem
+    dunklen Theme angelegt; die gespeicherte Wahl des Benutzers zählt hier nicht."""
     app = QtWidgets.QApplication.instance()
     if app is None:
         fmt = QtGui.QSurfaceFormat()
@@ -35,8 +36,8 @@ def application() -> QtWidgets.QApplication:
         fmt.setProfile(QtGui.QSurfaceFormat.OpenGLContextProfile.CoreProfile)
         QtGui.QSurfaceFormat.setDefaultFormat(fmt)
         app = QtWidgets.QApplication([])
-        from common.theme import apply_dark_theme
-        apply_dark_theme(app)
+        from common.theme import apply_theme
+        apply_theme(app, "dark")
     return app
 
 

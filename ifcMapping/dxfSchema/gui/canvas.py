@@ -2,7 +2,7 @@
 SchemaView: die Zeichnung, eingefärbt nach dem, was die Simulation sagt.  Ein
 Klick auf einen Schalter schaltet ihn um, ein Klick auf irgendetwas wählt es.
 Ein Trenner hat keine Stellung, er wird als die isolierende Strecke
-gezeichnet, die er ist.
+gezeichnet, die er ist.  Ein Wechsel des Themes zeichnet die Szene neu.
 """
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ import math
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
-from common.theme import COLOURS, OPEN_LEVELS, SOURCE_WORDS, STATUS_COLOURS, STATUS_WORDS
+from common.theme import COLOURS, OPEN_LEVELS, SOURCE_WORDS, STATUS_COLOURS, STATUS_WORDS, notifier
 from dxfSchema.model import CLOSED, ROLE_BAY, ROLE_FEED, SUPPLY_ROLES, Schema, role_word
 from dxfSchema.export.outputs import line_end
 from dxfSchema.simulate import simulate
@@ -54,6 +54,13 @@ class SchemaView(QtWidgets.QGraphicsView):
         self.setBackgroundBrush(QtGui.QColor(COLOURS["canvas"]))
         self._user_zoomed = False
         self.selected: tuple[str, str] | None = None
+        self._shown: tuple = (None, False, False)          # was render() zuletzt zeichnete
+        notifier.changed.connect(self._follow_theme)
+
+    def _follow_theme(self, _theme: str) -> None:
+        """Ein anderes Theme: Hintergrund und Szene in seinen Farben."""
+        self.setBackgroundBrush(QtGui.QColor(COLOURS["canvas"]))
+        self.render(*self._shown)
 
     # ── Aufbau ────────────────────────────────────────────────────────────────
 
@@ -61,6 +68,7 @@ class SchemaView(QtWidgets.QGraphicsView):
         """Zeichnet die Szene neu: Leiter, Sammelschienen, Sektoren, Schalter, Trenner.
         show_raw zeigt die Leiter der Zeichnung statt der vereinfachten Darstellung.
         """
+        self._shown = (schema, org_only, show_raw)
         scene = self.scene()
         scene.clear()
         if schema is None:

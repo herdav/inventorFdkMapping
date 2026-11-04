@@ -18,7 +18,7 @@ from app.steps import StepContext
 from app.widgets import Header, StatusLabel
 from app.config.table import MappingTableEditor
 from common.editor import TextFileEditor, json_validator, yaml_validator
-from common.theme import COLOURS
+from common.theme import set_tone
 from common.widgets import muted, open_path
 from ifcSimulation.gui.dialogs import IdsRulesDialog
 from ifcSimulation.gui.idseditor import ids_validator
@@ -193,7 +193,7 @@ class ConfigPage(QtWidgets.QWidget):
         if own:
             base = variants.base_name(self.project, variant)
             self.source_title.setText("Eigene Konfiguration des Projekts")
-            self.source_title.setStyleSheet(f"font-size: 15px; font-weight: 600; color: {COLOURS['accent']};")
+            set_tone(self.source_title, "accent")
             self.source_text.setText(
                 f"Abgeleitet von der Vorgabe {base}, abgelegt unter config/variant/ und mit "
                 f"jedem Arbeitsstand gesichert. Die drei Dateien unten sind hier veränderbar; "
@@ -201,7 +201,7 @@ class ConfigPage(QtWidgets.QWidget):
                 + (f"\n{description}" if description else ""))
         else:
             self.source_title.setText(f"Vorgabe {variant.name}")
-            self.source_title.setStyleSheet("font-size: 15px; font-weight: 600;")
+            set_tone(self.source_title, None)
             self.source_text.setText(
                 f"Unverändert aus variants/{variant.id}/. Die App schreibt dort nie hinein. "
                 f"Um etwas anzupassen, legt „Im Projekt anpassen“ eine Kopie unter config/variant/ "

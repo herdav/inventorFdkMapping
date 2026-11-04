@@ -13,7 +13,7 @@ from PySide6 import QtCore, QtGui, QtWidgets
 
 from app.history import Snapshot
 from app.project import STATUS_WORDS, STEP_SUBTITLES, STEP_TITLES, STEPS
-from common.theme import COLOURS, STATUS_COLOURS
+from common.theme import set_tone, tint
 
 
 class Header(QtWidgets.QWidget):
@@ -47,7 +47,7 @@ class StatusLabel(QtWidgets.QLabel):
     def set(self, text: str, level: str = "muted") -> None:
         """Setzt Text und Farbe der Stufe."""
         self.setText(text)
-        self.setStyleSheet(f"color: {COLOURS.get(level, STATUS_COLOURS.get(level, COLOURS['muted']))};")
+        set_tone(self, level)
 
 
 class TabCloseButton(QtWidgets.QToolButton):
@@ -134,6 +134,7 @@ class StepCard(QtWidgets.QFrame):
         row.setContentsMargins(12, 10, 12, 10)
         row.setSpacing(12)
         self.number = QtWidgets.QLabel(str(number))
+        self.number.setObjectName("stepnumber")
         self.number.setFixedSize(28, 28)
         self.number.setAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
         row.addWidget(self.number)
@@ -143,6 +144,7 @@ class StepCard(QtWidgets.QFrame):
         self.title.setStyleSheet("font-weight: 600;")
         column.addWidget(self.title)
         self.status = QtWidgets.QLabel("offen")
+        self.status.setObjectName("cardstatus")
         self.status.setWordWrap(True)
         column.addWidget(self.status)
         row.addLayout(column, 1)
@@ -151,13 +153,10 @@ class StepCard(QtWidgets.QFrame):
 
     def set_status(self, status: str, summary: str = "") -> None:
         """Färbt Nummer und Statuszeile nach dem Status und zeigt die Zusammenfassung."""
-        colour = STATUS_COLOURS.get(status, COLOURS["muted"])
         word = STATUS_WORDS.get(status, status)
         self.status.setText(word + (f": {summary}" if summary else ""))
-        self.status.setStyleSheet(f"color: {colour}; font-size: 12px;")
-        self.number.setStyleSheet(
-            f"border-radius: 14px; font-weight: 600; color: {COLOURS['window']}; "
-            f"background: {colour};")
+        set_tone(self.status, status)
+        set_tone(self.number, status)
 
     def set_active(self, active: bool) -> None:
         """Hebt die Karte als aktuelle Seite hervor."""
@@ -217,15 +216,15 @@ class ConfigCard(QtWidgets.QFrame):
         self.title.setStyleSheet("font-weight: 600;")
         column.addWidget(self.title)
         self.status = QtWidgets.QLabel("")
+        self.status.setObjectName("cardstatus")
         self.status.setWordWrap(True)
         column.addWidget(self.status)
         self.set_active(False)
 
     def set_text(self, text: str, own: bool) -> None:
         """Zeigt, welche Konfiguration gilt; eine eigene Kopie in der Akzentfarbe."""
-        colour = COLOURS["accent"] if own else COLOURS["muted"]
         self.status.setText(text)
-        self.status.setStyleSheet(f"color: {colour}; font-size: 12px;")
+        set_tone(self.status, "accent" if own else "muted")
 
     def set_active(self, active: bool) -> None:
         """Hebt die Karte als aktuelle Seite hervor."""
@@ -303,7 +302,7 @@ class HistoryPanel(QtWidgets.QWidget):
             item = QtWidgets.QListWidgetItem(text)
             item.setData(QtCore.Qt.ItemDataRole.UserRole, snap)
             if snap.automatic:
-                item.setForeground(QtGui.QColor(COLOURS["muted"]))
+                tint(item, "muted")
             self.list.addItem(item)
         self._update_buttons()
 

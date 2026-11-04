@@ -114,8 +114,16 @@ class SharedModules(unittest.TestCase):
 
     def test_theme_and_widgets_exist(self) -> None:
         from common import editor, theme, widgets
-        for name in ("COLOURS", "STATUS_COLOURS", "apply_dark_theme", "append_log", "make_log_pane"):
+        for name in ("COLOURS", "STATUS_COLOURS", "THEMES", "PALETTES", "current_theme", "apply_theme",
+                     "set_theme", "notifier", "set_tone", "tint", "append_log", "make_log_pane"):
             self.assertTrue(hasattr(theme, name), name)
+        self.assertIsInstance(theme.ThemeNotifier.changed, QtCore.Signal)
+        self.assertEqual(names_of(inspect.signature(theme.apply_theme)), ["app", "name"])
+        self.assertEqual(names_of(inspect.signature(theme.set_theme)), ["name"])
+        self.assertFalse(hasattr(theme, "apply_dark_theme"), "replaced by apply_theme")
+        from common import winframe
+        for name in ("window_attributes", "follow", "style_window", "supported"):
+            self.assertTrue(callable(getattr(winframe, name, None)), name)
         for name in ("heading", "muted", "open_path", "ToggleSwitch", "FlowLayout",
                      "chip", "chips_row", "ScrollDialog", "clear_layout"):
             self.assertTrue(hasattr(widgets, name), name)

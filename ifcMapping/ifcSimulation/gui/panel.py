@@ -25,7 +25,7 @@ from pathlib import Path
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
-from common.theme import COLOURS
+from common.theme import notifier, set_tone
 from common.widgets import heading
 from ifcSimulation.conventions import Conventions
 from ifcSimulation.graph import default_state
@@ -75,6 +75,7 @@ class SimulationPanel(QtWidgets.QWidget):
         self.report_dialog: IdsReportDialog | None = None
         self._build()
         self.draw()
+        notifier.changed.connect(self._follow_theme)
 
     # ── Aufbau ────────────────────────────────────────────────────────────────
 
@@ -148,7 +149,8 @@ class SimulationPanel(QtWidgets.QWidget):
         column.addWidget(self.viewer, 1)
         self.hint = QtWidgets.QLabel("")
         self.hint.setWordWrap(True)
-        self.hint.setStyleSheet(f"color: {COLOURS['warn']}; font-size: 12px;")
+        self.hint.setStyleSheet("font-size: 12px;")
+        set_tone(self.hint, "warn")
         column.addWidget(self.hint)
         self.centre_split.addWidget(box)
         self.dock_box = QtWidgets.QWidget()
@@ -534,6 +536,11 @@ class SimulationPanel(QtWidgets.QWidget):
         self._render_check()
         self._render_selection()
 
+    def _follow_theme(self, _theme: str) -> None:
+        """Ein anderes Theme: Was seine Farben beim Bauen bekommt (Legende, Prüfkarte,
+        Inspektor), wird neu gebaut; die 3D-Ansicht zeichnet sich neu."""
+        self.draw()
+
     def _render_selection(self) -> None:
         """Zeigt das gewählte Element im Inspektor, in der Farbe der aktuellen Linse."""
         if self.index is None or self.sim is None or not self.selected:
@@ -581,5 +588,12 @@ class SimulationPanel(QtWidgets.QWidget):
                 + (f", {r.untested} ungeprüft" if r.untested else ""))
 
     def snapshot(self) -> QtGui.QImage:
-        """Die 3D-Ansicht als Bild."""
-        return self.viewer.snapshot()
+        """Die 3D-Ansicht als Bild, so wie der Bildschirm sie zeigt.  Die Ansicht mischt
+        durchscheinende Teile und das Raster auch in den Alphakanal; als vormultipliziert
+        gelesen fielen sie auf hellem Grund weg oder würden schwarz.  Es zählen darum
+        die Farben, wie sie gezeichnet sind, ohne den Alphakanal."""
+        image = self.viewer.snapshot()
+        if image.format() == QtGui.QImage.Format.Format_ARGB32_Premultiplied:
+            image = image.copy()
+            image.reinterpretAsFormat(QtGui.QImage.Format.Format_RGB32)
+        return image

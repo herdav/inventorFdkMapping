@@ -88,9 +88,9 @@ class ProjectView(QtWidgets.QWidget):
         layout.addWidget(sidebar)
 
         line = QtWidgets.QFrame()
+        line.setObjectName("divider")
         line.setFrameShape(QtWidgets.QFrame.Shape.VLine)
         line.setFixedWidth(1)
-        line.setStyleSheet("background: #3a414d;")
         layout.addWidget(line)
 
         self.stack = QtWidgets.QStackedWidget()

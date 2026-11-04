@@ -13,7 +13,7 @@ from typing import Callable
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
-from common.theme import COLOURS
+from common.theme import set_tone
 
 Validator = Callable[[str], None]        # wirft eine Ausnahme mit deutscher Meldung, wenn der Text nicht taugt
 
@@ -43,7 +43,7 @@ class TextFileEditor(QtWidgets.QWidget):
         layout.addWidget(self.editor, 1)
         row = QtWidgets.QHBoxLayout()
         self.state = QtWidgets.QLabel("")
-        self.state.setObjectName("muted")
+        set_tone(self.state, "muted")
         self.state.setSizePolicy(QtWidgets.QSizePolicy.Policy.Ignored,
                                  QtWidgets.QSizePolicy.Policy.Preferred)
         row.addWidget(self.state, 1)
@@ -131,14 +131,14 @@ class TextFileEditor(QtWidgets.QWidget):
         self.state.setToolTip(str(self.path))
         if self._read_only:
             self.state.setText(self._why or f"{self.path.name}, schreibgeschützt")
-            self.state.setStyleSheet(f"color: {COLOURS['muted']};")
+            set_tone(self.state, "muted")
         elif self.dirty:
             self.state.setText("Geändert, noch nicht gespeichert")
-            self.state.setStyleSheet(f"color: {COLOURS['warn']};")
+            set_tone(self.state, "warn")
         else:
             self.state.setText(self.path.name if self.path.exists()
                                else f"{self.path.name} gibt es noch nicht")
-            self.state.setStyleSheet(f"color: {COLOURS['muted']};")
+            set_tone(self.state, "muted")
 
 
 def yaml_validator(text: str) -> None:

@@ -267,7 +267,7 @@ class FlowDiagram(QtWidgets.QWidget):
         bold = QtGui.QFont(painter.font())
         bold.setBold(True)
         painter.setFont(bold)
-        painter.setPen(QtGui.QColor(COLOURS["window"]))
+        painter.setPen(QtGui.QColor(COLOURS["on_accent"]))
         painter.drawText(badge, int(QtCore.Qt.AlignmentFlag.AlignCenter), str(number))
         painter.setPen(QtGui.QColor(COLOURS["text"]))
         painter.drawText(rect.adjusted(badge.right() - rect.left() + 10, 2, -10, -2),
@@ -276,9 +276,12 @@ class FlowDiagram(QtWidgets.QWidget):
         painter.setFont(QtGui.QFont())
 
     def _hover(self, painter: QtGui.QPainter, rect: QtCore.QRectF) -> None:
-        """Das Feld unter dem Mauszeiger: etwas heller, mit hellem Rand."""
+        """Das Feld unter dem Mauszeiger: ein Schleier und ein Rand in der Textfarbe,
+        im dunklen Theme also heller, im hellen dunkler."""
+        veil = QtGui.QColor(COLOURS["text"])
+        veil.setAlpha(22)
         painter.setPen(QtGui.QPen(QtGui.QColor(COLOURS["text"]), 1.6))
-        painter.setBrush(QtGui.QColor(255, 255, 255, 22))
+        painter.setBrush(veil)
         painter.drawRoundedRect(rect.adjusted(-1, -1, 1, 1), 7, 7)
 
     def _arrow(self, painter: QtGui.QPainter, start: QtCore.QPointF, end: QtCore.QPointF,

@@ -10,7 +10,7 @@ from __future__ import annotations
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from common.graphview import GraphView
-from common.theme import COLOURS, OPEN_LEVELS, SOURCE_WORDS, STATUS_COLOURS, STATUS_WORDS
+from common.theme import OPEN_LEVELS, SOURCE_WORDS, STATUS_WORDS, set_tone, tint
 from dxfSchema.fields import Field
 from dxfSchema.model import ROLE_BAY, ROLE_FEED, ROLE_OUT, SUPPLY_ROLES, Schema, Sector, role_word
 from dxfSchema.status import open_counts, sector_status, separator_status, switch_status
@@ -128,7 +128,7 @@ class LinkPanel(QtWidgets.QTabWidget):
     def _status_item(self, level: str, text: str) -> QtWidgets.QTableWidgetItem:
         """Die Statuszelle in der Farbe ihrer Stufe, offene Punkte fett."""
         item = QtWidgets.QTableWidgetItem(("!  " if level in OPEN_LEVELS else "") + text)
-        item.setForeground(QtGui.QColor(STATUS_COLOURS[level]))
+        tint(item, level)
         item.setToolTip(STATUS_WORDS[level] + "\n" + text)
         if level in OPEN_LEVELS:
             font = item.font()
@@ -176,11 +176,9 @@ class LinkPanel(QtWidgets.QTabWidget):
 
     @staticmethod
     def _colour_by_source(widget, field: Field) -> None:
-        """Färbt ein Eingabeelement nach Herkunft: von Hand, vermutet oder fehlend."""
-        colour = {"edit": COLOURS["accent"], "assumed": COLOURS["warn"],
-                  "missing": COLOURS["missing"]}.get(field.source)
-        if colour:
-            widget.setStyleSheet(f"border-color: {colour}; color: {colour};")
+        """Färbt ein Eingabeelement nach Herkunft: von Hand, vermutet oder fehlend;
+        was die Zeichnung sagt, bleibt ungefärbt."""
+        set_tone(widget, field.source if field.source in ("edit", "assumed", "missing") else None)
 
     def _set_text(self, field: Field, edit: QtWidgets.QLineEdit) -> None:
         """Übernimmt den Text eines Eingabefelds ins Field; leer setzt zurück."""
@@ -217,7 +215,7 @@ class LinkPanel(QtWidgets.QTabWidget):
                 sw.name.edit if sw.name.edited else "", sw.name.org or sw.id,
                 lambda e, f=sw.name: self._set_text(f, e), sw.name))
             bus = QtWidgets.QTableWidgetItem(s.busbar_name(sw))
-            bus.setForeground(QtGui.QColor(COLOURS["muted"]))
+            tint(bus, "muted")
             bus.setToolTip("Die Sammelschiene, an der das Feld haengt; "
                            "die Nummer folgt der Reihenfolge von links")
             t.setItem(row, 1, bus)
@@ -228,14 +226,14 @@ class LinkPanel(QtWidgets.QTabWidget):
                                 lambda v, f=sw.feeds: self._set(f, v), sw.feeds)
             if role in SUPPLY_ROLES:
                 feeds.setEnabled(False)
-                feeds.setStyleSheet("")
+                set_tone(feeds, None)
             t.setCellWidget(row, 3, feeds)
             line = self._line(sw.line.edit if sw.line.edited else "",
                               sw.line.org or ("kein Bauteil" if role in SUPPLY_ROLES else ""),
                               lambda e, f=sw.line: self._set_text(f, e), sw.line)
             if role not in SUPPLY_ROLES:
                 line.setEnabled(False)
-                line.setStyleSheet("")
+                set_tone(line, None)
             t.setCellWidget(row, 4, line)
             t.setItem(row, 5, self._status_item(level, text))
             t.setRowHeight(row, 34)
@@ -292,15 +290,16 @@ class LinkPanel(QtWidgets.QTabWidget):
         self._widths(t, [120, 70, 110, 84, 90])
 
     def _colour_button(self, sec: Sector) -> QtWidgets.QPushButton:
-        """Ein Knopf in der Sektorfarbe, der einen Farbdialog öffnet."""
+        """Ein Knopf in der Sektorfarbe, der einen Farbdialog öffnet.  Die Sektorfarbe
+        gehört zum Schema und steht am Knopf selbst; der Rand (QPushButton#swatch,
+        akzentfarben, wenn von Hand gesetzt) folgt dem Theme."""
         colour = self.schema.sector_colour(sec, self.org_only)
         button = QtWidgets.QPushButton(colour)
-        button.setObjectName("small")
+        button.setObjectName("swatch")
+        button.setProperty("edited", "true" if sec.colour.edited else "false")
         button.setEnabled(not self.org_only)
         button.setToolTip(self._field_tip(sec.colour))
-        border = COLOURS["accent"] if sec.colour.edited else COLOURS["border"]
-        button.setStyleSheet(f"QPushButton {{ background: {colour}; color: #ffffff; "
-                             f"border: 2px solid {border}; padding: 3px 10px; }}")
+        button.setStyleSheet(f"QPushButton {{ background: {colour}; color: #ffffff; }}")
 
         def pick() -> None:
             """Fragt nach einer neuen Farbe und setzt sie."""
@@ -326,11 +325,10 @@ class LinkPanel(QtWidgets.QTabWidget):
             edit.setPlaceholderText(field.org or "nichts")
             edit.setEnabled(not self.org_only)
             edit.setToolTip(self._field_tip(field))
-            edit.setStyleSheet("")
             self._colour_by_source(edit, field)
             edit.blockSignals(False)
             badge.setText(SOURCE_WORDS[field.source])
-            badge.setStyleSheet(f"color: {STATUS_COLOURS.get(field.source, COLOURS['muted'])};")
+            set_tone(badge, field.source)
 
     # ── Auswahl aus der Zeichenfläche ─────────────────────────────────────────
 

@@ -1,0 +1,308 @@
+"""
+Die beiden Themes und der Wechsel zur Laufzeit: Beide Paletten nennen dieselben
+Farben, ein Wechsel schreibt in dieselben dicts, set_theme merkt sich die Wahl
+und meldet sie, und was schon gezeichnet ist, folgt: Berichtszeilen, Labels mit
+einer Stufe, getönte Einträge, die Zeichenfläche und die Texte von Schritt 1,
+der Inspektor von Schritt 3, das Menü «Ansicht».  Die Wahl landet in einer
+INI-Datei der Tests, nie in den Einstellungen des Benutzers.  Die Rahmen unter
+Windows werfen nie einen Fehler, auch ohne DWM.
+
+Wie test_gui auf der offscreen-Plattform von Qt; jeder Test endet im dunklen Theme
+und ohne offene Fenster, denn ein Wechsel poliert jedes Widget neu, auch die
+liegengebliebenen früherer Tests.
+"""
+
+from __future__ import annotations
+
+import os
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+from PySide6 import QtCore, QtGui, QtWidgets  # noqa: E402
+
+from common import theme, winframe  # noqa: E402
+from tests.test_contracts import build_ifc  # noqa: E402
+from tests.test_gui import StubWorkspace, application  # noqa: E402
+
+DARK, LIGHT = theme.PALETTES["dark"], theme.PALETTES["light"]
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
+
+
+def text_colour(widget: QtWidgets.QWidget) -> str:
+    """Die Textfarbe, die das Stylesheet einem Widget gibt."""
+    widget.ensurePolished()
+    return widget.palette().color(widget.foregroundRole()).name()
+
+
+def discard_windows(app: QtWidgets.QApplication) -> None:
+    """Löscht jedes Fenster, das noch da ist, samt seinen Widgets."""
+    for widget in app.topLevelWidgets():
+        widget.deleteLater()
+    QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+
+
+def log_colours(log: QtWidgets.QPlainTextEdit) -> dict[str, str]:
+    """Jede Zeile eines Berichtsbereichs mit ihrer Farbe, ohne Präfix."""
+    out = {}
+    block = log.document().begin()
+    while block.isValid():
+        fragments = block.begin()
+        while not fragments.atEnd():
+            fragment = fragments.fragment()
+            if fragment.text().strip():
+                out[fragment.text().strip(" .!x")] = fragment.charFormat().foreground().color().name()
+            fragments += 1
+        block = block.next()
+    return out
+
+
+class Themes(unittest.TestCase):
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.app = application()
+        discard_windows(cls.app)
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.settings = QtCore.QSettings(str(Path(self.tmp.name) / "settings.ini"),
+                                         QtCore.QSettings.Format.IniFormat)
+        patcher = mock.patch.object(theme, "theme_settings", return_value=self.settings)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        theme.apply_theme(self.app, "dark")
+
+    def tearDown(self) -> None:
+        theme.set_theme("dark")
+        discard_windows(self.app)
+        self.tmp.cleanup()
+
+    def test_both_palettes_name_the_same_colours(self) -> None:
+        self.assertEqual(theme.DEFAULT_THEME, "dark")
+        self.assertEqual(set(theme.THEMES), set(theme.PALETTES))
+        self.assertEqual(set(DARK), set(LIGHT))
+        for name, palette in theme.PALETTES.items():
+            for key, value in palette.items():
+                self.assertTrue(QtGui.QColor(value).isValid(), f"{name}.{key} = {value}")
+        self.assertTrue(set(theme.TEXT_TONES) <= set(DARK))
+        self.assertTrue(set(theme.STATUS_TONES.values()) <= set(DARK))
+
+    def test_a_switch_writes_into_the_same_dicts(self) -> None:
+        from app.flow import COLOURS as imported_early
+        colours, status = theme.COLOURS, theme.STATUS_COLOURS
+        self.assertEqual(theme.apply_theme(self.app, "light"), "light")
+        self.assertIs(theme.COLOURS, colours)
+        self.assertIs(theme.STATUS_COLOURS, status)
+        self.assertIs(imported_early, colours, "an import from before the switch sees the new colours")
+        self.assertEqual(colours, LIGHT)
+        self.assertEqual(status["missing"], LIGHT["missing"])
+        self.assertEqual(status["edit"], LIGHT["accent"])
+        self.assertEqual(theme.current_theme(), "light")
+        roles = QtGui.QPalette.ColorRole
+        self.assertEqual(self.app.palette().color(roles.Window).name(), LIGHT["window"])
+        self.assertEqual(self.app.palette().color(roles.HighlightedText).name(), LIGHT["on_accent"])
+        self.assertIn(LIGHT["accent"], self.app.styleSheet())
+        with self.assertRaises(ValueError):
+            theme.apply_theme(self.app, "pink")
+        self.assertEqual(theme.current_theme(), "light")
+
+    def test_set_theme_saves_the_choice_and_tells_once(self) -> None:
+        heard: list[str] = []
+
+        def hear(name: str) -> None:
+            heard.append(name)
+        theme.notifier.changed.connect(hear)
+        try:
+            theme.set_theme("light")
+            theme.set_theme("light")                    # das geltende noch einmal: nichts
+        finally:
+            theme.notifier.changed.disconnect(hear)
+        self.assertEqual(heard, ["light"])
+        self.assertEqual(self.settings.value("theme"), "light")
+        self.assertEqual(theme.saved_theme(), "light")
+        theme.apply_theme(self.app, "dark")
+        self.assertEqual(theme.apply_theme(self.app), "light", "None takes the saved choice")
+        self.settings.setValue("theme", "purple")
+        self.assertEqual(theme.saved_theme(), "dark", "an unknown value falls back to the default")
+
+    def test_a_deleted_widget_leaves_no_connection(self) -> None:
+        from dxfSchema.gui.canvas import SchemaView
+        signal = QtCore.SIGNAL("changed(QString)")
+        before = theme.notifier.receivers(signal)
+        view = SchemaView()
+        self.assertEqual(theme.notifier.receivers(signal), before + 1)
+        view.deleteLater()
+        QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+        self.assertEqual(theme.notifier.receivers(signal), before, "the connection ends with the widget")
+        theme.set_theme("light")
+
+    def test_a_report_written_dark_turns_light(self) -> None:
+        log = theme.make_log_pane()
+        for level, text in (("step", "geschrieben"), ("note", "beachten"), ("warn", "prüfen"),
+                            ("error", "kaputt"), ("info", "Zeile ohne Stufe")):
+            theme.append_log(log, level, text)
+        theme.append_log(log, "note", "")
+        before = log.toPlainText()
+        self.assertEqual(log_colours(log)["prüfen"], DARK["warn"])
+        theme.set_theme("light")
+        colours = log_colours(log)
+        self.assertEqual(colours, {"geschrieben": LIGHT["step"], "beachten": LIGHT["note"],
+                                   "prüfen": LIGHT["warn"], "kaputt": LIGHT["error"],
+                                   "Zeile ohne Stufe": LIGHT["text"]})
+        self.assertEqual(log.toPlainText(), before, "the text stays as it was")
+        theme.append_log(log, "warn", "danach")
+        self.assertEqual(log_colours(log)["danach"], LIGHT["warn"])
+
+    def test_labels_cards_chips_and_items_follow(self) -> None:
+        from app.startpage import StartPage
+        from app.widgets import ConfigCard, StatusLabel, StepCard
+        from common.widgets import chip
+        from ifcSimulation.gui.logictable import closed_ground
+        status = StatusLabel()
+        status.set("Läuft", "warn")
+        card = StepCard("mapping", 2)
+        card.set_status("done", "erledigt")
+        config = ConfigCard()
+        config.set_text("eigene Konfiguration", own=True)
+        label = chip("required", "step")
+        item = QtWidgets.QListWidgetItem("Testanlage")
+        theme.tint(item, "done")
+        listing = QtWidgets.QListWidget()
+        listing.addItem(item)
+        divider = StartPage(StubWorkspace([])).findChild(QtWidgets.QFrame, "divider")
+        self.assertIsNotNone(divider)
+        window = QtGui.QPalette.ColorRole.Window
+        self.assertEqual([text_colour(status), text_colour(card.status), text_colour(label)],
+                         [DARK["warn"], DARK["step"], DARK["step"]])
+        theme.set_theme("light")
+        self.assertEqual(text_colour(status), LIGHT["warn"])
+        self.assertEqual(text_colour(card.status), LIGHT["step"])
+        self.assertEqual(text_colour(card.number), LIGHT["on_accent"], "the number on its circle")
+        self.assertEqual(card.number.palette().color(window).name(), LIGHT["step"])
+        self.assertEqual(text_colour(config.status), LIGHT["accent"])
+        self.assertEqual(text_colour(label), LIGHT["step"])
+        self.assertEqual(item.foreground().color().name(), LIGHT["step"])
+        divider.ensurePolished()
+        self.assertEqual(divider.palette().color(window).name(), LIGHT["border"])
+        self.assertLess(closed_ground().lightness(), QtGui.QColor(LIGHT["surface"]).lightness(),
+                        "a closed switch stands out from the white table")
+
+    def test_step_one_redraws_its_drawing_and_texts(self) -> None:
+        from dxfSchema.gui.panel import SchemaPanel
+        panel = SchemaPanel()
+        self.assertTrue(panel.load(FIXTURES / "testanlage.dxf", FIXTURES / "testanlage.edits.json"))
+
+        def label_colours() -> set[str]:
+            return {item.brush().color().name() for item in panel.view.scene().items()
+                    if isinstance(item, QtWidgets.QGraphicsSimpleTextItem)}
+        self.assertIn(DARK["muted"], label_colours())
+        theme.set_theme("light")
+        self.assertEqual(panel.view.backgroundBrush().color().name(), LIGHT["canvas"])
+        colours = label_colours()
+        self.assertIn(LIGHT["muted"], colours)
+        self.assertNotIn(DARK["muted"], colours)
+        self.assertNotIn(DARK["text"], colours)
+        self.assertIn(LIGHT["missing"], panel.legend.text())
+        self.assertNotIn(DARK["missing"], panel.legend.text())
+        self.assertNotIn(DARK["step"], panel.sim_label.text())
+        matrix = panel.panel.graph.matrix
+        lit = [matrix.item(r, c) for r in range(matrix.rowCount()) for c in range(matrix.columnCount())
+               if matrix.item(r, c).text() == "1"]
+        self.assertTrue(lit)
+        fill = lit[0].background().color()
+        self.assertEqual((fill.name(), fill.alpha()), (LIGHT["accent"], 110))
+
+    def test_step_three_rebuilds_inspector_and_tree(self) -> None:
+        from ifcSimulation.gui.panel import SimulationPanel
+        with tempfile.TemporaryDirectory() as folder:
+            ifc = Path(folder) / "mini_fdk.ifc"
+            build_ifc(ifc)
+            panel = SimulationPanel()
+            self.assertTrue(panel.load_ifc(ifc))
+        switch = panel.index.by_name["S_1"]["gid"]
+        panel.select(switch)
+        self.assertIn(DARK["muted"], panel.inspector.label.text())
+        theme.set_theme("light")
+        html = panel.inspector.label.text()
+        self.assertIn(LIGHT["muted"], html)
+        self.assertNotIn(DARK["muted"], html)
+        item = panel.tree._items[switch][0]
+        self.assertEqual(item.foreground(1).color().name(), LIGHT["muted"])
+        self.assertEqual(text_colour(panel.hint), LIGHT["warn"])
+
+    def test_the_view_menu_switches_and_shows_the_theme(self) -> None:
+        from app.window import MainWindow
+        window = MainWindow(StubWorkspace([]))
+        menus = [action.text() for action in window.menuBar().actions()]
+        self.assertEqual(menus[:2], ["&Projekt", "&Ansicht"])
+        self.assertLess(menus.index("&Ansicht"), menus.index("&Hilfe"))
+        actions = window.theme_actions
+        self.assertEqual({name: a.text() for name, a in actions.items()},
+                         {"dark": "&Dunkel", "light": "&Hell"})
+        self.assertTrue(actions["dark"].isChecked())
+        actions["light"].trigger()
+        self.assertEqual(theme.current_theme(), "light")
+        self.assertEqual([actions["dark"].isChecked(), actions["light"].isChecked()], [False, True])
+        self.assertEqual(self.settings.value("theme"), "light")
+        theme.set_theme("dark")                         # von anderswo gewechselt: das Menü folgt
+        self.assertTrue(actions["dark"].isChecked())
+
+
+class WindowFrames(unittest.TestCase):
+    """common.winframe ohne echtes Fenster und ohne DWM."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.app = application()
+
+    def test_without_dwm_nothing_raises(self) -> None:
+        widget = QtWidgets.QWidget()
+        winframe._setter.cache_clear()
+        try:
+            with mock.patch.object(winframe.ctypes, "WinDLL", side_effect=OSError("no dwmapi"), create=True):
+                self.assertIsNone(winframe._setter())
+                self.assertFalse(winframe.supported(self.app))
+                self.assertFalse(winframe.style_window(widget, True))
+                winframe.follow(self.app, False)
+        finally:
+            winframe._setter.cache_clear()
+
+        def failing(*_args):
+            raise OSError("DWM is not running")
+        with mock.patch.object(winframe, "_setter", return_value=failing):
+            self.assertFalse(winframe.style_window(widget, False))
+        with mock.patch.object(winframe, "_setter", return_value=lambda *_args: -2147467259):  # E_FAIL
+            self.assertFalse(winframe.style_window(widget, False))
+
+    def test_the_filter_frames_windows_as_they_show(self) -> None:
+        dark_mode = winframe.DWMWA_USE_IMMERSIVE_DARK_MODE
+        self.assertEqual(dark_mode, 20)
+        self.assertEqual((winframe.window_attributes(True)[dark_mode],
+                          winframe.window_attributes(False)[dark_mode]), (1, 0))
+        calls: list[tuple[int, int]] = []
+
+        def record(_hwnd, attribute, data, _size) -> int:
+            calls.append((attribute, data._obj.value))
+            return 0
+        top = QtWidgets.QWidget()
+        child = QtWidgets.QWidget(top)
+        with mock.patch.object(winframe, "_setter", return_value=record):
+            frame = winframe._ShowFilter(self.app, dark=True)
+            self.assertFalse(frame.eventFilter(top, QtGui.QShowEvent()), "the event goes on")
+            frame.eventFilter(child, QtGui.QShowEvent())                       # kein Fenster
+            frame.eventFilter(top, QtCore.QEvent(QtCore.QEvent.Type.Resize))   # kein Show
+            frame.dark = False
+            frame.eventFilter(top, QtGui.QShowEvent())
+            frame.deleteLater()
+        self.assertEqual([value for attribute, value in calls if attribute == dark_mode], [1, 0])
+        self.assertEqual(len(calls), 2 * len(winframe.window_attributes(True)),
+                         "every attribute, once per window that shows, and only for windows")
+        self.assertFalse(winframe.supported(self.app), "offscreen has no window frames")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -11,7 +11,7 @@ from __future__ import annotations
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from common.graph import LEVELS, NETWORK_WORDS, SINGULAR, Adjacency, Edge, adjacency_of, networks_of
-from common.theme import COLOURS
+from common.theme import COLOURS, tint
 from common.widgets import ToggleSwitch
 
 ALL_NETWORKS = "*"
@@ -225,10 +225,6 @@ class GraphView(QtWidgets.QWidget):
         self.matrix.setColumnCount(n)
         self.matrix.setHorizontalHeaderLabels(adj.nodes)
         self.matrix.setVerticalHeaderLabels(adj.nodes)
-        lit = QtGui.QColor(COLOURS["accent"])
-        lit.setAlpha(110)
-        diagonal = QtGui.QColor(COLOURS["raised"])
-        muted = QtGui.QColor(COLOURS["muted"])
         relation = "speist" if adj.directed else "verbunden mit"
         for i, cells in enumerate(adj.matrix()):
             for j, value in enumerate(cells):
@@ -236,10 +232,8 @@ class GraphView(QtWidgets.QWidget):
                 item.setTextAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
                 item.setToolTip(f"{adj.nodes[i]} {relation} {adj.nodes[j]}: {'ja' if value else 'nein'}")
                 if value:
-                    item.setBackground(lit)
+                    tint(item, background="accent", alpha=110)
                 else:
-                    item.setForeground(muted)
-                    if i == j:
-                        item.setBackground(diagonal)
+                    tint(item, "muted", "raised" if i == j else None)
                 self.matrix.setItem(i, j, item)
         self.matrix.updateGeometries()

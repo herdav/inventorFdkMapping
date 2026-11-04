@@ -4,7 +4,8 @@ Typen mit ihren Vorkommen, jedes mit einem Status; die Namen, die plant.yaml
 verwendet, das Modell aber nicht hat; ein Filter, ein Schalter, der nur zeigt,
 was Aufmerksamkeit braucht, und ein Detailbereich für die gewählte Zeile.  Das
 IFC wird pro Dateistand einmal gelesen und behalten; plant.yaml und
-mapping.csv sind billig und werden bei jedem Auffrischen neu gelesen.
+mapping.csv sind billig und werden bei jedem Auffrischen neu gelesen.  Die
+Farben der Stufen kommen aus dem geltenden Theme, auch nach einem Wechsel.
 """
 
 from __future__ import annotations
@@ -13,14 +14,13 @@ from pathlib import Path
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
-from common.theme import COLOURS
+from common.theme import notifier, tint, tone_colour
 from fdkMapping.config import load_mapping, load_plant
 from fdkMapping.conventions import Conventions
 from fdkMapping.ifc import open_ifc
 from fdkMapping.inventory import ERROR, NOTE, OK, WARN, Inventory, inventory_of
 
-LEVEL_COLOUR = {OK: COLOURS["step"], NOTE: COLOURS["muted"], WARN: COLOURS["warn"],
-                ERROR: COLOURS["error"]}
+LEVEL_TONE = {OK: "step", NOTE: "muted", WARN: "warn", ERROR: "error"}      # Stufe -> Farbe im Theme
 LEVEL_WORD = {OK: "", NOTE: "Hinweis", WARN: "prüfen", ERROR: "Fehler"}
 KIND, LEVEL, DETAIL = (QtCore.Qt.ItemDataRole.UserRole, QtCore.Qt.ItemDataRole.UserRole + 1,
                        QtCore.Qt.ItemDataRole.UserRole + 2)
@@ -46,7 +46,9 @@ class ModelTree(QtWidgets.QWidget):
         self.inventory: Inventory | None = None
         self._ifc: tuple[tuple, object] | None = None     # (Stempel, ifcopenshell-Datei)
         self._shown: tuple | None = None                  # Stempel, aus denen der Baum gebaut wurde
+        self._problems: list[str] = []                    # was die Zusammenfassung zusätzlich nennt
         self._build()
+        notifier.changed.connect(self._follow_theme)
 
     # ── Aufbau ────────────────────────────────────────────────────────────────
 
@@ -201,6 +203,7 @@ class ModelTree(QtWidgets.QWidget):
         fehlenden Namen aus plant.yaml.
         """
         inv = self.inventory
+        self._problems = list(problems)
         self.tree.clear()
         self.detail.setText("")
         if inv is None:
@@ -211,7 +214,7 @@ class ModelTree(QtWidgets.QWidget):
                 self._status_text(group.status, group.text), ""])
             item.setData(0, KIND, "type")
             item.setData(0, LEVEL, group.status)
-            item.setData(0, DETAIL, self._type_detail(group))
+            item.setData(0, DETAIL, lambda g=group: self._type_detail(g))
             self._paint(item, group.status)
             font = item.font(0)
             font.setBold(True)
@@ -223,10 +226,10 @@ class ModelTree(QtWidgets.QWidget):
                     self._status_text(occ.status, occ.text), occ.gid])
                 child.setData(0, KIND, "occurrence")
                 child.setData(0, LEVEL, occ.status)
-                child.setData(0, DETAIL, self._occurrence_detail(group, occ))
+                child.setData(0, DETAIL, lambda g=group, o=occ: self._occurrence_detail(g, o))
                 child.setToolTip(0, occ.full_name)
-                child.setForeground(1, QtGui.QColor(COLOURS["muted"]))
-                child.setForeground(3, QtGui.QColor(COLOURS["muted"]))
+                tint(child, "muted", column=1)
+                tint(child, "muted", column=3)
                 self._paint(child, occ.status)
                 item.addChild(child)
             self.tree.addTopLevelItem(item)
@@ -267,8 +270,7 @@ class ModelTree(QtWidgets.QWidget):
     @staticmethod
     def _paint(item: QtWidgets.QTreeWidgetItem, level: str) -> None:
         """Färbt die Statusspalte nach Stufe, Warnungen und Fehler fett."""
-        colour = QtGui.QColor(LEVEL_COLOUR.get(level, COLOURS["muted"]))
-        item.setForeground(2, colour)
+        tint(item, LEVEL_TONE.get(level, "muted"), column=2)
         if level in (WARN, ERROR):
             font = item.font(2)
             font.setBold(True)
@@ -302,7 +304,7 @@ class ModelTree(QtWidgets.QWidget):
     @staticmethod
     def _span(level: str, text: str) -> str:
         """Ein Text in der Farbe einer Stufe, als HTML."""
-        return f'<span style="color:{LEVEL_COLOUR[level]}">{text}</span>'
+        return f'<span style="color:{tone_colour(LEVEL_TONE[level])}">{text}</span>'
 
     # ── Details ───────────────────────────────────────────────────────────────
 
@@ -334,9 +336,18 @@ class ModelTree(QtWidgets.QWidget):
         return "<br>".join(lines)
 
     def _on_selection(self) -> None:
-        """Zeigt den Detailtext der gewählten Zeile."""
+        """Zeigt den Detailtext der gewählten Zeile.  Typen und Vorkommnisse tragen
+        dafür eine Funktion, die ihn baut, so hat er die Farben des geltenden Themes."""
         items = self.tree.selectedItems()
-        self.detail.setText(items[0].data(0, DETAIL) or "" if items else "")
+        detail = items[0].data(0, DETAIL) if items else None
+        self.detail.setText(detail() if callable(detail) else detail or "")
+
+    def _follow_theme(self, _theme: str) -> None:
+        """Ein anderes Theme: Zusammenfassung und Detailtext neu, ihre Farben stehen
+        im HTML; die Einträge des Baums färbt das Theme selbst um."""
+        if self.inventory is not None:
+            self._summarise(self._problems)
+        self._on_selection()
 
     # ── Filter ────────────────────────────────────────────────────────────────
 

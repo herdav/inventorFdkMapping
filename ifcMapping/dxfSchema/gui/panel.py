@@ -13,7 +13,7 @@ from pathlib import Path
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from common.report import Report
-from common.theme import COLOURS, append_log, make_log_pane
+from common.theme import COLOURS, append_log, make_log_pane, notifier
 from dxfSchema.checks import check
 from dxfSchema.conventions import Conventions
 from dxfSchema.edits import collect_edits, edits_path_for, replace_edits, save_edits
@@ -24,6 +24,16 @@ from dxfSchema.modelcheck import attach_model
 from dxfSchema.pipeline import load_schema
 from dxfSchema.simulate import reset_states, set_all_states, simulate
 from dxfSchema.status import open_items
+
+
+def legend_text() -> str:
+    """Die Legende unter der Zeichnung, in den Farben des geltenden Themes."""
+    return (f'<span style="color:{COLOURS["dead"]}">━━</span> spannungsfrei &nbsp; '
+            f'<span style="color:{COLOURS["feed"]}">━━</span> Einspeisung &nbsp; '
+            f'<span style="color:{COLOURS["accent"]}">┅┅</span> manuell gesetzt &nbsp; '
+            f'<span style="color:{COLOURS["missing"]}">?</span> Verknüpfung offen &nbsp; '
+            f'<span style="color:{COLOURS["error"]}">≠</span> Name nicht im Modell &nbsp; '
+            f'<span style="color:{COLOURS["warn"]}">vermutet</span> vom Skript angenommen')
 
 
 class EditHistory:
@@ -72,6 +82,7 @@ class SchemaPanel(QtWidgets.QWidget):
         self.history = EditHistory()
         self._last_edits: dict | None = None
         self._build()
+        notifier.changed.connect(self._follow_theme)
 
     # ── Aufbau ────────────────────────────────────────────────────────────────
 
@@ -144,16 +155,10 @@ class SchemaPanel(QtWidgets.QWidget):
             button.clicked.connect(handler)
             states.addWidget(button)
         column.addLayout(states)
-        legend = QtWidgets.QLabel(
-            f'<span style="color:{COLOURS["dead"]}">━━</span> spannungsfrei &nbsp; '
-            f'<span style="color:{COLOURS["feed"]}">━━</span> Einspeisung &nbsp; '
-            f'<span style="color:{COLOURS["accent"]}">┅┅</span> manuell gesetzt &nbsp; '
-            f'<span style="color:{COLOURS["missing"]}">?</span> Verknüpfung offen &nbsp; '
-            f'<span style="color:{COLOURS["error"]}">≠</span> Name nicht im Modell &nbsp; '
-            f'<span style="color:{COLOURS["warn"]}">vermutet</span> vom Skript angenommen')
-        legend.setObjectName("muted")
-        legend.setWordWrap(True)
-        column.addWidget(legend)
+        self.legend = QtWidgets.QLabel(legend_text())
+        self.legend.setObjectName("muted")
+        self.legend.setWordWrap(True)
+        column.addWidget(self.legend)
         return box
 
     def _links_box(self) -> QtWidgets.QGroupBox:
@@ -318,24 +323,36 @@ class SchemaPanel(QtWidgets.QWidget):
 
     def _update_status(self) -> None:
         """Die Zeile mit den offenen Punkten und die Statusmeldung nach aussen."""
+        pending = self.open_items()
+        self._update_open_label(pending)
         if self.schema is None:
-            self.open_label.setText("")
             self.status.emit("Bereit", "muted")
             return
-        pending = open_items(self.schema)
-        edits = self.schema.has_edits()
+        unsaved = ", ungespeicherte Setzungen" if self.dirty else ""
         if pending:
+            self.status.emit(f"{len(pending)} offene Verknüpfungen{unsaved}", "missing")
+        else:
+            self.status.emit(f"Vollständig verknüpft{unsaved}", "step")
+
+    def _update_open_label(self, pending: list[str]) -> None:
+        """Die Zeile mit den offenen Punkten unter den Verknüpfungen."""
+        if self.schema is None:
+            self.open_label.setText("")
+        elif pending:
             self.open_label.setText(
                 f'<span style="color:{COLOURS["missing"]}"><b>{len(pending)} offen:</b></span> '
                 + ", ".join(pending))
-            self.status.emit(f"{len(pending)} offene Verknüpfungen"
-                             + (", ungespeicherte Setzungen" if self.dirty else ""), "missing")
         else:
             self.open_label.setText(
                 f'<span style="color:{COLOURS["step"]}">Alle Verknüpfungen gesetzt.</span>'
-                + (" Manuelle Setzungen sind blau markiert." if edits else ""))
-            self.status.emit("Vollständig verknüpft"
-                             + (", ungespeicherte Setzungen" if self.dirty else ""), "step")
+                + (" Manuelle Setzungen sind blau markiert." if self.schema.has_edits() else ""))
+
+    def _follow_theme(self, _theme: str) -> None:
+        """Ein anderes Theme: die Texte, deren Farben im HTML stehen, neu setzen; die
+        Zeichenfläche folgt von selbst."""
+        self.legend.setText(legend_text())
+        self._update_sim_label()
+        self._update_open_label(self.open_items())
 
     # ── Bedienung ─────────────────────────────────────────────────────────────
 

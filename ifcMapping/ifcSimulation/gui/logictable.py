@@ -4,7 +4,7 @@ Kombination, mit dem, was die Simulation daraus für jeden Sektor macht.  Eine
 hier gewählte Zeile wird im Panel eingestellt; bewegt sich ein Schalter im
 Panel, folgt die Tabelle, so ist die markierte Zeile immer der Zustand am
 Bildschirm.  Eine 1 fällt auf: ein Sektor unter Spannung auf einem hellen Ton
-seiner Farbe, ein geschlossener Schalter fett auf hellerem Grund.
+seiner Farbe, ein geschlossener Schalter fett auf einem abgehobenen Grund.
 
 LogicTable ist das Widget; das Panel setzt es unter die 3D-Ansicht oder in ein
 eigenes LogicTableWindow und verschiebt es auf Wunsch zwischen beiden.
@@ -24,7 +24,12 @@ from ifcSimulation.simulate import LIVE, combinations, row_of, simulate
 DEFAULT_MARK = "Grundstellung"
 Role = QtCore.Qt.ItemDataRole
 SHADE = 0.45               # wie weit die Farbe eines Sektors unter Spannung Richtung Weiss aufgehellt wird
-CLOSED_GROUND = blend(COLOURS["surface"], COLOURS["text"], 0.16)
+
+
+def closed_ground() -> QtGui.QColor:
+    """Der Grund eines geschlossenen Schalters: die Fläche ein Stück zur Textfarbe
+    hin, im dunklen Theme heller, im hellen dunkler."""
+    return blend(COLOURS["surface"], COLOURS["text"], 0.16)
 
 
 class LogicTableModel(QtCore.QAbstractTableModel):
@@ -113,9 +118,9 @@ class LogicTableModel(QtCore.QAbstractTableModel):
         if role == Role.ForegroundRole:
             if not on:
                 return QtGui.QColor(COLOURS["muted"])
-            return QtGui.QColor(COLOURS["window"] if kind == "sector" else COLOURS["text"])
+            return QtGui.QColor(COLOURS["ink"] if kind == "sector" else COLOURS["text"])
         if role == Role.BackgroundRole and on:
-            return self.sector_ground(i) if kind == "sector" else CLOSED_GROUND
+            return self.sector_ground(i) if kind == "sector" else closed_ground()
         if role == Role.FontRole and on:
             return self._bold
         return None

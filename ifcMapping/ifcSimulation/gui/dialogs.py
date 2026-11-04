@@ -9,7 +9,7 @@ from pathlib import Path
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
-from common.theme import COLOURS
+from common.theme import COLOURS, notifier, set_tone, tint
 from common.widgets import ScrollDialog, chip, chips_row, muted
 from ifcSimulation.ids import Ids, IdsResult, describe_facet
 
@@ -22,7 +22,8 @@ def word(text: str) -> QtWidgets.QLabel:
     label.setObjectName("muted")
     return label
 MARK = {"pass": "✓", "fail": "✗", "untested": "?"}
-MARK_COLOUR = {"pass": COLOURS["step"], "fail": COLOURS["error"], "untested": COLOURS["warn"]}
+MARK_TONE = {"pass": "step", "fail": "error", "untested": "warn"}
+CARDINALITY_TONE = {"required": "step", "prohibited": "error"}      # optional ist gedämpft
 
 
 class IdsRulesDialog(ScrollDialog):
@@ -31,29 +32,41 @@ class IdsRulesDialog(ScrollDialog):
 
     def __init__(self, parent, ids: Ids, on_run, on_open=None) -> None:
         super().__init__(parent, ids.title, ids.description or "")
+        # Einmal gezeigt, danach weg, mitsamt der Verbindung zum Theme
+        self.setAttribute(QtCore.Qt.WidgetAttribute.WA_DeleteOnClose)
         meta = [("Version", ids.version), ("Datum", ids.date), ("Autor", ids.author),
                 ("Zweck", ids.purpose), ("Meilenstein", ids.milestone),
                 ("IFC", ", ".join(ids.ifc_versions) if ids.ifc_versions else None),
                 ("Regeln", str(len(ids.specs)))]
         line = "   ".join(f"{k}: {v}" for k, v in meta if v)
         self.body_layout.addWidget(muted(line))
-        legend = muted(
-            "Lesart: Applicability nennt die Objekte, auf die eine Regel zutrifft, Requirements, "
-            "was an ihnen stimmen muss. Ein Kästchen ist ein erlaubter Wert, „eines von“ eine "
-            "Auswahl, Pattern ein regulärer Ausdruck, „ist gesetzt“ verlangt nur, dass der Wert "
-            f"da ist. <span style='color:{COLOURS['step']}'>required</span> muss so vorhanden sein, "
-            f"<span style='color:{COLOURS['error']}'>prohibited</span> darf nicht vorhanden sein, "
-            f"<span style='color:{COLOURS['muted']}'>optional</span> gilt, wenn der Wert da ist.")
-        legend.setTextFormat(QtCore.Qt.TextFormat.RichText)
-        self.body_layout.addWidget(legend)
+        self.legend = muted("")
+        self.legend.setTextFormat(QtCore.Qt.TextFormat.RichText)
+        self.body_layout.addWidget(self.legend)
+        self.titles: list[tuple[QtWidgets.QLabel, int, str]] = []      # Label, Nummer, Name
         for i, spec in enumerate(ids.specs, 1):
             self.body_layout.addWidget(self._rule_card(i, spec))
+        self._render_texts()
+        notifier.changed.connect(self._render_texts)
         self.finish_body()
         self.add_footer_button("Schliessen", self.reject)
         if on_open is not None:
             self.add_footer_button("IDS öffnen", lambda: (self.accept(), on_open()))
         if on_run is not None:
             self.add_footer_button("Prüfung starten", lambda: (self.accept(), on_run()), primary=True)
+
+    def _render_texts(self, _theme: str = "") -> None:
+        """Die Legende und die Titel der Regeln; ihre Farben stehen im HTML, darum
+        nach einem Wechsel des Themes neu gesetzt."""
+        self.legend.setText(
+            "Lesart: Applicability nennt die Objekte, auf die eine Regel zutrifft, Requirements, "
+            "was an ihnen stimmen muss. Ein Kästchen ist ein erlaubter Wert, „eines von“ eine "
+            "Auswahl, Pattern ein regulärer Ausdruck, „ist gesetzt“ verlangt nur, dass der Wert "
+            f"da ist. <span style='color:{COLOURS['step']}'>required</span> muss so vorhanden sein, "
+            f"<span style='color:{COLOURS['error']}'>prohibited</span> darf nicht vorhanden sein, "
+            f"<span style='color:{COLOURS['muted']}'>optional</span> gilt, wenn der Wert da ist.")
+        for label, number, name in self.titles:
+            label.setText(f"<span style='color:{COLOURS['muted']}'>{number}</span>&nbsp;&nbsp;<b>{name}</b>")
 
     def _rule_card(self, number: int, spec) -> QtWidgets.QFrame:
         """Eine Karte pro Regel: Nummer, Name, Beschreibung, darunter Applicability und
@@ -64,8 +77,8 @@ class IdsRulesDialog(ScrollDialog):
         column = QtWidgets.QVBoxLayout(card)
         column.setContentsMargins(14, 12, 14, 12)
         column.setSpacing(6)
-        title = QtWidgets.QLabel(f"<span style='color:{COLOURS['muted']}'>{number}</span>"
-                                 f"&nbsp;&nbsp;<b>{spec.name}</b>")
+        title = QtWidgets.QLabel("")
+        self.titles.append((title, number, spec.name))
         column.addWidget(title)
         if spec.description:
             column.addWidget(muted(spec.description))
@@ -131,15 +144,15 @@ class IdsRulesDialog(ScrollDialog):
         for entry in entries:
             d = describe_facet(entry.facet)
             subject = QtWidgets.QLabel(d["subject"])
-            subject.setStyleSheet("font-weight: 500;"
-                                  + (f" color: {COLOURS['warn']};" if d["type"] == "broken" else ""))
+            subject.setStyleSheet("font-weight: 500;")
+            if d["type"] == "broken":
+                set_tone(subject, "warn")
             row = QtWidgets.QHBoxLayout()
             row.setContentsMargins(0, 0, 0, 0)
             row.addWidget(subject, 1)
             if with_cardinality and entry.cardinality:
-                colour = {"required": COLOURS["step"],
-                          "prohibited": COLOURS["error"]}.get(entry.cardinality, COLOURS["muted"])
-                row.addWidget(chip(CARDINALITY[entry.cardinality], colour))
+                row.addWidget(chip(CARDINALITY[entry.cardinality],
+                                   CARDINALITY_TONE.get(entry.cardinality, "muted")))
             column.addLayout(row)
             column.addWidget(chips_row(self._constraint_parts(entry.facet, d)))
             if entry.instructions:
@@ -155,12 +168,12 @@ class IdsReportDialog(ScrollDialog):
 
     def __init__(self, parent, result: IdsResult, model_name: str, on_select) -> None:
         super().__init__(parent, "Prüfbericht", f"{result.title}, geprüft an {model_name}")
-        summary = [chip(f"{result.passed} erfüllt", COLOURS["step"])]
+        summary = [chip(f"{result.passed} erfüllt", "step")]
         if result.failed:
-            summary.append(chip(f"{result.failed} verletzt", COLOURS["error"]))
+            summary.append(chip(f"{result.failed} verletzt", "error"))
         if result.untested:
-            summary.append(chip(f"{result.untested} ungeprüft", COLOURS["warn"]))
-        summary.append(chip(f"{result.total} Regeln, {result.entities} Objekte", COLOURS["muted"]))
+            summary.append(chip(f"{result.untested} ungeprüft", "warn"))
+        summary.append(chip(f"{result.total} Regeln, {result.entities} Objekte", "muted"))
         self.body_layout.addWidget(chips_row(summary))
         tree = QtWidgets.QTreeWidget()
         tree.setHeaderLabels(["Regel", "Ergebnis"])
@@ -170,15 +183,15 @@ class IdsReportDialog(ScrollDialog):
         for spec in result.specs:
             counts = "ungeprüft" if spec.status == "untested" else f"{spec.passed} von {spec.applicable}"
             item = QtWidgets.QTreeWidgetItem([f"{MARK[spec.status]}  {spec.name}", counts])
-            item.setForeground(0, QtGui.QColor(MARK_COLOUR[spec.status]))
+            tint(item, MARK_TONE[spec.status], column=0)
             if spec.note:
                 note = QtWidgets.QTreeWidgetItem([spec.note, ""])
-                note.setForeground(0, QtGui.QColor(COLOURS["muted"]))
+                tint(note, "muted", column=0)
                 item.addChild(note)
             for bad in spec.failures:
                 child = QtWidgets.QTreeWidgetItem([f"{bad['name']}: {bad['reason']}", ""])
                 child.setData(0, QtCore.Qt.ItemDataRole.UserRole, bad["gid"])
-                child.setForeground(0, QtGui.QColor(COLOURS["text"]))
+                tint(child, "text", column=0)
                 item.addChild(child)
             tree.addTopLevelItem(item)
             item.setExpanded(spec.status != "pass")

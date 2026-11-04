@@ -12,7 +12,7 @@ from pathlib import Path
 
 from PySide6 import QtGui, QtWidgets
 
-from common.theme import COLOURS, apply_dark_theme
+from common.theme import apply_theme, set_tone
 from common.variant import VARIANTS_DIR, default_variant
 from ifcSimulation.conventions import Conventions
 from ifcSimulation.gui.dialogs import save_image_dialog
@@ -124,7 +124,7 @@ class MainWindow(QtWidgets.QMainWindow):
         """Statuszeile und die Knöpfe für Prüfbericht und Bild."""
         row = QtWidgets.QHBoxLayout()
         self.status = QtWidgets.QLabel("Bereit")
-        self.status.setObjectName("muted")
+        set_tone(self.status, "muted")
         self.status.setWordWrap(True)
         row.addWidget(self.status, 1)
         self.report_button = QtWidgets.QPushButton("Prüfbericht speichern …")
@@ -243,7 +243,7 @@ class MainWindow(QtWidgets.QMainWindow):
     def _set_status(self, text: str, level: str) -> None:
         """Zeigt eine Statuszeile in der Farbe der Stufe und führt den Fenstertitel nach."""
         self.status.setText(text)
-        self.status.setStyleSheet(f"color: {COLOURS.get(level, COLOURS['muted'])};")
+        set_tone(self.status, level)
         self.setWindowTitle(f"ifcSimulation: {self.panel.source_name}" if self.panel.source_name
                             else "ifcSimulation: Schaltsimulation")
 
@@ -286,7 +286,7 @@ def main() -> int:
     QtGui.QSurfaceFormat.setDefaultFormat(fmt)
     app = QtWidgets.QApplication(sys.argv)
     app.setApplicationName("ifcSimulation")
-    apply_dark_theme(app)
+    apply_theme(app)                     # die Wahl aus der App, sonst Dunkel
     preset = Path(sys.argv[1]) if len(sys.argv) > 1 else None
     window = MainWindow(preset)
     window.show()

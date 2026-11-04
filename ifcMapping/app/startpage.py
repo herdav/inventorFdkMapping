@@ -8,13 +8,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6 import QtCore, QtGui, QtWidgets
+from PySide6 import QtCore, QtWidgets
 
 from app.flow import FlowDiagram
 from app.project import PROJECTS_DIR, STATUS_WORDS, STEPS, Project
 from app.widgets import Header
 from app.workspace import Workspace
-from common.theme import COLOURS, STATUS_COLOURS
+from common.theme import tint
 from common.widgets import heading, muted
 
 
@@ -55,8 +55,8 @@ class StartPage(QtWidgets.QWidget):
         layout.addWidget(top)
 
         line = QtWidgets.QFrame()
+        line.setObjectName("divider")
         line.setFixedHeight(1)
-        line.setStyleSheet(f"background: {COLOURS['border']};")
         layout.addWidget(line)
 
         bottom = QtWidgets.QFrame()
@@ -123,8 +123,7 @@ class StartPage(QtWidgets.QWidget):
             item.setText(f"{project.name}\n{states} · {config} · {short_path(Path(folder))}")
             item.setToolTip(f"{folder}\nzuletzt geändert {project.modified}")
             done = sum(1 for s in STEPS if project.status_of(s) == "done")
-            colour = STATUS_COLOURS["done"] if done == len(STEPS) else COLOURS["text"]
-            item.setForeground(QtGui.QColor(colour))
+            tint(item, "done" if done == len(STEPS) else "text")
             self.list.addItem(item)
         self._update_buttons()
 

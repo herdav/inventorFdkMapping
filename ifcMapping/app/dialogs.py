@@ -5,11 +5,11 @@ Stand und welche Stände das Aufräumen löscht.
 
 from __future__ import annotations
 
-from PySide6 import QtCore, QtGui, QtWidgets
+from PySide6 import QtCore, QtWidgets
 
 from app.history import KEEP_AUTOMATIC, Snapshot, cleanup_candidates, snapshot_size
 from app.project import PROJECTS_DIR, slug
-from common.theme import COLOURS
+from common.theme import tint
 from app.widgets import PathRow
 from common.variant import Variant
 from common.widgets import muted
@@ -204,7 +204,7 @@ class CleanupSnapshotsDialog(QtWidgets.QDialog):
             item.setFlags(item.flags() | QtCore.Qt.ItemFlag.ItemIsUserCheckable)
             item.setCheckState(QtCore.Qt.CheckState.Unchecked)
             if snapshot.automatic:
-                item.setForeground(QtGui.QColor(COLOURS["muted"]))
+                tint(item, "muted")
             self.list.addItem(item)
         self.suggest()
         self.list.itemChanged.connect(lambda _: self._update())
