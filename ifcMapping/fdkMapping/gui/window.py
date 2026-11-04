@@ -11,6 +11,7 @@ from pathlib import Path
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from common.theme import apply_theme, set_tone
+from common.translation import install_translations
 from common.variant import default_variant
 from fdkMapping.conventions import Conventions
 from fdkMapping.gui.panel import MappingPanel
@@ -207,6 +208,7 @@ def main() -> int:
     """Startet das Fenster; ein erstes Argument ist das IFC, das vorgewählt wird."""
     app = QtWidgets.QApplication(sys.argv)
     app.setApplicationName("fdkMapping")
+    install_translations(app)            # die Texte von Qt selbst auf Deutsch
     apply_theme(app)                     # die Wahl aus der App, sonst Dunkel
     preset = Path(sys.argv[1]) if len(sys.argv) > 1 else None
     window = MainWindow(preset)

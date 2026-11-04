@@ -128,6 +128,11 @@ class SharedModules(unittest.TestCase):
             self.assertTrue(callable(getattr(winframe, name, None)), name)
         for name in ("DWMWA_USE_IMMERSIVE_DARK_MODE", "DWMWA_WINDOW_CORNER_PREFERENCE", "DWMWCP_DONOTROUND"):
             self.assertIsInstance(getattr(winframe, name, None), int, name)
+        from common import translation
+        self.assertEqual(names_of(inspect.signature(translation.install_translations)), ["app"])
+        self.assertTrue(issubclass(translation.SwissTranslator, QtCore.QTranslator))
+        self.assertEqual(translation.CATALOGUE, "qtbase_de")
+        self.assertTrue(callable(translation.translations_folder))
         for name in ("heading", "muted", "open_path", "ToggleSwitch", "SegmentedSwitch", "FlowLayout",
                      "chip", "chips_row", "ScrollDialog", "clear_layout"):
             self.assertTrue(hasattr(widgets, name), name)

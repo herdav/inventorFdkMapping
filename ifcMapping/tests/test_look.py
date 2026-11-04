@@ -1,13 +1,14 @@
 """
 Das Aussehen jenseits der Farben: Alles ist eckig, rund bleiben nur die
 Schrittnummern, die Chips, die Kippschalter, die Punkte und die Radioknöpfe;
-die Knöpfe eines Umschalters stossen eckig aneinander.
-Kein Text steht nur in Grossbuchstaben: Überschriften behalten ihre
-Schreibweise, und eine Entity aus der IDS erscheint, wie IFC sie schreibt
-(IfcActuator), während die IDS selbst und die Prüfung bei IFCACTUATOR bleiben.
-Das gilt auch für den ViewCube, den Umschalter der Projektion und das
-Achsenkreuz über der 3D-Ansicht.  Die Tests selbst gehören nicht in die App.
-Die Ecken der Fenster unter Windows prüft test_theme (WindowFrames).
+die Knöpfe eines Umschalters stossen eckig aneinander.  Kein Text steht nur in
+Grossbuchstaben: Überschriften behalten ihre Schreibweise, und eine Entity aus
+der IDS erscheint, wie IFC sie schreibt (IfcActuator), während die IDS selbst
+und die Prüfung bei IFCACTUATOR bleiben.  Das gilt auch für den ViewCube, den
+Umschalter der Projektion und das Achsenkreuz über der 3D-Ansicht.  Auch Qt
+selbst schreibt deutsch, in Schweizer Schreibweise (Ja, Abbrechen,
+Schliessen, Kopieren).  Die Tests selbst gehören nicht in die App.  Die Ecken
+der Fenster unter Windows prüft test_theme (WindowFrames).
 
 Wie test_gui auf der offscreen-Plattform von Qt.
 """
@@ -25,9 +26,9 @@ from unittest import mock
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6 import QtGui, QtWidgets  # noqa: E402
+from PySide6 import QtCore, QtGui, QtWidgets  # noqa: E402
 
-from common import theme  # noqa: E402
+from common import theme, translation  # noqa: E402
 from common.stylesheet import stylesheet  # noqa: E402
 from common.variant import find_variants  # noqa: E402
 from ifcSimulation import ids  # noqa: E402
@@ -107,7 +108,6 @@ class SquareCorners(unittest.TestCase):
         """Die Knöpfe eines Umschalters stossen aneinander, getrennt von einer Fuge
         von einem Pixel; der gewählte ist ringsum umrandet, bis in die Ecken, und
         unter der Maus ebenso.  Gesperrt bleibt nur der gewählte umrandet, gedämpft."""
-        from PySide6 import QtCore
         from common.widgets import SegmentedSwitch
         switch = SegmentedSwitch([("a", "Probelauf"), ("b", "Schreiben"), ("c", "Drittens")], "b")
         switch.show()
@@ -330,6 +330,61 @@ class EntitySpelling(unittest.TestCase):
         self.assertIn("IFCSWITCHINGDEVICE", ids.result_markdown(result, "mini"),
                       "pruefbericht.md and pruefung.json stay as the check wrote them")
         dialog.close()
+
+
+class QtSpeaksGerman(unittest.TestCase):
+    """common.translation: Qt schreibt seine eigenen Texte deutsch, die
+    Standardknöpfe und die Kontextmenüs der Textfelder, mit ss statt ß.  Was die
+    Übersetzung nicht kennt, bleibt englisch; fehlt die Datei, bleibt alles
+    englisch, ohne Fehler.  Jeder Test nimmt die Übersetzung wieder heraus, damit
+    die anderen Qt sehen, wie es ohne sie ist."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.app = application()
+
+    def tearDown(self) -> None:
+        for translator in translation._installed:
+            self.app.removeTranslator(translator)
+            translator.deleteLater()
+        translation._installed.clear()
+
+    @staticmethod
+    def words(buttons) -> set[str]:
+        """Die Texte von Knöpfen oder Menüeinträgen, ohne Kürzel und Tastenkombination."""
+        return {b.text().replace("&", "").split("\t")[0] for b in buttons if b.text()}
+
+    def test_standard_buttons_and_menus_read_german(self) -> None:
+        if not (Path(translation.translations_folder()) / f"{translation.CATALOGUE}.qm").is_file():
+            self.skipTest("Qt brings no German translation here")
+        self.assertTrue(translation.install_translations(self.app))
+        self.assertTrue(translation.install_translations(self.app), "a second call is fine")
+        self.assertEqual(len(translation._installed), 1, "and installs nothing twice")
+        asked = QtWidgets.QMessageBox.StandardButton
+        box = QtWidgets.QMessageBox(QtWidgets.QMessageBox.Icon.Question, "plant.yaml geändert",
+                                    "Jetzt speichern?", asked.Yes | asked.No | asked.Cancel)
+        self.assertEqual(self.words(box.buttons()), {"Ja", "Nein", "Abbrechen"})
+        offered = QtWidgets.QDialogButtonBox.StandardButton
+        row = QtWidgets.QDialogButtonBox(offered.Ok | offered.Save | offered.Discard | offered.Close)
+        self.assertEqual(self.words(row.buttons()), {"OK", "Speichern", "Verwerfen", "Schliessen"},
+                         "Swiss spelling, no sharp s")
+        field = QtWidgets.QLineEdit("SBB-CFF-FFS_LO.Bezeichnung")
+        menu = field.createStandardContextMenu()
+        self.assertTrue({"Kopieren", "Einfügen", "Alles auswählen"} <= self.words(menu.actions()))
+        self.assertEqual(QtCore.QCoreApplication.translate("NoSuchContext", "Stays as it is"),
+                         "Stays as it is", "unknown to the translation: English, not empty")
+        for widget in (box, row, field):
+            widget.deleteLater()
+
+    def test_without_the_file_qt_stays_english(self) -> None:
+        with tempfile.TemporaryDirectory() as empty, \
+                mock.patch.object(translation, "translations_folder", return_value=empty):
+            self.assertFalse(translation.install_translations(self.app))
+        self.assertEqual(translation._installed, [])
+        asked = QtWidgets.QMessageBox.StandardButton
+        box = QtWidgets.QMessageBox(QtWidgets.QMessageBox.Icon.Question, "Frage", "Text", asked.Yes)
+        self.assertEqual(self.words(box.buttons()), {"Yes"})
+        box.deleteLater()
 
 
 class NoTestsInTheApp(unittest.TestCase):

@@ -6,6 +6,7 @@ common — das Wenige, das alle Schritte von ifcMapping teilen.
     theme.py      die beiden Themes (Dunkel, Hell), die Statusfarben und der Wechsel zur Laufzeit
     stylesheet.py das Stylesheet aller Fenster, aus den Farben eines Themes gebaut
     winframe.py   die Fensterrahmen unter Windows: Titelleiste nach Theme, eckige Ecken
+    translation.py die eigenen Texte von Qt (Knöpfe, Kontextmenüs) auf Deutsch
     names.py      Bezeichnungen, wie Inventor sie übergibt (gezählte Stücke)
     graph.py      Adjazenzliste und -matrix einer Kantenmenge
     graphview.py  GraphView: der Reiter «Graph» in Schritt 1 und 2

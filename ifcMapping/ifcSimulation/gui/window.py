@@ -13,6 +13,7 @@ from pathlib import Path
 from PySide6 import QtGui, QtWidgets
 
 from common.theme import apply_theme, set_tone
+from common.translation import install_translations
 from common.variant import VARIANTS_DIR, default_variant
 from ifcSimulation.conventions import Conventions
 from ifcSimulation.gui.dialogs import save_image_dialog
@@ -286,6 +287,7 @@ def main() -> int:
     QtGui.QSurfaceFormat.setDefaultFormat(fmt)
     app = QtWidgets.QApplication(sys.argv)
     app.setApplicationName("ifcSimulation")
+    install_translations(app)            # die Texte von Qt selbst auf Deutsch
     apply_theme(app)                     # die Wahl aus der App, sonst Dunkel
     preset = Path(sys.argv[1]) if len(sys.argv) > 1 else None
     window = MainWindow(preset)

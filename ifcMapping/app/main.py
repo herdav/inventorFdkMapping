@@ -15,6 +15,7 @@ from PySide6 import QtGui, QtWidgets
 from app.window import MainWindow
 from app.workspace import Workspace
 from common.theme import apply_theme
+from common.translation import install_translations
 from common.variant import VARIANTS_DIR, find_variants
 
 
@@ -32,6 +33,7 @@ def main(argv: list[str] | None = None) -> int:
     app = QtWidgets.QApplication(argv)
     app.setApplicationName("ifcMapping")
     app.setOrganizationName("ifcMapping")
+    install_translations(app)            # Qt selbst auf Deutsch: Ja, Abbrechen, Kopieren
     apply_theme(app)
 
     if not find_variants():
