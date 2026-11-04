@@ -25,6 +25,9 @@ class MappingStep(StepPage):
 
     def __init__(self, ctx: StepContext) -> None:
         super().__init__(ctx)
+        # Was die Statuszeile vor dem nächsten Lauf sagt: (Ergebnis eines Probelaufs
+        # oder "", Stufe); None, solange sie etwas anderes zeigt
+        self._waiting: tuple[str, str] | None = None
         self._build()
 
     def _build(self) -> None:
@@ -59,8 +62,9 @@ class MappingStep(StepPage):
         layout.addWidget(files)
 
         self.panel = MappingPanel()
-        self.panel.status.connect(lambda text, level: self.nav.status.set(text, level))
+        self.panel.status.connect(self._panel_status)
         self.panel.finished.connect(self._on_finished)
+        self.panel.dry_run_switch.chosen.connect(self._follow_switch)
         self.panel.yaml_editor.saved.connect(lambda _: self._on_yaml_saved())
         layout.addWidget(self.panel, 1)
 
@@ -84,6 +88,7 @@ class MappingStep(StepPage):
                              self.ctx.mapping)
         problems = self.panel.missing()
         state = self.project.steps["mapping"]
+        self._waiting = None
         if problems:
             self.nav.status.set("; ".join(problems) + ". " + (
                 "Schritt 1 erzeugt plant.yaml." if any("plant" in p for p in problems) else ""),
@@ -93,8 +98,7 @@ class MappingStep(StepPage):
         elif state.status == "stale":
             self.nav.status.set("Veraltet: plant.yaml oder IFC haben sich seit dem Lauf geändert", "warn")
         else:
-            self.nav.status.set("Bereit für den Probelauf" if self.panel.dry_run else "Bereit zum Schreiben",
-                                "muted")
+            self._wait("", "muted")
         self._update_next()
 
     def reload(self) -> None:
@@ -145,14 +149,42 @@ class MappingStep(StepPage):
         enriched = self.project.enriched_ifc
         self.nav.next_button.setEnabled(enriched is not None and enriched.exists())
 
+    # ── die Statuszeile vor dem nächsten Lauf ─────────────────────────────────
+
+    def _wait(self, summary: str, level: str) -> None:
+        """Die Statuszeile wartet auf den nächsten Lauf: bereit oder, nach einem
+        Probelauf, sein Ergebnis (summary).  Was sie dazu sagt, folgt dem Umschalter."""
+        self._waiting = (summary, level)
+        self._follow_switch()
+
+    def _follow_switch(self, _key: str = "") -> None:
+        """Der Umschalter hat gewechselt (oder die Zeile ist neu): Wartet sie auf den
+        nächsten Lauf, nennt sie, was er tun wird."""
+        if self._waiting is None:
+            return
+        summary, level = self._waiting
+        dry_run = self.panel.dry_run
+        if not summary:
+            text = "Bereit für den Probelauf" if dry_run else "Bereit zum Schreiben"
+        elif dry_run:
+            text = f"{summary}, Probelauf. Auf „Schreiben“ umstellen und erneut ausführen, um zu schreiben."
+        else:
+            text = f"{summary}, Probelauf. Erneut ausführen, um zu schreiben."
+        self.nav.status.set(text, level)
+
+    def _panel_status(self, text: str, level: str) -> None:
+        """Was das Panel meldet (der Lauf beginnt, endet oder bricht ab), ersetzt die
+        wartende Zeile."""
+        self._waiting = None
+        self.nav.status.set(text, level)
+
     # ── den Schritt abschliessen ──────────────────────────────────────────────
 
     def _on_finished(self, result: MappingResult) -> None:
         """Ein Probelauf meldet nur; ein schreibender Lauf schliesst den Schritt ab."""
         r = result.report
         if result.dry_run:
-            self.nav.status.set(r.summary() + ", Probelauf. Auf „Schreiben“ umstellen und erneut "
-                                "ausführen, um zu schreiben.", "warn" if r.warnings or r.errors else "step")
+            self._wait(r.summary(), "warn" if r.warnings or r.errors else "step")
             return
         if r.errors:
             self.nav.status.set(r.summary() + ", die Ausgabe ist unvollständig", "error")

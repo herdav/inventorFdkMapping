@@ -142,7 +142,7 @@ class Panels(unittest.TestCase):
     def test_the_lens_switch_is_the_same_switch(self) -> None:
         """Die Linsen von Schritt 3 sind derselbe Umschalter wie «Probelauf |
         Schreiben»: ein Klick wählt eine andere Linse und meldet das einmal, derselbe
-        Knopf noch einmal tut nichts, ein Szenario stellt ihn still um."""
+        Knopf noch einmal tut nichts, ein Szenario und set_lens stellen ihn still um."""
         from common.widgets import SegmentedSwitch
         from ifcSimulation.gui.panel import SimulationPanel
         panel = SimulationPanel()
@@ -163,6 +163,11 @@ class Panels(unittest.TestCase):
         self.assertEqual((bar.current(), panel.lens_id, changed), ("schaltzustand", "schaltzustand", [1]))
         self.assertTrue(bar.buttons["schaltzustand"].isChecked())
         self.assertFalse(panel.palette_chooser.isVisibleTo(panel))
+        panel.set_lens("objekttyp")
+        self.assertEqual(bar.current(), "objekttyp")
+        self.assertTrue(bar.buttons["objekttyp"].isChecked())
+        bar.buttons["schaltzustand"].click()
+        self.assertEqual(panel.lens_id, "schaltzustand", "the lens the switch shows is the one drawn")
 
     def test_simulation_panel_loads_switches_and_remembers(self) -> None:
         from ifcSimulation.gui.panel import SimulationPanel
@@ -426,6 +431,40 @@ class Pages(unittest.TestCase):
         view.show_step("mapping")
         self.assertEqual(view.current_step(), "mapping")
         self.assertIn("config", str(view.pages["mapping"].mapping_row.field.text()))
+
+    def test_the_status_of_step_two_follows_the_switch(self) -> None:
+        """Wartet Schritt 2 auf einen Lauf, sagt die Statuszeile, was er tun wird, und
+        folgt dem Umschalter «Probelauf | Schreiben»; nach einem Probelauf fällt der
+        Hinweis «Auf „Schreiben“ umstellen» weg, sobald er auf Schreiben steht.  Was
+        das Panel selbst meldet, bleibt stehen."""
+        import shutil
+        from app.projectview import ProjectView
+        from common.report import Report, silent_sink
+        from fdkMapping.pipeline import MappingResult
+        ifc = Path(self.tmp.name) / "mini.ifc"
+        build_ifc(ifc)
+        self.project.set_input("ifc", ifc)
+        self.project.plant_path.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(Path(__file__).resolve().parent / "fixtures" / "plant.yaml", self.project.plant_path)
+        self.project.save()
+        view = ProjectView(self.project, variants.resolve_variant(self.project))
+        view.show_step("mapping", force=True)
+        page = view.pages["mapping"]
+        status, buttons = page.nav.status, page.panel.dry_run_switch.buttons
+        self.assertEqual(status.text(), "Bereit für den Probelauf")
+        buttons["write"].click()
+        self.assertEqual(status.text(), "Bereit zum Schreiben")
+        buttons["dry_run"].click()
+        self.assertEqual(status.text(), "Bereit für den Probelauf")
+        page.panel.status.emit("Läuft …", "muted")
+        page.panel.finished.emit(MappingResult(report=Report(sink=silent_sink), dry_run=True))
+        self.assertEqual(status.text(), "Ohne Befund durchgelaufen, Probelauf. Auf „Schreiben“ umstellen "
+                                        "und erneut ausführen, um zu schreiben.")
+        buttons["write"].click()
+        self.assertEqual(status.text(), "Ohne Befund durchgelaufen, Probelauf. Erneut ausführen, um zu schreiben.")
+        page.panel.status.emit("Abgebrochen", "error")
+        buttons["dry_run"].click()
+        self.assertEqual(status.text(), "Abgebrochen")
 
     def test_start_page_lists_projects_and_paints_the_flow(self) -> None:
         from app.startpage import StartPage

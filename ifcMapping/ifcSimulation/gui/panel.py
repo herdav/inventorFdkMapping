@@ -315,8 +315,10 @@ class SimulationPanel(QtWidgets.QWidget):
     # ── Bedienung ─────────────────────────────────────────────────────────────
 
     def set_lens(self, lens_id: str) -> None:
-        """Wechselt die Ansicht (Linse) und zeichnet neu."""
+        """Wechselt die Ansicht (Linse) und zeichnet neu; der Umschalter zeigt sie,
+        auch wenn der Wechsel nicht von ihm kam."""
         self.lens_id = lens_id
+        self.lens_bar.set_current(lens_id)
         self.draw()
         self.scenario_changed.emit()
 
