@@ -20,7 +20,7 @@ main.py ── app/ ───┬──▶ dxfSchema/      ──┐
 | `dxfSchema/` | Schritt 1: Zeichnung (DXF) → Topologie → `plant.yaml` | `common` |
 | `fdkMapping/` | Schritt 2: Revit-IFC + `plant.yaml` → angereichertes IFC, `model.json` | `common`, ifcopenshell |
 | `ifcSimulation/` | Schritt 3: angereichertes IFC → Portgraph, Simulation, 3D, IDS-Prüfung | `common`, ifcopenshell, numpy |
-| `app/` | Projekte, Schritte, Arbeitsstände; setzt die drei Panels zusammen | alles oben |
+| `app/` | Projekte, Schritte, Arbeitsstände, die Hilfe (`app/help/`); setzt die drei Panels zusammen | alles oben, markdown-it-py (die Hilfe) |
 
 Die Regel: **Ein Paket importiert sich selbst und `common`, sonst nichts.**
 Nie `dxfSchema` aus `fdkMapping`, nie `ifcSimulation` aus `dxfSchema`.

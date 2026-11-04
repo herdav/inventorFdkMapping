@@ -1,0 +1,478 @@
+"""
+Die Hilfe (app/help): welche Dokumente sie zeigt und in welcher Reihenfolge,
+ihre Kapitel, die Anker der Überschriften wie bei GitHub, dass jeder Link in
+den Dokumenten ein Ziel hat (eine Datei, ein Anker eine Überschrift darin),
+die Ziele von F1, HTML und Stylesheet der Seiten.  Diese Tests brauchen kein
+Fenster und laufen in der Sammlung mit; der Test der Links schützt jede
+spätere Änderung an den Dokumenten.
+
+Das Fenster selbst (Baum, Links, Verlauf, Suche, Theme, daneben die
+3D-Ansicht) braucht QtWebEngine und damit die native Plattform; auf der
+offscreen-Plattform der Sammlung wird es übersprungen, ohne QtWebEngine zu
+laden.  Für sich allein läuft es mit unsichtbaren Fenstern:
+
+    python -m unittest tests.test_help      (aus ifcMapping/)
+"""
+
+from __future__ import annotations
+
+import os
+import re
+import tempfile
+import time
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from PySide6 import QtCore, QtGui, QtWidgets
+
+from app.help import docs
+from app.help.docs import (CONTEXTS, DOCUMENTS, START, chapters, headings, read, references,
+                           slug, target)
+from app.help.render import body, page
+from app.help.style import PAGE, css
+from common import theme
+from common.variant import ROOT
+
+GITHUB = "ARCHITECTURE.md#7-python-schnittstellen-die-die-app-verwendet"
+
+
+def application() -> QtWidgets.QApplication:
+    """Die QApplication, angelegt wie in app/main.py: OpenGL 3.3 Core, geteilte
+    Kontexte für QtWebEngine, das dunkle Theme.  Die Plattform bestimmt die
+    Umgebung: in der Sammlung offscreen (tests/test_gui setzt sie), allein nativ."""
+    app = QtWidgets.QApplication.instance()
+    if app is None:
+        fmt = QtGui.QSurfaceFormat()
+        fmt.setVersion(3, 3)
+        fmt.setProfile(QtGui.QSurfaceFormat.OpenGLContextProfile.CoreProfile)
+        fmt.setDepthBufferSize(24)
+        QtGui.QSurfaceFormat.setDefaultFormat(fmt)
+        QtCore.QCoreApplication.setAttribute(QtCore.Qt.ApplicationAttribute.AA_ShareOpenGLContexts)
+        app = QtWidgets.QApplication([])
+        theme.apply_theme(app, "dark")
+    return app
+
+
+def links(text: str) -> list[str]:
+    """Das Ziel jedes Links und Bilds in einem Markdown-Text."""
+    return [str(token.attrGet(attribute)) for token, attribute in references(docs.markdown().parse(text))]
+
+
+class Documents(unittest.TestCase):
+
+    def test_the_documents_in_their_order(self) -> None:
+        self.assertEqual([(d.label, d.path) for d in DOCUMENTS], [
+            ("ifcMapping", "README.md"),
+            ("Überblick", "OVERVIEW.md"),
+            ("Schritt 1: Schema aus DXF", "dxfSchema/README.md"),
+            ("Schritt 2: FDK-Mapping", "fdkMapping/README.md"),
+            ("Schritt 3: Simulation und Prüfung", "ifcSimulation/README.md"),
+            ("Varianten", "variants/README.md"),
+            ("Architektur und Schnittstellen", "ARCHITECTURE.md")])
+        for document in DOCUMENTS:
+            self.assertTrue((ROOT / document.path).is_file(), document.path)
+
+    def test_the_chapters_are_the_headings_of_each_file(self) -> None:
+        """## und ### ausserhalb von Codeblöcken, der Reihe nach, Code als Text."""
+        for document in DOCUMENTS:
+            expected, fenced = [], False
+            for line in read(document.path).splitlines():
+                if line.startswith("```"):
+                    fenced = not fenced
+                match = re.match(r"(#{2,3}) +(.+?)(?: +#+)? *$", line)
+                if match and not fenced:
+                    expected.append((len(match[1]), match[2].replace("`", "")))
+            found = [(h.level, h.title) for h in chapters(document.path)]
+            self.assertEqual(found, expected, document.path)
+            self.assertTrue(found, document.path)
+            for _, title in found:
+                self.assertNotRegex(title, r"[`*\[\]]", "no Markdown in a label")
+
+
+class Anchors(unittest.TestCase):
+
+    def test_anchors_are_the_ones_github_gives(self) -> None:
+        self.assertEqual(slug("7. Python-Schnittstellen, die die App verwendet"),
+                         "7-python-schnittstellen-die-die-app-verwendet")
+        self.assertEqual(slug("Arbeitsstände"), "arbeitsstände")
+        self.assertEqual(slug("snake_case und Bindestrich-Wort"), "snake_case-und-bindestrich-wort")
+        architecture = headings(read("ARCHITECTURE.md"))
+        third = next(h for h in architecture if h.title.startswith("3."))
+        self.assertEqual(third.title, "3. Vertrag A: plant.yaml (dxfSchema → fdkMapping)")
+        self.assertEqual(third.anchor, "3-vertrag-a-plantyaml-dxfschema--fdkmapping")
+        top = headings(read("README.md"))[0]
+        self.assertEqual((top.level, top.anchor),
+                         (1, "ifcmapping--vom-einlinienschema-zum-simulierbaren-ifc-modell"))
+        self.assertEqual(headings("## Vertrag `x.y` *neu*")[0], docs.Heading(2, "Vertrag x.y neu", "vertrag-xy-neu"))
+
+    def test_a_repeated_heading_counts_up(self) -> None:
+        text = "# Aufbau\n## Aufbau\n### Aufbau\n## Aufbau-1\n## Aufbau\n"
+        self.assertEqual([h.anchor for h in headings(text)],
+                         ["aufbau", "aufbau-1", "aufbau-2", "aufbau-1-1", "aufbau-3"])
+
+
+class Links(unittest.TestCase):
+
+    def test_every_link_in_the_documents_has_a_target(self) -> None:
+        """Ein Link zu einer Datei findet sie, einer zu einem Dokument mit Anker findet
+        die Überschrift; eine Adresse im Netz wird nicht geprüft."""
+        anchors = {d.path: {h.anchor for h in headings(read(d.path))} for d in DOCUMENTS}
+        checked = 0
+        for document in DOCUMENTS:
+            for href in links(read(document.path)):
+                goal = target(href, document.path)
+                where = f"{document.path}: {href}"
+                if goal.kind == "document":
+                    self.assertTrue(not goal.anchor or goal.anchor in anchors[goal.path], where)
+                    checked += 1
+                elif goal.kind == "file":
+                    self.assertTrue(Path(goal.path).exists(), where)
+                    checked += 1
+        self.assertGreaterEqual(checked, 11)
+        # die Prüfung fällt auf, was fehlt
+        self.assertFalse(Path(target("FEHLT.md", "README.md").path).exists())
+        self.assertNotIn(target("ARCHITECTURE.md#gibt-es-nicht").anchor, anchors["ARCHITECTURE.md"])
+
+    def test_targets_from_a_document_and_from_the_page(self) -> None:
+        self.assertEqual(target("ARCHITECTURE.md", "README.md"), docs.Target("document", "ARCHITECTURE.md"))
+        self.assertEqual(target("../README.md#aufbau", "dxfSchema/README.md"),
+                         docs.Target("document", "README.md", "aufbau"))
+        self.assertEqual(target("#arbeitsst%C3%A4nde", "README.md"),
+                         docs.Target("document", "README.md", "arbeitsstände"))
+        self.assertEqual(target(GITHUB), docs.Target("document", "ARCHITECTURE.md", GITHUB.split("#")[1]))
+        clicked = (ROOT / "fdkMapping" / "README.md").as_uri() + "#modeljson"
+        self.assertEqual(target(clicked, "README.md"), docs.Target("document", "fdkMapping/README.md", "modeljson"))
+        self.assertEqual(target("https://example.org/a#b", "README.md").kind, "web")
+        self.assertEqual(target("mailto:someone@example.org", "README.md").kind, "web")
+        local = target("schaltposten/variant.yaml", "variants/README.md")
+        self.assertEqual((local.kind, Path(local.path)), ("file", ROOT / "variants" / "schaltposten" / "variant.yaml"))
+
+    def test_every_f1_target_is_a_document(self) -> None:
+        from app.project import STEPS
+        from app.projectview import CONFIG
+        self.assertEqual(set(CONTEXTS), {START, CONFIG, *STEPS})
+        self.assertEqual(CONTEXTS, {START: "README.md", "schema": "dxfSchema/README.md",
+                                    "mapping": "fdkMapping/README.md", "simulation": "ifcSimulation/README.md",
+                                    CONFIG: "variants/README.md"})
+        for context, goal in CONTEXTS.items():
+            place = target(goal)
+            self.assertEqual(place.kind, "document", context)
+            self.assertTrue(not place.anchor or place.anchor in {h.anchor for h in headings(read(place.path))})
+
+
+class Pages(unittest.TestCase):
+
+    def test_each_heading_has_its_id_tables_and_code_render(self) -> None:
+        for document in DOCUMENTS:
+            text = read(document.path)
+            html = page(text, document.path, css(theme.PALETTES["dark"]))
+            self.assertEqual(re.findall(r'<h[1-6] id="([^"]*)"', html), [h.anchor for h in headings(text)])
+        html = body(read("ARCHITECTURE.md"), "ARCHITECTURE.md")
+        self.assertIn('<h2 id="7-python-schnittstellen-die-die-app-verwendet">', html)
+        self.assertIn("<table>", html)
+        self.assertIn("<th>Paket</th>", html)
+        self.assertIn("<td><code>common/</code></td>", html)
+        self.assertIn("<pre><code>main.py", html)
+        self.assertIn("<s>alt</s>", body("~~alt~~", "README.md"))
+
+    def test_links_are_rewritten_for_one_base_and_html_stays_text(self) -> None:
+        """Jede Seite hat ifcMapping/ als Basis; ein Anker im selben Dokument nennt es."""
+        self.assertIn('href="dxfSchema/README.md"', body(read("README.md"), "README.md"))
+        self.assertIn('href="variants/schaltposten/variant.yaml"', body(read("variants/README.md"), "variants/README.md"))
+        self.assertIn('href="README.md#aufbau"', body("[x](#aufbau)", "README.md"))
+        self.assertIn('href="README.md"', body("[x](../README.md)", "dxfSchema/README.md"))
+        self.assertIn('href="https://example.org/a"', body("[x](https://example.org/a)", "README.md"))
+        self.assertIn('src="variants/bild.png"', body("![Bild](bild.png)", "variants/README.md"))
+        self.assertIn("&lt;script&gt;", body("<script>alert(1)</script>", "README.md"))
+        self.assertNotIn("<script", page("<script>alert(1)</script>", "README.md", ""))
+
+    def test_the_stylesheet_is_square_and_follows_the_theme(self) -> None:
+        sheets = {name: css(palette) for name, palette in theme.PALETTES.items()}
+        self.assertNotEqual(sheets["dark"], sheets["light"])
+        for name, sheet in sheets.items():
+            self.assertNotIn("radius", sheet)
+            self.assertIn(f"background: {theme.PALETTES[name][PAGE]}", sheet)
+            self.assertIn(f"color-scheme: {name}", sheet)
+            for rule in ("font-size: 16px", "line-height: 1.5", '"Segoe UI"', "Consolas", "max-width: 980px",
+                         "tr:nth-child(2n)", "border-left: .25em solid"):
+                self.assertIn(rule, sheet)
+
+
+# ── Das Fenster, nur nativ ────────────────────────────────────────────────────
+
+def until(predicate, timeout: float = 10.0) -> bool:
+    """Lässt die Ereignisse laufen, bis predicate() wahr ist, höchstens timeout Sekunden."""
+    end = time.perf_counter() + timeout
+    while not predicate() and time.perf_counter() < end:
+        QtWidgets.QApplication.processEvents(QtCore.QEventLoop.ProcessEventsFlag.AllEvents, 20)
+    return bool(predicate())
+
+
+def settle(seconds: float = 0.3) -> None:
+    """Lässt die Ereignisse eine Weile laufen, wo kein Signal das Ende meldet."""
+    until(lambda: False, seconds)
+
+
+def rgb(colour: str) -> str:
+    """Eine Farbe, wie getComputedStyle sie meldet."""
+    c = QtGui.QColor(colour)
+    return f"rgb({c.red()}, {c.green()}, {c.blue()})"
+
+
+class HelpWindowTests(unittest.TestCase):
+    """Das Fenster, unsichtbar gezeigt; nur mit QtWebEngine auf der nativen Plattform."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        app = QtWidgets.QApplication.instance()
+        platform = app.platformName() if app is not None else os.environ.get("QT_QPA_PLATFORM", "")
+        if platform.startswith(("offscreen", "minimal")):
+            raise unittest.SkipTest("QtWebEngine needs the native platform")
+        cls.app = application()
+        cls.tmp = tempfile.TemporaryDirectory()
+        settings = QtCore.QSettings(str(Path(cls.tmp.name) / "settings.ini"), QtCore.QSettings.Format.IniFormat)
+        cls.patcher = mock.patch.object(theme, "theme_settings", return_value=settings)
+        cls.patcher.start()
+        from app.help.window import help_window
+        cls.window = help_window()
+        cls.window.setAttribute(QtCore.Qt.WidgetAttribute.WA_DontShowOnScreen)
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        from app.help.window import discard
+        theme.set_theme("dark")
+        discard()
+        cls.patcher.stop()
+        cls.tmp.cleanup()
+
+    def go(self, action) -> None:
+        """Führt action aus und wartet, bis die Seite am Ziel steht."""
+        done = []
+
+        def arrived() -> None:
+            done.append(1)
+        self.window.view.ready.connect(arrived)
+        try:
+            action()
+            self.assertTrue(until(lambda: done), "the page did not get ready")
+        finally:
+            self.window.view.ready.disconnect(arrived)
+
+    def show(self, goal: str) -> None:
+        """Geht zu goal, auch wenn das Fenster schon dort steht (show_help bliebe dann stehen)."""
+        place = target(goal)
+        self.window.show()
+        self.go(lambda: self.window.open(place.path, place.anchor))
+
+    def js(self, script: str):
+        """Der Wert eines Ausdrucks in der Seite."""
+        result = []
+        self.window.view.page().runJavaScript(script, 0, result.append)
+        until(lambda: result, 5.0)
+        return result[0] if result else None
+
+    def scrolled(self) -> float:
+        """Wie weit die Seite gerollt ist; scroll_position() hinkt einem Sprung etwas nach."""
+        return self.js("window.scrollY")
+
+    def at_rest(self) -> None:
+        """Wartet, bis die Seite still steht: Chromium rollt einen Treffer der Suche
+        erst einen Moment nach der Zahl in den Blick."""
+        positions = [self.scrolled()]
+
+        def resting() -> bool:
+            settle(0.15)
+            positions.append(self.scrolled())
+            return positions[-1] == positions[-2]
+        self.assertTrue(until(resting, 5.0))
+
+    def top_of(self, anchor: str) -> float:
+        """Wo die Überschrift mit diesem Anker im Fenster der Seite steht, in CSS-Pixeln."""
+        return self.js(f"document.getElementById('{anchor}').getBoundingClientRect().top")
+
+    def click(self, item: QtWidgets.QTreeWidgetItem) -> None:
+        tree = self.window.tree
+        tree.scrollToItem(item)
+        from PySide6.QtTest import QTest
+        self.go(lambda: QTest.mouseClick(tree.viewport(), QtCore.Qt.MouseButton.LeftButton,
+                                         QtCore.Qt.KeyboardModifier.NoModifier,
+                                         tree.visualItemRect(item).center()))
+
+    def test_the_tree_holds_documents_and_chapters(self) -> None:
+        self.show("README.md")
+        self.assertEqual(self.window.windowTitle(), "ifcMapping: Hilfe")
+        self.assertFalse(self.window.testAttribute(QtCore.Qt.WidgetAttribute.WA_QuitOnClose))
+        tree = self.window.tree
+        self.assertEqual([tree.topLevelItem(i).text(0) for i in range(tree.topLevelItemCount())],
+                         [d.label for d in DOCUMENTS])
+        architecture = tree.topLevelItem(6)
+        self.assertEqual([architecture.child(i).text(0) for i in range(architecture.childCount())],
+                         [h.title for h in chapters("ARCHITECTURE.md") if h.level == 2])
+        seven = self.window.items[tuple(GITHUB.split("#"))]
+        self.assertEqual([seven.child(i).text(0) for i in range(seven.childCount())],
+                         ["common", "dxfSchema", "fdkMapping", "ifcSimulation", "Wie die App sie verbindet"])
+        self.assertIs(tree.currentItem(), tree.topLevelItem(0))
+
+    def test_a_click_in_the_tree_opens_a_document_or_jumps_to_a_chapter(self) -> None:
+        self.show("README.md")
+        self.click(self.window.items[("ARCHITECTURE.md", "")])
+        self.assertEqual(self.window.current().document, "ARCHITECTURE.md")
+        self.assertEqual(self.js("document.querySelector('h1').id"), "ifcmapping--architektur-und-schnittstellen")
+        item = self.window.items[tuple(GITHUB.split("#"))]
+        self.click(item)
+        anchor = GITHUB.split("#")[1]
+        self.assertTrue(until(lambda: 0 <= self.top_of(anchor) < 40), self.top_of(anchor))
+        self.assertIs(self.window.tree.currentItem(), item)
+        self.click(self.window.items[("ARCHITECTURE.md", "")])
+        self.assertEqual(self.scrolled(), 0, "a document shows from the top")
+
+    def test_links_open_here_and_the_history_goes_back(self) -> None:
+        self.show("README.md")
+        self.go(lambda: self.js("document.querySelector('a[href=\"ARCHITECTURE.md\"]').click()"))
+        self.assertEqual(self.window.current().document, "ARCHITECTURE.md")
+        self.assertEqual(self.js("document.querySelector('h1').id"), "ifcmapping--architektur-und-schnittstellen",
+                         "ready comes with the new page, not with the click")
+        self.assertIs(self.window.tree.currentItem(), self.window.items[("ARCHITECTURE.md", "")])
+        self.assertTrue(self.window.items[("ARCHITECTURE.md", "")].isExpanded())
+        self.assertFalse(self.window.items[("README.md", "")].isExpanded(), "only the document shown opens")
+        self.assertEqual(self.window.back_action.shortcut(), QtGui.QKeySequence("Alt+Left"))
+        self.assertEqual(self.window.forward_action.shortcut(), QtGui.QKeySequence("Alt+Right"))
+        self.go(self.window.back_action.trigger)
+        self.assertEqual(self.window.current().document, "README.md")
+        self.assertIs(self.window.tree.currentItem(), self.window.items[("README.md", "")])
+        self.go(self.window.forward_action.trigger)
+        self.assertEqual(self.window.current().document, "ARCHITECTURE.md")
+        # die Maustasten Zurück und Vor, über der Seite und über dem Baum
+        for button, widget, document in ((QtCore.Qt.MouseButton.BackButton, self.window.view.focusProxy(), "README.md"),
+                                         (QtCore.Qt.MouseButton.ForwardButton, self.window.tree.viewport(),
+                                          "ARCHITECTURE.md")):
+            pos = QtCore.QPointF(40, 40)
+            event = QtGui.QMouseEvent(QtCore.QEvent.Type.MouseButtonPress, pos, widget.mapToGlobal(pos),
+                                      button, button, QtCore.Qt.KeyboardModifier.NoModifier)
+            self.go(lambda: QtWidgets.QApplication.sendEvent(widget, event))
+            self.assertEqual(self.window.current().document, document)
+
+    def test_an_anchor_jumps_inside_the_page_without_loading_it(self) -> None:
+        self.show("ARCHITECTURE.md")
+        loads = []
+        self.window.view.loadFinished.connect(loads.append)
+        anchor = "3-vertrag-a-plantyaml-dxfschema--fdkmapping"
+        self.go(lambda: self.js(f"document.body.insertAdjacentHTML('afterbegin', '<a id=\"probe\" "
+                                f"href=\"ARCHITECTURE.md#{anchor}\">x</a>'); document.getElementById('probe').click()"))
+        self.assertEqual((self.window.current().document, self.window.current().anchor), ("ARCHITECTURE.md", anchor))
+        self.assertTrue(until(lambda: 0 <= self.top_of(anchor) < 40))
+        self.assertIs(self.window.tree.currentItem(), self.window.items[("ARCHITECTURE.md", anchor)])
+        # der Klick selbst meldet loadFinished(False): die Seite lädt den Link nicht
+        self.assertNotIn(True, loads, "the page stays, it only scrolls")
+        self.window.view.loadFinished.disconnect(loads.append)
+        self.show(GITHUB)
+        self.assertIs(self.window.tree.currentItem(), self.window.items[tuple(GITHUB.split("#"))])
+
+    def test_web_addresses_and_other_files_leave_the_window(self) -> None:
+        self.show("variants/README.md")
+        with mock.patch("app.help.window.open_path") as opened:
+            self.js("document.querySelector('a[href=\"variants/schaltposten/variant.yaml\"]').click()")
+            self.assertTrue(until(lambda: opened.called))
+        self.assertEqual(Path(opened.call_args[0][1]), ROOT / "variants" / "schaltposten" / "variant.yaml")
+        with mock.patch.object(QtGui.QDesktopServices, "openUrl") as browser:
+            self.window.follow(QtCore.QUrl("https://example.org/seite"))
+        browser.assert_called_once_with(QtCore.QUrl("https://example.org/seite"))
+        self.assertEqual(self.window.current().document, "variants/README.md")
+
+    def test_find_counts_and_steps_through_the_hits(self) -> None:
+        from PySide6.QtTest import QTest
+        self.show("ARCHITECTURE.md")
+        bar = self.window.find_bar
+        find = next(a for a in self.window.actions() if a.text() == "Suchen")
+        self.assertEqual(find.shortcut(), QtGui.QKeySequence(QtGui.QKeySequence.StandardKey.Find))
+        find.trigger()
+        self.assertTrue(bar.isVisible())
+        bar.field.setText("Sektor")
+        self.assertTrue(until(lambda: re.fullmatch(r"1 von \d+", bar.count.text())), bar.count.text())
+        total = int(bar.count.text().split()[-1])
+        self.assertGreater(total, 3)
+        QTest.keyClick(bar.field, QtCore.Qt.Key.Key_Return)
+        self.assertTrue(until(lambda: bar.count.text() == f"2 von {total}"), bar.count.text())
+        find.trigger()                               # noch einmal Strg+F: nur der Fokus, kein Sprung
+        settle()
+        self.assertEqual(bar.count.text(), f"2 von {total}")
+        QTest.keyClick(bar.field, QtCore.Qt.Key.Key_Return, QtCore.Qt.KeyboardModifier.ShiftModifier)
+        self.assertTrue(until(lambda: bar.count.text() == f"1 von {total}"), bar.count.text())
+        bar.previous_button.click()
+        self.assertTrue(until(lambda: bar.count.text() == f"{total} von {total}"), bar.count.text())
+        # ein Kapitel im Baum: Die Seite bleibt dort, statt zum nächsten Treffer zu springen
+        self.at_rest()
+        anchor = "8-schrittstatus-in-der-app"
+        self.click(self.window.items[("ARCHITECTURE.md", anchor)])
+        settle()
+        self.assertTrue(0 <= self.top_of(anchor) < 40, self.top_of(anchor))
+        # ein anderes Dokument: Die Zahl gilt nicht mehr, Enter sucht darin
+        self.show("README.md")
+        self.assertEqual(bar.count.text(), "")
+        QTest.keyClick(bar.field, QtCore.Qt.Key.Key_Return)
+        self.assertTrue(until(lambda: re.fullmatch(r"1 von \d+", bar.count.text())), bar.count.text())
+        bar.field.setText("xyzzy")
+        self.assertTrue(until(lambda: bar.count.text() == "Nicht gefunden"))
+        self.assertEqual(bar.count.property("tone"), "warn")
+        escape = next(s for s in bar.findChildren(QtGui.QShortcut)
+                      if s.key() == QtGui.QKeySequence(QtCore.Qt.Key.Key_Escape))
+        with mock.patch.object(self.window.view, "find", wraps=self.window.view.find) as finding:
+            escape.activated.emit()
+        self.assertFalse(bar.isVisible())
+        finding.assert_called_once_with("")
+
+    def test_a_theme_switch_keeps_document_and_place(self) -> None:
+        self.show("ARCHITECTURE.md#5-vertrag-c-das-angereicherte-ifc-fdkmapping--ifcsimulation")
+        before = self.scrolled()
+        self.assertGreater(before, 100)
+        loads = []
+        self.window.view.loadFinished.connect(loads.append)
+        self.addCleanup(self.window.view.loadFinished.disconnect, loads.append)
+        for name in ("light", "dark"):
+            theme.set_theme(name)
+            ground = theme.PALETTES[name][PAGE]
+            self.assertTrue(until(lambda: self.js("getComputedStyle(document.body).backgroundColor") == rgb(ground)))
+            self.assertEqual(self.window.view.page().backgroundColor(), QtGui.QColor(ground))
+            self.assertEqual(self.window.current().document, "ARCHITECTURE.md")
+            self.assertAlmostEqual(self.scrolled(), before, delta=2)
+        self.assertNotIn(True, loads, "the page is restyled, not loaded again")
+
+    def test_a_theme_switch_while_a_page_loads_reaches_it(self) -> None:
+        """Die Seite im Laden ist mit dem alten Stylesheet gebaut; sie bekommt das neue."""
+        self.show("README.md")
+        self.go(lambda: (self.window.open("OVERVIEW.md"), theme.set_theme("light")))
+        light = rgb(theme.PALETTES["light"][PAGE])
+        self.assertTrue(until(lambda: self.js("getComputedStyle(document.body).backgroundColor") == light))
+        theme.set_theme("dark")
+        dark = rgb(theme.PALETTES["dark"][PAGE])
+        self.assertTrue(until(lambda: self.js("getComputedStyle(document.body).backgroundColor") == dark))
+
+    def test_the_help_and_the_3d_view_share_the_process(self) -> None:
+        """Die 3D-Ansicht (OpenGL) zeichnet, auch wenn die Hilfe offen ist, und die Hilfe neben ihr."""
+        from ifcSimulation.gui.viewer import Viewer3D
+        from ifcSimulation.tests.test_viewcube import block
+        viewer = Viewer3D()
+        self.addCleanup(viewer.deleteLater)
+        self.addCleanup(viewer.close)
+        viewer.setAttribute(QtCore.Qt.WidgetAttribute.WA_DontShowOnScreen)
+        viewer.resize(320, 240)
+        viewer.show()
+        viewer.grab()
+        if viewer.gl is None:
+            self.skipTest("no OpenGL context")
+        viewer.set_geometry({"block": block((-1, -1, 0), (1, 1, 1))})
+        viewer.paint({"block": ("#d64541", 1.0)})
+        self.show("ifcSimulation/README.md")
+        image = viewer.grab().toImage()
+        red = [QtGui.QColor(image.pixel(x, y)) for x in range(0, image.width(), 9) for y in range(0, image.height(), 9)]
+        self.assertTrue(any(c.red() > c.blue() + 60 for c in red), "the block is drawn")
+
+        def drawn() -> bool:
+            page = self.window.view.grab().toImage()
+            return len({page.pixel(x, y) for x in range(0, page.width(), 11) for y in range(0, 200, 11)}) > 2
+        self.assertTrue(until(drawn), "the page is drawn")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -2,3 +2,4 @@ PySide6>=6.6
 ifcopenshell>=0.8
 pyyaml>=6
 numpy>=1.24
+markdown-it-py>=3
