@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import math
 import os
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -553,8 +554,13 @@ class ViewerNavigation(unittest.TestCase):
         self.viewer.picked.connect(self.picked.append)
 
     def tearDown(self) -> None:
+        from PySide6 import QtCore
+        # Jetzt löschen: Nach dem letzten Test läuft keine Ereignisschleife mehr, die
+        # deleteLater ausführt, und eine Ansicht, die die Anwendung überlebt, bricht
+        # den Prozess beim Ende ab (siehe NativeExit)
         self.viewer.close()
         self.viewer.deleteLater()
+        QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
 
     def click(self, point) -> None:
         from PySide6 import QtCore
@@ -735,6 +741,38 @@ class ViewerNavigation(unittest.TestCase):
             row, column = np.argwhere(mask)[len(np.argwhere(mask)) // 2]
             dpr = v.devicePixelRatioF()
             self.assertEqual(v.pick(QtCore.QPointF((column + 0.5) / dpr, (row + 0.5) / dpr)), "block")
+
+
+class NativeExit(unittest.TestCase):
+    """Ein nativer Lauf endet mit Exit-Code 0.  Viewer3D malt Würfel, Umschalter und
+    Achsenkreuz mit QPainter über OpenGL; die Paint-Engine dafür hält Qt pro Thread
+    und räumt sie erst nach der Anwendung ab.  Lebt dann noch eine gezeichnete
+    Ansicht und mit ihr ihr OpenGL-Kontext, legt das Abräumen ein unsichtbares
+    Fenster an, und ohne Anwendung bricht Qt den Prozess mit qFatal ab («QPixmap:
+    Must construct a QGuiApplication before a QPixmap», 0xC0000409), nachdem die
+    Tests schon OK gemeldet haben.  Eine Ansicht, die Python gehört, löscht PySide
+    vor der Anwendung; nach deleteLater() gehört sie Qt, und ohne Ereignisschleife
+    danach wird sie nie gelöscht.  Darum löscht tearDown sie sofort.  Hier läuft
+    ein Test der Ansicht in einem eigenen Prozess, nur nativ."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        from PySide6 import QtWidgets
+        app = QtWidgets.QApplication.instance()
+        platform = app.platformName() if app is not None else os.environ.get("QT_QPA_PLATFORM", "")
+        if platform.startswith("offscreen") or platform.startswith("minimal"):
+            raise unittest.SkipTest("the exit code of a native run needs the native platform")
+
+    def test_a_native_run_ends_with_exit_code_zero(self) -> None:
+        env = {key: value for key, value in os.environ.items() if key != "QT_QPA_PLATFORM"}
+        env["QT_FORCE_STDERR_LOGGING"] = "1"             # die Meldung von qFatal auch ohne Konsole
+        test = "ifcSimulation.tests.test_viewcube.ViewerNavigation.test_the_toggle_and_p_switch_the_projection"
+        result = subprocess.run([sys.executable, "-m", "unittest", test], cwd=Path(__file__).resolve().parents[2],
+                                env=env, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                                timeout=120)
+        code = result.returncode & 0xFFFFFFFF
+        self.assertEqual(code, 0, f"exit code 0x{code:08X}\n{result.stderr[-2000:]}")
+        self.assertIn("Ran 1 test", result.stderr)
 
 
 if __name__ == "__main__":
