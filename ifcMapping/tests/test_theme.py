@@ -9,9 +9,9 @@ bleibt, wohin sie gerollt ist.  Auf dem weissen Grund bleibt sichtbar, was auf
 dem dunklen ohnehin auffällt: der Menüeintrag unter der Maus, die Trennlinien,
 der Rand eines blassen Farbquadrats; wo sich zwei Bildlaufleisten treffen,
 steht kein Kästchen.  Die Wahl landet in einer INI-Datei der Tests, nie in den
-Einstellungen des Benutzers.  Die Rahmen unter Windows (Titelleiste nach Theme,
-eckige Ecken) werfen nie einen Fehler, auch ohne DWM, unter Windows 10 oder
-ausserhalb von Windows.
+Einstellungen des Benutzers, und ihr Ordner verschwindet mit dem Test.  Die
+Rahmen unter Windows (Titelleiste nach Theme, eckige Ecken) werfen nie einen
+Fehler, auch ohne DWM, unter Windows 10 oder ausserhalb von Windows.
 
 Wie test_gui auf der offscreen-Plattform von Qt; jeder Test endet im dunklen Theme
 und ohne offene Fenster, denn ein Wechsel poliert jedes Widget neu, auch die
@@ -95,6 +95,9 @@ class Themes(unittest.TestCase):
     def tearDown(self) -> None:
         theme.set_theme("dark")
         discard_windows(self.app)
+        # Erst schreiben, dann den Ordner löschen: Sonst schriebe QSettings später und
+        # legte ihn unter %TEMP% wieder an
+        self.settings.sync()
         self.tmp.cleanup()
 
     def test_both_palettes_name_the_same_colours(self) -> None:
