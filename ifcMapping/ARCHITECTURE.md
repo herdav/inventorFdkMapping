@@ -16,7 +16,7 @@ main.py ── app/ ─────────┬──▶ dxfSchema/      ─�
 
 | Paket | Rolle | Hängt ab von |
 |---|---|---|
-| `common/` | Bericht, Variantenleser, die zwei Themes (Dunkel, Hell), die deutschen Texte von Qt, allgemeine Widgets, Hilfen für Bezeichnungen (`names.py`) | PySide6, pyyaml |
+| `common/` | Bericht, Variantenleser, die zwei Themes (Dunkel, Hell), die deutschen Texte von Qt, das Mausrad über Auswahlfeldern und Reitern, allgemeine Widgets, Hilfen für Bezeichnungen (`names.py`) | PySide6, pyyaml |
 | `dxfSchema/` | Schritt 1: Zeichnung (DXF) → Topologie → `plant.yaml` | `common` |
 | `fdkMapping/` | Schritt 2: Revit-IFC + `plant.yaml` → angereichertes IFC, `model.json` | `common`, ifcopenshell |
 | `ifcSimulation/` | Schritt 3: angereichertes IFC → Portgraph, Simulation, 3D, IDS-Prüfung | `common`, ifcopenshell, numpy |
@@ -258,6 +258,7 @@ prüft `tests/test_interfaces.py`.
 | `common.editor` | `TextFileEditor(validator, placeholder, save_text)`: `load(path)`, `reload()`, `save() -> bool`, `set_read_only(read_only, why)` (die Zustandszeile unter dem Text nennt `why`, ohne `why` bleibt sie leer), `text()`, `dirty`, `path`, Signal `saved(path)`; `yaml_validator`, `json_validator` |
 | `common.graph` | `Edge` (a, b, Netz), `adjacency_of(edges, network, directed) -> Adjacency` (`nodes`, `neighbours`, `matrix()`, `incoming()`, `edge_count()`), `networks_of`, `natural`, `LEVELS` |
 | `common.graphview` | `GraphView(basis)`: `set_edges({level: [Edge]})`, Attribute `level`, `network`, `directed` (ein `ToggleSwitch`), `list`, `matrix`, `current`; verwendet von Schritt 1 (`dxfSchema.wiring.edges_of`) und Schritt 2 (`fdkMapping.adjacency.edges_of`) |
+| `common.wheel` | das Mausrad über einem Auswahlfeld oder einer Reiterleiste (`GUARDED`: `QComboBox`, `QTabBar`) ändert nichts, gibt ihm keinen Fokus und rollt, was darum liegt: `app_style()`, ein `WheelStyle` (Fusion, der beim Polieren den Filter `PassWheel` an jedes solche Widget legt und die Fokusregel `WheelFocus` auf `StrongFocus` herabsetzt), bei jedem Aufruf derselbe; `apply_theme` setzt ihn beim ersten Aufruf als Stil der Anwendung |
 
 ### dxfSchema
 
@@ -372,15 +373,15 @@ Tabelle hier nachführen, alles laufen lassen:
 cd ifcMapping
 # Verträge, Schnittstellen, Projektstatus, Simulation, Oberfläche (offscreen)
 python -m unittest discover
-# nativ, in unsichtbaren Fenstern: 3D-Ansicht, Hilfe, Vorschaubild, Menüzeile
-python -m unittest ifcSimulation.tests.test_viewcube tests.test_help tests.test_preview_gl tests.test_look_native
+# nativ, in unsichtbaren Fenstern: 3D-Ansicht, Hilfe, Vorschaubild, Menüzeile, Mausrad
+python -m unittest ifcSimulation.tests.test_viewcube tests.test_help tests.test_preview_gl tests.test_look_native tests.test_wheel
 python -m pyflakes app common dxfSchema fdkMapping ifcSimulation tests main.py
 python -m dxfSchema --help && python -m fdkMapping --help && python -m ifcSimulation --help
 ```
 
 Die Sammlung (`discover`) läuft auf der offscreen-Plattform von Qt und
-überspringt dort, was OpenGL, QtWebEngine oder die Schrift von Windows
-braucht; der Aufruf mit den vier Modulen führt es nativ aus.
+überspringt dort, was OpenGL, QtWebEngine, die Schrift oder die Ereignisse
+von Windows braucht; der Aufruf mit den fünf Modulen führt es nativ aus.
 
 **Jede Korrektur bringt ihren Test mit.**  Ein Fehler, der den Benutzer
 erreicht hat, ist ein fehlender Test.  Die Änderung, die ihn behebt, ergänzt
@@ -405,7 +406,9 @@ rund bleiben nur Kippschalter, Punkte, Radioknöpfe, die Nummern der Schritte
 und Chips, und kein Text steht nur in Grossbuchstaben, ausser Abkürzungen wie
 IFC, IDS oder FDK.  Kein Knopf endet auf «…»; ein Menüeintrag, der einen
 Dialog öffnet, behält es.  `tests/test_theme.py` und `tests/test_look.py`
-setzen das durch.
+setzen das durch.  Das Mausrad über einem Auswahlfeld oder einer
+Reiterleiste ändert nie die Wahl, in jedem Fenster und ohne Zutun der Seite
+(`common.wheel`, `tests/test_wheel.py`).
 Die READMEs, OVERVIEW.md und diese Datei sind zugleich die Hilfe der
 Anwendung (`app.help.docs.DOCUMENTS`): Ihre Überschriften `##` und `###` sind
 die Kapitel im Baum, und `tests/test_help.py` prüft, dass jeder Link und jeder

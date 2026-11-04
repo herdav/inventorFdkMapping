@@ -30,7 +30,7 @@ from __future__ import annotations
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
-from common import winframe
+from common import wheel, winframe
 from common.report import PREFIX
 from common.stylesheet import stylesheet
 
@@ -293,8 +293,9 @@ def apply_theme(app: QtWidgets.QApplication, name: str | None = None) -> str:
         hints.setColorScheme(QtCore.Qt.ColorScheme.Dark if dark else QtCore.Qt.ColorScheme.Light)
     if not app.styleSheet():
         # Beim ersten Mal Fusion: der einzige Stil, der sich mit Palette und Stylesheet
-        # zuverlässig einfärben lässt
-        app.setStyle("Fusion")
+        # zuverlässig einfärben lässt; als wheel.app_style(), damit das Mausrad über
+        # einem Auswahlfeld oder einem Reiter an das geht, was darum liegt
+        app.setStyle(wheel.app_style())
     # Beides poliert jedes Widget neu, darum nur, wenn sich etwas ändert
     palette, sheet = _palette(), stylesheet(COLOURS, tones())
     if app.palette() != palette:

@@ -9,10 +9,10 @@ startet.  Diese Tests brauchen kein Fenster und laufen in der Sammlung mit; die
 Tests der Dokumente schützen jede spätere Änderung an ihnen.
 
 Das Fenster selbst (Baum, Links, Verlauf, Suche, Theme, F1, daneben die
-3D-Ansicht, Knöpfe ohne «…») braucht QtWebEngine und damit die native
-Plattform; auf der offscreen-Plattform der Sammlung wird es übersprungen,
-ohne QtWebEngine zu laden.  Für sich allein läuft es mit unsichtbaren
-Fenstern:
+3D-Ansicht, Knöpfe ohne «…», das Mausrad) braucht QtWebEngine und damit die
+native Plattform; auf der offscreen-Plattform der Sammlung wird es
+übersprungen, ohne QtWebEngine zu laden.  Für sich allein läuft es mit
+unsichtbaren Fenstern:
 
     python -m unittest tests.test_help      (aus ifcMapping/)
 """
@@ -831,6 +831,42 @@ class HelpWindowTests(unittest.TestCase):
         texts = [button.text() for button in self.window.findChildren(QtWidgets.QAbstractButton)]
         self.assertTrue({"Weiter", "Zurück"} <= set(texts), texts)
         self.assertEqual([text for text in texts if text.rstrip().endswith(("…", "..."))], [])
+
+    def test_the_wheel_changes_no_choice(self) -> None:
+        """Wie in test_wheel für die übrigen Fenster: Ein Auswahlfeld oder eine
+        Reiterleiste der Hilfe gibt das Mausrad weiter (common.wheel).  Die Hilfe hat
+        selbst keins; je eines zur Probe in der offenen Suchleiste zeigt, dass der
+        Stil der Anwendung das Fenster mit QtWebEngine und die Leiste erreicht, und
+        die Schleife prüft auch jedes, das die Hilfe später bekommt.  Über dem Baum
+        rollt das Rad, das gewählte Kapitel bleibt."""
+        from common import wheel
+        from tests.test_wheel import Guarded, a_combo_box, turn
+        self.show("README.md")
+        find_bar = self.window.find_bar
+        find_bar.open()
+        self.addCleanup(find_bar.close_bar)
+        tabs = QtWidgets.QTabBar()
+        for title in ("Eins", "Zwei", "Drei"):
+            tabs.addTab(title)
+        probes = [a_combo_box(), tabs]
+        for probe in probes:
+            find_bar.layout().addWidget(probe)
+            self.addCleanup(probe.setParent, None)    # danach gehört es Python und geht mit dem Test
+        guarded = [w for w in self.window.findChildren(QtWidgets.QWidget) if isinstance(w, wheel.GUARDED)]
+        for probe in probes:
+            self.assertTrue(any(w is probe for w in guarded), f"{type(probe).__name__}: the walk reaches it")
+        for widget in guarded:
+            Guarded.assert_passes_the_wheel_on(self, widget, f"{type(widget).__name__} in the help")
+        self.addCleanup(self.window.resize, self.window.size())
+        self.window.resize(1100, 120)                 # mehr Kapitel, als der Baum zeigt
+        settle()
+        tree, chosen = self.window.tree, self.window.tree.currentItem()
+        bar = tree.verticalScrollBar()
+        self.assertGreater(bar.maximum(), 0)
+        bar.setValue(0)
+        self.assertTrue(turn(tree.viewport()), "the tree takes the wheel")
+        self.assertGreater(bar.value(), 0, "and scrolls")
+        self.assertIs(tree.currentItem(), chosen, "the chapter stays")
 
 
 if __name__ == "__main__":

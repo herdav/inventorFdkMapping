@@ -114,6 +114,14 @@ class SharedModules(unittest.TestCase):
         for heading in ("Durchgeführt", "Hinweise", "Warnungen", "Fehler"):
             self.assertIn(heading, text)
 
+    def test_the_wheel_guard(self) -> None:
+        from PySide6 import QtWidgets
+        from common import wheel
+        self.assertEqual(names_of(inspect.signature(wheel.app_style)), [])
+        self.assertTrue(issubclass(wheel.WheelStyle, QtWidgets.QProxyStyle))
+        self.assertTrue(issubclass(wheel.PassWheel, QtCore.QObject))
+        self.assertEqual(wheel.GUARDED, (QtWidgets.QComboBox, QtWidgets.QTabBar))
+
     def test_theme_and_widgets_exist(self) -> None:
         from common import editor, names, theme, variant, widgets
         for name in ("COLOURS", "STATUS_COLOURS", "STATUS_WORDS", "SOURCE_WORDS", "OPEN_LEVELS", "THEMES",

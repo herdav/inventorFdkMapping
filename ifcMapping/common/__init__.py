@@ -12,4 +12,5 @@ common — das Wenige, das alle Schritte von ifcMapping teilen.
     graphview.py  GraphView: der Reiter «Graph» in Schritt 1 und 2
     editor.py     TextFileEditor: Texteditor mit Prüfung vor dem Speichern
     widgets.py    kleine Qt-Bausteine, die mehrere Fenster brauchen
+    wheel.py      das Mausrad über Auswahlfeldern und Reitern rollt, was darum liegt
 """

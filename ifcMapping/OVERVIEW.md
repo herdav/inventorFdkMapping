@@ -33,10 +33,11 @@ python main.py projects/<name>        # ein Projekt direkt öffnen
 Die Anwendung öffnet auf ihrer Startseite.  `Neues Projekt` fragt nach Name,
 Variante, Zeichnung und IFC-Export.  Projekte liegen unter `projects/`; die
 beiden Testanlagen dort gehören zum Repository.  Der Schalter *Hell | Dunkel*
-rechts neben den Menüs wechselt das Theme.  `F1` öffnet die Hilfe, ein eigenes
-Fenster mit diesen Dokumenten: links ein Baum aus Dokumenten und Kapiteln,
-rechts der Text wie auf GitHub, mit Suche (`Strg+F`) und Links zwischen den
-Dateien.
+rechts neben den Menüs wechselt das Theme.  Das Mausrad über einem
+Auswahlfeld oder über Reitern ändert nie die Wahl, es rollt, was darum liegt.
+`F1` öffnet die Hilfe, ein eigenes Fenster mit diesen Dokumenten: links ein
+Baum aus Dokumenten und Kapiteln, rechts der Text wie auf GitHub, mit Suche
+(`Strg+F`) und Links zwischen den Dateien.
 
 ## Die drei Schritte
 
@@ -286,18 +287,19 @@ Sammelschiene, nicht die Speisung; die Speisung ist `SPL_n`.
 
 ```
 python -m unittest discover
-python -m unittest ifcSimulation.tests.test_viewcube tests.test_help tests.test_preview_gl tests.test_look_native
+python -m unittest ifcSimulation.tests.test_viewcube tests.test_help tests.test_preview_gl tests.test_look_native tests.test_wheel
 ```
 
 Der erste Befehl führt die Vertragstests aus (`plant.yaml`, `model.json`, das
 angereicherte IFC, `variant.yaml` und dass `mapping.csv` mit der IDS
 übereinstimmt), die Schnittstellentests, die Logik von Schrittstatus und
 Konfiguration, die Simulationstests von ifcSimulation, die GUI-Smoke-Tests
-und die Tests von Themes, Aussehen, Hilfe und Vorschaubild auf der
+und die Tests von Themes, Aussehen, Hilfe, Vorschaubild und Mausrad auf der
 offscreen-Plattform von Qt und den Regressionstest von Schritt 1 an den
 Zeichnungen in `tests/fixtures/`.  Der zweite führt nativ und in unsichtbaren
-Fenstern aus, was OpenGL, QtWebEngine oder die Schrift von Windows braucht:
-die 3D-Ansicht, die Hilfe, das Vorschaubild und die Menüzeile.
+Fenstern aus, was OpenGL, QtWebEngine, die Schrift oder die Ereignisse von
+Windows braucht: die 3D-Ansicht, die Hilfe, das Vorschaubild, die Menüzeile
+und das Mausrad.
 
 | Paket | Wofür |
 |---|---|

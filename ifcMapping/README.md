@@ -22,7 +22,9 @@ dort, `Testanlage-1` und `Testanlage-2`, gehören zum Repository.
 Der Schalter *Hell | Dunkel* rechts neben den Menüs wählt das Theme: *Dunkel*,
 die Vorgabe, oder *Hell*.  Der Wechsel gilt sofort in jedem Fenster, auch in
 der Hilfe, und bleibt für den nächsten Start gemerkt.  `F1` öffnet die
-[Hilfe](#hilfe) bei dem Dokument, das die gezeigte Seite beschreibt.
+[Hilfe](#hilfe) bei dem Dokument, das die gezeigte Seite beschreibt.  Das
+Mausrad über einem Auswahlfeld oder über Reitern ändert nie die Wahl, es rollt,
+was darum liegt, etwa die Tabelle oder die Seite.
 
 ## Die drei Schritte
 
@@ -256,7 +258,7 @@ in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ```
 python -m unittest discover
-python -m unittest ifcSimulation.tests.test_viewcube tests.test_help tests.test_preview_gl tests.test_look_native
+python -m unittest ifcSimulation.tests.test_viewcube tests.test_help tests.test_preview_gl tests.test_look_native tests.test_wheel
 ```
 
 Der erste Befehl führt die Sammlung aus: die Vertragstests (`plant.yaml`,
@@ -270,12 +272,13 @@ IDS-Prüfung läuft an der Testanlage `projects/Testanlage-1`.  Dazu kommen die
 GUI-Smoke-Tests, die jedes Panel und jede Seite auf der offscreen-Plattform
 von Qt bauen, ohne ein Fenster zu öffnen, die Tests der beiden Themes und des
 Aussehens (eckig, nichts nur in Grossbuchstaben, keine «…» an Knöpfen, die
-Texte von Qt deutsch), der Hilfe (Kapitel, Links und Anker der Dokumente, F1)
-und des Vorschaubilds.  Was OpenGL, QtWebEngine oder die Schrift von Windows
-braucht, überspringt die Sammlung; der zweite Befehl führt es nativ aus, in
+Texte von Qt deutsch), der Hilfe (Kapitel, Links und Anker der Dokumente, F1),
+des Vorschaubilds und des Mausrads über Auswahlfeldern und Reitern.  Was
+OpenGL, QtWebEngine, die Schrift oder die Ereignisse von Windows braucht,
+überspringt die Sammlung; der zweite Befehl führt es nativ aus, in
 unsichtbaren Fenstern: die 3D-Ansicht mit ViewCube und Achsenkreuz, das
-Fenster der Hilfe, das Vorschaubild aus der echten 3D-Ansicht und die
-Menüzeile bei 100 %, 175 % und 200 %.
+Fenster der Hilfe, das Vorschaubild aus der echten 3D-Ansicht, die Menüzeile
+bei 100 %, 175 % und 200 % und das Mausrad, wie Windows es meldet.
 
 ## Aufbau
 
@@ -285,8 +288,9 @@ app/                 Fenster, Startseite, Projektansicht, Projektmodell, Arbeits
                      steps/ die drei Schrittseiten, config/ die Seite Konfiguration,
                      help/ das Fenster der Hilfe
 common/              Bericht, Variantenleser, Texteditor, die Themes Dunkel und Hell,
-                     die deutschen Texte von Qt, Hilfen für Bezeichnungen (names.py:
-                     FD_Blau steht für FD_Blau:1), allgemeine Widgets (gemeinsam genutzt)
+                     die deutschen Texte von Qt, das Mausrad über Auswahlfeldern,
+                     Hilfen für Bezeichnungen (names.py: FD_Blau steht für FD_Blau:1),
+                     allgemeine Widgets (gemeinsam genutzt)
 dxfSchema/           Schritt 1: Zeichnung lesen (dxf/), Topologie herleiten,
                      plant.yaml schreiben (export/)
 fdkMapping/          Schritt 2: das IFC nach dem FDK anreichern
