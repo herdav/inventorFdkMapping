@@ -598,6 +598,41 @@ class Pages(unittest.TestCase):
                          [panel.restore_button, panel.delete_button])
         self.assertIn("vorher gesichert", panel.restore_button.toolTip())
 
+    def test_the_configuration_page_repeats_nothing_on_the_default(self) -> None:
+        """Läuft das Projekt auf der Vorgabe, sagen variant.yaml, mapping.csv und die
+        IDS unter sich nichts, auch kein «schreibgeschützt» (die Karte oben sagt es und
+        bietet «Im Projekt anpassen»), und die Seite endet mit den Reitern, ohne
+        Statuszeile.  Auf der eigenen Kopie meldet die Zeile wie bisher Datei und
+        Änderung; die Projektdateien und die IDS von Schritt 3 sagen weiter, warum
+        sie nur zum Lesen sind."""
+        from app.projectview import ProjectView
+        from app.steps.simulation import LOCKED_IDS
+        from app.widgets import StatusLabel
+        view = ProjectView(self.project, variants.resolve_variant(self.project))
+        view.show_config()
+        page = view.config_page
+        editors = (page.variant_editor, page.table, page.ids_editor)
+        self.assertTrue(all(editor.read_only for editor in editors))
+        self.assertEqual([(editor.state.text(), editor.state.toolTip()) for editor in editors], [("", "")] * 3)
+        self.assertEqual(page.findChildren(StatusLabel), [])
+        layout = page.layout()
+        self.assertIs(layout.itemAt(layout.count() - 1).widget(), page.tabs, "nothing below the tabs")
+        self.assertEqual(page.edits_view.state.text(), "Wird von den Schritten geschrieben, hier nur zum Lesen.")
+        step = view.pages["simulation"]
+        if step.ctx.simulation.ids_path is not None:
+            step.edit_ids()
+            self.assertEqual(step.ids_editor.editor.state.text(), LOCKED_IDS)
+            step.ids_editor.close()
+        variants.adopt(self.project)
+        view.on_config_changed()
+        self.assertFalse(any(editor.read_only for editor in editors))
+        self.assertEqual(page.variant_editor.state.text(), "variant.yaml")
+        self.assertRegex(page.table.state.text(), r"^mapping\.csv, \d+ Typen$")
+        page.variant_editor.editor.insertPlainText("#")
+        self.assertEqual(page.variant_editor.state.text(), "Geändert, noch nicht gespeichert")
+        page.variant_editor.reload()
+        self.assertEqual(page.variant_editor.state.text(), "variant.yaml")
+
 
 class WindowsShown(QtCore.QObject):
     """Merkt sich jedes Fenster, das die App zeigt, mit seiner Klasse und seinem Text;

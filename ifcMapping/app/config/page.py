@@ -15,7 +15,7 @@ from PySide6 import QtCore, QtWidgets
 from app.config import variants
 from app.dialogs import PublishVariantDialog
 from app.steps import StepContext
-from app.widgets import Header, StatusLabel
+from app.widgets import Header
 from app.config.table import MappingTableEditor
 from common.editor import TextFileEditor, json_validator, yaml_validator
 from common.theme import set_tone
@@ -23,8 +23,6 @@ from common.widgets import muted, open_path
 from ifcSimulation.gui.dialogs import IdsRulesDialog
 from ifcSimulation.gui.idseditor import ids_validator
 from ifcSimulation.ids import parse_ids
-
-LOCKED = "Vorgabe, schreibgeschützt. Zum Anpassen oben „Im Projekt anpassen“."
 
 
 class ConfigPage(QtWidgets.QWidget):
@@ -101,11 +99,6 @@ class ConfigPage(QtWidgets.QWidget):
         self.tabs.addTab(self._project_tab(), "Projektdateien")
         layout.addWidget(self.tabs, 1)
 
-        bottom = QtWidgets.QHBoxLayout()
-        self.status = StatusLabel("")
-        bottom.addWidget(self.status, 1)
-        layout.addLayout(bottom)
-
     def _ids_tab(self) -> QtWidgets.QWidget:
         """Der Reiter IDS: Hinweiszeile, Knopf «Regeln anzeigen» und der Editor."""
         box = QtWidgets.QWidget()
@@ -173,7 +166,7 @@ class ConfigPage(QtWidgets.QWidget):
         self.table.load(files.get("table"))
         self.ids_editor.load(files.get("ids"))
         for editor in (self.variant_editor, self.table, self.ids_editor):
-            editor.set_read_only(not own, LOCKED)
+            editor.set_read_only(not own)          # ohne Zeile: die Karte oben sagt es
         ids = files.get("ids")
         text = (f"{ids.name}, buildingSMART IDS 1.0" if ids else
                 "Die Variante nennt keine IDS (simulation.ids).")
@@ -207,7 +200,6 @@ class ConfigPage(QtWidgets.QWidget):
                 f"Um etwas anzupassen, legt „Im Projekt anpassen“ eine Kopie unter config/variant/ "
                 f"an; das Projekt läuft dann auf dieser Kopie."
                 + (f"\n{description}" if description else ""))
-        self.status.set(f"Konfiguration: {variants.describe(self.project, variant)}", "muted")
 
     def can_leave(self) -> bool:
         """Fragt nach ungespeicherten Änderungen; False heisst, auf der Seite bleiben."""

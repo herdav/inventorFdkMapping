@@ -113,7 +113,8 @@ class MappingTableEditor(QtWidgets.QWidget):
         return self._read_only
 
     def set_read_only(self, read_only: bool, why: str = "") -> None:
-        """Schaltet Bearbeiten und Knöpfe aus; why erscheint in der Zustandszeile."""
+        """Schaltet Bearbeiten und Knöpfe aus; why erscheint in der Zustandszeile,
+        ohne why bleibt sie leer."""
         self._read_only = read_only
         self._why = why
         trigger = (QtWidgets.QAbstractItemView.EditTrigger.NoEditTriggers if read_only
@@ -218,10 +219,10 @@ class MappingTableEditor(QtWidgets.QWidget):
         self.remove_button.setEnabled(self.table.rowCount() > 0)
         if not has:
             self.state.setText("")
+            self.state.setToolTip("")
             return
-        self.state.setToolTip(str(self.path))
         if self._read_only:
-            self.state.setText(self._why or f"{self.path.name}, schreibgeschützt")
+            self.state.setText(self._why)
             set_tone(self.state, "muted")
         elif self.dirty:
             self.state.setText("Geändert, noch nicht gespeichert")
@@ -230,3 +231,4 @@ class MappingTableEditor(QtWidgets.QWidget):
             self.state.setText(f"{self.path.name}, {self.table.rowCount()} Typen"
                                if self.path.exists() else f"{self.path.name} gibt es noch nicht")
             set_tone(self.state, "muted")
+        self.state.setToolTip(str(self.path) if self.state.text() else "")     # keiner über leerer Zeile

@@ -76,7 +76,8 @@ class TextFileEditor(QtWidgets.QWidget):
 
     def set_read_only(self, read_only: bool, why: str = "") -> None:
         """Eine Datei, die hier nicht geschrieben werden darf: Der Text lässt sich
-        lesen und kopieren, der Speicherknopf ist weg, die Zustandszeile sagt warum."""
+        lesen und kopieren, der Speicherknopf ist weg, die Zustandszeile sagt warum.
+        Ohne why bleibt sie leer, wo die Umgebung es schon sagt."""
         self._read_only = read_only
         self._why = why
         self.editor.setReadOnly(read_only)
@@ -128,9 +129,8 @@ class TextFileEditor(QtWidgets.QWidget):
             self.state.setText("")
             self.state.setToolTip("")
             return
-        self.state.setToolTip(str(self.path))
         if self._read_only:
-            self.state.setText(self._why or f"{self.path.name}, schreibgeschützt")
+            self.state.setText(self._why)
             set_tone(self.state, "muted")
         elif self.dirty:
             self.state.setText("Geändert, noch nicht gespeichert")
@@ -139,6 +139,7 @@ class TextFileEditor(QtWidgets.QWidget):
             self.state.setText(self.path.name if self.path.exists()
                                else f"{self.path.name} gibt es noch nicht")
             set_tone(self.state, "muted")
+        self.state.setToolTip(str(self.path) if self.state.text() else "")     # keiner über leerer Zeile
 
 
 def yaml_validator(text: str) -> None:
