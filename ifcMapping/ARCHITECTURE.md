@@ -372,15 +372,15 @@ Tabelle hier nachführen, alles laufen lassen:
 cd ifcMapping
 # Verträge, Schnittstellen, Projektstatus, Simulation, Oberfläche (offscreen)
 python -m unittest discover
-# nativ, in unsichtbaren Fenstern: 3D-Ansicht, Hilfe, Vorschaubild
-python -m unittest ifcSimulation.tests.test_viewcube tests.test_help tests.test_preview_gl
+# nativ, in unsichtbaren Fenstern: 3D-Ansicht, Hilfe, Vorschaubild, Menüzeile
+python -m unittest ifcSimulation.tests.test_viewcube tests.test_help tests.test_preview_gl tests.test_look_native
 python -m pyflakes app common dxfSchema fdkMapping ifcSimulation tests main.py
 python -m dxfSchema --help && python -m fdkMapping --help && python -m ifcSimulation --help
 ```
 
 Die Sammlung (`discover`) läuft auf der offscreen-Plattform von Qt und
-überspringt dort, was OpenGL oder QtWebEngine braucht; der Aufruf mit den drei
-Modulen führt es nativ aus.
+überspringt dort, was OpenGL, QtWebEngine oder die Schrift von Windows
+braucht; der Aufruf mit den vier Modulen führt es nativ aus.
 
 **Jede Korrektur bringt ihren Test mit.**  Ein Fehler, der den Benutzer
 erreicht hat, ist ein fehlender Test.  Die Änderung, die ihn behebt, ergänzt

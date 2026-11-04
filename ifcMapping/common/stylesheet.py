@@ -11,7 +11,11 @@ Alles ist eckig: Knöpfe, Felder, Karten, Listen, Reiter, Menüs, Bildlaufleiste
 Rund sind nur die Schrittnummern und die Chips; Kippschalter, Punkte und
 Radioknöpfe zeichnen ihre Form selbst.  Die Bildlaufleisten stehen hier, weil
 Fusion ihren Griff sonst rund zeichnet; die Ecke, in der sich zwei treffen,
-bleibt ohne Rahmen, sonst stünde dort einer wie ein leeres Ankreuzfeld.
+bleibt ohne Rahmen, sonst stünde dort einer wie ein leeres Ankreuzfeld.  Ein
+Menütitel hat einen durchsichtigen Grund, so setzt das Stylesheet seinen Text
+mittig in den Eintrag, wie unter der Maus und wie ein Label den seinen.  Fusion
+setzte ihn einen Pixel höher: Der Titel sprang beim Überfahren, und die Wörter
+des Schalters neben den Menüs stünden tiefer als die Titel.
 """
 
 from __future__ import annotations
@@ -128,7 +132,9 @@ def _widgets(c: dict[str, str]) -> str:
         QRadioButton, QCheckBox {{ spacing: 6px; }}
         QMenuBar {{ background: {c['window']}; border-bottom: 1px solid {c['border']};
                     padding: 2px 6px; }}
-        QMenuBar::item {{ padding: 4px 10px; }}
+        QFrame#menurow {{ background: {c['window']}; border-bottom: 1px solid {c['border']}; }}
+        QFrame#menurow QMenuBar {{ background: transparent; border: none; }}
+        QMenuBar::item {{ padding: 4px 10px; background: transparent; }}
         QMenuBar::item:selected {{ background: {c['border']}; }}
         QMenu {{ background: {c['raised']}; border: 1px solid {c['border']}; padding: 4px; }}
         QMenu::item {{ padding: 5px 24px 5px 12px; }}

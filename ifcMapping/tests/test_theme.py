@@ -4,7 +4,7 @@ Farben, ein Wechsel schreibt in dieselben dicts, set_theme merkt sich die Wahl
 und meldet sie, und was schon gezeichnet ist, folgt: Berichtszeilen, Labels mit
 einer Stufe, getönte Einträge, die Zeichenfläche und die Texte von Schritt 1,
 Balken und Umschalter des Probelaufs in Schritt 2, der Inspektor von Schritt 3,
-die 3D-Ansicht mit ViewCube, Umschalter und Achsenkreuz, das Menü «Ansicht».
+die 3D-Ansicht mit ViewCube, Umschalter und Achsenkreuz, der Schalter des Themes.
 Ein Wechsel färbt nur um: Die Logiktabelle bleibt, wohin sie gerollt ist.  Auf
 dem weissen Grund bleibt sichtbar, was auf dem dunklen ohnehin auffällt: der
 Menüeintrag unter der Maus, die Trennlinien, der Rand eines blassen
@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import os
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -43,6 +44,15 @@ def text_colour(widget: QtWidgets.QWidget) -> str:
     """Die Textfarbe, die das Stylesheet einem Widget gibt."""
     widget.ensurePolished()
     return widget.palette().color(widget.foregroundRole()).name()
+
+
+def chosen(name: str, seconds: float = 2.0) -> bool:
+    """Lässt die Ereignisse laufen, bis das Theme name gilt, höchstens seconds lang:
+    Der Schalter des Themes wechselt erst, wenn sein Knopf geglitten ist."""
+    end = time.perf_counter() + seconds
+    while theme.current_theme() != name and time.perf_counter() < end:
+        QtWidgets.QApplication.processEvents(QtCore.QEventLoop.ProcessEventsFlag.AllEvents, 20)
+    return theme.current_theme() == name
 
 
 def discard_windows(app: QtWidgets.QApplication) -> None:
@@ -397,22 +407,158 @@ class Themes(unittest.TestCase):
         self.assertEqual(seen(paint_navigation(lit=("cube", corner))[1]),
                          [LIGHT["raised"], LIGHT["border"], LIGHT["accent"]])
 
-    def test_the_view_menu_switches_and_shows_the_theme(self) -> None:
+    def test_the_switch_beside_the_menus_shows_and_switches_the_theme(self) -> None:
+        """Die Menüleiste hat nur noch Projekt und Hilfe; knapp rechts davon, mittig in
+        der Zeile, steht der Schalter: «Hell», ein Kippschalter, «Dunkel».  Eingeschaltet
+        heisst Dunkel, das Wort des geltenden Themes steht in der Textfarbe, das andere
+        gedämpft.  Ein Klick auf den Schalter oder ein Wort wechselt, sobald der Knopf
+        geglitten ist, und merkt sich die Wahl; ein Wechsel von anderswo stellt den
+        Schalter nur nach.  Grund und Linie unter der Zeile reichen in beiden Themes
+        über die ganze Breite."""
+        from PySide6.QtTest import QTest
+        from app.widgets import MenuRow, ThemeSwitch
         from app.window import MainWindow
         window = MainWindow(StubWorkspace([]))
-        menus = [action.text() for action in window.menuBar().actions()]
-        self.assertEqual(menus[:2], ["&Projekt", "&Ansicht"])
-        self.assertLess(menus.index("&Ansicht"), menus.index("&Hilfe"))
-        actions = window.theme_actions
-        self.assertEqual({name: a.text() for name, a in actions.items()},
-                         {"dark": "&Dunkel", "light": "&Hell"})
-        self.assertTrue(actions["dark"].isChecked())
-        actions["light"].trigger()
-        self.assertEqual(theme.current_theme(), "light")
-        self.assertEqual([actions["dark"].isChecked(), actions["light"].isChecked()], [False, True])
+        window.resize(1200, 600)
+        window.show()
+        row, bar, switch = window.menuWidget(), window.menuBar(), window.theme_switch
+        self.assertIsInstance(row, MenuRow)
+        self.assertIsInstance(switch, ThemeSwitch)
+        self.assertIs(bar.parentWidget(), row, "the menus sit in the row, no second menu bar")
+        self.assertIs(window.menuBar(), bar)
+        self.assertEqual([action.text() for action in bar.actions()], ["&Projekt", "&Hilfe"])
+        last = bar.actionGeometry(bar.actions()[-1])
+        gap = switch.geometry().left() - bar.mapTo(row, last.topRight()).x()
+        self.assertTrue(4 <= gap <= 40, f"a little right of Hilfe, {gap} px")
+        self.assertGreater(row.width() - switch.geometry().right(), 600, "not at the far right")
+        self.assertLessEqual(abs(switch.geometry().center().y() - row.rect().center().y()), 1)
+        self.assertEqual((switch.light.text(), switch.dark.text()), ("Hell", "Dunkel"))
+        self.assertLess(switch.light.x(), switch.toggle.x())
+        self.assertLess(switch.toggle.x(), switch.dark.x())
+        toggle = switch.toggle
+        self.assertEqual(toggle.toolTip(), "Zwischen hellem und dunklem Aussehen wechseln")
+        self.assertTrue(toggle.isChecked(), "it starts in the current theme, dark")
+        self.assertEqual((text_colour(switch.dark), text_colour(switch.light)), (DARK["text"], DARK["muted"]))
+        toggle.click()
+        self.assertTrue(chosen("light"))
         self.assertEqual(self.settings.value("theme"), "light")
-        theme.set_theme("dark")                         # von anderswo gewechselt: das Menü folgt
-        self.assertTrue(actions["dark"].isChecked())
+        self.assertFalse(toggle.isChecked())
+        self.assertEqual((text_colour(switch.light), text_colour(switch.dark)), (LIGHT["text"], LIGHT["muted"]))
+        with mock.patch("app.widgets.set_theme", wraps=theme.set_theme) as choice:
+            theme.set_theme("dark")                         # von anderswo gewechselt
+            QTest.qWait(switch.SETTLE + 100)
+        self.assertTrue(toggle.isChecked(), "the switch follows")
+        self.assertEqual(text_colour(switch.dark), DARK["text"])
+        self.assertEqual(choice.call_count, 0, "and does not choose again")
+        left = QtCore.Qt.MouseButton.LeftButton
+        QTest.mouseClick(switch.light, left)
+        self.assertTrue(chosen("light"), "a click on «Hell»")
+        QTest.mouseClick(switch.light, left)
+        QTest.qWait(switch.SETTLE + 100)
+        self.assertEqual(theme.current_theme(), "light", "a second one changes nothing")
+        QTest.mouseClick(switch.dark, left)
+        self.assertTrue(chosen("dark"), "a click on «Dunkel»")
+        for name in ("light", "dark"):
+            theme.set_theme(name)
+            # Ein neues Stylesheet lässt QMenuBar sich auf die Breite der Zeile ziehen;
+            # das Layout rückt das zurecht, bevor gezeichnet wird
+            QtWidgets.QApplication.processEvents()
+            self.assertLess(bar.width(), switch.x(), name)
+            image = row.grab().toImage()
+            far = image.width() - 4
+            self.assertEqual(image.pixelColor(far, image.height() - 1).name(), theme.COLOURS["border"], name)
+            self.assertEqual(image.pixelColor(far, 4).name(), theme.COLOURS["window"], name)
+
+    def test_the_switch_answers_tab_and_space_and_the_menus_keep_alt(self) -> None:
+        """Der Kippschalter liegt in der Tab-Folge des Fensters, die Leertaste schaltet
+        um.  Die Menüs öffnen weiterhin mit Alt und ihrem Buchstaben, und die
+        Pfeiltaste führt von einem offenen Menü zum nächsten."""
+        from PySide6.QtTest import QTest
+        from app.window import MainWindow
+        window = MainWindow(StubWorkspace([]))
+        window.show()
+        window.activateWindow()
+        self.assertTrue(QTest.qWaitForWindowActive(window, 1000))
+        toggle = window.theme_switch.toggle
+        self.assertTrue(toggle.focusPolicy() & QtCore.Qt.FocusPolicy.TabFocus)
+        chain, widget = [], window.nextInFocusChain()
+        while widget is not window and len(chain) < 1000:
+            chain.append(widget)
+            widget = widget.nextInFocusChain()
+        self.assertIn(toggle, chain)
+        QTest.keyClick(toggle, QtCore.Qt.Key.Key_Space)
+        self.assertTrue(chosen("light"))
+        QTest.keyClick(toggle, QtCore.Qt.Key.Key_Space)
+        self.assertTrue(chosen("dark"))
+        bar = window.menuBar()
+        for action in bar.actions():
+            key = getattr(QtCore.Qt.Key, "Key_" + action.text()[1].upper())
+            QTest.keyClick(window, key, QtCore.Qt.KeyboardModifier.AltModifier)
+            self.assertIs(bar.activeAction(), action, action.text())
+            self.assertTrue(action.menu().isVisible(), action.text())
+            QTest.keyClick(action.menu(), QtCore.Qt.Key.Key_Escape)
+        project, help_menu = bar.actions()
+        QTest.keyClick(window, QtCore.Qt.Key.Key_P, QtCore.Qt.KeyboardModifier.AltModifier)
+        QTest.keyClick(project.menu(), QtCore.Qt.Key.Key_Right)
+        self.assertIs(bar.activeAction(), help_menu)
+        self.assertTrue(help_menu.menu().isVisible())
+        QTest.keyClick(help_menu.menu(), QtCore.Qt.Key.Key_Escape)
+        self.assertFalse(help_menu.menu().isVisible())
+
+    def test_the_knob_slides_before_the_theme_changes(self) -> None:
+        """Ein Wechsel poliert jedes Widget neu und hält die Ereignisschleife so lange
+        an, mit offenen Projekten bis zu einer Sekunde.  Darum gleitet nach einem Klick
+        zuerst der Knopf und das Theme folgt; zwei rasche Klicks wechseln gar nicht."""
+        from PySide6.QtTest import QTest
+        from app.widgets import ThemeSwitch
+        switch = ThemeSwitch()
+        switch.show()
+        toggle = switch.toggle
+        knobs: list[float] = []
+
+        def choose(name: str) -> None:
+            knobs.append(toggle._knob)
+            theme.set_theme(name)
+        with mock.patch("app.widgets.set_theme", side_effect=choose):
+            toggle.click()
+            self.assertEqual(theme.current_theme(), "dark", "not yet: the knob slides first")
+            self.assertEqual(toggle._anim.state(), QtCore.QAbstractAnimation.State.Running)
+            self.assertTrue(chosen("light"))
+            self.assertEqual(knobs, [0.0], "the knob stood at «Hell» when the theme changed")
+            toggle.click()
+            toggle.click()                                  # gleich wieder zurück
+            QTest.qWait(switch.SETTLE + 100)
+        self.assertEqual(theme.current_theme(), "light")
+        self.assertFalse(toggle.isChecked())
+
+    def test_the_words_answer_a_left_click_as_the_toggle_does(self) -> None:
+        """Die Wörter «Hell» und «Dunkel» wählen wie der Kippschalter daneben: mit der
+        linken Taste, beim Loslassen über demselben Wort.  Die rechte und die mittlere
+        Taste wählen nichts, wer vom Wort wegzieht, auch nicht; ein Doppelklick wählt
+        einmal."""
+        from PySide6.QtTest import QTest
+        from app.widgets import ThemeSwitch
+        switch = ThemeSwitch()
+        switch.show()
+        buttons = QtCore.Qt.MouseButton
+        for button in (buttons.RightButton, buttons.MiddleButton):
+            QTest.mouseClick(switch.light, button)
+            QTest.mouseClick(switch.toggle, button)
+        QTest.mousePress(switch.light, buttons.LeftButton)
+        QTest.mouseRelease(switch.dark, buttons.LeftButton)          # auf das andere Wort gezogen
+        QTest.mousePress(switch.light, buttons.LeftButton)
+        QTest.mouseRelease(switch, buttons.LeftButton, pos=QtCore.QPoint(-4, 4))   # hinaus
+        QTest.qWait(switch.SETTLE + 100)
+        self.assertEqual(theme.current_theme(), "dark", "none of these chooses")
+        self.assertTrue(switch.toggle.isChecked())
+        # Ein Doppelklick kommt als Drücken, Loslassen, Doppelklick und Loslassen
+        QTest.mouseClick(switch.light, buttons.LeftButton)
+        QTest.mouseDClick(switch.light, buttons.LeftButton)
+        QTest.mouseRelease(switch.light, buttons.LeftButton)
+        self.assertTrue(chosen("light"), "a double click on «Hell»")
+        QTest.qWait(switch.SETTLE + 100)
+        self.assertEqual(theme.current_theme(), "light", "chooses once")
+        self.assertFalse(switch.toggle.isChecked())
 
 
 class WindowFrames(unittest.TestCase):

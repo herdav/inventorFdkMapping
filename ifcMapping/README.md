@@ -19,10 +19,10 @@ nach einem Namen, der Variante (dem Anlagentyp, siehe unten), der Zeichnung
 und dem IFC-Export.  Projekte liegen unter `projects/`; die beiden Testanlagen
 dort, `Testanlage-1` und `Testanlage-2`, gehören zum Repository.
 
-Das Menü *Ansicht* wählt das Theme: *Dunkel*, die Vorgabe, oder *Hell*.  Der
-Wechsel gilt sofort in jedem Fenster, auch in der Hilfe, und bleibt für den
-nächsten Start gemerkt.  `F1` öffnet die [Hilfe](#hilfe) bei dem Dokument, das
-die gezeigte Seite beschreibt.
+Der Schalter *Hell | Dunkel* rechts neben den Menüs wählt das Theme: *Dunkel*,
+die Vorgabe, oder *Hell*.  Der Wechsel gilt sofort in jedem Fenster, auch in
+der Hilfe, und bleibt für den nächsten Start gemerkt.  `F1` öffnet die
+[Hilfe](#hilfe) bei dem Dokument, das die gezeigte Seite beschreibt.
 
 ## Die drei Schritte
 
@@ -245,9 +245,9 @@ python -m ifcSimulation projects/X/out/mapping/model_fdk.ifc --open S_2
 python ifcSimulation/ifcSimulationGui.py
 ```
 
-Die eigenen Fenster starten im Theme, das in der Anwendung gewählt ist; das
-Menü *Ansicht* und die Hilfe gibt es nur in der Anwendung.  Was jedes Paket
-tut, steht in seinem README: [dxfSchema](dxfSchema/README.md),
+Die eigenen Fenster starten im Theme, das in der Anwendung gewählt ist; den
+Schalter des Themes und die Hilfe gibt es nur in der Anwendung.  Was jedes
+Paket tut, steht in seinem README: [dxfSchema](dxfSchema/README.md),
 [fdkMapping](fdkMapping/README.md), [ifcSimulation](ifcSimulation/README.md).
 Wie sie zusammenspielen und welche Schnittstellen zwischen ihnen gelten, steht
 in [ARCHITECTURE.md](ARCHITECTURE.md).
@@ -256,7 +256,7 @@ in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ```
 python -m unittest discover
-python -m unittest ifcSimulation.tests.test_viewcube tests.test_help tests.test_preview_gl
+python -m unittest ifcSimulation.tests.test_viewcube tests.test_help tests.test_preview_gl tests.test_look_native
 ```
 
 Der erste Befehl führt die Sammlung aus: die Vertragstests (`plant.yaml`,
@@ -271,10 +271,11 @@ GUI-Smoke-Tests, die jedes Panel und jede Seite auf der offscreen-Plattform
 von Qt bauen, ohne ein Fenster zu öffnen, die Tests der beiden Themes und des
 Aussehens (eckig, nichts nur in Grossbuchstaben, keine «…» an Knöpfen, die
 Texte von Qt deutsch), der Hilfe (Kapitel, Links und Anker der Dokumente, F1)
-und des Vorschaubilds.  Was OpenGL oder QtWebEngine braucht, überspringt die
-Sammlung; der zweite Befehl führt es nativ aus, in unsichtbaren Fenstern: die
-3D-Ansicht mit ViewCube und Achsenkreuz, das Fenster der Hilfe und das
-Vorschaubild aus der echten 3D-Ansicht.
+und des Vorschaubilds.  Was OpenGL, QtWebEngine oder die Schrift von Windows
+braucht, überspringt die Sammlung; der zweite Befehl führt es nativ aus, in
+unsichtbaren Fenstern: die 3D-Ansicht mit ViewCube und Achsenkreuz, das
+Fenster der Hilfe, das Vorschaubild aus der echten 3D-Ansicht und die
+Menüzeile bei 100 %, 175 % und 200 %.
 
 ## Aufbau
 

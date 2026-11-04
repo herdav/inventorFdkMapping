@@ -1,10 +1,10 @@
 """
 MainWindow: eine Menüleiste, die Startseite und ein Reiter pro offenem
 Projekt.  Die App öffnet auf der Startseite; ein Projekt wird geladen, wenn
-es dort, über das Menü oder auf der Kommandozeile gewählt wird.  Im Menü
-«Ansicht» wechselt das Theme (Dunkel oder Hell) sofort und bleibt gemerkt.
-F1 öffnet die Hilfe (app.help) bei dem Dokument, das die gezeigte Seite
-beschreibt, auch in den Fenstern, die eine Seite öffnet (die IDS oder die
+es dort, über das Menü oder auf der Kommandozeile gewählt wird.  Der Schalter
+rechts neben den Menüs wechselt das Theme (Hell oder Dunkel) sofort und merkt
+es sich.  F1 öffnet die Hilfe (app.help) bei dem Dokument, das die gezeigte
+Seite beschreibt, auch in den Fenstern, die eine Seite öffnet (die IDS oder die
 Logiktabelle von Schritt 3).
 """
 
@@ -21,9 +21,8 @@ from app.help.docs import ARCHITECTURE, CONTEXTS, START
 from app.project import PROJECTS_DIR, Project
 from app.projectview import ProjectView
 from app.startpage import StartPage
-from app.widgets import TabCloseButton
+from app.widgets import MenuRow, TabCloseButton
 from app.workspace import Workspace
-from common.theme import THEMES, current_theme, notifier, set_theme
 from common.variant import VARIANTS_DIR, find_variants
 from common.widgets import open_path
 
@@ -52,11 +51,19 @@ class MainWindow(QtWidgets.QMainWindow):
         self.start.browse_requested.connect(self.browse_project)
         self.tabs.addTab(self.start, "Start")
 
+        self.menu_row = MenuRow()
+        self.theme_switch = self.menu_row.theme
+        self.setMenuWidget(self.menu_row)
         self._build_menu()
         self.start.refresh()
 
+    def menuBar(self) -> QtWidgets.QMenuBar:                 # noqa: N802  Qt-Name
+        """Die Menüleiste in der Zeile oben; QMainWindow.menuBar legte sonst eine
+        neue an, weil das menuWidget die ganze Zeile ist."""
+        return self.menu_row.bar
+
     def _build_menu(self) -> None:
-        """Die Menüs Projekt, Ansicht und Hilfe."""
+        """Die Menüs Projekt und Hilfe; der Schalter des Themes steht rechts daneben."""
         bar = self.menuBar()
         project = bar.addMenu("&Projekt")
         project.addAction("&Neues Projekt …", QtGui.QKeySequence.StandardKey.New, self.new_project)
@@ -70,19 +77,6 @@ class MainWindow(QtWidgets.QMainWindow):
         project.addAction("Ordner &variants/ öffnen", lambda: open_path(self, VARIANTS_DIR))
         project.addSeparator()
         project.addAction("&Beenden", QtGui.QKeySequence.StandardKey.Quit, self.close)
-        view = bar.addMenu("&Ansicht")
-        self.theme_group = QtGui.QActionGroup(self)
-        self.theme_group.setExclusive(True)
-        self.theme_actions: dict[str, QtGui.QAction] = {}
-        for name, word in THEMES.items():
-            action = view.addAction(f"&{word}")
-            action.setCheckable(True)
-            action.setData(name)
-            self.theme_group.addAction(action)
-            self.theme_actions[name] = action
-        self._show_theme(current_theme())
-        self.theme_group.triggered.connect(self._choose_theme)
-        notifier.changed.connect(self._show_theme)
         help_menu = bar.addMenu("&Hilfe")
         self.help_action = help_menu.addAction("&Hilfe", QtGui.QKeySequence.StandardKey.HelpContents,
                                                lambda: self.show_help())
@@ -207,16 +201,6 @@ class MainWindow(QtWidgets.QMainWindow):
         view = self.tabs.currentWidget()
         if isinstance(view, ProjectView):
             self.close_view(view)
-
-    def _choose_theme(self, action: QtGui.QAction) -> None:
-        """Wechselt auf das Theme der gewählten Aktion; set_theme merkt es sich."""
-        set_theme(action.data())
-
-    def _show_theme(self, name: str) -> None:
-        """Hakt das geltende Theme im Menü an, auch nach einem Wechsel von anderswo."""
-        action = self.theme_actions.get(name)
-        if action is not None:
-            action.setChecked(True)
 
     def show_help(self, goal: str = "") -> None:
         """Öffnet das Fenster der Hilfe bei goal (ein Dokument, wahlweise mit #Anker),

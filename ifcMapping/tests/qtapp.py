@@ -4,8 +4,8 @@ app/main.py, und ein Workspace ohne QSettings.
 
 Die Plattform wählt dieses Modul nicht.  test_gui und die Tests, die wie es
 laufen, setzen QT_QPA_PLATFORM=offscreen, bevor die Anwendung entsteht, so
-läuft die Sammlung offscreen; test_help und test_preview_gl laufen für sich
-allein nativ, mit derselben Anwendung.
+läuft die Sammlung offscreen; test_help, test_preview_gl und test_look_native
+laufen für sich allein nativ, mit derselben Anwendung.
 """
 
 from __future__ import annotations

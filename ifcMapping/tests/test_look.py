@@ -574,7 +574,7 @@ class NoTestsInTheApp(unittest.TestCase):
         from app.window import MainWindow
         window = MainWindow(StubWorkspace([]))
         menus = [action.menu() for action in window.menuBar().actions()]
-        self.assertEqual([menu.title() for menu in menus], ["&Projekt", "&Ansicht", "&Hilfe"])
+        self.assertEqual([menu.title() for menu in menus], ["&Projekt", "&Hilfe"])
         shortcuts = [action.shortcut().toString() for menu in menus for action in menu.actions()]
         self.assertNotIn("Ctrl+T", shortcuts)
         self.assertFalse(hasattr(window, "show_tests"))

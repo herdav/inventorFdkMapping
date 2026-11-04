@@ -35,7 +35,7 @@ from common.report import PREFIX
 from common.stylesheet import stylesheet
 
 DEFAULT_THEME = "dark"
-THEMES = {"dark": "Dunkel", "light": "Hell"}           # Name -> Wort im Menü
+THEMES = {"dark": "Dunkel", "light": "Hell"}           # Name -> Wort am Schalter
 SETTINGS = ("ifcMapping", "ifcMapping")                # dieselben Einstellungen wie die App
 SETTINGS_KEY = "theme"
 

@@ -32,8 +32,8 @@ python main.py projects/<name>        # ein Projekt direkt öffnen
 
 Die Anwendung öffnet auf ihrer Startseite.  `Neues Projekt` fragt nach Name,
 Variante, Zeichnung und IFC-Export.  Projekte liegen unter `projects/`; die
-beiden Testanlagen dort gehören zum Repository.  Das Menü *Ansicht* wechselt
-zwischen den Themes *Dunkel* und *Hell*.  `F1` öffnet die Hilfe, ein eigenes
+beiden Testanlagen dort gehören zum Repository.  Der Schalter *Hell | Dunkel*
+rechts neben den Menüs wechselt das Theme.  `F1` öffnet die Hilfe, ein eigenes
 Fenster mit diesen Dokumenten: links ein Baum aus Dokumenten und Kapiteln,
 rechts der Text wie auf GitHub, mit Suche (`Strg+F`) und Links zwischen den
 Dateien.
@@ -286,7 +286,7 @@ Sammelschiene, nicht die Speisung; die Speisung ist `SPL_n`.
 
 ```
 python -m unittest discover
-python -m unittest ifcSimulation.tests.test_viewcube tests.test_help tests.test_preview_gl
+python -m unittest ifcSimulation.tests.test_viewcube tests.test_help tests.test_preview_gl tests.test_look_native
 ```
 
 Der erste Befehl führt die Vertragstests aus (`plant.yaml`, `model.json`, das
@@ -296,8 +296,8 @@ Konfiguration, die Simulationstests von ifcSimulation, die GUI-Smoke-Tests
 und die Tests von Themes, Aussehen, Hilfe und Vorschaubild auf der
 offscreen-Plattform von Qt und den Regressionstest von Schritt 1 an den
 Zeichnungen in `tests/fixtures/`.  Der zweite führt nativ und in unsichtbaren
-Fenstern aus, was OpenGL oder QtWebEngine braucht: die 3D-Ansicht, die Hilfe
-und das Vorschaubild.
+Fenstern aus, was OpenGL, QtWebEngine oder die Schrift von Windows braucht:
+die 3D-Ansicht, die Hilfe, das Vorschaubild und die Menüzeile.
 
 | Paket | Wofür |
 |---|---|
