@@ -406,4 +406,6 @@ IFC, IDS oder FDK.  `tests/test_theme.py` und `tests/test_look.py` setzen das
 durch.  Die READMEs, OVERVIEW.md und diese Datei sind zugleich die Hilfe der
 Anwendung (`app.help.docs.DOCUMENTS`): Ihre Überschriften `##` und `###` sind
 die Kapitel im Baum, und `tests/test_help.py` prüft, dass jeder Link und jeder
-Anker darin ein Ziel hat.
+Anker darin ein Ziel hat und dass sie nur schreiben, was die Hilfe wie GitHub
+zeigt: CommonMark mit Tabellen und Durchstreichen, ohne HTML, nackte Adressen,
+Aufgabenlisten, Fussnoten oder Hinweiskästen.

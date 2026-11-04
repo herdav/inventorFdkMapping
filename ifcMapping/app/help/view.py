@@ -3,11 +3,12 @@ view — die Seite im Fenster der Hilfe: ein QWebEngineView, der nur zeigt, was
 render.py baut, und nichts aus dem Netz lädt.
 
 Ein Klick auf einen Link lädt nichts, er geht als link_clicked an das Fenster,
-das entscheidet, wohin er führt.  show_document() lädt ein Dokument und stellt
-es an einen Anker oder eine Stelle; ready kommt, sobald es dort steht.  find()
-markiert die Treffer einer Suche, found meldet sie.  Ein Wechsel des Themes
-setzt den Grund und tauscht das Stylesheet in der geladenen Seite aus:
-Dokument und Stelle bleiben.
+das entscheidet, wohin er führt; einer mit Strg, Umschalt oder der mittleren
+Maustaste, für den Chromium ein neues Fenster will, ebenso.  show_document()
+lädt ein Dokument und stellt es an einen Anker oder eine Stelle; ready kommt,
+sobald es dort steht.  find() markiert die Treffer einer Suche, found meldet
+sie.  Ein Wechsel des Themes setzt den Grund und tauscht das Stylesheet in der
+geladenen Seite aus: Dokument und Stelle bleiben.
 
 Das Fenster braucht nur, was hier öffentlich ist; eine andere Ansicht (etwa ein
 QTextBrowser) könnte an die Stelle treten, wenn sie dasselbe bietet.  Die
@@ -41,11 +42,17 @@ class LocalOnly(QtWebEngineCore.QWebEngineUrlRequestInterceptor):
 
 class HelpPage(Page):
     """Lädt nur, was das Fenster ihr gibt (setHtml); ein Klick auf einen Link geht
-    als link_clicked hinaus, statt zu laden.  Ihr eigener Verlauf bleibt unbenutzt.
-    Wer link_clicked empfängt, muss es über die Ereignisschleife tun: Eine neue
-    Seite mitten in der Anfrage zu laden, bringt QtWebEngine zum Absturz."""
+    als link_clicked hinaus, statt zu laden, auch einer, für den Chromium ein neues
+    Fenster verlangt (Strg, Umschalt, mittlere Maustaste).  Ihr eigener Verlauf
+    bleibt unbenutzt.  Wer link_clicked empfängt, muss es über die
+    Ereignisschleife tun: Eine neue Seite mitten in der Anfrage zu laden, bringt
+    QtWebEngine zum Absturz."""
 
     link_clicked = QtCore.Signal(QtCore.QUrl)
+
+    def __init__(self, parent: QtCore.QObject | None = None) -> None:
+        super().__init__(parent)
+        self.newWindowRequested.connect(self._new_window)
 
     def acceptNavigationRequest(self, url: QtCore.QUrl, kind, main_frame: bool) -> bool:   # noqa: N802
         if kind == Page.NavigationType.NavigationTypeTyped and url.scheme() == "data":
@@ -53,6 +60,11 @@ class HelpPage(Page):
         if kind == Page.NavigationType.NavigationTypeLinkClicked:
             self.link_clicked.emit(url)
         return False
+
+    def _new_window(self, request: QtWebEngineCore.QWebEngineNewWindowRequest) -> None:
+        """Ein Link für ein neues Fenster: wie ein Klick, ohne Fenster (die Anfrage
+        bleibt unbeantwortet und verfällt)."""
+        self.link_clicked.emit(request.requestedUrl())
 
 
 class DocumentView(QtWebEngineWidgets.QWebEngineView):

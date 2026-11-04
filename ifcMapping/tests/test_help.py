@@ -1,11 +1,11 @@
 """
 Die Hilfe (app/help): welche Dokumente sie zeigt und in welcher Reihenfolge,
 ihre Kapitel, die Anker der Überschriften wie bei GitHub, dass jeder Link in
-den Dokumenten ein Ziel hat (eine Datei, ein Anker eine Überschrift darin),
-die Ziele von F1 und das Menü «Hilfe», HTML und Stylesheet der Seiten, und
-dass die App ohne QtWebEngine und markdown-it startet.  Diese Tests brauchen
-kein Fenster und laufen in der Sammlung mit; der Test der Links schützt jede
-spätere Änderung an den Dokumenten.
+den Dokumenten ein Ziel hat (eine Datei, ein Anker eine Überschrift darin) und
+dass sie nur verwenden, was die Hilfe wie GitHub zeigt, die Ziele von F1 und
+das Menü «Hilfe», HTML und Stylesheet der Seiten, die Suchleiste, und dass
+die App ohne QtWebEngine und markdown-it startet.  Diese Tests brauchen kein Fenster und laufen in der Sammlung mit; die
+Tests der Dokumente schützen jede spätere Änderung an ihnen.
 
 Das Fenster selbst (Baum, Links, Verlauf, Suche, Theme, F1, daneben die
 3D-Ansicht) braucht QtWebEngine und damit die native Plattform; auf der
@@ -17,6 +17,7 @@ laden.  Für sich allein läuft es mit unsichtbaren Fenstern:
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import subprocess
@@ -33,8 +34,8 @@ from PySide6 import QtCore, QtGui, QtWidgets
 from app.help import docs
 from app.help.docs import (CONTEXTS, DOCUMENTS, START, chapters, headings, read, references,
                            slug, target)
-from app.help.render import body, page
-from app.help.style import PAGE, css
+from app.help.render import STYLE_ID, body, page
+from app.help.style import PAGE, WHOLE, css
 from common import theme
 from common.variant import ROOT
 from tests.qtapp import StubWorkspace, application
@@ -45,6 +46,27 @@ GITHUB = "ARCHITECTURE.md#7-python-schnittstellen-die-die-app-verwendet"
 def links(text: str) -> list[str]:
     """Das Ziel jedes Links und Bilds in einem Markdown-Text."""
     return [str(token.attrGet(attribute)) for token, attribute in references(docs.markdown().parse(text))]
+
+
+def unshown(text: str) -> list[str]:
+    """Was GitHub in einem Markdown-Text darstellt, die Hilfe aber als rohen Text
+    zeigte: HTML (<kbd>, <br>, <details>), eine nackte Adresse, eine Aufgabe
+    («- [ ]»), eine Fussnote («[^1]»), ein Hinweiskasten («> [!NOTE]»)."""
+    from markdown_it import MarkdownIt
+    parser = MarkdownIt("commonmark", {"html": True}).enable(["table", "strikethrough"])
+    found = []
+    for token in parser.parse(text):
+        if token.type == "html_block":
+            found.append(token.content.strip())
+        if token.type == "inline" and re.match(r"\[[ xX]\] |\[!\w+\]", token.content):
+            found.append(token.content)
+        inside_link = 0
+        for child in token.children or ():
+            inside_link += {"link_open": 1, "link_close": -1}.get(child.type, 0)
+            if child.type == "html_inline" or (child.type == "text" and not inside_link
+                                               and re.search(r"https?://|www\.|\[\^", child.content)):
+                found.append(child.content)
+    return found
 
 
 class Documents(unittest.TestCase):
@@ -76,6 +98,17 @@ class Documents(unittest.TestCase):
             self.assertTrue(found, document.path)
             for _, title in found:
                 self.assertNotRegex(title, r"[`*\[\]]", "no Markdown in a label")
+
+    def test_the_documents_use_only_what_the_help_shows(self) -> None:
+        """Die Hilfe zeigt CommonMark mit Tabellen und Durchstreichen wie GitHub; was
+        GitHub darüber hinaus darstellt, stünde dort roh, darum kommt es in den
+        Dokumenten nicht vor.  Code und Links dürfen Adressen nennen."""
+        for document in DOCUMENTS:
+            self.assertEqual(unshown(read(document.path)), [], document.path)
+        self.assertEqual(unshown("`https://example.org` [x](https://example.org) <https://example.org>"), [])
+        for sample in ("<kbd>F1</kbd>", "H<sub>2</sub>O", "<details>\n<summary>x</summary>\n</details>",
+                       "siehe https://example.org", "- [ ] offen", "Text[^1]", "> [!NOTE]\n> x"):
+            self.assertTrue(unshown(sample), sample)
 
 
 class Anchors(unittest.TestCase):
@@ -175,6 +208,20 @@ class Pages(unittest.TestCase):
         self.assertIn("&lt;script&gt;", body("<script>alert(1)</script>", "README.md"))
         self.assertNotIn("<script", page("<script>alert(1)</script>", "README.md", ""))
 
+    def test_a_word_with_a_hyphen_in_code_stays_whole(self) -> None:
+        """Code im Text bricht an den Leerzeichen um, nie nach einem Bindestrich:
+        «--plant» und «SBB-CFF-FFS_LO.Bezeichnung» stehen je in einem Element, das
+        das Stylesheet nicht umbrechen lässt; der Text selbst bleibt, wie er ist."""
+        html = body("Mit `--plant plant.yaml`, `SBB-CFF-FFS_LO.Bezeichnung`, `common/` und `a <b>`.",
+                    "README.md")
+        self.assertIn(f'<code><span class="{WHOLE}">--plant</span> plant.yaml</code>', html)
+        self.assertIn(f'<code><span class="{WHOLE}">SBB-CFF-FFS_LO.Bezeichnung</span></code>', html)
+        self.assertIn("<code>common/</code>", html)
+        self.assertIn("<code>a &lt;b&gt;</code>", html)
+        self.assertIn("<pre><code>--plant\n</code></pre>", body("```\n--plant\n```", "README.md"), "blocks stay")
+        for sheet in (css(palette) for palette in theme.PALETTES.values()):
+            self.assertIn(f"code .{WHOLE} {{ white-space: nowrap; }}", sheet)
+
     def test_the_stylesheet_is_square_and_follows_the_theme(self) -> None:
         sheets = {name: css(palette) for name, palette in theme.PALETTES.items()}
         self.assertNotEqual(sheets["dark"], sheets["light"])
@@ -185,6 +232,9 @@ class Pages(unittest.TestCase):
             for rule in ("font-size: 16px", "line-height: 1.5", '"Segoe UI"', "Consolas", "max-width: 980px",
                          "tr:nth-child(2n)", "border-left: .25em solid"):
                 self.assertIn(rule, sheet)
+            # der Fokus der Tastatur: ein eckiger Rahmen in der Akzentfarbe statt des runden von Chromium
+            self.assertIn(f":focus-visible {{ outline: 2px solid {theme.PALETTES[name]['accent']}; "
+                          f"outline-offset: 1px; }}", sheet)
 
 
 class Startup(unittest.TestCase):
@@ -277,11 +327,11 @@ class HelpMenu(unittest.TestCase):
                     QTest.keyClick(widget, QtCore.Qt.Key.Key_F1)
                     opened.show_help.assert_called_once_with(document, self.window)
 
-
-class FindBarCount(unittest.TestCase):
-    """Die Zahl der Treffer neben dem Suchfeld: gedämpft, «Nicht gefunden» in der Farbe
-    der Warnung (eine Stufe, die das Stylesheet setzt, so folgt sie dem Theme).  Die
-    Leiste braucht kein QtWebEngine und läuft in der Sammlung mit."""
+class FindBarAlone(unittest.TestCase):
+    """Die Suchleiste für sich; sie braucht kein QtWebEngine und läuft in der Sammlung
+    mit.  Die Zahl der Treffer neben dem Suchfeld ist gedämpft, «Nicht gefunden» in
+    der Farbe der Warnung (eine Stufe, die das Stylesheet setzt, so folgt sie dem
+    Theme); F3 öffnet die geschlossene Leiste, bevor es sucht."""
 
     @classmethod
     def setUpClass(cls) -> None:
@@ -302,6 +352,24 @@ class FindBarCount(unittest.TestCase):
         self.assertEqual(shown(), ("Nicht gefunden", theme.COLOURS["warn"]))
         bar.reset()
         self.assertEqual(shown(), ("", theme.COLOURS["muted"]))
+
+    def test_f3_opens_the_closed_bar_before_it_searches(self) -> None:
+        """F3 und Umschalt+F3 (find_next, find_previous) suchen nie hinter der
+        geschlossenen Leiste, denn deren Markierungen nähme kein Esc mehr weg: Sie
+        geht zuerst auf.  Offen suchen sie nur weiter."""
+        from app.help.findbar import FindBar
+        bar = FindBar()
+        self.addCleanup(bar.deleteLater)
+        self.addCleanup(bar.close_bar)
+        bar.field.setText("Sektor")
+        searched: list[tuple[str, bool, bool]] = []
+        bar.search.connect(lambda text, backward: searched.append((text, backward, bar.isVisible())))
+        bar.find_next()
+        self.assertEqual(searched, [("Sektor", False, True)])
+        bar.close_bar()
+        bar.find_previous()
+        bar.find_previous()
+        self.assertEqual(searched[1:], [("Sektor", True, True), ("Sektor", True, True)])
 
 
 # ── Das Fenster, nur nativ ────────────────────────────────────────────────────
@@ -526,6 +594,114 @@ class HelpWindowTests(unittest.TestCase):
             escape.activated.emit()
         self.assertFalse(bar.isVisible())
         finding.assert_called_once_with("")
+
+    def test_f3_after_esc_opens_the_search_again(self) -> None:
+        """F3 und Umschalt+F3 bei geschlossener Suche öffnen sie und springen weiter;
+        die Treffer, die die Seite dann markiert, nimmt Esc wieder weg."""
+        self.show("README.md")
+        bar = self.window.find_bar
+        action = {a.text(): a for a in self.window.actions()}
+        escape = next(s for s in bar.findChildren(QtGui.QShortcut)
+                      if s.key() == QtGui.QKeySequence(QtCore.Qt.Key.Key_Escape))
+        self.assertEqual(action["Weitersuchen"].shortcut(), QtGui.QKeySequence(QtGui.QKeySequence.StandardKey.FindNext))
+        reported: list[int] = []
+
+        def counted(_active: int, total: int) -> None:
+            reported.append(total)
+        self.window.view.found.connect(counted)
+        self.addCleanup(self.window.view.found.disconnect, counted)
+        action["Suchen"].trigger()
+        bar.field.setText("Sektor")
+        self.assertTrue(until(lambda: re.fullmatch(r"1 von \d+", bar.count.text())), bar.count.text())
+        for name in ("Weitersuchen", "Rückwärts suchen"):
+            escape.activated.emit()
+            self.assertFalse(bar.isVisible())
+            reported.clear()
+            action[name].trigger()
+            self.assertTrue(bar.isVisible(), f"{name} opens the search")
+            self.assertTrue(until(lambda: reported and reported[-1] > 3), name)
+            with mock.patch.object(self.window.view, "find", wraps=self.window.view.find) as finding:
+                escape.activated.emit()
+            finding.assert_called_once_with("")
+        self.assertFalse(bar.isVisible())
+
+    def test_a_link_clicked_with_ctrl_shift_or_the_middle_button_is_followed(self) -> None:
+        """Für diese Klicks verlangt Chromium ein neues Fenster; die Hilfe folgt dem Link
+        wie einem einfachen Klick: ein Dokument hier, eine Adresse im Netz im Browser."""
+        from PySide6.QtTest import QTest
+        button, modifier = QtCore.Qt.MouseButton, QtCore.Qt.KeyboardModifier
+
+        def centre(selector: str) -> QtCore.QPoint:
+            box = json.loads(self.js(f"(() => {{ const b = document.querySelector('{selector}')"
+                                     ".getBoundingClientRect(); return JSON.stringify([b.left + b.width / 2,"
+                                     " b.top + b.height / 2]); })()"))
+            return QtCore.QPoint(int(box[0]), int(box[1]))
+        for pressed, held in ((button.MiddleButton, modifier.NoModifier), (button.LeftButton, modifier.ControlModifier),
+                              (button.LeftButton, modifier.ShiftModifier)):
+            self.show("OVERVIEW.md")
+            self.js("window.scrollTo(0, 0)")
+            where = centre('a[href="README.md"]')
+            self.go(lambda: QTest.mouseClick(self.window.view.focusProxy(), pressed, held, where))
+            self.assertEqual(self.window.current().document, "README.md", (pressed, held))
+        self.show("OVERVIEW.md")
+        self.js("window.scrollTo(0, 0); document.body.insertAdjacentHTML('afterbegin',"
+                " '<a id=\"web\" href=\"https://example.org/seite\">Web</a>')")
+        with mock.patch.object(QtGui.QDesktopServices, "openUrl") as browser:
+            QTest.mouseClick(self.window.view.focusProxy(), button.MiddleButton, modifier.NoModifier, centre("#web"))
+            self.assertTrue(until(lambda: browser.called))
+        browser.assert_called_once_with(QtCore.QUrl("https://example.org/seite"))
+        self.assertEqual(self.window.current().document, "OVERVIEW.md")
+
+    def test_a_link_reached_by_keyboard_gets_a_square_ring(self) -> None:
+        """Der Fokus der Tastatur (:focus-visible): ein eckiger Rahmen in der Akzentfarbe
+        statt des runden, orangen von Chromium, so wie die Seite die Regel liest, in
+        beiden Themes.  Ohne Fokus des Fensters, den ein unsichtbares nicht bekommt,
+        lässt sich nur die Regel prüfen, nicht der gezeichnete Rahmen."""
+        self.show("OVERVIEW.md")
+        rule = (f"Array.from(document.getElementById('{STYLE_ID}').sheet.cssRules)"
+                ".filter(r => r.selectorText === ':focus-visible')"
+                ".map(r => [r.style.outlineStyle, r.style.outlineWidth, r.style.outlineColor,"
+                " r.style.outlineOffset].join(' ')).join('|')")
+        for name in ("light", "dark"):
+            theme.set_theme(name)
+            accent = rgb(theme.PALETTES[name]["accent"])
+            self.assertTrue(until(lambda: self.js(rule) == f"solid 2px {accent} 1px", 3.0), (name, self.js(rule)))
+
+    def test_a_minimised_window_comes_back_as_it_was(self) -> None:
+        """F1 holt die minimierte Hilfe zurück, wie die Taskleiste es täte: maximiert,
+        wenn sie es war, sonst in ihrer Grösse."""
+        from app.help.window import show_help
+
+        def normal() -> None:
+            self.window.showNormal()
+            self.window.resize(1100, 800)
+        self.addCleanup(normal)
+        self.show("README.md")
+        self.window.showMaximized()
+        self.window.showMinimized()
+        self.go(lambda: show_help("OVERVIEW.md"))
+        self.assertTrue(self.window.isMaximized())
+        self.assertFalse(self.window.isMinimized())
+        normal()
+        self.window.showMinimized()
+        show_help("OVERVIEW.md")
+        self.assertFalse(self.window.isMinimized() or self.window.isMaximized())
+        self.assertEqual(self.window.size(), QtCore.QSize(1100, 800))
+
+    def test_no_word_of_code_breaks_after_a_hyphen(self) -> None:
+        """In keinem Dokument fällt ein Wort mit Bindestrich im Code des Texts auf zwei
+        Zeilen («--» und «plant»), und keine Seite rollt dafür zur Seite."""
+        words = 0
+        for document in DOCUMENTS:
+            self.show(document.path)
+            found = json.loads(self.js(
+                f"(() => {{ const w = Array.from(document.querySelectorAll('code .{WHOLE}'));"
+                " return JSON.stringify([w.length, w.filter(e => new Set(Array.from(e.getClientRects())"
+                ".map(r => Math.round(r.top))).size > 1).map(e => e.textContent),"
+                " document.documentElement.scrollWidth <= window.innerWidth]); })()"))
+            words += found[0]
+            self.assertEqual(found[1:], [[], True], document.path)
+        self.assertGreater(words, 50)
 
     def test_a_theme_switch_keeps_document_and_place(self) -> None:
         self.show("ARCHITECTURE.md#5-vertrag-c-das-angereicherte-ifc-fdkmapping--ifcsimulation")

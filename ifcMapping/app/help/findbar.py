@@ -3,6 +3,8 @@ findbar — die Suchleiste über dem Text der Hilfe: ein Feld, «Weiter» und
 «Zurück» und daneben, der wievielte Treffer von wie vielen gezeigt ist.  Sie
 sucht schon beim Tippen; Enter springt zum nächsten Treffer, Umschalt+Enter
 zum vorigen, Esc schliesst sie, solange sie offen ist, von überall im Fenster.
+F3 und Umschalt+F3 springen ebenso und öffnen sie dafür, wenn sie zu ist: Kein
+Treffer ist markiert, ohne dass die Leiste zu sehen ist und Esc ihn wegnimmt.
 Kommt ein anderes Dokument, bleibt sie offen und sucht erst auf Enter darin,
 so springt die Seite nicht vom Ziel des Links weg.
 """
@@ -68,9 +70,7 @@ class FindBar(QtWidgets.QWidget):
         ein Text von früher wird gleich wieder gesucht.  Ist sie schon offen, holt
         sie nur den Fokus."""
         again = not self.isVisible() and bool(self.field.text())
-        self.show()
-        self.field.setFocus()
-        self.field.selectAll()
+        self._show()
         if again:
             self.search.emit(self.field.text(), False)
 
@@ -81,12 +81,25 @@ class FindBar(QtWidgets.QWidget):
             self.closed.emit()
 
     def find_next(self) -> None:
-        """Springt zum nächsten Treffer."""
-        self.search.emit(self.field.text(), False)
+        """Springt zum nächsten Treffer (F3); ist die Leiste zu, geht sie dafür auf."""
+        self._find(False)
 
     def find_previous(self) -> None:
-        """Springt zum vorigen Treffer."""
-        self.search.emit(self.field.text(), True)
+        """Springt zum vorigen Treffer (Umschalt+F3); ist die Leiste zu, geht sie dafür auf."""
+        self._find(True)
+
+    def _find(self, backward: bool) -> None:
+        """Sucht weiter, nie hinter der geschlossenen Leiste: Ihre Markierungen nähme
+        sonst kein Esc mehr weg."""
+        if not self.isVisible():
+            self._show()
+        self.search.emit(self.field.text(), backward)
+
+    def _show(self) -> None:
+        """Zeigt die Leiste mit dem Fokus im Feld und markiert, was dort steht."""
+        self.show()
+        self.field.setFocus()
+        self.field.selectAll()
 
     def reset(self) -> None:
         """Ein anderes Dokument: Die Zahl gilt nicht mehr; Enter sucht darin."""

@@ -207,9 +207,10 @@ nach vorn, an derselben Stelle.
 Links im Fenster steht ein Baum mit den Dokumenten und ihren Kapiteln.  Ein
 Klick auf ein Dokument zeigt es von oben, ein Klick auf ein Kapitel springt
 dorthin.  Rechts steht der Text, wie GitHub ihn zeigt, in den Farben des
-Themes.  Ein Link zu einem der Dokumente öffnet es im selben Fenster, eine
-Adresse im Netz geht an den Browser, eine andere Datei an das Programm, das
-das System für sie nimmt.  `Alt+Links` und `Alt+Rechts` oder die Maustasten
+Themes.  Ein Link zu einem der Dokumente öffnet es im selben Fenster, auch
+mit `Strg`, `Umschalt` oder der mittleren Maustaste geklickt; eine Adresse im
+Netz geht an den Browser, eine andere Datei an das Programm, das das System
+für sie nimmt.  `Alt+Links` und `Alt+Rechts` oder die Maustasten
 Zurück und Vor gehen durch die besuchten Stellen.  Ein Rechtsklick in den
 Text bietet Zurück, Vorwärts, Kopieren und Alles auswählen.
 
@@ -217,8 +218,10 @@ Text bietet Zurück, Vorwärts, Kopieren und Alles auswählen.
 beim Tippen und zeigt daneben, der wievielte von wie vielen zu sehen ist, oder
 «Nicht gefunden».  `Enter`, `F3` und `Weiter` springen zum nächsten Treffer,
 `Umschalt+Enter`, `Umschalt+F3` und `Zurück` zum vorigen; `Esc` schliesst die
-Suche.  Das Fenster bleibt offen, während in der Anwendung weitergearbeitet
-wird, und schliesst mit ihr.
+Suche und nimmt die Markierungen weg.  Ist sie zu, öffnen `F3` und
+`Umschalt+F3` sie wieder und suchen weiter nach dem letzten Text.  Das Fenster
+bleibt offen, während in der Anwendung weitergearbeitet wird, und schliesst
+mit ihr.
 
 ## Die Werkzeuge für sich
 

@@ -266,7 +266,8 @@ def show_help(goal: str = docs.HOME, parent: QtWidgets.QWidget | None = None) ->
     #Anker («ARCHITECTURE.md#7-python-schnittstellen-die-die-app-verwendet»).
     Steht das Fenster schon in diesem Dokument und nennt goal keinen Anker,
     bleibt es, wo es ist.  Beim ersten Mal steht es mittig über parent, danach
-    kommt es dort nach vorn, wo es war."""
+    kommt es dort nach vorn, wo es war, und so, wie es war: Minimiert kommt es
+    zurück wie aus der Taskleiste, maximiert also maximiert."""
     window = help_window()
     place = docs.target(goal)
     if place.kind != "document":
@@ -280,9 +281,9 @@ def show_help(goal: str = docs.HOME, parent: QtWidgets.QWidget | None = None) ->
         window.move(frame.topLeft())
     window.placed = True
     if window.isMinimized():
-        window.showNormal()
-    else:
-        window.show()
+        window.setWindowState((window.windowState() & ~QtCore.Qt.WindowState.WindowMinimized)
+                              | QtCore.Qt.WindowState.WindowActive)
+    window.show()
     window.raise_()
     window.activateWindow()
     window.view.setFocus()

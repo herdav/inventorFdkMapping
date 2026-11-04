@@ -3,9 +3,13 @@ style — das Stylesheet der Hilfeseiten, gebaut, wie GitHub ein Markdown-Dokume
 zeigt: Systemschrift in 16 px mit Zeilenhöhe 1.5 in einer Spalte von höchstens
 980 px, H1 und H2 mit einer feinen Linie darunter, Tabellen mit Rahmen und
 abwechselnden Zeilen, Code in einer Festbreitenschrift auf leicht abgesetztem
-Grund, Zitate mit einer Linie links, Links in der Akzentfarbe.  Anders als bei
-GitHub ist alles eckig wie in der App: nirgends border-radius, auch nicht an
-den Bildlaufleisten.
+Grund, Zitate mit einer Linie links, Links in der Akzentfarbe, mit der Tastatur
+angesteuert auch mit einem Rahmen in ihr.  Anders als bei GitHub ist alles eckig
+wie in der App: nirgends border-radius, auch nicht an den Bildlaufleisten oder
+am Fokusrahmen, der zudem neben dem Text liegt statt auf ihm.  Im Code des
+Texts bricht die Zeile nicht nach einem Bindestrich um (die Klasse WHOLE, siehe
+render.py), «--plant» bleibt ganz; und Codeblöcke bleiben einfarbig, auch mit
+einer Sprache (```yaml), die GitHub einfärbt.
 
 Es kennt keine Farbwerte, nur die Schlüssel der Palette, die css() bekommt
 (COLOURS des geltenden Themes).  PAGE ist der Grund der Seite; das Fenster zeigt
@@ -23,6 +27,7 @@ FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, A
 MONO = 'Consolas, "Cascadia Mono", "SF Mono", Menlo, monospace'
 STRIPE = 0.25              # Anteil der Rahmenfarbe am Grund von Codeblöcken und Tabellenzeilen
 CODE = 0.45                # und an dem von Code im Text
+WHOLE = "whole"            # Klasse eines Worts im Code des Texts, das nicht umbricht
 
 
 def css(c: dict[str, str]) -> str:
@@ -44,6 +49,7 @@ body {{
 .markdown-body > :first-child {{ margin-top: 0; }}
 a {{ color: {c['accent']}; text-decoration: none; }}
 a:hover {{ text-decoration: underline; }}
+:focus-visible {{ outline: 2px solid {c['accent']}; outline-offset: 1px; }}
 strong {{ font-weight: 600; }}
 h1, h2, h3, h4, h5, h6 {{
     margin: 24px 0 16px;
@@ -67,6 +73,7 @@ hr {{ height: .25em; margin: 24px 0; padding: 0; border: 0; background: {c['bord
 img {{ max-width: 100%; }}
 code, pre {{ font-family: {MONO}; }}
 code {{ padding: .2em .4em; margin: 0; font-size: 85%; white-space: break-spaces; background: {code}; }}
+code .{WHOLE} {{ white-space: nowrap; }}
 pre {{ padding: 16px; overflow: auto; font-size: 85%; line-height: 1.45; background: {stripe}; }}
 pre code {{ padding: 0; font-size: 100%; white-space: pre; background: transparent; }}
 table {{ display: block; width: max-content; max-width: 100%; overflow: auto;
