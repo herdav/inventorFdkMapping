@@ -14,16 +14,23 @@ Der Schritt gilt als erledigt, wenn die Prüfung am eigenen angereicherten IFC
 des Projekts lief.  Dieses Modell neu zu laden verwirft das Ergebnis, so wird
 der Schritt veraltet, bis die Prüfung wieder läuft.  Ein Modell von anderswo
 wird gezeigt und lässt sich prüfen, schliesst den Schritt aber nie ab.
+
+Verschwindet die Seite (ein anderer Schritt, die Konfiguration, ein anderer
+Reiter, der Reiter oder das Fenster schliesst), schreibt sie das Vorschaubild
+der Startseite nach out/simulation/vorschau.png: das eigene Modell, wie es die
+3D-Ansicht zuletzt zeigte, auf durchsichtigem Grund.  Kein Schritt hängt davon ab.
 """
 
 from __future__ import annotations
 
 import json
+import logging
 from pathlib import Path
 
-from PySide6 import QtWidgets
+from PySide6 import QtCore, QtGui, QtWidgets
 
 from app.config import projectids
+from app.project import PREVIEW_SIZE
 from app.steps import StepContext, StepPage
 from app.widgets import Header, NavBar
 from common.theme import set_tone
@@ -36,6 +43,8 @@ from ifcSimulation.model import Loaded
 
 RELOADED = "Modell neu geladen, Prüfung ausstehend"
 LOCKED_IDS = "Vorgabe der Variante unter variants/, hier schreibgeschützt."
+
+log = logging.getLogger(__name__)
 
 
 class SimulationStep(StepPage):
@@ -404,3 +413,41 @@ class SimulationStep(StepPage):
         saved = save_image_dialog(self, self.panel.snapshot(), target)
         if saved:
             self.nav.status.set(f"Ansicht gespeichert: {saved}", "step")
+
+    # ── das Vorschaubild der Startseite ───────────────────────────────────────
+
+    def hideEvent(self, event: QtGui.QHideEvent) -> None:              # noqa: N802
+        """Die Seite verschwindet (ein anderer Schritt, die Konfiguration, ein anderer
+        Reiter, der Reiter oder das Fenster schliesst): Zeit für das Vorschaubild.  Das
+        Fenster zu minimieren, ein spontanes Ereignis des Fenstersystems, zählt nicht."""
+        super().hideEvent(event)
+        if not event.spontaneous():
+            self.save_preview()
+
+    def save_preview(self) -> bool:
+        """Schreibt das Vorschaubild nach out/simulation/vorschau.png: das ganze Modell
+        mit Drehung, Neigung, Projektion und Farben, die die 3D-Ansicht gerade hat,
+        auf durchsichtigem Grund.  Nur für das eigene Modell des Projekts, nur, wenn
+        die Ansicht schon gezeichnet wurde, und nie in einen Projektordner, den es
+        nicht mehr gibt.  project.json und der Schrittstatus bleiben, wie sie sind;
+        misslingt das Schreiben, steht es nur im Protokoll.  True, wenn das Bild
+        geschrieben wurde."""
+        if self.panel.current is None or self._foreign or not self.project.file.exists():
+            return False
+        image = self.panel.preview(*PREVIEW_SIZE)
+        if image.isNull():                       # noch nie gezeichnet, oder ohne Geometrie
+            return False
+        target = self.project.preview_path
+        try:
+            target.parent.mkdir(parents=True, exist_ok=True)
+        except OSError as exc:
+            log.warning("Vorschaubild nicht geschrieben: %s", exc)
+            return False
+        # QSaveFile schreibt in eine temporäre Datei daneben und ersetzt die alte erst
+        # mit commit(); ohne commit() verwirft es sie.  Die Startseite liest so nie
+        # ein halbes Bild.
+        file = QtCore.QSaveFile(str(target))
+        if file.open(QtCore.QIODevice.OpenModeFlag.WriteOnly) and image.save(file, "PNG") and file.commit():
+            return True
+        log.warning("Vorschaubild nicht geschrieben: %s: %s", target, file.errorString())
+        return False

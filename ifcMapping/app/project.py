@@ -13,7 +13,8 @@ Project: eine Anlage in einem Ordner.
                             geschrieben hat, nur wenn er das tat (siehe app.config.projectids)
       out/schema/         schema.json, schema.svg, bericht.md
       out/mapping/        <name>_fdk.ifc, model.json, bericht.md
-      out/simulation/     szenario.json, pruefung.json, pruefbericht.md
+      out/simulation/     szenario.json, pruefung.json, pruefbericht.md,
+                          vorschau.png (das Bild der 3D-Ansicht auf der Startseite)
       history/            Stände, siehe history.py
 
 Die in project.json genannte Variante ist die Vorgabe des Anlagentyps unter
@@ -63,6 +64,8 @@ OUT_DIRS = {"schema": "out/schema", "mapping": "out/mapping", "simulation": "out
 SCENARIO_FILE = "out/simulation/szenario.json"
 CHECK_RESULT_FILE = "out/simulation/pruefung.json"
 CHECK_REPORT_FILE = "out/simulation/pruefbericht.md"
+PREVIEW_FILE = "out/simulation/vorschau.png"
+PREVIEW_SIZE = (256, 160)     # Pixel des Vorschaubilds; die Startseite zeigt es halb so gross
 
 # Von welchen Dateien der Variante das Ergebnis jedes Schritts abhängt.
 VARIANT_FILES_OF = {"schema": ("variant",),
@@ -202,6 +205,11 @@ class Project:
     @property
     def check_report_path(self) -> Path:
         return self.path(CHECK_REPORT_FILE)
+
+    @property
+    def preview_path(self) -> Path:
+        """Das Vorschaubild für die Startseite; kein Schritt hängt davon ab."""
+        return self.path(PREVIEW_FILE)
 
     # ── die Variante: die Vorgabe oder die eigene Kopie des Projekts ──────────
 

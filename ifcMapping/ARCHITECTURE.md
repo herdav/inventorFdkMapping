@@ -64,6 +64,7 @@ In einem Projekt legt die App sie hier ab:
 | `out/mapping/bericht.md` | fdkMapping | niemandem |
 | `out/simulation/szenario.json` | App (Schritt 3) | App (Schritt 3) |
 | `out/simulation/pruefung.json`, `pruefbericht.md` | App (Schritt 3) | App (Schritt 3) |
+| `out/simulation/vorschau.png` | App (Schritt 3, wenn seine Seite verschwindet) | App (Startseite) |
 | `variants/<v>/variant.yaml`, `mapping.csv`, `*.ids` | dem Betreuer, nie der App | allen dreien |
 | `config/variant/` (dieselben drei Dateien) | App (`app.config`), Seite Konfiguration | allen dreien, anstelle von `variants/<v>/`, solange es existiert |
 | `config/ids/*.ids` | App (Schritt 3: gewählt, geändert oder neu, `app.config.projectids`) | ifcSimulation, anstelle der IDS der Konfiguration, solange `project.json → ids` eine nennt |
@@ -309,7 +310,12 @@ die Seiten neu.  Schritt 3 prüft gegen die IDS, die das Projekt nennt
 kopiert oder schreibt), sonst gegen `ctx.simulation.ids_path`, und öffnet sie
 in `ifcSimulation.gui.idseditor.IdsEditor`, wenn das Panel `ids_requested()`
 sendet; die IDS einer Variante öffnet dort schreibgeschützt und wird ins
-Projekt kopiert, bevor sie sich ändert.
+Projekt kopiert, bevor sie sich ändert.  Verschwindet die Seite von Schritt 3
+(ein anderer Schritt, die Konfiguration, ein anderer Reiter, der Reiter oder das
+Fenster schliesst), schreibt sie `SimulationPanel.preview` in der Grösse
+`app.project.PREVIEW_SIZE` nach `Project.preview_path`, nur für das eigene
+Modell des Projekts; `app.startpage.StartPage` zeigt das Bild halb so gross
+links in jeder Projektzeile.
 
 ## 8. Schrittstatus in der App
 
@@ -324,7 +330,8 @@ einem Fingerabdruck (sha1) der Dateien, auf denen der Schritt lief:
 
 «Die Variante» ist `Project.variant_digest()`, ein Hash des wirksamen Inhalts
 der geltenden Konfiguration (Vertrag D); die übrigen Einträge sind
-Datei-Hashes.
+Datei-Hashes.  Das Vorschaubild `out/simulation/vorschau.png` zählt für keinen
+Schritt.
 
 `refresh_status()` setzt einen erledigten Schritt auf veraltet, wenn sich sein
 Fingerabdruck geändert hat **oder ein früherer Schritt veraltet ist**, und auf

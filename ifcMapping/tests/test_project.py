@@ -13,8 +13,9 @@ from pathlib import Path
 from unittest import mock
 
 from app.config import projectids, variants
-from app.history import cleanup_candidates, delete_snapshots, list_snapshots, take_snapshot
-from app.project import Project
+from app.history import (cleanup_candidates, delete_snapshot, delete_snapshots, list_snapshots,
+                         restore_snapshot, take_snapshot)
+from app.project import PREVIEW_FILE, Project
 from ifcSimulation.ids import new_ids_text, parse_ids
 
 
@@ -235,6 +236,24 @@ class Snapshots(unittest.TestCase):
         self.assertFalse({s.folder for s in newest} & {s.folder for s in suggested})
         self.assertGreater(delete_snapshots(suggested), 0)
         self.assertEqual(len(list_snapshots(self.project)), 4)
+
+    def test_the_preview_goes_along(self) -> None:
+        """Das Vorschaubild liegt unter out/: Ein Stand nimmt es mit, Wiederherstellen
+        bringt seines zurück (das bisherige steckt im Sicherheitsstand), Löschen nimmt
+        nur den Stand weg."""
+        p = self.project
+        p.preview_path.parent.mkdir(parents=True, exist_ok=True)
+        p.preview_path.write_bytes(b"erstes Bild")
+        snapshot = take_snapshot(p, "mit Bild")
+        self.assertEqual((snapshot.folder / PREVIEW_FILE).read_bytes(), b"erstes Bild")
+        p.preview_path.write_bytes(b"zweites Bild")
+        restored = restore_snapshot(p, snapshot)
+        self.assertEqual(restored.preview_path.read_bytes(), b"erstes Bild")
+        safety = next(s for s in list_snapshots(restored) if s.label == "vor Wiederherstellung")
+        self.assertEqual((safety.folder / PREVIEW_FILE).read_bytes(), b"zweites Bild")
+        delete_snapshot(snapshot)
+        self.assertFalse(snapshot.folder.exists())
+        self.assertEqual(restored.preview_path.read_bytes(), b"erstes Bild")
 
 
 if __name__ == "__main__":
