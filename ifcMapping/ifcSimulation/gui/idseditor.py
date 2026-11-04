@@ -50,7 +50,7 @@ class IdsEditor(QtWidgets.QDialog):
         self.copy_button.setObjectName("run")
         self.copy_button.clicked.connect(self.copy_requested.emit)
         row.addWidget(self.copy_button)
-        rules = QtWidgets.QPushButton("Regeln anzeigen …")
+        rules = QtWidgets.QPushButton("Regeln anzeigen")
         rules.setObjectName("small")
         rules.setToolTip("Die Regeln des Texts im Editor, so wie die Prüfung sie liest")
         rules.clicked.connect(self.show_rules)

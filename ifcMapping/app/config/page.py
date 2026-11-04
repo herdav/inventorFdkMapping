@@ -77,7 +77,7 @@ class ConfigPage(QtWidgets.QWidget):
         self.drop_button.setToolTip("Löscht die Kopie im Projekt, die Vorgabe gilt wieder")
         self.drop_button.clicked.connect(self._drop)
         row.addWidget(self.drop_button)
-        self.publish_button = QtWidgets.QPushButton("Als neue Vorgabe ablegen …")
+        self.publish_button = QtWidgets.QPushButton("Als neue Vorgabe ablegen")
         self.publish_button.setToolTip("Legt die Kopie als neuen Ordner unter variants/ ab, für weitere "
                                        "Projekte. Dieses Projekt wechselt auf die neue Vorgabe.")
         self.publish_button.clicked.connect(self._publish)
@@ -115,7 +115,7 @@ class ConfigPage(QtWidgets.QWidget):
         row = QtWidgets.QHBoxLayout()
         self.ids_label = muted("")
         row.addWidget(self.ids_label, 1)
-        rules_button = QtWidgets.QPushButton("Regeln anzeigen …")
+        rules_button = QtWidgets.QPushButton("Regeln anzeigen")
         rules_button.setObjectName("small")
         rules_button.setToolTip("Die Regeln der IDS, wie Schritt 3 sie liest")
         rules_button.clicked.connect(self._show_rules)

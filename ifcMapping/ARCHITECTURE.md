@@ -403,8 +403,10 @@ Wechsel jedes Widget erreicht; die Farben der Sektoren und der Paletten
 gehören zum Modell und bleiben in beiden Themes gleich.  Alles ist eckig,
 rund bleiben nur Kippschalter, Punkte, Radioknöpfe, die Nummern der Schritte
 und Chips, und kein Text steht nur in Grossbuchstaben, ausser Abkürzungen wie
-IFC, IDS oder FDK.  `tests/test_theme.py` und `tests/test_look.py` setzen das
-durch.  Die READMEs, OVERVIEW.md und diese Datei sind zugleich die Hilfe der
+IFC, IDS oder FDK.  Kein Knopf endet auf «…»; ein Menüeintrag, der einen
+Dialog öffnet, behält es.  `tests/test_theme.py` und `tests/test_look.py`
+setzen das durch.
+Die READMEs, OVERVIEW.md und diese Datei sind zugleich die Hilfe der
 Anwendung (`app.help.docs.DOCUMENTS`): Ihre Überschriften `##` und `###` sind
 die Kapitel im Baum, und `tests/test_help.py` prüft, dass jeder Link und jeder
 Anker darin ein Ziel hat und dass sie nur schreiben, was die Hilfe wie GitHub

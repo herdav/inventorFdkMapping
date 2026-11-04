@@ -279,6 +279,141 @@ class NormalCase(unittest.TestCase):
         self.assertIn("IfcSwitchingDevice", html)
 
 
+def button_texts(widget: QtWidgets.QWidget) -> list[str]:
+    """Die Texte aller Knöpfe in einem Widget, es selbst eingeschlossen."""
+    buttons = widget.findChildren(QtWidgets.QAbstractButton)
+    if isinstance(widget, QtWidgets.QAbstractButton):
+        buttons.append(widget)
+    return [button.text() for button in buttons]
+
+
+class NoEllipsisOnButtons(unittest.TestCase):
+    """Kein Knopf endet auf «…» oder «...»: nicht auf der Startseite, nicht in der
+    Projektansicht mit allen drei Schritten und der Seite Konfiguration, nicht in den
+    drei eigenständigen Fenstern, in der Suchleiste der Hilfe und in den Dialogen,
+    auch nicht, wo ein Knopf seinen Text erst später bekommt (Kopie der IDS, Andocken
+    der Logiktabelle, Schritt 2 auf «Schreiben»).  Das Fenster der Hilfe braucht
+    QtWebEngine, es prüft test_help.  Ein Eintrag im Menü, der einen Dialog öffnet,
+    behält «…», wie unter Windows üblich."""
+
+    ELLIPSIS = ("…", "...")
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.app = application()
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.seen: dict[str, list[str]] = {}
+        self.made: list[QtWidgets.QWidget] = []
+        self.addCleanup(self.discard)
+
+    def walk(self, where: str, widget: QtWidgets.QWidget) -> None:
+        """Merkt sich die Texte aller Knöpfe eines Widgets unter where."""
+        self.seen[where] = button_texts(widget)
+        if widget.parentWidget() is None:
+            self.made.append(widget)
+
+    def discard(self) -> None:
+        """Schliesst und löscht, was der Test gebaut hat, samt den Dialogen darin."""
+        for widget in self.made:
+            widget.hide()
+            widget.deleteLater()
+        QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+
+    def test_no_button_ends_in_an_ellipsis(self) -> None:
+        from app.config import variants
+        from app.dialogs import CleanupSnapshotsDialog, NewProjectDialog, PublishVariantDialog, SnapshotNameDialog
+        from app.help.findbar import FindBar
+        from app.history import list_snapshots, take_snapshot
+        from app.project import Project
+        from app.projectview import ProjectView
+        from app.startpage import StartPage
+        from app.window import MainWindow
+        from dxfSchema.gui import window as schema_window
+        from fdkMapping.gui import window as mapping_window
+        from ifcSimulation.gui import window as simulation_window
+        from ifcSimulation.gui.dialogs import IdsReportDialog, IdsRulesDialog
+        from ifcSimulation.gui.logictable import LogicTable, LogicTableWindow
+        project = Project.create(Path(self.tmp.name) / "p", "Test", "schaltposten")
+        take_snapshot(project, "von Hand")
+
+        start = StartPage(StubWorkspace([project.folder]))
+        start.refresh()
+        self.walk("start page", start)
+        self.walk("flow detail", start.flow.open_detail("step:mapping"))
+        window = MainWindow(StubWorkspace([]))
+        self.walk("main window", window)
+        view = ProjectView(project, variants.resolve_variant(project))
+        simulation = view.pages["simulation"]
+        ifc = Path(self.tmp.name) / "mini_fdk.ifc"
+        build_ifc(ifc)
+        self.assertTrue(simulation.panel.load_ifc(ifc), "with a model, step 3 lists its switches")
+        self.walk("project view with steps and configuration", view)
+        mapping = view.pages["mapping"].panel
+        mapping.set_dry_run(False)
+        self.walk("step 2 on Schreiben", mapping)
+        simulation.edit_ids()
+        self.walk("IDS of step 3", simulation.ids_editor)
+
+        with mock.patch.object(schema_window, "newest_dxf", return_value=None), \
+                mock.patch.object(schema_window, "newest_ifc", return_value=None), \
+                mock.patch.object(mapping_window, "newest", return_value=None), \
+                mock.patch.object(simulation_window, "newest_model", return_value=None):
+            self.walk("dxfSchema window", schema_window.MainWindow())
+            self.walk("fdkMapping window", mapping_window.MainWindow())
+            standalone = simulation_window.MainWindow()
+        self.walk("ifcSimulation window", standalone)
+        if standalone.ids_field.text():
+            standalone._edit_ids()
+            self.walk("IDS of the ifcSimulation window", standalone.ids_editor)
+
+        found = [v for v in find_variants() if v.id == "schaltposten"]
+        self.walk("new project", NewProjectDialog(None, found))
+        self.walk("publish", PublishVariantDialog(None, "Test"))
+        self.walk("snapshot name", SnapshotNameDialog(None))
+        self.walk("cleanup", CleanupSnapshotsDialog(None, list_snapshots(project)))
+        captured: list[QtWidgets.QDialog] = []
+
+        def reject(dialog) -> int:
+            captured.append(dialog)
+            return int(QtWidgets.QDialog.DialogCode.Rejected)
+        with mock.patch.object(QtWidgets.QDialog, "exec", reject):
+            self.assertIs(schema_window.ask_template(None, Path(self.tmp.name), Path(self.tmp.name) / "plant.yaml",
+                                                     False), False)
+        self.walk("plant.yaml export", captured[0])
+        path = variant_ids()
+        if path is not None:
+            parsed = ids.parse_ids(path.read_text(encoding="utf-8"), path.stem)
+            self.walk("IDS rules", IdsRulesDialog(None, parsed, lambda: None, lambda: None))
+        result = ids.IdsResult(title="IDS", description=None, entities=1, total=1, failed=0, specs=[])
+        self.walk("IDS report", IdsReportDialog(None, result, "mini", None, "IFC4X3_ADD2"))
+        table = LogicTable()
+        for docked in (False, True):
+            table.set_docked(docked)
+            self.walk(f"logic table docked={docked}", table)
+        holder = LogicTableWindow()
+        holder.hold(table)
+        self.walk("logic table window", holder)
+        self.walk("find bar of the help", FindBar())
+
+        texts = [text for found in self.seen.values() for text in found]
+        self.assertGreater(len(texts), 80, "the walk reached the buttons")
+        self.assertTrue({"Neues Projekt", "Ordner öffnen", "Projekt löschen", "IFC öffnen", "model.json öffnen",
+                         "Wählen", "Neu", "Bearbeiten", "Sichern", "Bereinigen", "Als neue Vorgabe ablegen",
+                         "Regeln anzeigen", "Logiktabelle", "plant.yaml exportieren", "Prüfbericht speichern",
+                         "Ansicht als Bild", "Ins Projekt kopieren und bearbeiten", "Probelauf", "Schreiben",
+                         "Probelauf starten", "Ausführen und schreiben", "Weiter", "Zurück"} <= set(texts))
+        if path is not None:
+            self.assertIn("Kopie speichern", self.seen["IDS of the ifcSimulation window"])
+        dotted = {where: [t for t in found if t.rstrip().endswith(self.ELLIPSIS)] for where, found in self.seen.items()}
+        self.assertEqual({where: found for where, found in dotted.items() if found}, {})
+        entries = [action.text() for action in window.menuBar().actions()[0].menu().actions()]
+        self.assertIn("&Neues Projekt …", entries, "a menu entry that opens a dialog keeps it")
+        self.assertIn("Projekt &öffnen …", entries)
+
+
 class EntitySpelling(unittest.TestCase):
     """ids.ifc_spelling: die eine Stelle, die eine Entity der IDS für die Anzeige
     so schreibt, wie IFC sie schreibt."""

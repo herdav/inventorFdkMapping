@@ -106,7 +106,7 @@ Links die Bedienung, in der Mitte die 3D-Ansicht (siehe
   Palette werden im Szenario gespeichert.
 * **Schaltgeräte.**  Jedes als Kippschalter mit einem Punkt, der in der
   Sektorfarbe gefüllt ist, wenn das Gerät unter Spannung steht.  Neben
-  `Grundstellung` öffnet `Logiktabelle …` ein Fenster mit jeder Kombination
+  `Grundstellung` öffnet `Logiktabelle` ein Fenster mit jeder Kombination
   der Schalterstellungen, eine Zeile pro Kombination (1 geschlossen, 0 offen),
   und dem Zustand jedes Sektors darin (1 unter Spannung, 0 spannungslos); ein
   Sektor unter Spannung liegt auf einem hellen Ton seiner Farbe, ein
@@ -154,7 +154,7 @@ nach einem Klick hinein.
   (blau) gerade weisen.
 
 Würfel, Umschalter und Achsenkreuz wählen nie ein Element, und
-`Ansicht als Bild …` speichert die 3D-Ansicht als PNG ohne sie.  In der
+`Ansicht als Bild` speichert die 3D-Ansicht als PNG ohne sie.  In der
 Anwendung schreibt Schritt 3 zudem ein Vorschaubild für die Startseite nach
 `out/simulation/vorschau.png`, sobald seine Seite verschwindet: das ganze
 Modell aus derselben Richtung, in derselben Projektion und denselben Farben,

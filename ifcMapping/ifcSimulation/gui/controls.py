@@ -210,7 +210,7 @@ class SwitchList(QtWidgets.QWidget):
         reset.setToolTip("Jedes Schaltgerät zurück in die Stellung, die das Modell vorgibt")
         reset.clicked.connect(self.reset.emit)
         buttons.addWidget(reset)
-        table = QtWidgets.QPushButton("Logiktabelle …")
+        table = QtWidgets.QPushButton("Logiktabelle")
         table.setObjectName("small")
         table.setToolTip("Alle Kombinationen der Stellungen als Tabelle in einem eigenen Fenster; "
                          "eine Zeile wählen stellt sie hier ein")

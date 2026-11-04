@@ -145,9 +145,9 @@ Das Bild zählt für keinen Schritt, und git übergeht es.
 Nach Schritt 1 und Schritt 2 legt die Anwendung einen Arbeitsstand ab, eine
 Kopie von `config/` (die eigene Konfiguration des Projekts eingeschlossen),
 `out/` und `project.json` unter `history/`.  Weitere Stände entstehen mit
-`Sichern …` unter einem frei gewählten Namen.  `Zurück zu diesem Stand` setzt
+`Sichern` unter einem frei gewählten Namen.  `Zurück zu diesem Stand` setzt
 die Dateien auf diesen Stand zurück; der aktuelle Stand wird vorher als «vor
-Wiederherstellung» gesichert, so geht nichts verloren.  `Bereinigen …` löscht
+Wiederherstellung» gesichert, so geht nichts verloren.  `Bereinigen` löscht
 mehrere Stände auf einmal; es schlägt die automatischen ausser den drei
 neuesten vor, nie einen unter einem Namen gesicherten, und zeigt, wie viel
 Platz sie belegen.  In Schritt 1 gibt es Rückgängig und Wiederholen für jede
@@ -269,9 +269,9 @@ Layertabelle und Entities).  Die ganze Kette von der Zeichnung bis zur
 IDS-Prüfung läuft an der Testanlage `projects/Testanlage-1`.  Dazu kommen die
 GUI-Smoke-Tests, die jedes Panel und jede Seite auf der offscreen-Plattform
 von Qt bauen, ohne ein Fenster zu öffnen, die Tests der beiden Themes und des
-Aussehens (eckig, nichts nur in Grossbuchstaben, die Texte von Qt deutsch),
-der Hilfe (Kapitel, Links und Anker der Dokumente, F1) und des
-Vorschaubilds.  Was OpenGL oder QtWebEngine braucht, überspringt die
+Aussehens (eckig, nichts nur in Grossbuchstaben, keine «…» an Knöpfen, die
+Texte von Qt deutsch), der Hilfe (Kapitel, Links und Anker der Dokumente, F1)
+und des Vorschaubilds.  Was OpenGL oder QtWebEngine braucht, überspringt die
 Sammlung; der zweite Befehl führt es nativ aus, in unsichtbaren Fenstern: die
 3D-Ansicht mit ViewCube und Achsenkreuz, das Fenster der Hilfe und das
 Vorschaubild aus der echten 3D-Ansicht.

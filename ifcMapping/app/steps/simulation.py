@@ -89,10 +89,10 @@ class SimulationStep(StepPage):
                                          "Ein Prüfergebnis verfällt dabei.")
         self.from_step_button.clicked.connect(lambda: self._load_own(auto=False))
         source.addWidget(self.from_step_button)
-        other = QtWidgets.QPushButton("IFC öffnen …")
+        other = QtWidgets.QPushButton("IFC öffnen")
         other.clicked.connect(self.open_ifc)
         source.addWidget(other)
-        json_button = QtWidgets.QPushButton("model.json öffnen …")
+        json_button = QtWidgets.QPushButton("model.json öffnen")
         json_button.clicked.connect(self.open_model_json)
         source.addWidget(json_button)
         layout.addLayout(source)
@@ -103,11 +103,11 @@ class SimulationStep(StepPage):
         self.ids_label = QtWidgets.QLabel("")
         ids_row.addWidget(self.ids_label, 1)
         for text, handler, tip in (
-                ("Wählen …", self.choose_ids,
+                ("Wählen", self.choose_ids,
                  "Eine andere IDS-Datei nehmen; sie wird nach config/ids/ kopiert"),
-                ("Neu …", self.new_ids,
+                ("Neu", self.new_ids,
                  "Eine neue IDS unter config/ids/ anlegen und bearbeiten"),
-                ("Bearbeiten …", self.edit_ids,
+                ("Bearbeiten", self.edit_ids,
                  "Die IDS öffnen und ändern; die Vorgabe der Variante wird dafür ins Projekt kopiert")):
             button = QtWidgets.QPushButton(text)
             button.setToolTip(tip)
@@ -131,7 +131,7 @@ class SimulationStep(StepPage):
 
         self.nav = NavBar("Zurück zu Schritt 2", None)
         self.nav.back.connect(lambda: self.go.emit("mapping"))
-        self.nav.add_button("Ansicht als Bild …", self.save_image, "Die 3D-Ansicht als PNG speichern")
+        self.nav.add_button("Ansicht als Bild", self.save_image, "Die 3D-Ansicht als PNG speichern")
         self.nav.add_button("Prüfbericht öffnen", lambda: open_path(self, self.project.check_report_path))
         layout.addWidget(self.nav)
 

@@ -88,12 +88,12 @@ class MainWindow(QtWidgets.QMainWindow):
         return box
 
     def _path_row(self, grid, row, label, placeholder, chooser) -> QtWidgets.QLineEdit:
-        """Eine Zeile mit Beschriftung, Pfadfeld und Knopf «Wählen …»; gibt das Feld zurück."""
+        """Eine Zeile mit Beschriftung, Pfadfeld und Knopf «Wählen»; gibt das Feld zurück."""
         grid.addWidget(QtWidgets.QLabel(label), row, 0)
         field = QtWidgets.QLineEdit()
         field.setPlaceholderText(placeholder)
         grid.addWidget(field, row, 1)
-        button = QtWidgets.QPushButton("Wählen …")
+        button = QtWidgets.QPushButton("Wählen")
         button.clicked.connect(chooser)
         grid.addWidget(button, row, 2)
         return field
@@ -116,7 +116,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.ids_field = self._path_row(
             grid, 1, "IDS", "Regeln für die Prüfung, Vorgabe aus der Variante", self._choose_ids)
         self.ids_field.editingFinished.connect(self._ids_changed)
-        edit_button = QtWidgets.QPushButton("Bearbeiten …")
+        edit_button = QtWidgets.QPushButton("Bearbeiten")
         edit_button.clicked.connect(self._edit_ids)
         grid.addWidget(edit_button, 1, 3)
         return box
@@ -128,10 +128,10 @@ class MainWindow(QtWidgets.QMainWindow):
         set_tone(self.status, "muted")
         self.status.setWordWrap(True)
         row.addWidget(self.status, 1)
-        self.report_button = QtWidgets.QPushButton("Prüfbericht speichern …")
+        self.report_button = QtWidgets.QPushButton("Prüfbericht speichern")
         self.report_button.clicked.connect(self._save_report)
         row.addWidget(self.report_button)
-        self.image_button = QtWidgets.QPushButton("Ansicht als Bild …")
+        self.image_button = QtWidgets.QPushButton("Ansicht als Bild")
         self.image_button.clicked.connect(self._save_image)
         row.addWidget(self.image_button)
         return row
@@ -189,7 +189,7 @@ class MainWindow(QtWidgets.QMainWindow):
         except OSError:
             locked = False
         if locked:
-            self.ids_editor.load(path, read_only=LOCKED_IDS, copy_text="Kopie speichern unter …")
+            self.ids_editor.load(path, read_only=LOCKED_IDS, copy_text="Kopie speichern")
         else:
             self.ids_editor.load(path)
 

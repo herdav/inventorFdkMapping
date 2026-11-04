@@ -103,7 +103,7 @@ lesen, auf veraltet.
 Nach Schritt 1 und Schritt 2 legt die Anwendung einen Arbeitsstand von
 `config/`, `out/` und `project.json` unter `history/` ab; weitere entstehen
 von Hand.  `Zurück zu diesem Stand` setzt die Dateien zurück und sichert
-vorher den aktuellen Stand; `Bereinigen …` löscht alte automatische Stände in
+vorher den aktuellen Stand; `Bereinigen` löscht alte automatische Stände in
 einem Zug.  Schritt 1 hat Rückgängig und Wiederholen pro Setzung, Schritt 3
 hält die Schalterstellungen bei jeder Änderung in `szenario.json` fest.
 

@@ -9,9 +9,10 @@ startet.  Diese Tests brauchen kein Fenster und laufen in der Sammlung mit; die
 Tests der Dokumente schützen jede spätere Änderung an ihnen.
 
 Das Fenster selbst (Baum, Links, Verlauf, Suche, Theme, F1, daneben die
-3D-Ansicht) braucht QtWebEngine und damit die native Plattform; auf der
-offscreen-Plattform der Sammlung wird es übersprungen, ohne QtWebEngine zu
-laden.  Für sich allein läuft es mit unsichtbaren Fenstern:
+3D-Ansicht, Knöpfe ohne «…») braucht QtWebEngine und damit die native
+Plattform; auf der offscreen-Plattform der Sammlung wird es übersprungen,
+ohne QtWebEngine zu laden.  Für sich allein läuft es mit unsichtbaren
+Fenstern:
 
     python -m unittest tests.test_help      (aus ifcMapping/)
 """
@@ -820,6 +821,16 @@ class HelpWindowTests(unittest.TestCase):
             page = self.window.view.grab().toImage()
             return len({page.pixel(x, y) for x in range(0, page.width(), 11) for y in range(0, 200, 11)}) > 2
         self.assertTrue(until(drawn), "the page is drawn")
+
+    def test_no_button_ends_in_an_ellipsis(self) -> None:
+        """Wie in test_look für die übrigen Fenster: Kein Knopf der Hilfe endet auf
+        «…» oder «...», auch nicht in der offenen Suchleiste."""
+        self.show("README.md")
+        self.window.find_bar.open()
+        self.addCleanup(self.window.find_bar.close_bar)
+        texts = [button.text() for button in self.window.findChildren(QtWidgets.QAbstractButton)]
+        self.assertTrue({"Weiter", "Zurück"} <= set(texts), texts)
+        self.assertEqual([text for text in texts if text.rstrip().endswith(("…", "..."))], [])
 
 
 if __name__ == "__main__":

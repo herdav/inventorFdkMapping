@@ -76,12 +76,12 @@ class MainWindow(QtWidgets.QMainWindow):
         return box
 
     def _path_row(self, grid, row, label, placeholder, chooser) -> QtWidgets.QLineEdit:
-        """Eine Zeile mit Beschriftung, Pfadfeld und Knopf «Wählen …»; gibt das Feld zurück."""
+        """Eine Zeile mit Beschriftung, Pfadfeld und Knopf «Wählen»; gibt das Feld zurück."""
         grid.addWidget(QtWidgets.QLabel(label), row, 0)
         field = QtWidgets.QLineEdit()
         field.setPlaceholderText(placeholder)
         grid.addWidget(field, row, 1)
-        button = QtWidgets.QPushButton("Wählen …")
+        button = QtWidgets.QPushButton("Wählen")
         button.clicked.connect(chooser)
         grid.addWidget(button, row, 2)
         return field
@@ -126,7 +126,7 @@ class MainWindow(QtWidgets.QMainWindow):
                                      "in den Ausgabeordner")
         self.write_button.clicked.connect(self._write)
         row.addWidget(self.write_button)
-        self.export_button = QtWidgets.QPushButton("plant.yaml exportieren …")
+        self.export_button = QtWidgets.QPushButton("plant.yaml exportieren")
         self.export_button.setObjectName("run")
         self.export_button.setToolTip("Schreibt plant.yaml in einen Projekt- oder Konfigurationsordner")
         self.export_button.clicked.connect(self._export)

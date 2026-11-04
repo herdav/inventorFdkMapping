@@ -90,13 +90,13 @@ class MainWindow(QtWidgets.QMainWindow):
         return box
 
     def _path_row(self, grid, row, label, placeholder, chooser) -> QtWidgets.QLineEdit:
-        """Eine Zeile mit Beschriftung, Pfadfeld und Knopf «Wählen …»; gibt das Feld zurück."""
+        """Eine Zeile mit Beschriftung, Pfadfeld und Knopf «Wählen»; gibt das Feld zurück."""
         grid.addWidget(QtWidgets.QLabel(label), row, 0)
         field = QtWidgets.QLineEdit()
         field.setPlaceholderText(placeholder)
         field.textChanged.connect(self._configure)
         grid.addWidget(field, row, 1)
-        button = QtWidgets.QPushButton("Wählen …")
+        button = QtWidgets.QPushButton("Wählen")
         button.clicked.connect(chooser)
         grid.addWidget(button, row, 2)
         return field
