@@ -386,6 +386,7 @@ class HistoryPanel(QtWidgets.QWidget):
         row = QtWidgets.QHBoxLayout()
         self.restore_button = QtWidgets.QPushButton("Zurück zu diesem Stand")
         self.restore_button.setObjectName("small")
+        self.restore_button.setToolTip("Den gewählten Stand wiederherstellen; der jetzige wird vorher gesichert")
         self.restore_button.clicked.connect(self._restore)
         row.addWidget(self.restore_button)
         self.delete_button = QtWidgets.QPushButton("Löschen")
@@ -393,11 +394,6 @@ class HistoryPanel(QtWidgets.QWidget):
         self.delete_button.clicked.connect(self._delete)
         row.addWidget(self.delete_button)
         column.addLayout(row)
-        self.hint = QtWidgets.QLabel("Jeder abgeschlossene Schritt legt einen Stand ab. "
-                                     "Zurückgehen sichert vorher den jetzigen Stand.")
-        self.hint.setObjectName("muted")
-        self.hint.setWordWrap(True)
-        column.addWidget(self.hint)
         self._update_buttons()
 
     def show_snapshots(self, snapshots: list[Snapshot]) -> None:

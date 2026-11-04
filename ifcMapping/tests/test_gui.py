@@ -585,6 +585,19 @@ class Pages(unittest.TestCase):
         self.assertTrue(editor.editor.read_only)
         editor.close()
 
+    def test_the_work_states_end_with_their_buttons(self) -> None:
+        """Unter der Liste der Arbeitsstände stehen nur die beiden Knöpfe, keine
+        Hinweiszeile; dass Zurückgehen vorher den jetzigen Stand sichert, sagt der
+        Tooltip seines Knopfs."""
+        from app.widgets import HistoryPanel
+        panel = HistoryPanel()
+        self.assertEqual([label.text() for label in panel.findChildren(QtWidgets.QLabel)], ["Arbeitsstände"])
+        column = panel.layout()
+        last = column.itemAt(column.count() - 1).layout()
+        self.assertEqual([last.itemAt(i).widget() for i in range(last.count())],
+                         [panel.restore_button, panel.delete_button])
+        self.assertIn("vorher gesichert", panel.restore_button.toolTip())
+
 
 class WindowsShown(QtCore.QObject):
     """Merkt sich jedes Fenster, das die App zeigt, mit seiner Klasse und seinem Text;
