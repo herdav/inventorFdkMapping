@@ -40,7 +40,7 @@ from app.window import MainWindow  # noqa: E402
 from common import theme  # noqa: E402
 from ifcSimulation.gui.panel import SimulationPanel  # noqa: E402
 from tests.test_contracts import build_ifc  # noqa: E402
-from tests.test_gui import StubWorkspace, application  # noqa: E402
+from tests.qtapp import StubWorkspace, application  # noqa: E402
 from tests.test_theme import discard_windows  # noqa: E402
 
 DARK, LIGHT = theme.PALETTES["dark"], theme.PALETTES["light"]

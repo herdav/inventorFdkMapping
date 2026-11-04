@@ -33,7 +33,7 @@ from common.stylesheet import stylesheet  # noqa: E402
 from common.variant import find_variants  # noqa: E402
 from ifcSimulation import ids  # noqa: E402
 from tests.test_contracts import build_ifc  # noqa: E402
-from tests.test_gui import StubWorkspace, application  # noqa: E402
+from tests.qtapp import StubWorkspace, application  # noqa: E402
 
 ROUND = {"QLabel#stepnumber", "QLabel#chip"}       # was im Stylesheet rund bleibt
 RADIUS = re.compile(r"border(?:-(?:top|bottom)-(?:left|right))?-radius\s*:\s*(\d+)")

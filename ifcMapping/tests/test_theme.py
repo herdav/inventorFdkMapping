@@ -33,7 +33,7 @@ from PySide6 import QtCore, QtGui, QtWidgets  # noqa: E402
 
 from common import theme, winframe  # noqa: E402
 from tests.test_contracts import build_ifc  # noqa: E402
-from tests.test_gui import StubWorkspace, application  # noqa: E402
+from tests.qtapp import StubWorkspace, application  # noqa: E402
 
 DARK, LIGHT = theme.PALETTES["dark"], theme.PALETTES["light"]
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
