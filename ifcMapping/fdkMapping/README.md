@@ -7,9 +7,9 @@ Bezeichnungen Ports, Verbindungen, Sektoren und Perimeter.  Schritt 2 von
 ifcMapping, läuft auch für sich.
 
 ```
-python -m fdkMapping model.ifc --plant projects/X/config/plant.yaml --dry-run   # zuerst prüfen
-python -m fdkMapping model.ifc --plant projects/X/config/plant.yaml             # dann schreiben
-python fdkMapping/fdkMappingGui.py [model.ifc]                                  # eigenes Fenster
+python -m fdkMapping model.ifc --plant config/plant.yaml --dry-run   # zuerst prüfen
+python -m fdkMapping model.ifc --plant config/plant.yaml             # dann schreiben
+python fdkMapping/fdkMappingGui.py [model.ifc]                       # eigenes Fenster
 ```
 
 `mapping.csv` kommt aus der Variante (`--variant`, sonst die erste unter
@@ -17,7 +17,8 @@ python fdkMapping/fdkMappingGui.py [model.ifc]                                  
 `--out-dir`, sonst nach `fdkMapping/out/`.
 
 **Beim ersten Lauf immer `--dry-run`.**  Er rechnet alles durch, prüft die
-Konfiguration gegen das Modell und schreibt nichts.
+Konfiguration gegen das Modell und schreibt nichts.  Im Fenster ist das die
+Stellung `Probelauf` des Umschalters «Probelauf | Schreiben», die Vorgabe.
 
 **Der Export aus Revit muss IFC4X3_ADD2 sein.**  Die bahnspezifischen Klassen
 und Aufzählungen des FDK gibt es erst ab IFC4.3.  In einem IFC4-Export fehlen
@@ -41,22 +42,26 @@ PredefinedType, Rolle, schaltbar.  `plant.yaml` (im Projekt) beschreibt diese
 eine Anlage:
 
 ```yaml
-feeds: [SPL_1.in]                   # Wurzel der Erreichbarkeit: der freie Port der Speiseleitung
-connections:                        # Leistungsnetz, der erste Port speist
+feeds: [SPL_1.in]       # Wurzel der Erreichbarkeit: der freie Port der Speiseleitung
+connections:            # Leistungsnetz, der erste Port speist
   - [SPL_1.out, S_1.in]
   - [S_1.out, SS_1.in]
   - [SS_1.out2, S_2.in]
   - [S_2.out, FD_A.feed]
-ports: [S_8.out]                    # optional: Anschlüsse ohne Gegenstück (ein Abgang)
-control:                            # Steuernetz, Schalterschrank zum Motorantrieb
+ports: [S_8.out]        # optional: Anschlüsse ohne Gegenstück (ein Abgang)
+control:                # Steuernetz, Schalterschrank zum Motorantrieb
   - [SA_1.ctrl2, MA_2.ctrl]
-default_states: {}                  # Grundstellung, alles Ungenannte geschlossen; ein Trenner hat keine
+default_states: {}      # Grundstellung, alles Ungenannte geschlossen; ein Trenner hat keine
 sectors:
-  SS_1: {long_name: "Sektor SS_1", busbar: true, members: [SS_1, S_2], colour: "#d64541", source: S_1.out}
+  SS_1: {long_name: "Sektor SS_1", busbar: true, members: [SS_1, S_2],
+         colour: "#d64541", source: S_1.out}
   A: {long_name: "Sektor A", colour: "#b0479f", source: S_2.out}
-  C: {long_name: "Sektor C", colour: "#1f96a8", source: [S_3.out, S_7.out]}   # von zwei Gerüsten gespeist
-drives: {S_1: , S_2: }              # ein Antriebssystem pro Schalter
-assembly: {name: "Schaltposten SP 1", exclude_types: [Fahrdraht, Fahrleitungssektor, Streckentrenner, Speiseleitung]}
+  C: {long_name: "Sektor C", colour: "#1f96a8",
+      source: [S_3.out, S_7.out]}  # von zwei Gerüsten gespeist
+drives: {S_1: , S_2: }  # ein Antriebssystem pro Schalter
+assembly:
+  name: "Schaltposten SP 1"
+  exclude_types: [Fahrdraht, Fahrleitungssektor, Streckentrenner, Speiseleitung]
 ```
 
 **Herleitbar** aus dem Modell und darum nicht konfiguriert: welche Teile es
@@ -143,15 +148,15 @@ Sektors und die Schalter zu Mitgliedern des Sammelschienensektors.
 Für eine Lieferung ist der Katalog verbindlich; jede Abweichung ist hier mit
 ihrem Grund festgehalten.
 
-| | Katalog | Modell | Warum |
-|---|---|---|---|
-| Streckentrenner | `IfcSwitchingDevice SWITCHDISCONNECTOR` mit `Trennmesser eingebaut` | wie der Katalog sagt, die Property immer FALSE | diese Variante kennt nur Trenner ohne Messer; ein solches Teil hat keine Stellung und leitet nie, so behandelt es die Erreichbarkeitssuche |
-| Perimeter eines Sektors | Fahrleitungszone OBJ_FS_116 gruppiert einen oder mehrere Sektoren, ein Unterhaltsperimeter | `IfcSpatialZone USERDEFINED`, `ObjectType Sektorperimeter`, keine `ObjectTypeID` | die umgekehrte Kardinalität: ein Körper pro Sektor, unterhalb des Sektors; eine `OBJ_FS_116` liesse eine Katalogprüfung eine Unterhaltszone lesen |
-| Wurzel der Systeme | kein Objekt für die ganze Fahrstromanlage | `IfcDistributionSystem ELECTRICAL` | die Sektoren brauchen einen Behälter und `IfcRelDeclares` eine Wurzel |
-| Speisung eines Sektors | keine Beziehung zwischen Sektor und Schalter | `IfcRelAssignsToProduct` Sektor → Port, «an diesem Port geschaltet», eine pro Einspeisung | das Schema dokumentiert es für `IfcDistributionCircuit`; der Katalog macht den Sektor zum `IfcSystem`, die Bedeutung ist also eine Konvention |
-| Antrieb am Schalter | Schalterantriebssystem ohne Bezug zu seinem Schalter | `IfcRelFlowControlElements` Antrieb → Schalter | die eigene Beziehung des Schemas dafür |
-| Sektor am Perimeter | – | `IfcRelReferencedInSpatialStructure` Sektor → Zone | `IfcRelServicesBuildings` ist veraltet |
-| Ports | keine Regel | `SOURCEANDSINK` an jedem verbundenen Port | Leistung fliesst in beide Richtungen; die Speiserichtung ist die Zuweisung oben |
+| Katalog | Modell | Warum |
+|---|---|---|
+| **Streckentrenner:** `IfcSwitchingDevice SWITCHDISCONNECTOR` mit `Trennmesser eingebaut` | wie der Katalog sagt, die Property immer FALSE | diese Variante kennt nur Trenner ohne Messer; ein solches Teil hat keine Stellung und leitet nie, so behandelt es die Erreichbarkeitssuche |
+| **Perimeter eines Sektors:** die Fahrleitungszone OBJ_FS_116 gruppiert einen oder mehrere Sektoren, ein Unterhaltsperimeter | `IfcSpatialZone USERDEFINED`, `ObjectType Sektorperimeter`, keine `ObjectTypeID` | die umgekehrte Kardinalität: ein Körper pro Sektor, unterhalb des Sektors; eine `OBJ_FS_116` liesse eine Katalogprüfung eine Unterhaltszone lesen |
+| **Wurzel der Systeme:** kein Objekt für die ganze Fahrstromanlage | `IfcDistributionSystem ELECTRICAL` | die Sektoren brauchen einen Behälter und `IfcRelDeclares` eine Wurzel |
+| **Speisung eines Sektors:** keine Beziehung zwischen Sektor und Schalter | `IfcRelAssignsToProduct` Sektor → Port, «an diesem Port geschaltet», eine pro Einspeisung | das Schema dokumentiert es für `IfcDistributionCircuit`; der Katalog macht den Sektor zum `IfcSystem`, die Bedeutung ist also eine Konvention |
+| **Antrieb am Schalter:** das Schalterantriebssystem ohne Bezug zu seinem Schalter | `IfcRelFlowControlElements` Antrieb → Schalter | die eigene Beziehung des Schemas dafür |
+| **Sektor am Perimeter:** keine Beziehung | `IfcRelReferencedInSpatialStructure` Sektor → Zone | `IfcRelServicesBuildings` ist veraltet |
+| **Ports:** keine Regel | `SOURCEANDSINK` an jedem verbundenen Port | Leistung fliesst in beide Richtungen; die Speiserichtung ist die Zuweisung oben |
 
 ## Begriffe
 
@@ -198,18 +203,29 @@ Der Portgraph im Vertrag `ifcSimulation-model/1`, wie ifcSimulation ihn liest:
 
 ## Das Fenster
 
-IFC, `plant.yaml` und `mapping.csv` wählen, Probelauf oder Lauf; der Bericht
-erscheint farbig, während der Lauf läuft.  Im Reiter `plant.yaml` lässt sich
-die Konfiguration bearbeiten und mit Syntaxprüfung speichern.  Der Reiter
-`Modell (IFC-Eingang)` zeigt das IFC, wie es ankommt, vor jedem Mapping: jeden
-Revit-Typ mit der Mapping-Zeile, auf die er führt, jedes Vorkommen mit
-Bezeichnung und GUID, was an einem Namen nicht stimmt (ein gezähltes
-Vorkommen, eines, das niemand umbenannt hat, eines, das doppelt vorkommt),
-welche Abschnitte von `plant.yaml` es nennen, und die Namen, die `plant.yaml`
-verwendet, die aber kein Teil trägt.  Ein Filter, ein Schalter für «nur
-Auffälligkeiten» und eine Detailzeile zur gewählten Zeile machen einen Befund
-des Berichts zu einem Teil rückverfolgbar; jede Spalte lässt sich breiter oder
-schmaler ziehen.  Der Reiter `model.json (Ergebnis)` zeigt die Datei, die der
+IFC, `plant.yaml` und `mapping.csv` wählen und den Lauf starten; der Bericht
+erscheint farbig, während der Lauf läuft.  Der Umschalter «Probelauf |
+Schreiben» links über dem Bericht entscheidet, ob ein Lauf schreibt, und
+steht zuerst auf `Probelauf`.  Dann liegt über dem Bericht ein gelber Balken,
+«Probelauf: Es wird nichts geschrieben.», und der Knopf rechts heisst
+`Probelauf starten`.  Auf `Schreiben` verschwindet der Balken, der Knopf
+heisst `Ausführen und schreiben`, und der Lauf legt die drei Dateien ab.
+Während eines Laufs ist der Umschalter gesperrt.
+
+Im Reiter `plant.yaml` lässt sich die Konfiguration bearbeiten und mit
+Syntaxprüfung speichern.
+
+Der Reiter `Modell (IFC-Eingang)` zeigt das IFC, wie es ankommt, vor jedem
+Mapping: jeden Revit-Typ mit der Mapping-Zeile, auf die er führt, jedes
+Vorkommen mit Bezeichnung und GUID, was an einem Namen nicht stimmt (ein
+gezähltes Vorkommen, eines, das niemand umbenannt hat, eines, das doppelt
+vorkommt), welche Abschnitte von `plant.yaml` es nennen, und die Namen, die
+`plant.yaml` verwendet, die aber kein Teil trägt.  Ein Filter, das Häkchen
+«nur Auffälligkeiten» und eine Detailzeile zur gewählten Zeile machen einen
+Befund des Berichts zu einem Teil rückverfolgbar; jede Spalte lässt sich
+breiter oder schmaler ziehen.
+
+Der Reiter `model.json (Ergebnis)` zeigt die Datei, die der
 letzte Lauf geschrieben hat, roh (`Roh`) und unter `Graph` ihre Verdrahtung
 als Adjazenzliste und Adjazenzmatrix (`common.graphview`, dieselbe Ansicht wie
 in Schritt 1): der Bauteile oder der Ports, pro Netz (Leistung oder
@@ -228,17 +244,18 @@ config.py        mapping.csv und plant.yaml lesen
 ifc.py           Hilfsfunktionen auf ifcopenshell: umklassieren, Property Sets, Namen
 reclassify.py    Schritte 1 bis 3
 ports.py         Schritt 4
-systems.py       Schritte 5 und 6
-assembly.py      Schritt 7
-checks.py        Schritt 8
+systems.py       Schritte 5 bis 7
+assembly.py      Schritt 8
+checks.py        Schritt 9
 modeljson.py     model.json
-pipeline.py      run_mapping()
+pipeline.py      run_mapping(): alle Schritte, schreibt im 10. die Dateien
 cli.py           Kommandozeile
 inventory.py     das Eingangs-IFC als Typen und Vorkommen mit Status, für das Fenster
-adjacency.py     die Verdrahtung einer model.json als Adjazenzliste und -matrix, für das Fenster
+adjacency.py     die Verdrahtung einer model.json als Adjazenzliste und -matrix
 gui/             worker.py (Lauf in einem Thread), yamledit.py (Editor für plant.yaml),
                  modeltree.py (der Reiter Modell), modeljsonview.py (der Reiter model.json),
-                 panel.py (Bericht, Editor, Modellbaum, model.json), window.py (eigenes Fenster)
+                 panel.py (Umschalter, Bericht, Editor, Modellbaum, model.json),
+                 window.py (eigenes Fenster)
 ```
 
 ## Bekannte offene Punkte in der Testanlage

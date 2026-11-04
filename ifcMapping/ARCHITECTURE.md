@@ -20,33 +20,41 @@ main.py ── app/ ─────────┬──▶ dxfSchema/      ─�
 | `dxfSchema/` | Schritt 1: Zeichnung (DXF) → Topologie → `plant.yaml` | `common` |
 | `fdkMapping/` | Schritt 2: Revit-IFC + `plant.yaml` → angereichertes IFC, `model.json` | `common`, ifcopenshell |
 | `ifcSimulation/` | Schritt 3: angereichertes IFC → Portgraph, Simulation, 3D, IDS-Prüfung | `common`, ifcopenshell, numpy |
-| `app/` | Projekte, Schritte, Arbeitsstände, die Hilfe (`app/help/`, F1); setzt die drei Panels zusammen | alles oben, markdown-it-py (die Hilfe) |
+| `app/` | Projekte, Schritte, Arbeitsstände, die Hilfe (`app/help/`, F1); setzt die drei Panels zusammen | alles oben, markdown-it-py und QtWebEngine aus PySide6 (die Hilfe) |
 
 Die Regel: **Ein Paket importiert sich selbst und `common`, sonst nichts.**
 Nie `dxfSchema` aus `fdkMapping`, nie `ifcSimulation` aus `dxfSchema`.
 `common` importiert kein Paket.  `app` ist der einzige Ort, an dem sich die drei
 treffen.  Jedes Paket läuft für sich:
 
-| Paket | Kommandozeile | Eigenes Fenster | Starter von überall |
-|---|---|---|---|
-| dxfSchema | `python -m dxfSchema plan.dxf` | `python dxfSchema/dxfSchemaGui.py` | `dxfSchema/dxfSchema.py` |
-| fdkMapping | `python -m fdkMapping model.ifc --plant plant.yaml` | `python fdkMapping/fdkMappingGui.py` | `fdkMapping/fdkMapping.py` |
-| ifcSimulation | `python -m ifcSimulation model_fdk.ifc` | `python ifcSimulation/ifcSimulationGui.py` | `ifcSimulation/ifcSimulation.py` |
+| Paket | Kommandozeile | Eigenes Fenster |
+|---|---|---|
+| dxfSchema | `python -m dxfSchema plan.dxf` | `python dxfSchema/dxfSchemaGui.py` |
+| fdkMapping | `python -m fdkMapping model.ifc --plant plant.yaml` | `python fdkMapping/fdkMappingGui.py` |
+| ifcSimulation | `python -m ifcSimulation model_fdk.ifc` | `python ifcSimulation/ifcSimulationGui.py` |
 
-Die Befehle laufen aus dem Ordner `ifcMapping`; die Starter setzen diesen
-Ordner selbst auf `sys.path`.
+Die Befehle laufen aus dem Ordner `ifcMapping`.  Die Skripte der Fenster und
+die Starter der Kommandozeile, `dxfSchema/dxfSchema.py`,
+`fdkMapping/fdkMapping.py` und `ifcSimulation/ifcSimulation.py`, setzen
+diesen Ordner selbst auf `sys.path` und laufen so von überall.
 
 ## 2. Der Datenfluss: Dateien sind die Schnittstellen
 
 ```
 plan.dxf ─────┐
-edits.json ───┴─▶ dxfSchema ──▶ plant.yaml ───────────────┐
-                     │                                    ▼
-                     └─▶ schema.json, schema.svg,     fdkMapping ──▶ <name>_fdk.ifc ──▶ ifcSimulation ──▶ pruefbericht.md
-                         bericht.md                   ▲   │                            ▲   │        pruefung.json
-                                                      │   └──▶ model.json ─────────────┘   │        szenario.json
-                                     revit.ifc ───────┤                                    │
-                                     mapping.csv ─────┘                       rules.ids ───┘
+edits.json ───┴─▶ dxfSchema ──▶ schema.json, schema.svg, bericht.md
+                     │
+                     ▼
+                 plant.yaml
+                     │
+revit.ifc ────┐      ▼
+mapping.csv ──┴─▶ fdkMapping ──▶ bericht.md
+                     │
+                     ├──▶ <name>_fdk.ifc ──┐
+                     └──▶ model.json ──────┤
+                                           ▼
+rules.ids ─────────────────────────▶ ifcSimulation ──▶ pruefbericht.md, pruefung.json,
+                                                       szenario.json
 
 variant.yaml ──▶ dxfSchema, fdkMapping, ifcSimulation (über ihre Conventions)
 ```
@@ -125,8 +133,8 @@ Fixture: `tests/fixtures/plant.yaml`.
 Geschrieben von `fdkMapping.modeljson.build_model_json`, gelesen von
 `ifcSimulation.modeljson.load_model_json`.  Der Schemaname ist auf jeder Seite
 eine Konstante (`SCHEMA`), und der Test `ModelJsonContract` hält beide gleich.
-Eine Datei mit einer anderen Kennung (etwa das frühere `railbim-model/1`)
-lehnt der Leser ab; Schritt 2 muss dann neu laufen.
+Eine Datei mit einer anderen Kennung (etwa `railbim-model/1`) lehnt der Leser
+ab; Schritt 2 muss dann neu laufen.
 
 | Feld | Inhalt |
 |---|---|
@@ -361,9 +369,10 @@ Tabelle hier nachführen, alles laufen lassen:
 
 ```
 cd ifcMapping
-python -m unittest discover          # Verträge, Schnittstellen, Projektstatus, Simulation, GUI-Smoke
+# Verträge, Schnittstellen, Projektstatus, Simulation, Oberfläche (offscreen)
+python -m unittest discover
+# nativ, in unsichtbaren Fenstern: 3D-Ansicht, Hilfe, Vorschaubild
 python -m unittest ifcSimulation.tests.test_viewcube tests.test_help tests.test_preview_gl
-                                     # nativ, in unsichtbaren Fenstern: 3D-Ansicht, Hilfe, Vorschaubild
 python -m pyflakes app common dxfSchema fdkMapping ifcSimulation tests main.py
 python -m dxfSchema --help && python -m fdkMapping --help && python -m ifcSimulation --help
 ```
@@ -386,3 +395,15 @@ Berichte deutsch, mit den Fachbegriffen, wie sie sind (`Sektor`,
 beschreiben, was die Software tut, nicht wie sie entstanden ist; nichts
 Anlagenspezifisches ausserhalb von `variant.yaml` und den Vorgaben in
 `conventions.py`.
+
+Für die Oberfläche: Jede Farbe, die vom Theme abhängt, kommt beim Zeichnen
+aus `common.theme` (`COLOURS`, `set_tone`, `tint`, `append_log`), damit ein
+Wechsel jedes Widget erreicht; die Farben der Sektoren und der Paletten
+gehören zum Modell und bleiben in beiden Themes gleich.  Alles ist eckig,
+rund bleiben nur Kippschalter, Punkte, Radioknöpfe, die Nummern der Schritte
+und Chips, und kein Text steht nur in Grossbuchstaben, ausser Abkürzungen wie
+IFC, IDS oder FDK.  `tests/test_theme.py` und `tests/test_look.py` setzen das
+durch.  Die READMEs, OVERVIEW.md und diese Datei sind zugleich die Hilfe der
+Anwendung (`app.help.docs.DOCUMENTS`): Ihre Überschriften `##` und `###` sind
+die Kapitel im Baum, und `tests/test_help.py` prüft, dass jeder Link und jeder
+Anker darin ein Ziel hat.

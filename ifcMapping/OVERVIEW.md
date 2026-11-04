@@ -8,7 +8,7 @@ gelten, steht in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 | Quelle | Gegenstand |
 |---|---|
-| [README.md](README.md) | die Anwendung: drei Schritte, Projekte, Arbeitsstände, Varianten, Tests |
+| [README.md](README.md) | die Anwendung: drei Schritte, Projekte, Arbeitsstände, Varianten, Hilfe, Tests |
 | [dxfSchema/README.md](dxfSchema/README.md) | Schritt 1: Aus der Zeichnung (DXF) werden eine Topologie und `plant.yaml` |
 | [fdkMapping/README.md](fdkMapping/README.md) | Schritt 2: Aus dem Revit-IFC wird ein IFC4.3-Modell nach dem FDK |
 | [ifcSimulation/README.md](ifcSimulation/README.md) | Schritt 3: Simulation, 3D-Ansicht, IDS-Prüfung |
@@ -31,8 +31,12 @@ python main.py projects/<name>        # ein Projekt direkt öffnen
 ```
 
 Die Anwendung öffnet auf ihrer Startseite.  `Neues Projekt` fragt nach Name,
-Variante, Zeichnung und IFC-Export.  Projekte liegen unter `projects/`; dieser
-Ordner gehört dem Benutzer und bleibt ausserhalb von git.
+Variante, Zeichnung und IFC-Export.  Projekte liegen unter `projects/`; die
+beiden Testanlagen dort gehören zum Repository.  Das Menü *Ansicht* wechselt
+zwischen den Themes *Dunkel* und *Hell*.  `F1` öffnet die Hilfe, ein eigenes
+Fenster mit diesen Dokumenten: links ein Baum aus Dokumenten und Kapiteln,
+rechts der Text wie auf GitHub, mit Suche (`Strg+F`) und Links zwischen den
+Dateien.
 
 ## Die drei Schritte
 
@@ -54,26 +58,29 @@ IFC4.3-Klassen mit den FDK-Property-Sets, legt Ports und Verbindungen an, baut
 Sektoren, Antriebssysteme, das Wurzelsystem über den Sektoren und die
 Baugruppe und prüft drei Graphregeln.  Wo Katalog und Anlagenlogik
 auseinandergehen, folgt das Modell dem Katalog und hält die Abweichung fest.
-Zuerst als Probelauf, dann geschrieben: `out/mapping/<name>_fdk.ifc`,
-`model.json` und `bericht.md`.  Der Reiter `Modell (IFC-Eingang)` zeigt das
-IFC, wie es ankommt, damit sich ein Befund des Berichts zu einem Teil
-zurückverfolgen lässt.
+Der Umschalter «Probelauf | Schreiben» steht zuerst auf `Probelauf`, mit
+einem gelben Balken über dem Bericht; erst ein Lauf auf `Schreiben` legt
+`out/mapping/<name>_fdk.ifc`, `model.json` und `bericht.md` ab.  Der Reiter
+`Modell (IFC-Eingang)` zeigt das IFC, wie es ankommt, damit sich ein Befund
+des Berichts zu einem Teil zurückverfolgen lässt.
 
-**3  Simulation und Prüfung.**  Das angereicherte Modell in 3D: ein Klick auf
-ein Schaltgerät, und sein Sektor wird spannungslos.  Zwei Ansichten,
-Schaltzustand und Objekttyp, die Schalter als Kippschalter, das IFC als
-Strukturbaum, ein Inspektor, der trennt, was das IFC sagt und was die
+**3  Simulation und Prüfung.**  Das angereicherte Modell in 3D, daneben
+jedes Schaltgerät als Kippschalter: Ein Klick öffnet es, und der Sektor
+dahinter wird spannungslos.  Zwei Ansichten, Schaltzustand und Objekttyp, das
+IFC als Strukturbaum, ein Inspektor, der trennt, was das IFC sagt und was die
 Simulation daraus macht, und die Prüfung gegen die IDS der Variante mit
-Bericht.  Die Grundstellung der Schalter kommt aus `plant.yaml` über
+Bericht.  Ein ViewCube dreht die 3D-Ansicht auf eine Seite, eine Kante oder
+eine Ecke, `Persp` / `Ortho` wechselt die Projektion, ein Achsenkreuz zeigt
+x, y und z.  Die Grundstellung der Schalter kommt aus `plant.yaml` über
 `model.json`; das IFC selbst hat keinen Platz dafür.  Ein Streckentrenner ist
 laut Katalog ein `IfcSwitchingDevice`, trägt aber `Trennmesser eingebaut =
 FALSE`: Er leitet nie und hat keinen Kippschalter.  Ein von zwei Seiten
 gespeister Sektor steht unter Spannung, solange eine Seite es tut.
 
 **Status pro Schritt.**  Ein Schritt ist *erledigt*, sobald er auf den
-aktuellen Dateien lief.  Ändert sich danach eine seiner Eingaben oder wird ein
-früherer Schritt veraltet, wird er *veraltet*.  Ein Schritt, dessen Ausgabe
-fehlt, ist *offen*.
+aktuellen Dateien lief, Schritt 2 mit einem Lauf auf `Schreiben`.  Ändert sich
+danach eine seiner Eingaben oder wird ein früherer Schritt veraltet, wird er
+*veraltet*.  Ein Schritt, dessen Ausgabe fehlt, ist *offen*.
 
 ## Projekte, Konfiguration, Arbeitsstände
 
@@ -82,7 +89,10 @@ Status), `input/` (Zeichnung und IFC-Export), `config/` (`edits.json` aus
 Schritt 1, `plant.yaml` und nach dem Anpassen die eigene `variant/` des
 Projekts), `out/` (ein Ordner pro Schritt) und `history/`.  Jedes offene
 Projekt ist ein Reiter; Projekte unter `projects/` erscheinen von selbst auf
-der Startseite und lassen sich dort aus der Liste nehmen oder löschen.
+der Startseite und lassen sich dort aus der Liste nehmen oder löschen.  Jede
+Projektzeile zeigt links ein kleines Bild der 3D-Ansicht, das Schritt 3 beim
+Verlassen seiner Seite nach `out/simulation/vorschau.png` schreibt; ohne
+dieses Bild bleibt der Rahmen leer.
 
 Die Karte *Konfiguration* öffnet alles, was das Projekt steuert:
 `variant.yaml`, `mapping.csv` als Tabelle, die IDS und die beiden
@@ -192,7 +202,7 @@ ist ein Sektor mit `Sammelschienenfunktion = Ja`.
 Der Export aus Revit muss IFC4X3_ADD2 sein; die Bahnklassen und
 -aufzählungen des FDK gibt es erst ab IFC4.3.  Immer zuerst `--dry-run`: Er
 rechnet alles durch, prüft die Konfiguration gegen das Modell und schreibt
-nichts.
+nichts.  Im Fenster ist das der Umschalter auf `Probelauf`, die Vorgabe.
 
 Erzeugt wird: `<name>_fdk.ifc`, `model.json` (der Portgraph im Vertrag
 `ifcSimulation-model/1`) und `bericht.md`.
@@ -275,21 +285,26 @@ Sammelschiene, nicht die Speisung; die Speisung ist `SPL_n`.
 
 ```
 python -m unittest discover
+python -m unittest ifcSimulation.tests.test_viewcube tests.test_help tests.test_preview_gl
 ```
 
-führt die Vertragstests aus (`plant.yaml`, `model.json`, das angereicherte
-IFC, `variant.yaml` und dass `mapping.csv` mit der IDS übereinstimmt), die
-Schnittstellentests, die Logik von Schrittstatus und Konfiguration, die
-Simulationstests von ifcSimulation, die GUI-Smoke-Tests auf der
+Der erste Befehl führt die Vertragstests aus (`plant.yaml`, `model.json`, das
+angereicherte IFC, `variant.yaml` und dass `mapping.csv` mit der IDS
+übereinstimmt), die Schnittstellentests, die Logik von Schrittstatus und
+Konfiguration, die Simulationstests von ifcSimulation, die GUI-Smoke-Tests
+und die Tests von Themes, Aussehen, Hilfe und Vorschaubild auf der
 offscreen-Plattform von Qt und den Regressionstest von Schritt 1 an den
-Zeichnungen in `tests/fixtures/`.
+Zeichnungen in `tests/fixtures/`.  Der zweite führt nativ und in unsichtbaren
+Fenstern aus, was OpenGL oder QtWebEngine braucht: die 3D-Ansicht, die Hilfe
+und das Vorschaubild.
 
 | Paket | Wofür |
 |---|---|
-| PySide6 | Oberfläche und 3D-Ansicht (OpenGL 3.3) |
+| PySide6 | Oberfläche und 3D-Ansicht (OpenGL 3.3); sein QtWebEngine zeigt die Hilfe |
 | ifcopenshell | IFC lesen und schreiben, Geometrie für die 3D-Ansicht |
 | pyyaml | `variant.yaml` und `plant.yaml` |
 | numpy | Dreiecke für die 3D-Ansicht |
+| markdown-it-py | die Dokumente der Hilfe, als Markdown gelesen wie auf GitHub |
 
 Das Herauslösen aus dem DXF und die Simulation brauchen keines davon.
 

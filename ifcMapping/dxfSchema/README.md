@@ -8,7 +8,7 @@ ifcMapping, läuft auch für sich.
 ```
 python -m dxfSchema input/plan.dxf                       # schreibt nach dxfSchema/out/
 python -m dxfSchema input/plan.dxf --edits config/edits.json --model model.ifc
-python -m dxfSchema input/plan.dxf --export projects/X/config   # plant.yaml zusätzlich dorthin
+python -m dxfSchema input/plan.dxf --export projects/X/config   # plant.yaml auch dorthin
 python dxfSchema/dxfSchemaGui.py [input/plan.dxf]        # eigenes Fenster
 ```
 

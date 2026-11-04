@@ -7,18 +7,19 @@ mit Strukturbaum und Inspektor zeigen.  Schritt 3 von ifcMapping, läuft auch
 für sich.
 
 ```
-python -m ifcSimulation model_fdk.ifc                        # Sektoren und Schalter in Grundstellung
-python -m ifcSimulation model_fdk.ifc --open S_2 ST_AB       # mit diesen Schaltern offen
+python -m ifcSimulation model_fdk.ifc                      # in Grundstellung
+python -m ifcSimulation model_fdk.ifc --open S_2 S_3       # mit diesen Schaltern offen
 python -m ifcSimulation model_fdk.ifc --ids rules.ids --report pruefbericht.md
-python -m ifcSimulation model_fdk.ifc --dump model.json      # der Graph, wie ifcSimulation ihn liest
-python -m ifcSimulation model.json                           # ohne IFC und Geometrie
-python ifcSimulation/ifcSimulationGui.py [model_fdk.ifc]     # eigenes Fenster
+python -m ifcSimulation model_fdk.ifc --dump model.json    # der Graph, wie er gelesen wird
+python -m ifcSimulation model.json                         # ohne IFC und Geometrie
+python ifcSimulation/ifcSimulationGui.py [model_fdk.ifc]   # eigenes Fenster
 ```
 
-Ohne `--ids` nimmt die Kommandozeile die IDS der Variante (`--variant`, sonst
-die erste unter `variants/`); `--no-ids` überspringt die Prüfung.  Der
-Exit-Code ist 1, wenn das Modell nicht lesbar ist, 2, wenn die Prüfung
-Verletzungen findet.
+Die Kommandozeile nennt jedes Schaltgerät mit Stellung und Zustand und jeden
+Sektor mit den Schaltern, an denen er hängt.  Ohne `--ids` nimmt sie die IDS
+der Variante (`--variant`, sonst die erste unter `variants/`); `--no-ids`
+überspringt die Prüfung.  Der Exit-Code ist 1, wenn das Modell nicht lesbar
+ist, 2, wenn die Prüfung Verletzungen findet.
 
 ## Woher die Daten kommen
 
@@ -93,35 +94,71 @@ fdkMapping neben das IFC schreibt (`adopt_default_state`) und die
 
 ## Das Fenster
 
-Links die Ansichten, die Schaltgeräte als Kippschalter mit einem Punkt, der in
-der Sektorfarbe gefüllt ist, wenn das Gerät unter Spannung steht, die Sektoren
-mit den Schaltern, die sie speisen, und die Prüfkarte.  Neben
-`Grundstellung` öffnet `Logiktabelle …` ein Fenster mit jeder Kombination der
-Schalterstellungen, eine Zeile pro Kombination (1 geschlossen, 0 offen), und
-dem Zustand jedes Sektors darin (1 unter Spannung, 0 spannungslos); ein
-Sektor unter Spannung liegt auf einem hellen Ton seiner Farbe, ein
-geschlossener Schalter ist fett auf hellerem Grund; eine gewählte Zeile wird
-im Panel eingestellt, das Fenster bleibt offen und folgt einem von Hand
-bewegten Schalter.  `Im Hauptfenster anzeigen` dockt die Tabelle unter der
-3D-Ansicht an, `Als Fenster lösen` nimmt sie wieder heraus.  `IDS` auf der
-Prüfkarte zeigt die Regeln, und `IDS öffnen` dort übergibt die IDS einem
-Editorfenster, in dem sie sich ändern lässt; die IDS einer Variante öffnet
-schreibgeschützt und wird zuerst kopiert.  Der Bericht bleibt offen, während
-daraus Objekte gewählt werden.  Mit der Ansicht Objekttyp lässt sich eine
-Palette wählen (Okabe-Ito, sicher für Farbsehschwache, ist die Vorgabe; drei
-weitere), und eine Legende listet jeden Objekttyp im Modell mit Farbe und
-Anzahl; die Wahl wird im Szenario gespeichert.  Ein Klick auf einen Typ in der
-Legende zeigt ihn allein: seine Teile in ihrer Farbe, alle anderen grau; ein
-zweiter Klick zeigt wieder alle.  In der Mitte die 3D-Ansicht: Drehen mit der
-linken Maustaste, Verschieben mit der rechten, Zoomen mit dem Rad, `Pos1`
-oder `F` zeigt alles, ein Doppelklick auf eine Zeile des Baums rückt dieses
-Element ins Bild.  Ein Klick wählt das Element unter dem Mauszeiger;
-durchscheinende Elemente (Masten, Ausleger, alles ausserhalb des
-Leistungsnetzes) lassen den Klick zum Element dahinter durch.  Eine Pause des
-Mauszeigers über einem Element zeigt seine Bezeichnung.  Rechts die Struktur
-des IFC, vom Projekt bis zu den Ports, mit einer Filterzeile und der
-Linsenfarbe vor jedem Element, und darunter der Inspektor, der «Aus dem IFC»
-von «Aus Simulation und Bedienung» trennt.
+Links die Bedienung, in der Mitte die 3D-Ansicht (siehe
+[unten](#die-3d-ansicht)), rechts die Struktur des IFC und die Auswahl.
+
+* **Ansicht.**  Der Umschalter «Schaltzustand | Objekttyp» wählt die Linse.
+  Mit dem Objekttyp lässt sich unter `Farben` eine Palette wählen, vorgegeben
+  ist «Farbsicher (Okabe-Ito)», sicher für Farbsehschwache, dazu drei weitere,
+  und eine Legende listet jeden Objekttyp im Modell mit Farbe und Anzahl.  Ein
+  Klick auf einen Typ in der Legende zeigt ihn allein: seine Teile in ihrer
+  Farbe, alle anderen grau; ein zweiter Klick zeigt wieder alle.  Linse und
+  Palette werden im Szenario gespeichert.
+* **Schaltgeräte.**  Jedes als Kippschalter mit einem Punkt, der in der
+  Sektorfarbe gefüllt ist, wenn das Gerät unter Spannung steht.  Neben
+  `Grundstellung` öffnet `Logiktabelle …` ein Fenster mit jeder Kombination
+  der Schalterstellungen, eine Zeile pro Kombination (1 geschlossen, 0 offen),
+  und dem Zustand jedes Sektors darin (1 unter Spannung, 0 spannungslos); ein
+  Sektor unter Spannung liegt auf einem hellen Ton seiner Farbe, ein
+  geschlossener Schalter ist fett auf einem abgehobenen Grund.  Eine gewählte
+  Zeile wird im Panel eingestellt, das Fenster bleibt offen und folgt einem
+  von Hand bewegten Schalter.  `Im Hauptfenster anzeigen` dockt die Tabelle
+  unter der 3D-Ansicht an, `Als Fenster lösen` nimmt sie wieder heraus.
+* **Sektoren** mit den Schaltern, die sie speisen.
+* **Prüfung.**  Die Prüfkarte nennt die IDS, die Zahl ihrer Regeln und, nach
+  `Prüfung starten`, das Ergebnis; `Bericht` zeigt es Regel für Regel und
+  bleibt offen, während daraus Objekte gewählt werden.  `IDS` zeigt die
+  Regeln, und `IDS öffnen` dort übergibt die IDS einem Editorfenster, in dem
+  sie sich ändern lässt; die IDS einer Variante öffnet schreibgeschützt und
+  wird zuerst kopiert.
+* **Struktur.**  Rechts die Struktur des IFC, vom Projekt bis zu den Ports,
+  mit einer Filterzeile und der Linsenfarbe vor jedem Element; ein Doppelklick
+  auf eine Zeile rückt dieses Element in der 3D-Ansicht ins Bild.
+* **Auswahl.**  Darunter der Inspektor, der «Aus dem IFC» von «Aus Simulation
+  und Bedienung» trennt.
+
+## Die 3D-Ansicht
+
+Die Szene steht wie das IFC in Metern mit Z nach oben.  Drehen mit der linken
+Maustaste, Verschieben mit der rechten oder der mittleren, Zoomen mit dem Rad;
+`Pos1`, `F` oder ein Doppelklick in die Szene zeigt alles.  Ein Klick wählt
+das Element unter dem Mauszeiger; durchscheinende Elemente (Masten, Ausleger,
+alles ausserhalb des Leistungsnetzes) lassen den Klick zum Element dahinter
+durch.  Eine Pause des Mauszeigers über einem Element zeigt seine
+Bezeichnung.  Die Tasten wirken, sobald die 3D-Ansicht den Fokus hat, etwa
+nach einem Klick hinein.
+
+* **ViewCube.**  Oben rechts dreht sich ein Würfel mit der Kamera.  Seine
+  Flächen heissen Oben, Unten, Vorne, Hinten, Rechts und Links; Vorne ist der
+  Blick von −y her, wie die Südansicht in Revit.  Ein Klick auf eine Fläche,
+  eine Kante oder eine Ecke dreht die Ansicht dorthin, insgesamt 26 Richtungen;
+  das Feld unter dem Mauszeiger leuchtet in der Akzentfarbe.  Der erste Klick
+  auf Oben gibt die Draufsicht mit dem bisherigen Drehwinkel, der zweite dreht
+  sie um die Hochachse, bis die Anlage waagrecht liegt, ihre Hauptrichtung von
+  links nach rechts; Unten tut dasselbe für die Untersicht.  Ziehen auf dem
+  Würfel dreht wie die linke Maustaste.
+* **Projektion.**  Unter dem Würfel steht, welche gilt, `Persp` oder `Ortho`;
+  ein Klick darauf oder die Taste `P` wechselt.  Die Ebene, auf die die Kamera
+  zielt, behält dabei ihre Grösse.
+* **Achsenkreuz.**  Unten links zeigt es, wohin x (rot), y (grün) und z
+  (blau) gerade weisen.
+
+Würfel, Umschalter und Achsenkreuz wählen nie ein Element, und
+`Ansicht als Bild …` speichert die 3D-Ansicht als PNG ohne sie.  In der
+Anwendung schreibt Schritt 3 zudem ein Vorschaubild für die Startseite nach
+`out/simulation/vorschau.png`, sobald seine Seite verschwindet: das ganze
+Modell aus derselben Richtung, in derselben Projektion und denselben Farben,
+ohne Raster und Navigation, auf durchsichtigem Grund.
 
 ## Die IDS-Prüfung
 
@@ -135,6 +172,11 @@ umgesetzt; eine Regel, die eine davon braucht, gilt als *ungeprüft* und nie
 als erfüllt.  Der Bericht nennt pro Regel die verletzenden Objekte mit Grund,
 lässt sich als Markdown schreiben, und das Ergebnis geht verlustfrei durch
 JSON, damit ein Fenster es später wieder zeigen kann.
+
+Die IDS nennt Entities in Grossbuchstaben (`IFCACTUATOR`).  Das Fenster
+zeigt sie, wie IFC sie schreibt (`IfcActuator`): auf der Prüfkarte, in den
+Regeln, im Bericht und im Inspektor.  Die IDS-Datei, die Prüfung und der
+Bericht als Markdown bleiben bei den Grossbuchstaben.
 
 ## Aufbau
 
@@ -153,16 +195,21 @@ ids.py           eine IDS-Prüfung lesen, beschreiben, ausführen und speichern;
 locate.py        wo vorgegeben nach Modellen gesucht wird
 cli.py           Kommandozeile
 gui/
-  viewer.py      Viewer3D: QOpenGLWidget mit Auswahl über Farb-IDs, Bezeichnung beim Darüberfahren
+  viewer.py      Viewer3D: QOpenGLWidget mit Auswahl über Farb-IDs, Bezeichnung unter
+                 dem Mauszeiger, Bild der Ansicht und Vorschaubild
+  camera.py      die Kamera als Rechnung: Kreisbahn, Projektion, Einpassen, Hauptrichtung
+  viewcube.py    der ViewCube als Rechnung: 26 Richtungen und was ein Klick trifft
+  navigation.py  Würfel, Umschalter der Projektion und Achsenkreuz über der Szene
   tree.py        StructureTree
   inspector.py   Inspector
-  controls.py    LensBar, SwitchList, SectorList, CheckCard
+  controls.py    LensBar, PaletteChooser, SwitchList, SectorList, CheckCard
   dialogs.py     die Regeln und der Bericht einer IDS, ein Bild speichern
   logictable.py  LogicTable: jede Kombination von Schalterstellungen, angedockt
                  unter der 3D-Ansicht oder in einem LogicTableWindow
   idseditor.py   IdsEditor: eine IDS als Text, mit ihren Regeln
   panel.py       SimulationPanel, das die App einbettet
   window.py      das eigenständige Fenster
-tests/           Simulationstests gegen testanlage.json, das von Hand
-                 geschriebene Abbild des Testmodells (mit dem Trenner ST_AD ohne Messer)
+tests/           test_simulate.py: die Simulation gegen testanlage.json, das von Hand
+                 geschriebene Abbild des Testmodells (mit dem Trenner ST_AD ohne Messer);
+                 test_viewcube.py: Kamera, ViewCube und Navigation der 3D-Ansicht
 ```

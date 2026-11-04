@@ -16,8 +16,13 @@ python main.py projects/<name>        # ein Projekt direkt öffnen
 Die Anwendung öffnet auf ihrer Startseite; ein Projekt wird geladen, wenn es
 dort gewählt oder auf der Kommandozeile genannt wird.  `Neues Projekt` fragt
 nach einem Namen, der Variante (dem Anlagentyp, siehe unten), der Zeichnung
-und dem IFC-Export.  Projekte liegen unter `projects/`; dieser Ordner gehört
-dem Benutzer und bleibt ausserhalb von git.
+und dem IFC-Export.  Projekte liegen unter `projects/`; die beiden Testanlagen
+dort, `Testanlage-1` und `Testanlage-2`, gehören zum Repository.
+
+Das Menü *Ansicht* wählt das Theme: *Dunkel*, die Vorgabe, oder *Hell*.  Der
+Wechsel gilt sofort in jedem Fenster, auch in der Hilfe, und bleibt für den
+nächsten Start gemerkt.  `F1` öffnet die [Hilfe](#hilfe) bei dem Dokument, das
+die gezeigte Seite beschreibt.
 
 ## Die drei Schritte
 
@@ -43,19 +48,28 @@ Baugruppe und prüft drei Graphregeln.  Wo Katalog und Anlagenlogik
 auseinandergehen, folgt das Modell dem Katalog und hält die Abweichung fest:
 Der Streckentrenner ist ein Schaltgerät ohne Messer, der Perimeterkörper
 eines Sektors ist kein Katalogobjekt, das Wurzelsystem hat keinen
-Katalogtyp (siehe `fdkMapping/README.md`).  Zuerst als Probelauf, dann
-geschrieben: `out/mapping/<name>_fdk.ifc`, `model.json` und `bericht.md`.
+Katalogtyp (siehe `fdkMapping/README.md`).  Ein Umschalter
+«Probelauf | Schreiben» in der Zeile des Startknopfs entscheidet, ob ein Lauf
+schreibt.  Er steht zuerst auf `Probelauf`: Über dem Bericht liegt ein gelber
+Balken, der sagt, dass nichts geschrieben wird, und der Knopf heisst
+`Probelauf starten`.  Auf `Schreiben` heisst er `Ausführen und schreiben`,
+und der Lauf legt `out/mapping/<name>_fdk.ifc`, `model.json` und
+`bericht.md` ab.
 `plant.yaml` lässt sich im Reiter neben dem Bericht bearbeiten, und der
 Reiter `Modell (IFC-Eingang)` zeigt das IFC, wie es ankommt: jeden Typ mit
 seiner Mapping-Zeile, jedes Vorkommen mit Bezeichnung und GUID, was an einem
 Namen nicht stimmt und was `plant.yaml` nennt, das dem Modell fehlt, damit
 sich ein Befund des Berichts zu einem Teil zurückverfolgen lässt.
 
-**3  Simulation und Prüfung.** Das angereicherte Modell in 3D: ein Klick auf
-ein Schaltgerät, und sein Sektor wird spannungslos.  Zwei Ansichten: der
+**3  Simulation und Prüfung.** Das angereicherte Modell in 3D, daneben jedes
+Schaltgerät als Kippschalter mit einem Punkt, der unter Spannung in der Farbe
+seines Sektors gefüllt ist: Ein Klick öffnet es, und der Sektor dahinter wird
+spannungslos.  Zwei Ansichten, im Umschalter «Schaltzustand | Objekttyp»: der
 Schaltzustand, der jedes Teil unter Spannung in der Farbe seines Sektors und
-jedes spannungslose grau malt, und der Objekttyp.  Die Schalter als
-Kippschalter mit einem Punkt in derselben Farbe, das IFC als aufklappbarer
+jedes spannungslose grau malt, und der Objekttyp.  Ein ViewCube oben rechts
+in der 3D-Ansicht dreht sie auf eine Seite, eine Kante oder eine Ecke,
+darunter wechselt `Persp` / `Ortho` die Projektion, und unten links zeigt ein
+Achsenkreuz, wohin x, y und z weisen.  Dazu das IFC als aufklappbarer
 Strukturbaum vom Projekt bis zu den Ports, ein Inspektor, der trennt, was das
 IFC sagt und was die Simulation daraus macht, und die Prüfung gegen die IDS
 der Variante mit Bericht.  Die Grundstellung der Schalter kommt aus
@@ -71,14 +85,15 @@ schreiben, abgelegt unter `config/ids/` des Projekts.
 
 **Konfiguration.** Neben den Schritten öffnet die Karte *Konfiguration* in
 der Seitenleiste alles, was das Projekt steuert: `variant.yaml`,
-`mapping.csv` als Tabelle, die IDS mit ihren Regeln und die beiden
-Projektdateien `edits.json` und `plant.yaml`.  Solange das Projekt mit der
-Vorgabe seiner Variante läuft, werden die Dateien gezeigt, sind aber
+`mapping.csv` als Tabelle, die IDS mit ihren Regeln und, nur zum Lesen, die
+beiden Projektdateien `edits.json` und `plant.yaml`.  Solange das Projekt mit
+der Vorgabe seiner Variante läuft, werden deren Dateien gezeigt, sind aber
 gesperrt; `Im Projekt anpassen` kopiert sie ins Projekt, und von da an sind
 sie dort bearbeitbar (siehe *Varianten* unten).  Eine gespeicherte Änderung
 setzt die Schritte, die die Datei lesen, auf veraltet.
 
-Ein Schritt ist *erledigt*, sobald er auf den aktuellen Dateien lief.  Ändert
+Ein Schritt ist *erledigt*, sobald er auf den aktuellen Dateien lief,
+Schritt 2 mit einem Lauf auf `Schreiben`; ein Probelauf zählt nicht.  Ändert
 sich danach eine seiner Eingaben (die manuellen Setzungen, `plant.yaml`, das
 IFC, die Konfiguration, die er liest) oder wird ein früherer Schritt
 veraltet, wird er *veraltet* und muss neu laufen.  Schritt 3 wird zudem
@@ -95,14 +110,15 @@ projects/<name>/
   input/                Zeichnung (DXF) und IFC-Export
   config/
     edits.json          manuelle Setzungen aus Schritt 1
-    plant.yaml          Anlagenkonfiguration, von Schritt 1 geschrieben, in Schritt 2 bearbeitbar
+    plant.yaml          Anlagenkonfiguration aus Schritt 1, in Schritt 2 bearbeitbar
     variant/            die eigene Kopie der Variante, erst nach dem Anpassen:
                         variant.yaml (mit based_on), mapping.csv, die IDS
     ids/                IDS-Dateien, die Schritt 3 gewählt, geändert oder geschrieben hat
   out/
     schema/             schema.json, schema.svg, bericht.md
     mapping/            <name>_fdk.ifc, model.json, bericht.md
-    simulation/         szenario.json (Schalterstellungen), pruefung.json, pruefbericht.md
+    simulation/         szenario.json (Schalterstellungen), pruefung.json, pruefbericht.md,
+                        vorschau.png (das Bild auf der Startseite)
   history/              Arbeitsstände, siehe unten
 ```
 
@@ -112,6 +128,16 @@ legt den Ordner an und kopiert Zeichnung und IFC nach `input/`.
 `Projekt öffnen` nimmt jeden Ordner mit einer `project.json`.  Jedes offene
 Projekt ist ein Reiter; Projekte unter `projects/` erscheinen von selbst auf
 der Startseite.
+
+Darunter listet die Startseite die Projekte, jedes mit Name, dem Stand der
+drei Schritte, der Konfiguration und dem Ordner, links ein kleines Bild der
+3D-Ansicht.  Dieses Bild schreibt Schritt 3 nach `out/simulation/vorschau.png`,
+sobald seine Seite verschwindet: beim Wechsel zu einem anderen Schritt, zur
+Konfiguration oder zu einem anderen Reiter und beim Schliessen von Reiter oder
+Fenster.  Es zeigt das ganze Modell, gedreht, projiziert und eingefärbt, wie
+die 3D-Ansicht es zuletzt zeigte, auf durchsichtigem Grund; ein Modell von
+anderswo gibt kein Bild.  Ein Projekt ohne dieses Bild zeigt den Rahmen leer.
+Das Bild zählt für keinen Schritt, und git übergeht es.
 
 ## Arbeitsstände
 
@@ -151,7 +177,7 @@ Referenzmaterial und nicht Teil des Repositorys.
 Die IDS hat eine Regel pro FDK-Objekttyp: Was diese `ObjectTypeID` trägt,
 muss die IFC-Klasse haben, die `mapping.csv` ihm gibt.  Die Applicability
 einer solchen Regel nennt jede Klasse, die ein Teil des Modells haben kann,
-`IFCBUILDINGELEMENTPROXY` eingeschlossen, und die Requirements die
+`IfcBuildingElementProxy` eingeschlossen, und die Requirements die
 verlangte; so wird ein Teil mit falscher Klasse gemeldet, nicht übergangen.
 `tests/test_contracts.py` hält die Regeln und `mapping.csv` im Gleichschritt.
 
@@ -166,6 +192,34 @@ Schaltposten*.  `Zurück zur Vorgabe` verwirft die Kopie; `Als neue Vorgabe
 ablegen` macht daraus einen neuen Ordner unter `variants/`, den andere
 Projekte wählen können.
 
+## Hilfe
+
+Die Hilfe zeigt die Dokumente der Anwendung in einem eigenen Fenster: dieses
+README, den [Überblick](OVERVIEW.md), die READMEs der drei Schritte und der
+[Varianten](variants/README.md) und [ARCHITECTURE.md](ARCHITECTURE.md).  `F1`
+im Hauptfenster öffnet sie bei dem Dokument, das die gezeigte Seite
+beschreibt: auf der Startseite bei diesem README, in einem Schritt beim README
+seines Pakets, auf der Seite *Konfiguration* bei dem der Varianten.  Dasselbe
+tut *Hilfe → Hilfe*; *Hilfe → Architektur und Schnittstellen* öffnet
+ARCHITECTURE.md.  Zeigt das Fenster dieses Dokument schon, holt `F1` es nur
+nach vorn, an derselben Stelle.
+
+Links im Fenster steht ein Baum mit den Dokumenten und ihren Kapiteln.  Ein
+Klick auf ein Dokument zeigt es von oben, ein Klick auf ein Kapitel springt
+dorthin.  Rechts steht der Text, wie GitHub ihn zeigt, in den Farben des
+Themes.  Ein Link zu einem der Dokumente öffnet es im selben Fenster, eine
+Adresse im Netz geht an den Browser, eine andere Datei an das Programm, das
+das System für sie nimmt.  `Alt+Links` und `Alt+Rechts` oder die Maustasten
+Zurück und Vor gehen durch die besuchten Stellen.  Ein Rechtsklick in den
+Text bietet Zurück, Vorwärts, Kopieren und Alles auswählen.
+
+`Strg+F` öffnet die Suche über dem Text.  Sie markiert jeden Treffer schon
+beim Tippen und zeigt daneben, der wievielte von wie vielen zu sehen ist, oder
+«Nicht gefunden».  `Enter`, `F3` und `Weiter` springen zum nächsten Treffer,
+`Umschalt+Enter`, `Umschalt+F3` und `Zurück` zum vorigen; `Esc` schliesst die
+Suche.  Das Fenster bleibt offen, während in der Anwendung weitergearbeitet
+wird, und schliesst mit ihr.
+
 ## Die Werkzeuge für sich
 
 Die Schritte sind unabhängige Pakete und laufen ohne die Anwendung, auf der
@@ -176,14 +230,17 @@ python -m dxfSchema projects/X/input/plan.dxf --edits projects/X/config/edits.js
     --export projects/X/config
 python dxfSchema/dxfSchemaGui.py
 
-python -m fdkMapping projects/X/input/model.ifc --plant projects/X/config/plant.yaml --dry-run
+python -m fdkMapping projects/X/input/model.ifc --plant projects/X/config/plant.yaml \
+    --dry-run
 python fdkMapping/fdkMappingGui.py
 
 python -m ifcSimulation projects/X/out/mapping/model_fdk.ifc --open S_2
 python ifcSimulation/ifcSimulationGui.py
 ```
 
-Was jedes Paket tut, steht in seinem README: [dxfSchema](dxfSchema/README.md),
+Die eigenen Fenster starten im Theme, das in der Anwendung gewählt ist; das
+Menü *Ansicht* und die Hilfe gibt es nur in der Anwendung.  Was jedes Paket
+tut, steht in seinem README: [dxfSchema](dxfSchema/README.md),
 [fdkMapping](fdkMapping/README.md), [ifcSimulation](ifcSimulation/README.md).
 Wie sie zusammenspielen und welche Schnittstellen zwischen ihnen gelten, steht
 in [ARCHITECTURE.md](ARCHITECTURE.md).
@@ -192,50 +249,62 @@ in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ```
 python -m unittest discover
+python -m unittest ifcSimulation.tests.test_viewcube tests.test_help tests.test_preview_gl
 ```
 
-führt die Vertragstests aus (`plant.yaml`, `model.json`, das angereicherte
-IFC, `variant.yaml` und dass `mapping.csv` mit der IDS übereinstimmt), die
-Schnittstellentests (die Panels und Funktionen, auf die sich die App
-verlässt), die Logik von Schrittstatus und Konfiguration, die Simulationstests
-von ifcSimulation, die GUI-Smoke-Tests, die jedes Panel und jede Seite auf der
-offscreen-Plattform von Qt bauen, ohne ein Fenster zu öffnen, und den
-Regressionstest von Schritt 1 an den Zeichnungen in `tests/fixtures/` (das
-Beispiel, reduziert auf Layertabelle und Entities).  Die ganze Kette von der
-Zeichnung bis zur Prüfung läuft zusätzlich, wenn das Beispielprojekt auf dem
-Rechner liegt.
+Der erste Befehl führt die Sammlung aus: die Vertragstests (`plant.yaml`,
+`model.json`, das angereicherte IFC, `variant.yaml` und dass `mapping.csv` mit
+der IDS übereinstimmt), die Schnittstellentests (die Panels und Funktionen,
+auf die sich die App verlässt), die Logik von Schrittstatus und Konfiguration,
+die Simulationstests von ifcSimulation und den Regressionstest von Schritt 1
+an den Zeichnungen in `tests/fixtures/` (das Beispiel, reduziert auf
+Layertabelle und Entities).  Die ganze Kette von der Zeichnung bis zur
+Prüfung läuft an der Testanlage `projects/Testanlage-1`.  Dazu kommen die
+GUI-Smoke-Tests, die jedes Panel und jede Seite auf der offscreen-Plattform
+von Qt bauen, ohne ein Fenster zu öffnen, die Tests der beiden Themes und des
+Aussehens (eckig, nichts nur in Grossbuchstaben, die Texte von Qt deutsch),
+der Hilfe (Kapitel, Links und Anker der Dokumente, F1) und des
+Vorschaubilds.  Was OpenGL oder QtWebEngine braucht, überspringt die
+Sammlung; der zweite Befehl führt es nativ aus, in unsichtbaren Fenstern: die
+3D-Ansicht mit ViewCube und Achsenkreuz, das Fenster der Hilfe und das
+Vorschaubild aus der echten 3D-Ansicht.
 
 ## Aufbau
 
 ```
-main.py        startet die Anwendung
+main.py              startet die Anwendung
 app/                 Fenster, Startseite, Projektansicht, Projektmodell, Arbeitsstände;
-                     steps/ die drei Schrittseiten, config/ die Seite Konfiguration
-common/              Bericht, Variantenleser, Texteditor, Farbschema, Hilfen für
-                     Bezeichnungen (names.py: FD_Blau steht für FD_Blau:1), allgemeine
-                     Widgets (gemeinsam genutzt)
+                     steps/ die drei Schrittseiten, config/ die Seite Konfiguration,
+                     help/ das Fenster der Hilfe
+common/              Bericht, Variantenleser, Texteditor, die Themes Dunkel und Hell,
+                     die deutschen Texte von Qt, Hilfen für Bezeichnungen (names.py:
+                     FD_Blau steht für FD_Blau:1), allgemeine Widgets (gemeinsam genutzt)
 dxfSchema/           Schritt 1: Zeichnung lesen (dxf/), Topologie herleiten,
                      plant.yaml schreiben (export/)
 fdkMapping/          Schritt 2: das IFC nach dem FDK anreichern
 ifcSimulation/       Schritt 3: Portgraph, Simulation, 3D-Ansicht, IDS-Prüfung
 variants/            die Vorgaben pro Anlagentyp, nie von der App geschrieben
-tests/               Vertrags- und Schnittstellentests mit Fixtures
-projects/            die eigenen Projekte (nicht in git)
+tests/               Vertrags-, Schnittstellen-, Projekt- und Oberflächentests mit Fixtures
+projects/            die Projekte, darunter die beiden Testanlagen
 ARCHITECTURE.md      Pakete, Verträge, Schnittstellen
 ```
 
 Code und Konfigurationsschlüssel sind englisch, Kommentare, Dokumentation,
 Oberfläche und Berichte deutsch.  Fachbegriffe bleiben deutsch (`Sektor`,
-`Bezeichnung`, `Schaltposten`), IFC- und IDS-Begriffe englisch.
+`Bezeichnung`, `Schaltposten`), IFC- und IDS-Begriffe englisch.  Auch die
+Texte, die Qt selbst beisteuert, erscheinen deutsch, in Schweizer
+Schreibweise: die Knöpfe einer Rückfrage (Ja, Abbrechen), die Kontextmenüs
+der Textfelder (Kopieren, Einfügen).
 
 ## Abhängigkeiten
 
 | Paket | Wofür |
 |---|---|
-| PySide6 | Oberfläche und 3D-Ansicht (OpenGL 3.3) |
+| PySide6 | Oberfläche und 3D-Ansicht (OpenGL 3.3); sein QtWebEngine zeigt die Hilfe |
 | ifcopenshell | IFC lesen und schreiben, Geometrie für die 3D-Ansicht |
 | pyyaml | `variant.yaml` und `plant.yaml` |
 | numpy | Dreiecke für die 3D-Ansicht |
+| markdown-it-py | die Dokumente der Hilfe, als Markdown gelesen wie auf GitHub |
 
 Das Herauslösen aus dem DXF und die Simulation brauchen keines davon; die
 Kommandozeile von dxfSchema läuft mit reinem Python, pyyaml nur für den Export.

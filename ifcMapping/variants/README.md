@@ -20,6 +20,12 @@ Projekt wählt seine Variante beim Anlegen; der Name steht in `project.json`.
 
 ## Eine Variante im Projekt anpassen
 
+Die Seite *Konfiguration* eines Projekts zeigt oben, welche Konfiguration
+gilt, und darunter die Reiter `variant.yaml`, `mapping.csv` (als Tabelle),
+`IDS` (mit ihren Regeln) und `Projektdateien`: `edits.json` und `plant.yaml`,
+hier nur zum Lesen, bearbeitet in Schritt 1 und 2.  Die Dateien einer Vorgabe
+sind zu sehen, aber gesperrt.
+
 Ein Projekt, das etwas anderes braucht, rührt die Vorgabe nicht an.  Auf
 seiner Seite *Konfiguration* kopiert `Im Projekt anpassen` die Dateien
 `variant.yaml`, `mapping.csv` und die IDS nach `<projekt>/config/variant/`,
