@@ -142,8 +142,8 @@ Links das Schema, rechts die Verknüpfungen, unten der Bericht.
 * Der Reiter `Graph` neben den Verknüpfungen zeigt den Portgraphen, den dieser
   Schritt herleitet (`wiring.edges_of`), als Adjazenzliste und
   Adjazenzmatrix, der Bauteile oder der Ports, mit oder ohne Speiserichtung.
-  Er folgt den Verknüpfungen und der Wahl zwischen `Bearbeitet` und
-  `Original`; Schalterstellungen ändern ihn nicht.
+  Er folgt den Verknüpfungen und der Wahl zwischen `Bearbeitet (edit)` und
+  `Original (org)`; Schalterstellungen ändern ihn nicht.
 
 ## Aufbau
 

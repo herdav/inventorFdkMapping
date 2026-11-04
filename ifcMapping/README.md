@@ -128,9 +128,9 @@ projects/<name>/
 Die Startseite zeigt, wie die drei Schritte und ihre Dateien zusammenhängen;
 ein Klick auf ein Feld öffnet eine kurze Beschreibung dazu.  `Neues Projekt`
 legt den Ordner an und kopiert Zeichnung und IFC nach `input/`.
-`Projekt öffnen` nimmt jeden Ordner mit einer `project.json`.  Jedes offene
-Projekt ist ein Reiter; Projekte unter `projects/` erscheinen von selbst auf
-der Startseite.
+`Ordner öffnen` (im Menü *Projekt → Projekt öffnen …*) nimmt jeden Ordner
+mit einer `project.json`.  Jedes offene Projekt ist ein Reiter; Projekte
+unter `projects/` erscheinen von selbst auf der Startseite.
 
 Darunter listet die Startseite die Projekte, jedes mit Name, dem Stand der
 drei Schritte, der Konfiguration und dem Ordner, links ein kleines Bild der
@@ -190,10 +190,11 @@ braucht, nimmt eine Kopie: `Im Projekt anpassen` auf der Seite
 `<projekt>/config/variant/`, mit `based_on: schaltposten` oben in der YAML,
 und das Projekt läuft von da an mit dieser Kopie.  Was die Kopie nicht selbst
 sagt, kommt aus der Vorgabe, auf der sie aufbaut.  Seitenleiste und
-Startseite sagen, welche gilt: *Vorgabe Schaltposten* oder *eigene, aus
-Schaltposten*.  `Zurück zur Vorgabe` verwirft die Kopie; `Als neue Vorgabe
-ablegen` macht daraus einen neuen Ordner unter `variants/`, den andere
-Projekte wählen können.
+Startseite sagen, welche gilt: *Vorgabe Schaltposten*, oder für eine Kopie
+*eigene, aus Schaltposten* in der Seitenleiste und *eigene Konfiguration,
+aus Schaltposten* auf der Startseite.  `Zurück zur Vorgabe` verwirft die
+Kopie; `Als neue Vorgabe ablegen` macht daraus einen neuen Ordner unter
+`variants/`, den andere Projekte wählen können.
 
 ## Hilfe
 
