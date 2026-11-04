@@ -4,10 +4,13 @@ Farben, ein Wechsel schreibt in dieselben dicts, set_theme merkt sich die Wahl
 und meldet sie, und was schon gezeichnet ist, folgt: Berichtszeilen, Labels mit
 einer Stufe, getönte Einträge, die Zeichenfläche und die Texte von Schritt 1,
 der Inspektor von Schritt 3, die 3D-Ansicht mit ViewCube, Umschalter und
-Achsenkreuz, das Menü «Ansicht».  Die Wahl landet in einer
-INI-Datei der Tests, nie in den Einstellungen des Benutzers.  Die Rahmen unter
-Windows (Titelleiste nach Theme, eckige Ecken) werfen nie einen Fehler, auch
-ohne DWM, unter Windows 10 oder ausserhalb von Windows.
+Achsenkreuz, das Menü «Ansicht».  Auf dem weissen Grund bleibt sichtbar, was
+auf dem dunklen ohnehin auffällt: der Menüeintrag unter der Maus, die
+Trennlinien, der Rand eines blassen Farbquadrats; wo sich zwei Bildlaufleisten
+treffen, steht kein Kästchen.  Die Wahl landet in einer INI-Datei der Tests,
+nie in den Einstellungen des Benutzers.  Die Rahmen unter Windows (Titelleiste
+nach Theme, eckige Ecken) werfen nie einen Fehler, auch ohne DWM, unter
+Windows 10 oder ausserhalb von Windows.
 
 Wie test_gui auf der offscreen-Plattform von Qt; jeder Test endet im dunklen Theme
 und ohne offene Fenster, denn ein Wechsel poliert jedes Widget neu, auch die
@@ -45,6 +48,16 @@ def discard_windows(app: QtWidgets.QApplication) -> None:
     for widget in app.topLevelWidgets():
         widget.deleteLater()
     QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+
+
+def contrast(a: QtGui.QColor, b: QtGui.QColor) -> float:
+    """Das Kontrastverhältnis zweier Farben nach WCAG, von 1 bis 21."""
+    def luminance(colour: QtGui.QColor) -> float:
+        channels = [value / 255 for value in (colour.red(), colour.green(), colour.blue())]
+        red, green, blue = (c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in channels)
+        return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+    high, low = sorted((luminance(a), luminance(b)), reverse=True)
+    return (high + 0.05) / (low + 0.05)
 
 
 def log_colours(log: QtWidgets.QPlainTextEdit) -> dict[str, str]:
@@ -192,6 +205,79 @@ class Themes(unittest.TestCase):
         self.assertEqual(divider.palette().color(window).name(), LIGHT["border"])
         self.assertLess(closed_ground().lightness(), QtGui.QColor(LIGHT["surface"]).lightness(),
                         "a closed switch stands out from the white table")
+
+    def test_dividers_are_drawn_in_the_border_colour(self) -> None:
+        """Die Trennlinien der Startseite und der Projektansicht sind Flächen in der
+        Randfarbe; keine malt einen Rahmen in der Textfarbe darüber."""
+        from app.config import variants
+        from app.project import Project
+        from app.projectview import ProjectView
+        from app.startpage import StartPage
+        theme.set_theme("light")
+        with tempfile.TemporaryDirectory() as folder:
+            project = Project.create(Path(folder) / "p", "Test", "schaltposten")
+            view = ProjectView(project, variants.resolve_variant(project))
+        for page in (StartPage(StubWorkspace([])), view):
+            page.resize(900, 600)
+            page.show()
+            divider = page.findChild(QtWidgets.QFrame, "divider")
+            image = divider.grab().toImage()
+            seen = {image.pixelColor(x, y).name() for x in range(image.width()) for y in range(image.height())}
+            self.assertEqual(seen, {LIGHT["border"]}, type(page).__name__)
+
+    def test_the_menu_bar_marks_the_item_under_the_mouse(self) -> None:
+        """Der Eintrag der Menüleiste unter der Maus hebt sich im hellen Theme so
+        deutlich ab wie im dunklen."""
+        from app.window import MainWindow
+        window = MainWindow(StubWorkspace([]))
+        window.show()
+        bar = window.menuBar()
+        item = bar.actionGeometry(bar.actions()[0])
+        pos = QtCore.QPointF(item.center())
+        none = QtCore.Qt.MouseButton.NoButton
+        seen = {}
+        for name in ("light", "dark"):
+            theme.set_theme(name)
+            QtWidgets.QApplication.sendEvent(bar, QtGui.QMouseEvent(
+                QtCore.QEvent.Type.MouseMove, pos, bar.mapToGlobal(pos), none, none,
+                QtCore.Qt.KeyboardModifier.NoModifier))
+            marked = bar.grab().toImage().pixelColor(item.left() + 2, item.top() + 2)
+            seen[name] = contrast(marked, QtGui.QColor(theme.COLOURS["window"]))
+        self.assertGreater(seen["light"], 1.3, seen)
+        self.assertGreater(seen["dark"], 1.3, seen)
+
+    def test_the_corner_between_two_scroll_bars_has_no_frame(self) -> None:
+        """Wo sich zwei Bildlaufleisten treffen, steht kein gerahmtes Kästchen, auch
+        auf dem weissen Grund des hellen Themes nicht."""
+        theme.set_theme("light")
+        editor = QtWidgets.QPlainTextEdit("\n".join("lang " * 40 for _ in range(60)))
+        editor.setLineWrapMode(QtWidgets.QPlainTextEdit.LineWrapMode.NoWrap)
+        editor.resize(240, 160)
+        editor.show()
+        vertical, horizontal = editor.verticalScrollBar(), editor.horizontalScrollBar()
+        self.assertTrue(vertical.isVisible() and horizontal.isVisible())
+        image = editor.grab().toImage()
+        corner = QtCore.QRect(vertical.mapTo(editor, QtCore.QPoint(0, 0)).x(),
+                              horizontal.mapTo(editor, QtCore.QPoint(0, 0)).y(),
+                              vertical.width(), horizontal.height())
+        seen = {image.pixelColor(x, y).name() for x in range(corner.left(), corner.right() + 1)
+                for y in range(corner.top(), corner.bottom() + 1)}
+        self.assertEqual(seen, {LIGHT["canvas"]})
+
+    def test_a_pale_tree_swatch_keeps_its_edge_on_white(self) -> None:
+        """Ein blasses, durchscheinendes Farbquadrat im Strukturbaum (ein Teil ausserhalb
+        der Sektoren) hat einen Rand, der sich vom weissen Grund so deutlich abhebt wie
+        die Randfarbe des hellen Themes; die Farbe der Linse selbst bleibt."""
+        from ifcSimulation.gui.tree import StructureTree
+        image = QtGui.QImage(10, 10, QtGui.QImage.Format.Format_ARGB32_Premultiplied)
+        image.fill(QtGui.QColor(LIGHT["surface"]))
+        painter = QtGui.QPainter(image)
+        painter.drawPixmap(0, 0, StructureTree()._icon("#b9bcc0", 0.25).pixmap(10, 10))
+        painter.end()
+        white = QtGui.QColor(LIGHT["surface"])
+        self.assertGreaterEqual(contrast(image.pixelColor(0, 5), white),
+                                contrast(QtGui.QColor(LIGHT["border"]), white))
+        self.assertLess(contrast(image.pixelColor(5, 5), white), 1.3, "inside it stays pale")
 
     def test_step_one_redraws_its_drawing_and_texts(self) -> None:
         from dxfSchema.gui.panel import SchemaPanel

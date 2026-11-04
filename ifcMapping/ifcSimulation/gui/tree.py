@@ -109,15 +109,21 @@ class StructureTree(QtWidgets.QWidget):
                 item.setIcon(0, icon)
 
     def _icon(self, colour: str, opacity: float) -> QtGui.QIcon:
-        """Das Quadrat für Farbe und Deckkraft, einmal gezeichnet und zwischengespeichert."""
+        """Das Quadrat für Farbe und Deckkraft, einmal gezeichnet und zwischengespeichert.
+        Sein Rand ist eine Stufe dunkler und doppelt so deckend wie das Innere, so hebt
+        sich auch eine blasse, durchscheinende Farbe noch vom hellen Grund ab."""
         key = f"{colour}/{opacity:.2f}"
         if key not in self._icons:
+            alpha = max(0.35, min(1.0, opacity))
+            rim, fill = QtGui.QColor(colour).darker(135), QtGui.QColor(colour)
+            rim.setAlphaF(min(1.0, 2 * alpha))
+            fill.setAlphaF(alpha)
             pixmap = QtGui.QPixmap(10, 10)
             pixmap.fill(QtCore.Qt.GlobalColor.transparent)
             painter = QtGui.QPainter(pixmap)
-            c = QtGui.QColor(colour)
-            c.setAlphaF(max(0.35, min(1.0, opacity)))
-            painter.fillRect(0, 0, 10, 10, c)
+            painter.fillRect(0, 0, 10, 10, rim)
+            painter.setCompositionMode(QtGui.QPainter.CompositionMode.CompositionMode_Source)
+            painter.fillRect(1, 1, 8, 8, fill)          # ersetzt den Rand innen, statt ihn zu überdecken
             painter.end()
             self._icons[key] = QtGui.QIcon(pixmap)
         return self._icons[key]

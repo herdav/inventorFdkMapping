@@ -10,7 +10,8 @@ Farbe selbst kennt.
 Alles ist eckig: Knöpfe, Felder, Karten, Listen, Reiter, Menüs, Bildlaufleisten.
 Rund sind nur die Schrittnummern und die Chips; Kippschalter, Punkte und
 Radioknöpfe zeichnen ihre Form selbst.  Die Bildlaufleisten stehen hier, weil
-Fusion ihren Griff sonst rund zeichnet.
+Fusion ihren Griff sonst rund zeichnet; die Ecke, in der sich zwei treffen,
+bleibt ohne Rahmen, sonst stünde dort einer wie ein leeres Ankreuzfeld.
 """
 
 from __future__ import annotations
@@ -125,7 +126,7 @@ def _widgets(c: dict[str, str]) -> str:
         QMenuBar {{ background: {c['window']}; border-bottom: 1px solid {c['border']};
                     padding: 2px 6px; }}
         QMenuBar::item {{ padding: 4px 10px; }}
-        QMenuBar::item:selected {{ background: {c['raised']}; }}
+        QMenuBar::item:selected {{ background: {c['border']}; }}
         QMenu {{ background: {c['raised']}; border: 1px solid {c['border']}; padding: 4px; }}
         QMenu::item {{ padding: 5px 24px 5px 12px; }}
         QMenu::item:selected {{ background: {c['accent']}; color: {c['on_accent']}; }}
@@ -152,6 +153,7 @@ def _widgets(c: dict[str, str]) -> str:
         QScrollBar::handle:horizontal {{ min-width: 28px; }}
         QScrollBar::add-line, QScrollBar::sub-line {{ width: 0; height: 0; border: none; background: none; }}
         QScrollBar::add-page, QScrollBar::sub-page {{ background: none; }}
+        QAbstractScrollArea::corner {{ background: transparent; border: none; }}
         QFrame#card {{
             background: {c['surface']};
             border: 1px solid {c['border']};

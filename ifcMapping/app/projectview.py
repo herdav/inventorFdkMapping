@@ -88,8 +88,7 @@ class ProjectView(QtWidgets.QWidget):
         layout.addWidget(sidebar)
 
         line = QtWidgets.QFrame()
-        line.setObjectName("divider")
-        line.setFrameShape(QtWidgets.QFrame.Shape.VLine)
+        line.setObjectName("divider")    # nur die Fläche; eine VLine malte darüber in der Textfarbe
         line.setFixedWidth(1)
         layout.addWidget(line)
 
