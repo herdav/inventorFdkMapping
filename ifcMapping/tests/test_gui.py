@@ -23,22 +23,8 @@ from app.project import Project  # noqa: E402
 from common.variant import find_variants  # noqa: E402
 from fdkMapping.config import load_mapping  # noqa: E402
 from ifcSimulation.simulate import DEAD, LIVE  # noqa: E402
+from tests.qtapp import StubWorkspace, application  # noqa: E402
 from tests.test_contracts import build_ifc  # noqa: E402
-
-
-def application() -> QtWidgets.QApplication:
-    """Die eine QApplication der Tests, beim ersten Aufruf mit OpenGL-Format und dem
-    dunklen Theme angelegt; die gespeicherte Wahl des Benutzers zählt hier nicht."""
-    app = QtWidgets.QApplication.instance()
-    if app is None:
-        fmt = QtGui.QSurfaceFormat()
-        fmt.setVersion(3, 3)
-        fmt.setProfile(QtGui.QSurfaceFormat.OpenGLContextProfile.CoreProfile)
-        QtGui.QSurfaceFormat.setDefaultFormat(fmt)
-        app = QtWidgets.QApplication([])
-        from common.theme import apply_theme
-        apply_theme(app, "dark")
-    return app
 
 
 class Panels(unittest.TestCase):
@@ -558,33 +544,6 @@ class Pages(unittest.TestCase):
         self.assertEqual(editor.path, default, "the open editor follows")
         self.assertTrue(editor.editor.read_only)
         editor.close()
-
-
-class StubWorkspace:
-    """Ein Workspace ohne QSettings: die Ordner, die er bekommt, sonst nichts."""
-
-    def __init__(self, folders):
-        self.folders = list(folders)
-
-    def known_projects(self):
-        return list(self.folders)
-
-    def forget(self, folder):
-        self.folders = [f for f in self.folders if f != folder]
-
-    def remember(self, folder):
-        self.folders = [folder] + [f for f in self.folders if f != folder]
-
-    @staticmethod
-    def is_scanned(folder):
-        return False
-
-    @staticmethod
-    def geometry():
-        return None
-
-    def set_geometry(self, value):
-        pass
 
 
 if __name__ == "__main__":

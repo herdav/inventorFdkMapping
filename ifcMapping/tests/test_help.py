@@ -37,30 +37,9 @@ from app.help.render import body, page
 from app.help.style import PAGE, css
 from common import theme
 from common.variant import ROOT
+from tests.qtapp import StubWorkspace, application
 
 GITHUB = "ARCHITECTURE.md#7-python-schnittstellen-die-die-app-verwendet"
-
-
-def application() -> QtWidgets.QApplication:
-    """Die QApplication, angelegt wie in app/main.py: OpenGL 3.3 Core, geteilte
-    Kontexte für QtWebEngine, das dunkle Theme.  Die Plattform bestimmt die
-    Umgebung: in der Sammlung offscreen (tests/test_gui setzt sie), allein nativ."""
-    app = QtWidgets.QApplication.instance()
-    if app is None:
-        fmt = QtGui.QSurfaceFormat()
-        fmt.setVersion(3, 3)
-        fmt.setProfile(QtGui.QSurfaceFormat.OpenGLContextProfile.CoreProfile)
-        fmt.setDepthBufferSize(24)
-        QtGui.QSurfaceFormat.setDefaultFormat(fmt)
-        QtCore.QCoreApplication.setAttribute(QtCore.Qt.ApplicationAttribute.AA_ShareOpenGLContexts)
-        app = QtWidgets.QApplication([])
-        theme.apply_theme(app, "dark")
-    return app
-
-
-def workspace() -> mock.Mock:
-    """Ein Workspace ohne QSettings und ohne Projekte."""
-    return mock.Mock(**{"geometry.return_value": None, "known_projects.return_value": []})
 
 
 def links(text: str) -> list[str]:
@@ -232,7 +211,7 @@ class HelpMenu(unittest.TestCase):
         cls.app = application()
         cls.tmp = tempfile.TemporaryDirectory()
         cls.project = Project.create(Path(cls.tmp.name) / "p", "Test", "schaltposten")
-        cls.window = MainWindow(workspace())
+        cls.window = MainWindow(StubWorkspace([]))
 
     @classmethod
     def tearDownClass(cls) -> None:
@@ -266,6 +245,63 @@ class HelpMenu(unittest.TestCase):
         self.assertEqual(self.window.help_target(), "variants/README.md")
         self.window.tabs.setCurrentIndex(0)
         self.assertEqual(self.window.help_target(), "README.md")
+
+    def test_the_key_f1_works_wherever_the_focus_is(self) -> None:
+        """Die Taste selbst, nicht nur die Aktion: F1 auf jedem Widget, das den Fokus
+        nehmen kann, auf der Startseite, in jedem Schritt und auf der Seite Konfiguration.
+        Die Taste gilt nur im aktiven Fenster; ohne Bildschirm wird eines nur auf der
+        offscreen-Plattform aktiv, darum läuft der Test nur dort (in der Sammlung)."""
+        from PySide6.QtTest import QTest
+        if not self.app.platformName().startswith("offscreen"):
+            self.skipTest("an active window without a screen needs the offscreen platform")
+        self.window.show()
+        self.window.activateWindow()
+        QtWidgets.QApplication.processEvents()
+        view = self.window.open_project(self.project.folder)          # zeigt den Reiter des Projekts
+        pages = [(lambda s=step: view.show_step(s, force=True), view, document)
+                 for step, document in (("schema", "dxfSchema/README.md"), ("mapping", "fdkMapping/README.md"),
+                                        ("simulation", "ifcSimulation/README.md"))]
+        pages += [(view.show_config, view, "variants/README.md"),
+                  (lambda: self.window.tabs.setCurrentIndex(0), self.window.start, "README.md")]
+        opened = types.SimpleNamespace(show_help=mock.Mock())
+        with mock.patch.dict(sys.modules, {"app.help.window": opened}):
+            for enter, shown, document in pages:
+                enter()
+                widgets = [w for w in shown.findChildren(QtWidgets.QWidget)
+                           if w.isVisible() and w.isEnabled() and w.focusProxy() is None
+                           and w.focusPolicy() != QtCore.Qt.FocusPolicy.NoFocus]
+                self.assertTrue(widgets, document)
+                for widget in widgets:
+                    widget.setFocus()
+                    opened.show_help.reset_mock()
+                    QTest.keyClick(widget, QtCore.Qt.Key.Key_F1)
+                    opened.show_help.assert_called_once_with(document, self.window)
+
+
+class FindBarCount(unittest.TestCase):
+    """Die Zahl der Treffer neben dem Suchfeld: gedämpft, «Nicht gefunden» in der Farbe
+    der Warnung (eine Stufe, die das Stylesheet setzt, so folgt sie dem Theme).  Die
+    Leiste braucht kein QtWebEngine und läuft in der Sammlung mit."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.app = application()
+
+    def test_not_found_reads_as_a_warning(self) -> None:
+        from app.help.findbar import FindBar
+        bar = FindBar()
+        self.addCleanup(bar.deleteLater)
+
+        def shown() -> tuple[str, str]:
+            bar.count.ensurePolished()
+            return bar.count.text(), bar.count.palette().color(bar.count.foregroundRole()).name()
+        bar.field.setText("Sektor")
+        bar.show_result(2, 12)
+        self.assertEqual(shown(), ("2 von 12", theme.COLOURS["muted"]))
+        bar.show_result(0, 0)
+        self.assertEqual(shown(), ("Nicht gefunden", theme.COLOURS["warn"]))
+        bar.reset()
+        self.assertEqual(shown(), ("", theme.COLOURS["muted"]))
 
 
 # ── Das Fenster, nur nativ ────────────────────────────────────────────────────
@@ -522,7 +558,7 @@ class HelpWindowTests(unittest.TestCase):
         from app.window import MainWindow
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        main = MainWindow(workspace())
+        main = MainWindow(StubWorkspace([]))
         self.addCleanup(main.deleteLater)
         self.addCleanup(main.close)
         view = main.open_project(Project.create(Path(tmp.name) / "p", "Test", "schaltposten").folder)

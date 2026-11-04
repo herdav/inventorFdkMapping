@@ -52,17 +52,18 @@ class StatusLabel(QtWidgets.QLabel):
 
 
 class TabCloseButton(QtWidgets.QToolButton):
-    """Das Schliesszeichen eines Projektreiters: ein ruhiges Kreuz, das erst unter
-    dem Mauszeiger aufleuchtet.  Gestaltet über QToolButton#tabclose im Theme."""
+    """Das Schliesszeichen eines Projektreiters und der Suchleiste der Hilfe: ein
+    ruhiges Kreuz, das erst unter dem Mauszeiger aufleuchtet.  Gestaltet über
+    QToolButton#tabclose im Theme."""
 
-    def __init__(self) -> None:
+    def __init__(self, tip: str = "Projekt schliessen") -> None:
         super().__init__()
         self.setObjectName("tabclose")
         self.setText("✕")
         self.setAutoRaise(True)
         self.setFixedSize(16, 16)
         self.setCursor(QtCore.Qt.CursorShape.PointingHandCursor)
-        self.setToolTip("Projekt schliessen")
+        self.setToolTip(tip)
         self.setFocusPolicy(QtCore.Qt.FocusPolicy.NoFocus)
 
 

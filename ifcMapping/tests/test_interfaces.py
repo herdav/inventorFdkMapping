@@ -131,7 +131,7 @@ class SharedModules(unittest.TestCase):
         from common import translation
         self.assertEqual(names_of(inspect.signature(translation.install_translations)), ["app"])
         self.assertTrue(issubclass(translation.SwissTranslator, QtCore.QTranslator))
-        self.assertEqual(translation.CATALOGUE, "qtbase_de")
+        self.assertEqual(translation.CATALOGUES, ("qtbase_de", "qtwebengine_de"))
         self.assertTrue(callable(translation.translations_folder))
         for name in ("heading", "muted", "open_path", "ToggleSwitch", "SegmentedSwitch", "FlowLayout",
                      "chip", "chips_row", "ScrollDialog", "clear_layout"):

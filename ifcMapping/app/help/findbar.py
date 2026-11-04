@@ -11,8 +11,8 @@ from __future__ import annotations
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from app.widgets import TabCloseButton
 from common.theme import set_tone
-from common.widgets import muted
 
 
 class FindBar(QtWidgets.QWidget):
@@ -49,16 +49,13 @@ class FindBar(QtWidgets.QWidget):
             button.setToolTip(tip)
             button.clicked.connect(slot)
             layout.addWidget(button)
-        self.count = muted("")
-        self.count.setWordWrap(False)
+        # Gedämpft über die Stufe, nicht über muted(): Dessen Name im Stylesheet ginge
+        # der Stufe vor, und «Nicht gefunden» bliebe grau statt in der Farbe der Warnung
+        self.count = QtWidgets.QLabel()
+        set_tone(self.count, "muted")
         layout.addWidget(self.count)
         layout.addStretch(1)
-        close = QtWidgets.QToolButton()
-        close.setObjectName("tabclose")              # das ruhige Kreuz der Projektreiter
-        close.setText("✕")
-        close.setFixedSize(16, 16)
-        close.setToolTip("Suche schliessen (Esc)")
-        close.setFocusPolicy(QtCore.Qt.FocusPolicy.NoFocus)
+        close = TabCloseButton("Suche schliessen (Esc)")    # das ruhige Kreuz der Projektreiter
         close.clicked.connect(self.close_bar)
         layout.addWidget(close)
         # Esc gilt im ganzen Fenster, aber nur, solange die Leiste zu sehen ist
@@ -94,16 +91,16 @@ class FindBar(QtWidgets.QWidget):
     def reset(self) -> None:
         """Ein anderes Dokument: Die Zahl gilt nicht mehr; Enter sucht darin."""
         self.count.setText("")
-        set_tone(self.count, None)
+        set_tone(self.count, "muted")
 
     def show_result(self, active: int, total: int) -> None:
         """«3 von 12», «Nicht gefunden» oder, bei leerem Feld, nichts."""
         if not self.field.text():
-            text, tone = "", None
+            text, tone = "", "muted"
         elif total == 0:
             text, tone = "Nicht gefunden", "warn"
         else:
-            text, tone = f"{active} von {total}", None
+            text, tone = f"{active} von {total}", "muted"
         self.count.setText(text)
         set_tone(self.count, tone)
 

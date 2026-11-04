@@ -24,6 +24,7 @@ from PySide6 import QtCore, QtGui, QtWidgets
 from app.config import variants
 from app.project import PREVIEW_SIZE, PROJECTS_DIR, Project
 from app.projectview import ProjectView
+from tests.qtapp import application
 
 EXAMPLE = PROJECTS_DIR / "Testanlage-1"
 
@@ -46,7 +47,7 @@ class RealPreview(unittest.TestCase):
             raise unittest.SkipTest("no OpenGL on the offscreen platform")
         if not Project.is_project(EXAMPLE):
             raise unittest.SkipTest("Testanlage-1 is not on this disk")
-        cls.app = app or QtWidgets.QApplication([])
+        cls.app = application()
 
     def setUp(self) -> None:
         tmp = tempfile.TemporaryDirectory()

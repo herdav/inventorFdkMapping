@@ -334,10 +334,11 @@ class EntitySpelling(unittest.TestCase):
 
 class QtSpeaksGerman(unittest.TestCase):
     """common.translation: Qt schreibt seine eigenen Texte deutsch, die
-    Standardknöpfe und die Kontextmenüs der Textfelder, mit ss statt ß.  Was die
-    Übersetzung nicht kennt, bleibt englisch; fehlt die Datei, bleibt alles
-    englisch, ohne Fehler.  Jeder Test nimmt die Übersetzung wieder heraus, damit
-    die anderen Qt sehen, wie es ohne sie ist."""
+    Standardknöpfe und die Kontextmenüs der Textfelder, mit ss statt ß, und
+    ebenso QtWebEngine, die Ansicht der Hilfe.  Was die Übersetzung nicht kennt,
+    bleibt englisch; fehlen die Dateien, bleibt alles englisch, ohne Fehler.
+    Jeder Test nimmt die Übersetzungen wieder heraus, damit die anderen Qt sehen,
+    wie es ohne sie ist."""
 
     @classmethod
     def setUpClass(cls) -> None:
@@ -354,12 +355,17 @@ class QtSpeaksGerman(unittest.TestCase):
         """Die Texte von Knöpfen oder Menüeinträgen, ohne Kürzel und Tastenkombination."""
         return {b.text().replace("&", "").split("\t")[0] for b in buttons if b.text()}
 
+    def catalogue(self, name: str) -> None:
+        """Überspringt den Test, wenn Qt die Übersetzung name hier nicht mitbringt."""
+        if not (Path(translation.translations_folder()) / f"{name}.qm").is_file():
+            self.skipTest(f"Qt brings no {name}.qm here")
+
     def test_standard_buttons_and_menus_read_german(self) -> None:
-        if not (Path(translation.translations_folder()) / f"{translation.CATALOGUE}.qm").is_file():
-            self.skipTest("Qt brings no German translation here")
+        self.catalogue("qtbase_de")
         self.assertTrue(translation.install_translations(self.app))
+        installed = len(translation._installed)
         self.assertTrue(translation.install_translations(self.app), "a second call is fine")
-        self.assertEqual(len(translation._installed), 1, "and installs nothing twice")
+        self.assertEqual(len(translation._installed), installed, "and installs nothing twice")
         asked = QtWidgets.QMessageBox.StandardButton
         box = QtWidgets.QMessageBox(QtWidgets.QMessageBox.Icon.Question, "plant.yaml geändert",
                                     "Jetzt speichern?", asked.Yes | asked.No | asked.Cancel)
@@ -375,6 +381,16 @@ class QtSpeaksGerman(unittest.TestCase):
                          "Stays as it is", "unknown to the translation: English, not empty")
         for widget in (box, row, field):
             widget.deleteLater()
+
+    def test_the_web_view_of_the_help_reads_german_too(self) -> None:
+        """Die Texte, die QtWebEngine selbst schreibt, hier über ihren Kontext
+        nachgeschlagen: Die Sammlung lädt QtWebEngine nie."""
+        for name in translation.CATALOGUES:
+            self.catalogue(name)
+        self.assertTrue(translation.install_translations(self.app))
+        self.assertEqual(len(translation._installed), len(translation.CATALOGUES), "one translator per file")
+        for source, german in (("Back", "Zurück"), ("Copy", "Kopieren"), ("Select all", "Alles auswählen")):
+            self.assertEqual(QtCore.QCoreApplication.translate("RenderViewContextMenuQt", source), german)
 
     def test_without_the_file_qt_stays_english(self) -> None:
         with tempfile.TemporaryDirectory() as empty, \
