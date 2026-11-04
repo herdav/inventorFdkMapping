@@ -187,6 +187,40 @@ class Panels(unittest.TestCase):
         window.close()
         self.assertFalse(panel.logic_table_shown)
 
+    def test_a_double_click_in_the_3d_view_keeps_the_choice(self) -> None:
+        """Ein Doppelklick in die 3D-Ansicht, wie Windows ihn liefert (drücken,
+        loslassen, Doppelklick, loslassen), zeigt alles; gewählt hat nur der erste
+        Klick.  Landet der zweite Druck auf dem Umschalter, schaltet er dort und wählt
+        nichts.  Ohne OpenGL steht pick() für das Element unter dem Zeiger."""
+        from unittest import mock
+        from PySide6 import QtCore
+        from ifcSimulation.gui.panel import SimulationPanel
+        panel = SimulationPanel()
+        self.assertTrue(panel.load_ifc(self.ifc))
+        viewer = panel.viewer
+        viewer.resize(480, 360)
+        switch = panel.index.by_name["S_1"]["gid"]
+        types, left = QtCore.QEvent.Type, QtCore.Qt.MouseButton.LeftButton
+
+        def double_click(first: QtCore.QPointF, second: QtCore.QPointF) -> None:
+            for kind, pos in ((types.MouseButtonPress, first), (types.MouseButtonRelease, first),
+                              (types.MouseButtonDblClick, second), (types.MouseButtonRelease, second)):
+                held = QtCore.Qt.MouseButton.NoButton if kind == types.MouseButtonRelease else left
+                QtWidgets.QApplication.sendEvent(viewer, QtGui.QMouseEvent(
+                    kind, pos, viewer.mapToGlobal(pos), left, held, QtCore.Qt.KeyboardModifier.NoModifier))
+
+        toggle = viewer.navigation().toggle
+        beside = QtCore.QPointF(toggle.left() - 2, toggle.center().y())
+        with mock.patch.object(viewer, "pick", return_value=switch) as pick, \
+                mock.patch.object(viewer, "frame_all") as frame_all:
+            double_click(QtCore.QPointF(240, 180), QtCore.QPointF(240, 180))
+            self.assertEqual((pick.call_count, frame_all.call_count), (1, 1))
+            self.assertEqual(panel.selected, switch, "the first click chose, the release kept it")
+            pick.return_value = None
+            double_click(beside, toggle.center())
+            self.assertEqual((pick.call_count, frame_all.call_count), (2, 1), "only the first click picks")
+        self.assertTrue(viewer.ortho, "the second press switched where it landed")
+
     def test_an_object_type_can_be_shown_alone(self) -> None:
         """Ein Klick auf einen Typ in der Legende malt diesen Typ in seiner Farbe und
         jedes andere Teil grau; ein zweiter Klick zeigt wieder alle."""

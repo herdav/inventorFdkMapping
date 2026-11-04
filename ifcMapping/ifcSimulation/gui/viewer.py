@@ -59,6 +59,7 @@ OPAQUE = 0.999                       # Deckkraft ab diesem Wert gilt als undurch
 HOVER_MS = 400                       # Pause des Mauszeigers, bevor die Bezeichnung erscheint
 SLOP = 4                             # so weit darf die Maus bei einem Klick wandern, in Pixeln
 TURN_MS = 250                        # so lange dreht ein Klick auf den Würfel die Ansicht
+FRAMED = ("framed", None)            # wem die Taste nach einem Doppelklick in die Szene gehört: niemandem mehr
 LIGHT = (0.35, -0.5, 1.0)            # Richtung des Lichts in der Welt
 GREY = (0.55, 0.56, 0.58, 1.0)       # ein Element ohne Farbe
 
@@ -751,14 +752,18 @@ class Viewer3D(QOpenGLWidget):
         self._set_lit(self.navigation().item_at(pos))
 
     def mouseDoubleClickEvent(self, event: QtGui.QMouseEvent) -> None:    # noqa: N802
-        if self._clicked is not None:
+        clicked = self._clicked
+        self.mousePressEvent(event)
+        if clicked is not None:
             # Auf der Navigation ist der zweite Klick ein Klick, und er gilt demselben
             # Feld wie der erste, auch wenn sich der Würfel darunter schon dreht
-            clicked = self._clicked
-            self.mousePressEvent(event)
             self._owner = clicked
-            return
-        self.frame_all()
+        elif self._owner is None:
+            # In der Szene zeigt ein Doppelklick alles; gewählt hat der erste Klick, das
+            # Loslassen danach wählt im neuen Bild nichts mehr
+            self._owner = FRAMED
+            self.frame_all()
+        # Liegt der zweite Druck auf der Navigation, gilt er dort als eigener Klick
 
     def wheelEvent(self, event: QtGui.QWheelEvent) -> None:           # noqa: N802
         steps = event.angleDelta().y() / 120.0

@@ -433,6 +433,25 @@ class ViewerNavigation(unittest.TestCase):
         self.assertAlmostEqual(float(basis(v.yaw, v.pitch)[0] @ (0, 1, 0)), 1.0, msg="levelled")
         self.assertEqual(self.picked, [])
 
+    def test_a_double_click_in_the_scene_frames_all_and_picks_once(self) -> None:
+        """Ein Doppelklick auf den Block wie unter Windows: Der erste Klick wählt ihn, der
+        Doppelklick zeigt alles, und das Loslassen danach wählt im neuen Bild nichts."""
+        from PySide6 import QtCore, QtGui, QtWidgets
+        v = self.viewer
+        v.distance *= 2.5                                 # weiter weg, als «alles zeigen» es stellt
+        mask = v.id_map()["block"]
+        row, column = np.argwhere(mask)[len(np.argwhere(mask)) // 2]
+        dpr = v.devicePixelRatioF()
+        pos = QtCore.QPointF((column + 0.5) / dpr, (row + 0.5) / dpr)
+        left, none = QtCore.Qt.MouseButton.LeftButton, QtCore.Qt.KeyboardModifier.NoModifier
+        types = QtCore.QEvent.Type
+        for kind in (types.MouseButtonPress, types.MouseButtonRelease, types.MouseButtonDblClick,
+                     types.MouseButtonRelease):
+            held = QtCore.Qt.MouseButton.NoButton if kind == types.MouseButtonRelease else left
+            QtWidgets.QApplication.sendEvent(v, QtGui.QMouseEvent(kind, pos, v.mapToGlobal(pos), left, held, none))
+        self.assertEqual(self.picked, ["block"])
+        self.assertAlmostEqual(v.distance, v.radius * 2.4, msg="framed all")
+
     def test_the_toggle_and_p_switch_the_projection(self) -> None:
         from PySide6 import QtCore
         from PySide6.QtTest import QTest
