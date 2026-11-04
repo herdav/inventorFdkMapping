@@ -214,12 +214,17 @@ class LogicTable(QtWidgets.QWidget):
         self.set_state(state)
 
     def set_state(self, state: dict[str, str]) -> None:
-        """Markiert die Zeile dieser Stellungen, ohne sie zurückzusenden."""
+        """Markiert die Zeile dieser Stellungen, ohne sie zurückzusenden.  Ist sie schon
+        markiert, bleibt die Tabelle, wohin der Benutzer sie gerollt hat: Das Panel
+        zeichnet auch neu, wenn sich nur Linse oder Theme ändern."""
         if not self.model.live:
+            return
+        row = row_of(self.model.devices, state)
+        if row == self.current_row() and self.table.selectionModel().isRowSelected(row):
             return
         self._quiet = True
         try:
-            self._select(row_of(self.model.devices, state))
+            self._select(row)
         finally:
             self._quiet = False
 

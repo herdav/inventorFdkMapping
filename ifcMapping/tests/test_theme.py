@@ -4,13 +4,14 @@ Farben, ein Wechsel schreibt in dieselben dicts, set_theme merkt sich die Wahl
 und meldet sie, und was schon gezeichnet ist, folgt: Berichtszeilen, Labels mit
 einer Stufe, getönte Einträge, die Zeichenfläche und die Texte von Schritt 1,
 der Inspektor von Schritt 3, die 3D-Ansicht mit ViewCube, Umschalter und
-Achsenkreuz, das Menü «Ansicht».  Auf dem weissen Grund bleibt sichtbar, was
-auf dem dunklen ohnehin auffällt: der Menüeintrag unter der Maus, die
-Trennlinien, der Rand eines blassen Farbquadrats; wo sich zwei Bildlaufleisten
-treffen, steht kein Kästchen.  Die Wahl landet in einer INI-Datei der Tests,
-nie in den Einstellungen des Benutzers.  Die Rahmen unter Windows (Titelleiste
-nach Theme, eckige Ecken) werfen nie einen Fehler, auch ohne DWM, unter
-Windows 10 oder ausserhalb von Windows.
+Achsenkreuz, das Menü «Ansicht».  Ein Wechsel färbt nur um: Die Logiktabelle
+bleibt, wohin sie gerollt ist.  Auf dem weissen Grund bleibt sichtbar, was auf
+dem dunklen ohnehin auffällt: der Menüeintrag unter der Maus, die Trennlinien,
+der Rand eines blassen Farbquadrats; wo sich zwei Bildlaufleisten treffen,
+steht kein Kästchen.  Die Wahl landet in einer INI-Datei der Tests, nie in den
+Einstellungen des Benutzers.  Die Rahmen unter Windows (Titelleiste nach Theme,
+eckige Ecken) werfen nie einen Fehler, auch ohne DWM, unter Windows 10 oder
+ausserhalb von Windows.
 
 Wie test_gui auf der offscreen-Plattform von Qt; jeder Test endet im dunklen Theme
 und ohne offene Fenster, denn ein Wechsel poliert jedes Widget neu, auch die
@@ -321,6 +322,28 @@ class Themes(unittest.TestCase):
         item = panel.tree._items[switch][0]
         self.assertEqual(item.foreground(1).color().name(), LIGHT["muted"])
         self.assertEqual(text_colour(panel.hint), LIGHT["warn"])
+
+    def test_a_switch_leaves_the_logic_table_where_it_is(self) -> None:
+        """Ein Wechsel färbt nur um: Die Logiktabelle rollt nicht zur markierten Zeile
+        zurück, wohin der Benutzer sie auch gerollt hat, eine andere Linse ebenso
+        wenig; erst ein bewegter Schalter holt seine Zeile wieder ins Bild."""
+        from ifcSimulation.gui.panel import SimulationPanel
+        with tempfile.TemporaryDirectory() as folder:
+            ifc = Path(folder) / "mini_fdk.ifc"
+            build_ifc(ifc)
+            panel = SimulationPanel()
+            self.assertTrue(panel.load_ifc(ifc))
+        panel.show_logic_table()
+        table = panel.logic_table
+        row = table.current_row()
+        switch = panel.index.by_name["S_1"]["gid"]
+        with mock.patch.object(table.table, "scrollTo") as scrolled:
+            theme.set_theme("light")
+            panel.set_lens("objekttyp")
+            self.assertEqual((scrolled.call_count, table.current_row()), (0, row))
+            panel.toggle(switch, panel.state.get(switch) == "open")          # umlegen
+            self.assertGreater(scrolled.call_count, 0, "a moved switch brings its row into view")
+        self.assertNotEqual(table.current_row(), row)
 
     def test_the_3d_view_and_its_navigation_follow(self) -> None:
         """Würfel, Umschalter und Achsenkreuz holen ihre Farben bei jedem Zeichnen aus
