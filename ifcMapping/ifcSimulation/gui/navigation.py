@@ -35,6 +35,18 @@ def _polygon(points) -> QtGui.QPolygonF:
     return QtGui.QPolygonF([QtCore.QPointF(x, y) for x, y in points])
 
 
+def _label(text: str, font: QtGui.QFont) -> QtGui.QPainterPath:
+    """Der Name einer Fläche als Umriss, mittig in LABEL.  Ein Umriss behält unter der
+    schrägen Abbildung auf die Fläche die Abstände der Buchstaben; drawText setzte
+    sie dort ungleichmässig («Vorn e»)."""
+    metrics = QtGui.QFontMetricsF(font)
+    path = QtGui.QPainterPath()
+    path.addText(QtCore.QPointF(LABEL.center().x() - metrics.horizontalAdvance(text) / 2,
+                                LABEL.center().y() + (metrics.ascent() - metrics.descent()) / 2),
+                 font, text)
+    return path
+
+
 class Navigation:
     """Würfel, Umschalter und Achsenkreuz für eine Ansicht von width x height
     logischen Pixeln und eine Kamerastellung."""
@@ -90,10 +102,9 @@ class Navigation:
             width = max(metrics.horizontalAdvance(face.name), 1.0)
             fitted.setPixelSize(max(1, round(20 * min(1.0, 80.0 / width))))
             on_accent = lit == FACES[face.name][0]
+            colour = QtGui.QColor(COLOURS["on_accent" if on_accent else "text"])
             painter.setTransform(transform)
-            painter.setFont(fitted)
-            painter.setPen(QtGui.QColor(COLOURS["on_accent" if on_accent else "text"]))
-            painter.drawText(LABEL, QtCore.Qt.AlignmentFlag.AlignCenter, face.name)
+            painter.fillPath(_label(face.name, fitted), colour)
             painter.resetTransform()
 
         pen = QtGui.QPen(QtGui.QColor(COLOURS["border"]), 1.0)

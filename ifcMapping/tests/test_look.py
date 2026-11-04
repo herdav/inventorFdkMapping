@@ -187,15 +187,27 @@ class NormalCase(unittest.TestCase):
 
     def test_the_view_cube_names_its_faces_in_normal_case(self) -> None:
         """Die Flächen heissen Oben, Vorne, Rechts und so fort, der Umschalter zeigt
-        Persp oder Ortho, das Achsenkreuz x, y und z."""
+        Persp oder Ortho, das Achsenkreuz x, y und z.  Die Namen der Flächen sind
+        Umrisse: Unter der schrägen Abbildung auf eine Fläche setzte drawText die
+        Buchstaben ungleichmässig."""
         from ifcSimulation.gui.viewcube import FACES
         self.assertEqual(set(FACES), {"Oben", "Unten", "Vorne", "Hinten", "Links", "Rechts"})
-        with mock.patch.object(QtGui.QPainter, "drawText") as draw:
+        written, outlined = [], []
+
+        def draw_text(painter, *args) -> None:
+            written.append((args[-1], painter.transform().isIdentity()))
+
+        def add_text(_path, *args) -> None:
+            outlined.append(args[-1])
+        with mock.patch.object(QtGui.QPainter, "drawText", draw_text), \
+                mock.patch.object(QtGui.QPainterPath, "addText", add_text):
             paint_navigation(ortho=False)
             paint_navigation(ortho=True)
-        drawn = {c.args[-1] for c in draw.call_args_list if c.args and isinstance(c.args[-1], str)}
+        drawn = {text for text, _ in written} | set(outlined)
         self.assertTrue({"Oben", "Vorne", "Rechts", "Persp", "Ortho", "x", "y", "z"} <= drawn, drawn)
         self.assertEqual({text for text in drawn if text == text.upper()}, set())
+        self.assertTrue({"Oben", "Vorne", "Rechts"} <= set(outlined), outlined)
+        self.assertEqual([text for text, plain in written if not plain], [], "no drawText on a face")
 
     def test_the_inspector_groups_in_normal_case(self) -> None:
         from ifcSimulation.gui.panel import SimulationPanel
