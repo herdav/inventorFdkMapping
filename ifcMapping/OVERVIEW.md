@@ -1,8 +1,8 @@
 # ifcMapping — Überblick
 
-Die Kurzfassung der fünf READMEs dieses Ordners: die Anwendung, die drei
-Pakete, aus denen sie besteht, und die Varianten, die die Konventionen
-enthalten.  Jeder Abschnitt nennt seine Quelle; der volle Text steht dort.
+Die fünf READMEs dieses Ordners auf Deutsch und ausführlicher: die
+Anwendung, die drei Pakete, aus denen sie besteht, und die Varianten, die die
+Konventionen enthalten.
 Wie die Pakete technisch zusammenpassen und welche Verträge zwischen ihnen
 gelten, steht in [ARCHITECTURE.md](ARCHITECTURE.md).
 

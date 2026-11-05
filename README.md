@@ -1,13 +1,12 @@
-# Inventor BIM
+# inventorFdkMapping
 
-Werkzeuge für BIM-Modelle aus Autodesk Inventor, am Beispiel eines
-Bahnstrom-Schaltpostens.
+Tools that turn an Autodesk Inventor model of a traction power switching
+station into an IFC 4.3 model following the SBB data catalogue (FDK).
 
-| Ordner | Inhalt |
+| Folder | Contents |
 |---|---|
-| [ifcMapping](ifcMapping/README.md) | Desktop-Anwendung: vom Einlinienschema (DXF) über den Revit-Export zu einem IFC4.3-Modell nach dem SBB-Fachdatenkatalog, mit Schaltsimulation und IDS-Prüfung. Enthält die eigenständigen Pakete dxfSchema, fdkMapping und ifcSimulation; [ARCHITECTURE.md](ifcMapping/ARCHITECTURE.md) beschreibt, wie sie zusammenspielen. |
-| [restructureAssembly](restructureAssembly/README.md) | Inventor-Add-in und iLogic-Regeln, die eine Baugruppe für den IFC-Export umbauen. |
+| [ifcMapping](ifcMapping/README.md) | Desktop app: single-line diagram (DXF) and Revit IFC export in, FDK-enriched IFC 4.3 model out, with switching simulation and IDS check. |
+| [restructureAssembly](restructureAssembly/README.md) | Inventor add-in and iLogic rule that flatten an assembly for the IFC export. |
 
-Die Kataloge (FDK) und lokale Hilfsskripte liegen nicht im Repository, die
-beiden Testanlagen unter `ifcMapping/projects/` mit Zeichnung und IFC-Modell
-schon.
+The FDK catalogue and local helper scripts are not in the repository. The two
+test plants under `ifcMapping/projects/` are, with drawing and IFC model.

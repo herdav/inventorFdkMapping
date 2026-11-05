@@ -391,7 +391,8 @@ Muster.  Ein Lauf der ganzen Sammlung ist ein Befehl,
 `python -m unittest discover`, und dauert Sekunden.
 
 Konventionen, die überall gelten: Code und Konfigurationsschlüssel englisch;
-Kommentare, Docstrings und Dokumentation deutsch; Text für den Benutzer und
+Kommentare, Docstrings, OVERVIEW.md und diese Datei deutsch, die READMEs
+englisch und knapp; Text für den Benutzer und
 Berichte deutsch, mit den Fachbegriffen, wie sie sind (`Sektor`,
 `Bezeichnung`, `Schaltposten`), IFC- und IDS-Begriffe englisch; READMEs
 beschreiben, was die Software tut, nicht wie sie entstanden ist; nichts

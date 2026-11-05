@@ -126,7 +126,7 @@ class Anchors(unittest.TestCase):
         self.assertEqual(third.anchor, "3-vertrag-a-plantyaml-dxfschema--fdkmapping")
         top = headings(read("README.md"))[0]
         self.assertEqual((top.level, top.anchor),
-                         (1, "ifcmapping--vom-einlinienschema-zum-simulierbaren-ifc-modell"))
+                         (1, "ifcmapping"))
         self.assertEqual(headings("## Vertrag `x.y` *neu*")[0], docs.Heading(2, "Vertrag x.y neu", "vertrag-xy-neu"))
 
     def test_a_repeated_heading_counts_up(self) -> None:
@@ -614,7 +614,7 @@ class HelpWindowTests(unittest.TestCase):
         self.assertEqual(find.shortcut(), QtGui.QKeySequence(QtGui.QKeySequence.StandardKey.Find))
         find.trigger()
         self.assertTrue(bar.isVisible())
-        bar.field.setText("Sektor")
+        bar.field.setText("plant.yaml")
         self.assertTrue(until(lambda: re.fullmatch(r"1 von \d+", bar.count.text())), bar.count.text())
         total = int(bar.count.text().split()[-1])
         self.assertGreater(total, 3)
@@ -664,7 +664,7 @@ class HelpWindowTests(unittest.TestCase):
         self.window.view.found.connect(counted)
         self.addCleanup(self.window.view.found.disconnect, counted)
         action["Suchen"].trigger()
-        bar.field.setText("Sektor")
+        bar.field.setText("plant.yaml")
         self.assertTrue(until(lambda: re.fullmatch(r"1 von \d+", bar.count.text())), bar.count.text())
         for name in ("Weitersuchen", "Rückwärts suchen"):
             escape.activated.emit()
