@@ -8,14 +8,19 @@ liegen in common.widgets.
 
 from __future__ import annotations
 
+import html
+import re
 from pathlib import Path
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from app.history import Snapshot
 from app.project import STATUS_WORDS, STEP_SUBTITLES, STEP_TITLES, STEPS
-from common.theme import current_theme, notifier, set_theme, set_tone, tint
+from common.theme import COLOURS, current_theme, notifier, set_theme, set_tone, tint
 from common.widgets import ToggleSwitch, heading
+
+# In der Zusammenfassung eines Schritts: die Zahl der verletzten Regeln («2 verletzt»)
+VIOLATED = re.compile(r"\d+ verletzt")
 
 
 class Header(QtWidgets.QWidget):
@@ -219,17 +224,30 @@ class StepCard(QtWidgets.QFrame):
         self.status = QtWidgets.QLabel("offen")
         self.status.setObjectName("cardstatus")
         self.status.setWordWrap(True)
+        self.status.setTextFormat(QtCore.Qt.TextFormat.RichText)
         column.addWidget(self.status)
         row.addLayout(column, 1)
+        self._shown = ("open", "")
         self.set_status("open", "")
         self.set_active(False)
+        notifier.changed.connect(self._render_status)
 
     def set_status(self, status: str, summary: str = "") -> None:
-        """Färbt Nummer und Statuszeile nach dem Status und zeigt die Zusammenfassung."""
-        word = STATUS_WORDS.get(status, status)
-        self.status.setText(word + (f": {summary}" if summary else ""))
+        """Färbt Nummer und Statuszeile nach dem Status und zeigt die Zusammenfassung;
+        verletzte Regeln («2 verletzt») stehen darin in der Fehlerfarbe."""
+        self._shown = (status, summary)
+        self._render_status()
         set_tone(self.status, status)
         set_tone(self.number, status)
+
+    def _render_status(self, _theme: str = "") -> None:
+        """Die Statuszeile; ihre Fehlerfarbe steht im HTML, darum nach einem Wechsel
+        des Themes neu gesetzt."""
+        status, summary = self._shown
+        text = html.escape(STATUS_WORDS.get(status, status) + (f": {summary}" if summary else ""))
+        # Zahl und Wort bleiben auf einer Zeile
+        red = f"<span style='color:{COLOURS['error']}'>{{}}</span>"
+        self.status.setText(VIOLATED.sub(lambda m: red.format(m[0].replace(" ", "&nbsp;")), text))
 
     def set_active(self, active: bool) -> None:
         """Hebt die Karte als aktuelle Seite hervor."""

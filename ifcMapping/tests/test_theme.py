@@ -221,6 +221,24 @@ class Themes(unittest.TestCase):
         self.assertLess(closed_ground().lightness(), QtGui.QColor(LIGHT["surface"]).lightness(),
                         "a closed switch stands out from the white table")
 
+    def test_violated_rules_stand_red_on_the_step_card(self) -> None:
+        """Auf der Karte von Schritt 3 steht «2 verletzt» in der Fehlerfarbe und auf
+        einer Zeile, der Rest in der Farbe des Status; ein Wechsel des Themes färbt beides um.
+        Ohne verletzte Regel ist nichts rot."""
+        from app.widgets import StepCard
+        card = StepCard("simulation", 3)
+        card.set_status("done", "6 Sektoren, IDS 19 von 21 erfüllt, 2 verletzt")
+        self.assertEqual(card.status.text(), "erledigt: 6 Sektoren, IDS 19 von 21 erfüllt, "
+                                             f"<span style='color:{DARK['error']}'>2&nbsp;verletzt</span>")
+        self.assertEqual(text_colour(card.status), DARK["step"])
+        theme.set_theme("light")
+        self.assertIn(f"<span style='color:{LIGHT['error']}'>2&nbsp;verletzt</span>", card.status.text())
+        self.assertEqual(text_colour(card.status), LIGHT["step"])
+        card.set_status("done", "6 Sektoren, IDS 21 von 21 erfüllt")
+        self.assertEqual(card.status.text(), "erledigt: 6 Sektoren, IDS 21 von 21 erfüllt")
+        card.set_status("stale", "Schalter & <Sektoren>")
+        self.assertEqual(card.status.text(), "veraltet: Schalter &amp; &lt;Sektoren&gt;", "the text is escaped")
+
     def test_step_two_shows_the_dry_run_in_the_colours_of_the_theme(self) -> None:
         """Der Balken des Probelaufs: links ein Streifen in der Warnfarbe, dahinter ein
         zarter gelber Grund, darauf Text in der normalen Schriftfarbe, gut lesbar.  Der
