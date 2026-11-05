@@ -109,7 +109,7 @@ class SchemaPanel(QtWidgets.QWidget):
 
     def _schema_box(self) -> QtWidgets.QGroupBox:
         """Die Zeichenfläche mit Umschaltern, Simulationszeile, Schaltknöpfen und Legende."""
-        box = QtWidgets.QGroupBox("Schema: Klick auf einen Schalter schaltet, ein Trenner leitet nie")
+        box = QtWidgets.QGroupBox("Schema")
         column = QtWidgets.QVBoxLayout(box)
         column.setSpacing(8)
 

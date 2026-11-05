@@ -76,10 +76,16 @@ class Panels(unittest.TestCase):
         self.assertEqual(len(visible), 1, "only the missing names need attention")
 
     def test_schema_and_mapping_panels_build(self) -> None:
+        """Beide Panels entstehen leer; der Rahmen der Zeichnung in Schritt 1 heisst
+        nur «Schema», ohne Bedienhinweis."""
+        from PySide6 import QtWidgets
         from dxfSchema.gui.panel import SchemaPanel
         from fdkMapping.gui.panel import MappingPanel
         schema = SchemaPanel()
         self.assertIsNone(schema.schema)
+        titles = [box.title() for box in schema.findChildren(QtWidgets.QGroupBox)]
+        self.assertIn("Schema", titles)
+        self.assertFalse([t for t in titles if t.startswith("Schema:")], titles)
         mapping = MappingPanel()
         self.assertTrue(mapping.missing(), "nothing configured, so something is missing")
 
