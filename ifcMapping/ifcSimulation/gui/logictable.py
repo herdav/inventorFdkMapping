@@ -199,17 +199,15 @@ class LogicTable(QtWidgets.QWidget):
             problem = self.model.build(index)
         finally:
             QtWidgets.QApplication.restoreOverrideCursor()
-        m = self.model
+        # Eine Zeile über der Tabelle nur, wenn sie leer bleibt; sonst sagen die
+        # Spaltenköpfe, was sie zeigt
         if problem:
             self.caption.setText(problem)
         elif index is None:
             self.caption.setText("Kein Modell geladen.")
         else:
-            self.caption.setText(
-                f"{len(m.devices)} Schaltgeräte, {m.rowCount()} Kombinationen, "
-                f"{len(m.sectors)} Sektoren.  Schaltgeräte: 1 geschlossen, 0 offen.  "
-                f"Sektoren: 1 unter Spannung, 0 spannungsfrei.  Eine Zeile wählen stellt "
-                f"ihre Stellungen ein.")
+            self.caption.setText("")
+        self.caption.setVisible(bool(self.caption.text()))
         self.table.resizeColumnsToContents()
         self.set_state(state)
 

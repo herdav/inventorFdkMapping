@@ -233,6 +233,11 @@ class Panels(unittest.TestCase):
         table, window = panel.logic_table, panel.logic_window
         self.assertTrue(window.isVisible())
         self.assertEqual(table.model.rowCount(), 2 ** len(panel.index.switchable()))
+        self.assertTrue(table.caption.isHidden(), "no summary line above a filled table")
+        table.set_model(None, {})
+        self.assertEqual(table.caption.text(), "Kein Modell geladen.")
+        self.assertFalse(table.caption.isHidden(), "but a line when it stays empty")
+        table.set_model(panel.index, panel.state)
         switch = panel.index.by_name["S_1"]["gid"]
         sector = panel.index.sectors[0]["gid"]
         table.select_row(0)
