@@ -73,7 +73,8 @@ Controls left, 3D view in the middle, IFC structure and inspector right.
   the table can be docked below the 3D view.
 * **Prüfung.** Name of the IDS, number of rules and result. `Bericht` shows
   the result rule by rule, in the app with a button for `pruefbericht.md`; a
-  click on a rule shows it in the IDS. `IDS` shows the rules and an editor.
+  click on a rule shows it in the IDS. `IDS` shows the rules, each entity
+  linked to its page in the buildingSMART documentation, and an editor.
 * **Struktur** and **Auswahl.** The IFC tree from project to ports (a double
   click frames the element) and the inspector, which separates what the IFC
   says from what the simulation derives.

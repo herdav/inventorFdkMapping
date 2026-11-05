@@ -470,6 +470,42 @@ class Panels(unittest.TestCase):
         self.assertEqual(shown.call_args.args[1], dialog.reading.toolTip())
         dialog.close()
 
+    def test_an_entity_in_the_rules_links_to_buildingsmart(self) -> None:
+        """Jede Entity in den Regeln ist ein Link auf ihre Seite in der Dokumentation
+        von buildingSMART, im Schema der IDS; Pattern, PredefinedType und cardinality
+        bleiben einfache Chips."""
+        from unittest import mock
+
+        from PySide6.QtTest import QTest
+
+        from common.widgets import LinkChip
+        from ifcSimulation import ids
+        from ifcSimulation.gui.dialogs import IdsRulesDialog, documentation
+        variant = next((v for v in find_variants() if v.id == "schaltposten"), None)
+        if variant is None:
+            self.skipTest("no schaltposten variant on disk")
+        path = variant.file("simulation", "ids")
+        dialog = IdsRulesDialog(None, ids.parse_ids(path.read_text(encoding="utf-8"), path.stem), None)
+        links = {label.text(): label for label in dialog.findChildren(LinkChip)}
+        column = links["IfcColumn"]
+        url = "https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/IfcColumn.htm"
+        self.assertEqual(column.url, url)
+        self.assertEqual(column.toolTip(), "IfcColumn in der Dokumentation von buildingSMART")
+        self.assertEqual(column.cursor().shape(), QtCore.Qt.CursorShape.PointingHandCursor)
+        self.assertTrue(all(name.startswith("Ifc") for name in links))
+        plain = {label.text() for label in dialog.findChildren(QtWidgets.QLabel, "chip")
+                 if not isinstance(label, LinkChip)}
+        self.assertTrue({"SWITCHDISCONNECTOR", "OBJ_FS_[0-9]+", "required"} <= plain)
+        with mock.patch.object(QtGui.QDesktopServices, "openUrl") as opened:
+            QTest.mouseClick(column, QtCore.Qt.MouseButton.LeftButton)
+        opened.assert_called_once_with(QtCore.QUrl(url))
+        self.assertEqual(documentation("IfcColumn", "IFC4"),
+                         "https://standards.buildingsmart.org/IFC/RELEASE/IFC4/ADD2_TC1/HTML/link/ifccolumn.htm")
+        self.assertEqual(documentation("IfcColumn", None), url)
+        self.assertIsNone(documentation("IFCCOLUMN", None), "a name not spelled like IFC")
+        self.assertIsNone(documentation("IfcColumn", "IFC2X3"))
+        dialog.close()
+
     def test_a_rule_of_the_report_shows_its_card_in_the_ids(self) -> None:
         """Jede Regel im Prüfbericht ist ein Link auf ihre Karte in den Regeln der
         IDS: Ein Klick öffnet die Regeln, die Karte ist hervorgehoben und steht oben.

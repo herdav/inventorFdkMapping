@@ -3,20 +3,36 @@ Die Dialoge der Simulation: die Regeln einer IDS, bevor etwas geprüft wird,
 der Bericht danach und das Speichern der Ansicht als Bild.  Was aus der IDS
 kommt, zeigen beide mit den Entities, wie IFC sie schreibt (ids.ifc_spelling:
 IfcActuator statt IFCACTUATOR); Werte wie PredefinedType und Pattern bleiben.
+Eine Entity in den Regeln ist ein Link auf ihre Seite bei buildingSMART.
 """
 
 from __future__ import annotations
 
 import html
+import re
 from pathlib import Path
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from common.theme import COLOURS, notifier, set_tone, tint
 from common.widgets import InfoMark, ScrollDialog, chip, chips_row, heading, muted, open_path
-from ifcSimulation.ids import Ids, IdsResult, describe_facet, ifc_spelling
+from ifcSimulation.ids import FALLBACK_SCHEMA, Ids, IdsResult, describe_facet, ifc_spelling
 
 CARDINALITY = {"required": "required", "prohibited": "prohibited", "optional": "optional"}
+
+
+def documentation(entity: str, schema: str | None) -> str | None:
+    """Die Seite der Entity in der Dokumentation von buildingSMART, im Schema der
+    IDS (ohne eines IFC4X3_ADD2, wie in ifc_spelling); None für einen Namen, den
+    das Programm nicht wie IFC schreiben konnte, oder ein anderes Schema."""
+    if not re.fullmatch(r"Ifc[A-Z][A-Za-z0-9]*", entity):
+        return None
+    version = (schema or FALLBACK_SCHEMA).upper()
+    if version.startswith("IFC4X3"):
+        return f"https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/{entity}.htm"
+    if version.startswith("IFC4"):
+        return f"https://standards.buildingsmart.org/IFC/RELEASE/IFC4/ADD2_TC1/HTML/link/{entity.lower()}.htm"
+    return None
 
 
 def word(text: str) -> QtWidgets.QLabel:
@@ -138,8 +154,12 @@ class IdsRulesDialog(ScrollDialog):
         if d["values"]:
             pattern = d["type"] == "pattern"
             entities = facet.kind == "entity" and not pattern
-            parts += [chip(ifc_spelling(v, self.schema) if entities else v, mono=pattern)
-                      for v in d["values"]]
+            for value in d["values"]:
+                shown = ifc_spelling(value, self.schema) if entities else value
+                link = documentation(shown, self.schema) if entities else None
+                parts.append(chip(shown, mono=pattern, link=link))
+                if link:
+                    parts[-1].setToolTip(f"{shown} in der Dokumentation von buildingSMART")
         else:
             parts.append(word(d["constraint"]))          # ein Bereich: «mindestens 3 und höchstens 10»
         if facet.kind == "entity" and facet.predefined_type is not None:

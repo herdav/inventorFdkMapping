@@ -230,11 +230,29 @@ class SegmentedSwitch(QtWidgets.QWidget):
             painter.fillRect(button.geometry().adjusted(-1, -1, 1, 1), QtGui.QColor(ring))
 
 
-def chip(text: str, tone: str = "accent", mono: bool = False) -> QtWidgets.QLabel:
+class LinkChip(QtWidgets.QLabel):
+    """Ein Chip, der auf einen Klick eine Adresse im Browser öffnet."""
+
+    def __init__(self, text: str, url: str) -> None:
+        super().__init__(text)
+        self.url = url
+        self.setProperty("link", "true")
+        self.setAttribute(QtCore.Qt.WidgetAttribute.WA_Hover)
+        self.setCursor(QtCore.Qt.CursorShape.PointingHandCursor)
+        self.setToolTip(url)
+
+    def mouseReleaseEvent(self, event: QtGui.QMouseEvent) -> None:  # noqa: N802
+        if event.button() == QtCore.Qt.MouseButton.LeftButton and self.rect().contains(event.position().toPoint()):
+            QtGui.QDesktopServices.openUrl(QtCore.QUrl(self.url))
+        super().mouseReleaseEvent(event)
+
+
+def chip(text: str, tone: str = "accent", mono: bool = False, link: str | None = None) -> QtWidgets.QLabel:
     """Ein Chip: ein umrandetes Etikett in der Farbe einer Stufe (siehe
-    theme.set_tone), auf Wunsch in Festbreitenschrift.  Form und Farbe stehen im
+    theme.set_tone), auf Wunsch in Festbreitenschrift.  Mit link ist er ein Link:
+    Ein Klick öffnet die Adresse im Browser.  Form und Farbe stehen im
     Stylesheet unter QLabel#chip."""
-    label = QtWidgets.QLabel(text)
+    label = LinkChip(text, link) if link else QtWidgets.QLabel(text)
     label.setObjectName("chip")
     if mono:
         label.setProperty("mono", "true")
