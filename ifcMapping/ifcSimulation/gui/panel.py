@@ -490,19 +490,26 @@ class SimulationPanel(QtWidgets.QWidget):
         if self.ids is None:
             self.ids_requested.emit()
             return
+        self._show_rule(None)
+
+    def _show_rule(self, focus: int | None) -> None:
+        """Die Regeln der IDS, mit focus (ab 0) bei dieser Regel."""
         IdsRulesDialog(self, self.ids, self.run_check if self.can_check else None,
-                       self.ids_requested.emit).exec()
+                       self.ids_requested.emit, focus).exec()
 
     def show_report(self) -> None:
         """Der Bericht in einem Fenster, das offen bleibt, während daraus Objekte
-        gewählt werden."""
+        gewählt werden.  Seine Regeln führen zu denen der IDS, solange es dieselben
+        sind; ein Ergebnis aus einem früheren Lauf kann zu einer anderen IDS gehören."""
         if self.result is None or self.index is None:
             return
         self._close_report()
         path = self.report_file() if self.report_file is not None else None
+        same = self.ids is not None and [s.name for s in self.ids.specs] == [s.name for s in self.result.specs]
         self.report_dialog = IdsReportDialog(self, self.result, self.index.name, self.select,
                                              self.ids.schema if self.ids is not None else None,
-                                             path if path is not None and path.exists() else None)
+                                             path if path is not None and path.exists() else None,
+                                             self._show_rule if same else None)
         self.report_dialog.setModal(False)
         self.report_dialog.show()
         self.report_dialog.raise_()

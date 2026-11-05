@@ -26,13 +26,16 @@ def word(text: str) -> QtWidgets.QLabel:
 MARK = {"pass": "✓", "fail": "✗", "untested": "?"}
 MARK_TONE = {"pass": "step", "fail": "error", "untested": "warn"}
 CARDINALITY_TONE = {"required": "step", "prohibited": "error"}      # optional ist gedämpft
+RULE = QtCore.Qt.ItemDataRole.UserRole + 1                            # die Nummer einer Regel im Bericht
 
 
 class IdsRulesDialog(ScrollDialog):
     """Was die IDS verlangt, Regel für Regel, bevor etwas geprüft wird.  on_run
-    startet die Prüfung, on_open öffnet die IDS selbst; beide dürfen None sein."""
+    startet die Prüfung, on_open öffnet die IDS selbst; beide dürfen None sein.
+    focus ist die Nummer einer Regel (ab 0), die der Dialog hervorhebt und oben
+    zeigt, wenn er aus dem Prüfbericht kommt."""
 
-    def __init__(self, parent, ids: Ids, on_run, on_open=None) -> None:
+    def __init__(self, parent, ids: Ids, on_run, on_open=None, focus: int | None = None) -> None:
         super().__init__(parent, ifc_spelling(ids.title, ids.schema),
                          ifc_spelling(ids.description or "", ids.schema))
         self.schema = ids.schema              # für die Schreibweise der Entities
@@ -48,8 +51,12 @@ class IdsRulesDialog(ScrollDialog):
         self.legend.setTextFormat(QtCore.Qt.TextFormat.RichText)
         self.body_layout.addWidget(self.legend)
         self.titles: list[tuple[QtWidgets.QLabel, int, str]] = []      # Label, Nummer, Name
-        for i, spec in enumerate(ids.specs, 1):
-            self.body_layout.addWidget(self._rule_card(i, spec))
+        self.cards = [self._rule_card(i, spec) for i, spec in enumerate(ids.specs, 1)]
+        for card in self.cards:
+            self.body_layout.addWidget(card)
+        self.focus = self.cards[focus] if focus is not None and 0 <= focus < len(self.cards) else None
+        if self.focus is not None:
+            self.focus.setProperty("active", True)
         self._render_texts()
         notifier.changed.connect(self._render_texts)
         self.finish_body()
@@ -58,6 +65,17 @@ class IdsRulesDialog(ScrollDialog):
             self.add_footer_button("IDS öffnen", lambda: (self.accept(), on_open()))
         if on_run is not None:
             self.add_footer_button("Prüfung starten", lambda: (self.accept(), on_run()), primary=True)
+
+    def showEvent(self, event: QtGui.QShowEvent) -> None:          # noqa: N802
+        super().showEvent(event)
+        if self.focus is not None:
+            QtCore.QTimer.singleShot(0, self.scroll_to_focus)
+
+    def scroll_to_focus(self) -> None:
+        """Rollt die hervorgehobene Regel an den oberen Rand."""
+        if self.focus is not None:
+            self.body.layout().activate()
+            self.scroll.verticalScrollBar().setValue(self.focus.y())
 
     def _render_texts(self, _theme: str = "") -> None:
         """Die Legende und die Titel der Regeln; ihre Farben stehen im HTML, darum
@@ -174,10 +192,13 @@ class IdsReportDialog(ScrollDialog):
     schema ist das Schema der geprüften IDS, für die Schreibweise der Entities in
     den Gründen; das Ergebnis selbst behält, was die Prüfung schrieb.  report_file
     ist der Bericht als Datei (pruefbericht.md), den ein Knopf neben «Schliessen»
-    öffnet; ohne Datei gibt es den Knopf nicht."""
+    öffnet; ohne Datei gibt es den Knopf nicht.  Mit on_rule(n) ist jede Regel ein
+    Link: Ein Klick auf sie zeigt die n-te Regel der IDS (ab 0) mit allem, was sie
+    verlangt."""
 
     def __init__(self, parent, result: IdsResult, model_name: str, on_select,
-                 schema: str | None = None, report_file: Path | None = None) -> None:
+                 schema: str | None = None, report_file: Path | None = None,
+                 on_rule=None) -> None:
         super().__init__(parent, "Prüfbericht",
                          f"{ifc_spelling(result.title, schema)}, geprüft an {model_name}")
         summary = [chip(f"{result.passed} erfüllt", "step")]
@@ -187,16 +208,19 @@ class IdsReportDialog(ScrollDialog):
             summary.append(chip(f"{result.untested} ungeprüft", "warn"))
         summary.append(chip(f"{result.total} Regeln, {result.entities} Objekte", "muted"))
         self.body_layout.addWidget(chips_row(summary))
-        tree = QtWidgets.QTreeWidget()
+        tree = self.tree = QtWidgets.QTreeWidget()
         tree.setHeaderLabels(["Regel", "Ergebnis"])
         tree.setColumnWidth(0, 560)
         tree.setRootIsDecorated(True)
         tree.setAlternatingRowColors(True)
-        for spec in result.specs:
+        for number, spec in enumerate(result.specs):
             counts = "ungeprüft" if spec.status == "untested" else f"{spec.passed} von {spec.applicable}"
             item = QtWidgets.QTreeWidgetItem([f"{MARK[spec.status]}  {ifc_spelling(spec.name, schema)}",
                                               counts])
             tint(item, MARK_TONE[spec.status], column=0)
+            if on_rule is not None:
+                item.setData(0, RULE, number)
+                item.setToolTip(0, "Klick zeigt die Regel in der IDS")
             if spec.note:
                 note = QtWidgets.QTreeWidgetItem([ifc_spelling(spec.note, schema), ""])
                 tint(note, "muted", column=0)
@@ -213,8 +237,14 @@ class IdsReportDialog(ScrollDialog):
             gid = item.data(0, QtCore.Qt.ItemDataRole.UserRole)
             if gid:
                 self.choose(gid)
+            elif item.data(0, RULE) is not None:
+                self.open_rule(item.data(0, RULE))
         self.on_select = on_select
+        self.on_rule = on_rule
         tree.itemClicked.connect(clicked)
+        # Über einem Objekt oder einer Regel zeigt der Mauszeiger, dass ein Klick etwas tut
+        tree.setMouseTracking(True)
+        tree.viewport().installEventFilter(self)
         self.body_layout.addWidget(tree, 1)
         if report_file is not None:
             opener = self.add_footer_button(f"{report_file.name} öffnen", lambda: open_path(self, report_file))
@@ -225,6 +255,22 @@ class IdsReportDialog(ScrollDialog):
         """Wählt ein Objekt im Fenster dahinter; der Bericht bleibt offen."""
         if self.on_select is not None:
             self.on_select(gid)
+
+    def open_rule(self, number: int) -> None:
+        """Zeigt die Regel mit dieser Nummer (ab 0) in der IDS."""
+        if self.on_rule is not None:
+            self.on_rule(number)
+
+    def eventFilter(self, watched, event) -> bool:                 # noqa: N802
+        if watched is self.tree.viewport() and event.type() == QtCore.QEvent.Type.MouseMove:
+            item = self.tree.itemAt(event.position().toPoint())
+            live = item is not None and (bool(item.data(0, QtCore.Qt.ItemDataRole.UserRole))
+                                         or item.data(0, RULE) is not None)
+            if live:
+                watched.setCursor(QtCore.Qt.CursorShape.PointingHandCursor)
+            else:
+                watched.unsetCursor()
+        return super().eventFilter(watched, event)
 
 
 def save_image_dialog(parent, image: QtGui.QImage, suggested: Path) -> Path | None:

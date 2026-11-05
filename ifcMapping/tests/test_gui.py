@@ -434,6 +434,54 @@ class Panels(unittest.TestCase):
         self.assertTrue(dialog.isVisible(), "choosing an object keeps the report open")
         dialog.close()
 
+    def test_a_rule_of_the_report_shows_its_card_in_the_ids(self) -> None:
+        """Jede Regel im Prüfbericht ist ein Link auf ihre Karte in den Regeln der
+        IDS: Ein Klick öffnet die Regeln, die Karte ist hervorgehoben und steht oben.
+        Gehört ein Ergebnis zu einer anderen IDS, führen die Regeln nirgends hin."""
+        from unittest import mock
+
+        from ifcSimulation.gui.dialogs import RULE, IdsRulesDialog
+        from ifcSimulation.gui.panel import SimulationPanel
+        from ifcSimulation.ids import IdsResult
+        variant = next((v for v in find_variants() if v.id == "schaltposten"), None)
+        if variant is None:
+            self.skipTest("no schaltposten variant on disk")
+        panel = SimulationPanel()
+        self.assertTrue(panel.load_ifc(self.ifc))
+        panel.set_ids(variant.file("simulation", "ids"))
+        panel.run_check()
+        panel.show_report()
+        tree = panel.report_dialog.tree
+        third = tree.topLevelItem(2)
+        self.assertEqual(third.data(0, RULE), 2)
+        self.assertEqual(third.toolTip(0), "Klick zeigt die Regel in der IDS")
+        viewport = tree.viewport()
+        spot = QtCore.QPointF(tree.visualItemRect(third).center())
+        none = QtCore.Qt.MouseButton.NoButton
+        QtWidgets.QApplication.sendEvent(viewport, QtGui.QMouseEvent(
+            QtCore.QEvent.Type.MouseMove, spot, viewport.mapToGlobal(spot), none, none,
+            QtCore.Qt.KeyboardModifier.NoModifier))
+        self.assertEqual(viewport.cursor().shape(), QtCore.Qt.CursorShape.PointingHandCursor)
+        shown: list[IdsRulesDialog] = []
+        with mock.patch.object(IdsRulesDialog, "exec", lambda dialog: shown.append(dialog) or 0):
+            tree.itemClicked.emit(third, 0)
+        rules, = shown
+        self.assertIs(rules.focus, rules.cards[2])
+        self.assertTrue(rules.cards[2].property("active"))
+        self.assertFalse(rules.cards[1].property("active"))
+        rules.setAttribute(QtCore.Qt.WidgetAttribute.WA_DontShowOnScreen)
+        rules.show()
+        for _ in range(3):
+            self.app.processEvents()
+        self.assertGreater(rules.cards[2].y(), 0)
+        self.assertEqual(rules.scroll.verticalScrollBar().value(), rules.cards[2].y(), "the card stands on top")
+        rules.close()
+        panel.report_dialog.close()
+        panel.set_result(IdsResult(title="andere", description=None, entities=0, specs=panel.result.specs[:1]))
+        panel.show_report()
+        self.assertIsNone(panel.report_dialog.tree.topLevelItem(0).data(0, RULE), "another IDS: no link")
+        panel.report_dialog.close()
+
 
 class Pages(unittest.TestCase):
 
