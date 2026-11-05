@@ -1,15 +1,15 @@
 {
   "title": "SBB FDK: Schaltposten Bahnstrom",
   "description": "Prüft, ob die Bauteile eines Schaltpostens dem SBB-Fachdatenkatalog folgen: FDK-Objekttyp-ID, Objekttypname, Bezeichnung, die Entity je Objekttyp, das Property des Streckentrenners, SystemType und FlowDirection an den Ports, dazu die zwei Objekte ausserhalb des Katalogs (Sektorperimeter, Wurzelsystem). Eine Regel je Objekttyp greift bei jeder Entity, die ein Bauteil im Modell haben kann, IFCBUILDINGELEMENTPROXY eingeschlossen, und verlangt dann die Entity des Katalogs; so bleibt ein falsch abgebildetes Bauteil nicht unbemerkt.",
-  "entities": 117,
+  "entities": 120,
   "specs": [
     {
       "name": "Jedes Bauteil trägt eine FDK-Objekttyp-ID",
       "description": "Pset SBB-CFF-FFS.ObjectTypeID ist gesetzt und hat die Form OBJ_FS_<Nummer>. Der Sektorperimeter (IFCSPATIALZONE) und das Wurzelsystem (IFCDISTRIBUTIONSYSTEM) sind keine FDK-Objekte und tragen keine.",
       "instructions": null,
       "status": "pass",
-      "applicable": 61,
-      "passed": 61,
+      "applicable": 62,
+      "passed": 62,
       "failures": [],
       "note": null
     },
@@ -18,8 +18,8 @@
       "description": "Pset SBB-CFF-FFS.ObjectTypeName ist gesetzt.",
       "instructions": null,
       "status": "pass",
-      "applicable": 61,
-      "passed": 61,
+      "applicable": 62,
+      "passed": 62,
       "failures": [],
       "note": null
     },
@@ -28,8 +28,8 @@
       "description": "Pset SBB-CFF-FFS_LO.Bezeichnung ist gesetzt; sie ist der Name, den die Anlage im Feld führt.",
       "instructions": null,
       "status": "pass",
-      "applicable": 65,
-      "passed": 65,
+      "applicable": 66,
+      "passed": 66,
       "failures": [],
       "note": null
     },
@@ -58,8 +58,8 @@
       "description": "Die Speiseleitung vom Unterwerk wird als IFCCABLESEGMENT, CONDUCTORSEGMENT abgebildet, die Bezeichnung folgt dem Muster SPL_[0-9]+. Ihr freier Port ist die Einspeisung der Anlage.",
       "instructions": null,
       "status": "pass",
-      "applicable": 0,
-      "passed": 0,
+      "applicable": 1,
+      "passed": 1,
       "failures": [],
       "note": null
     },
@@ -87,42 +87,20 @@
       "name": "Mast (OBJ_FS_144)",
       "description": "Mast wird als IFCCOLUMN abgebildet, die Bezeichnung folgt dem Muster M_[0-9]+.",
       "instructions": null,
-      "status": "fail",
+      "status": "pass",
       "applicable": 4,
-      "passed": 2,
-      "failures": [
-        {
-          "gid": "2Yw2Z22418NhQ20gWcpJTo",
-          "name": "M_2:2",
-          "reason": "Property „SBB-CFF-FFS_LO“.„Bezeichnung“ ist Bezeichnung = M_2:2, erwartet Pattern M_[0-9]+"
-        },
-        {
-          "gid": "2Yw2Z22418NhQ20gWcpJSR",
-          "name": "M_1:2",
-          "reason": "Property „SBB-CFF-FFS_LO“.„Bezeichnung“ ist Bezeichnung = M_1:2, erwartet Pattern M_[0-9]+"
-        }
-      ],
+      "passed": 4,
+      "failures": [],
       "note": null
     },
     {
       "name": "Fundament (OBJ_FS_2)",
       "description": "Fundament wird als IFCFOOTING, PAD_FOOTING abgebildet, die Bezeichnung folgt dem Muster F_[0-9]+.",
       "instructions": null,
-      "status": "fail",
+      "status": "pass",
       "applicable": 4,
-      "passed": 2,
-      "failures": [
-        {
-          "gid": "2Yw2Z22418NhQ20gWcpJTK",
-          "name": "F_2:2",
-          "reason": "Property „SBB-CFF-FFS_LO“.„Bezeichnung“ ist Bezeichnung = F_2:2, erwartet Pattern F_[0-9]+"
-        },
-        {
-          "gid": "2Yw2Z22418NhQ20gWcpJT8",
-          "name": "F_1:2",
-          "reason": "Property „SBB-CFF-FFS_LO“.„Bezeichnung“ ist Bezeichnung = F_1:2, erwartet Pattern F_[0-9]+"
-        }
-      ],
+      "passed": 4,
+      "failures": [],
       "note": null
     },
     {
@@ -220,8 +198,8 @@
       "description": "IfcDistributionPort.SystemType ist ELECTRICAL oder CONTROL, ohne diese Angabe liesse sich die Steuerleitung nicht vom Leistungsweg trennen. FlowDirection ist SOURCEANDSINK an jedem verbundenen Port, weil bei 15 kV 16,7 Hz Leistung in beide Richtungen fliesst; nur die freien Enden tragen eine Richtung, SOURCE an der Einspeisung, SINK an einem Abgang.",
       "instructions": null,
       "status": "pass",
-      "applicable": 51,
-      "passed": 51,
+      "applicable": 53,
+      "passed": 53,
       "failures": [],
       "note": null
     },
@@ -237,8 +215,8 @@
     }
   ],
   "total": 21,
-  "passed": 19,
-  "failed": 2,
+  "passed": 21,
+  "failed": 0,
   "untested": 0,
   "scope": {}
 }

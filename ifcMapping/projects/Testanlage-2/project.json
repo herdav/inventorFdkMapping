@@ -2,41 +2,41 @@
   "name": "Testanlage-2",
   "variant": "schaltposten",
   "created": "2026-09-09T17:46:57",
-  "modified": "2026-10-28T12:21:19",
-  "current_step": "simulation",
+  "modified": "2026-11-05T11:53:16",
+  "current_step": "schema",
   "inputs": {
-    "dxf": "input/Schaltplan-2.dxf",
-    "ifc": "input/Schaltposten-2_IFC4X3_ADD2.ifc"
+    "dxf": "input/Schaltplan_Testanlage-2.dxf",
+    "ifc": "input/Schaltposten_Testanlage-2_IFC4X3_ADD2.ifc"
   },
   "ids": null,
   "steps": {
     "schema": {
       "status": "done",
-      "at": "2026-09-13T11:03:28",
+      "at": "2026-11-05T11:53:06",
       "summary": "8 Schalter, 4 Sektoren, plant.yaml erzeugt",
       "fingerprint": {
         "dxf": "f656b5af176ffb43",
-        "edits": "db312c8e5643e79d",
+        "edits": "072dad871354458b",
         "variant": "5a0895a1d08eb2e0"
       }
     },
     "mapping": {
       "status": "done",
-      "at": "2026-10-28T12:21:15",
-      "summary": "53 Produkte, Ohne Befund durchgelaufen",
+      "at": "2026-11-05T11:53:11",
+      "summary": "54 Produkte, Ohne Befund durchgelaufen",
       "fingerprint": {
-        "plant": "bcd11d4472f89f5e",
-        "ifc": "09db87e069ea5b0c",
+        "plant": "58b95acc03948df5",
+        "ifc": "347768ebc483ac89",
         "variant": "5a0895a1d08eb2e0",
         "table": "acd3e6510989967d"
       }
     },
     "simulation": {
       "status": "done",
-      "at": "2026-10-28T12:21:19",
-      "summary": "6 Sektoren, IDS 19 von 21 erfüllt, 2 verletzt",
+      "at": "2026-11-05T11:53:16",
+      "summary": "6 Sektoren, IDS 21 von 21 erfüllt",
       "fingerprint": {
-        "enriched": "0ffaaf5e6fc48bcf",
+        "enriched": "509b974d280d6419",
         "variant": "5a0895a1d08eb2e0",
         "ids": "801f39b757774c3d"
       }

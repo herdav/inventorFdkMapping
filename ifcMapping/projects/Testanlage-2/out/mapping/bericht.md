@@ -1,31 +1,27 @@
 # FDK-Mappingbericht
 
-Quelle: `Schaltposten-2_IFC4X3_ADD2.ifc`
+Quelle: `Schaltposten_Testanlage-2_IFC4X3_ADD2.ifc`
 
 ## Durchgeführt
 
-- 50 Bauteile umklassiert und mit FDK-Psets versehen
-- 50 nicht mehr zutreffende Pset_BuildingElementProxyCommon entfernt
-- 18 Typentitäten auf die FDK-Typklassen umklassiert
+- 51 Bauteile umklassiert und mit FDK-Psets versehen
+- 51 nicht mehr zutreffende Pset_BuildingElementProxyCommon entfernt
+- 19 Typentitäten auf die FDK-Typklassen umklassiert
 - 4 Sektorperimeter aus der Bauteilenthaltung gelöst
-- 51 Ports an 25 Bauteilen, 26 Portverbindungen, davon 16 Ports im Steuernetz; 1 Einspeisung(en) als SOURCE, alles Verbundene SOURCEANDSINK
+- 53 Ports an 26 Bauteilen, 27 Portverbindungen, davon 16 Ports im Steuernetz; 1 Einspeisung(en) als SOURCE, alles Verbundene SOURCEANDSINK
 - 6 Sektoren als IfcSystem angelegt, davon 2 mit Sammelschienenfunktion, 4 Perimeterzonen versorgt
 - 8 Schalterantriebssysteme als IfcSystem angelegt, 8 wirken auf ihren Schalter (IfcRelFlowControlElements)
-- Wurzelsystem 'Bahnstrom 15 kV 16,7 Hz' (IfcDistributionSystem ELECTRICAL) über 6 Sektoren, direkte Mitglieder oberhalb der Sektoren: S_1; mit 4 Perimeterzonen im Projekt deklariert
+- Wurzelsystem 'Bahnstrom 15 kV 16,7 Hz' (IfcDistributionSystem ELECTRICAL) über 6 Sektoren, direkte Mitglieder oberhalb der Sektoren: SPL_1, S_1; mit 4 Perimeterzonen im Projekt deklariert
 - IfcElementAssembly TRACTION_SWITCHING_ASSEMBLY mit 38 Teilen, 38 Teile aus der direkten Geschossenthaltung genommen
 - B1, B2 und B3 bestanden: jeder Sektor gespeist, jedes Schaltgerät zweipolig, keine Inseln
 
 ## Hinweise
 
 - 'FD_Gruen:1' ist ein weiteres Vorkommnis von FD_Gruen (Zähler aus Inventor); es zählt als Teil von FD_Gruen. Sauberer wäre FD_Gruen_1
-- 'F_2:2' ist ein weiteres Vorkommnis von F_2 (Zähler aus Inventor); es zählt als Teil von F_2. Sauberer wäre F_2_2
 - 'FD_Gruen:2' ist ein weiteres Vorkommnis von FD_Gruen (Zähler aus Inventor); es zählt als Teil von FD_Gruen. Sauberer wäre FD_Gruen_2
-- 'F_1:2' ist ein weiteres Vorkommnis von F_1 (Zähler aus Inventor); es zählt als Teil von F_1. Sauberer wäre F_1_2
-- 'M_2:2' ist ein weiteres Vorkommnis von M_2 (Zähler aus Inventor); es zählt als Teil von M_2. Sauberer wäre M_2_2
 - 'FD_Cyan:2' ist ein weiteres Vorkommnis von FD_Cyan (Zähler aus Inventor); es zählt als Teil von FD_Cyan. Sauberer wäre FD_Cyan_2
 - 'FD_Blau:1' ist ein weiteres Vorkommnis von FD_Blau (Zähler aus Inventor); es zählt als Teil von FD_Blau. Sauberer wäre FD_Blau_1
 - 'FD_Magenta:1' ist ein weiteres Vorkommnis von FD_Magenta (Zähler aus Inventor); es zählt als Teil von FD_Magenta. Sauberer wäre FD_Magenta_1
-- 'M_1:2' ist ein weiteres Vorkommnis von M_1 (Zähler aus Inventor); es zählt als Teil von M_1. Sauberer wäre M_1_2
 - 'FD_Cyan:1' ist ein weiteres Vorkommnis von FD_Cyan (Zähler aus Inventor); es zählt als Teil von FD_Cyan. Sauberer wäre FD_Cyan_1
 - 2 Streckentrenner als IfcSwitchingDevice mit OBJ_FS_27_LO."Trennmesser eingebaut" = FALSE: ohne Trennmesser, keine Stellung, leitet nie
 - Typ 'Fahrdraht-2' als 'Fahrdraht' gelesen: das Zählsuffix stammt von einer Kopie in Inventor
@@ -35,6 +31,7 @@ Quelle: `Schaltposten-2_IFC4X3_ADD2.ifc`
 - Typ 'Fahrleitungssektor-2' als 'Fahrleitungssektor' gelesen: das Zählsuffix stammt von einer Kopie in Inventor
 - Typ 'Fahrleitungssektor-3' als 'Fahrleitungssektor' gelesen: das Zählsuffix stammt von einer Kopie in Inventor
 - Typ 'Fahrleitungssektor-4' als 'Fahrleitungssektor' gelesen: das Zählsuffix stammt von einer Kopie in Inventor
+- Typ 'Speiseleitung-1' als 'Speiseleitung' gelesen: das Zählsuffix stammt von einer Kopie in Inventor
 - Typ 'Fahrleitungssektor' ist kein FDK-Objekt: IfcSpatialZone USERDEFINED mit ObjectType 'Sektorperimeter', ohne ObjectTypeID
 - Typ 'Fahrleitungssektor-2' ist kein FDK-Objekt: IfcSpatialZone USERDEFINED mit ObjectType 'Sektorperimeter', ohne ObjectTypeID
 - Typ 'Fahrleitungssektor-3' ist kein FDK-Objekt: IfcSpatialZone USERDEFINED mit ObjectType 'Sektorperimeter', ohne ObjectTypeID

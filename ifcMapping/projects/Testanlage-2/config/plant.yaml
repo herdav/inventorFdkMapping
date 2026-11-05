@@ -1,5 +1,5 @@
 # ─────────────────────────────────────────────────────────────────────────────
-# plant.yaml — abgeleitet aus Schaltplan-2.dxf durch dxfSchema, 2026-09-13 11:03
+# plant.yaml — abgeleitet aus Schaltplan_Testanlage-2.dxf durch dxfSchema, 2026-11-05 11:53
 #
 # Jede Zeile nennt ihre Herkunft:  org  steht so in der Zeichnung,
 #                                  edit wurde in der Oberflaeche von Hand gesetzt.
@@ -10,14 +10,16 @@
 plant:
   name:      "SP 2"                       # org: Text auf Layer "Schaltposten"
   chainage:  "km 00.000"                  # org: Text 'km …' auf dem Schaltposten-Layer
-  source:    "Schaltplan-2.dxf"
+  source:    "Schaltplan_Testanlage-2.dxf"
 
 # ── Einspeisung: Wurzel der Erreichbarkeit ──
 feeds:
-  - S_1.in         # edit: der Leiter oberhalb liegt auf keinem Sektorlayer und verlaesst das Blatt: eine Speisung, als Zugang angenommen; ein Abgang muss gesetzt werden
+  - SPL_1.in       # edit: kein Text SPL_… am Leiter oberhalb: die Speiseleitung ist kein eigenes Bauteil, das Feld selbst ist die Einspeisung
 
 # ── Portverbindungen: erster Port speist, zweiter wird gespeist ──
 connections:
+  # Speiseleitung auf das Speisefeld
+  - [SPL_1.out, S_1.in]            # edit: der Leiter oberhalb liegt auf keinem Sektorlayer und verlaesst das Blatt: eine Speisung, als Zugang angenommen; ein Abgang muss gesetzt werden
   # Speisefeld auf die Sammelschiene
   - [S_1.out, SS_1.in]             # edit
   # Sammelschiene auf die Abgangsfelder

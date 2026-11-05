@@ -1,18 +1,18 @@
 # Prüfbericht SBB FDK: Schaltposten Bahnstrom
 
-Geprüft an: `Schaltposten SP 2`, 117 Objekte
+Geprüft an: `Schaltposten SP 2`, 120 Objekte
 
-19 von 21 Regeln erfüllt, 2 verletzt
+21 von 21 Regeln erfüllt
 
-## Jedes Bauteil trägt eine FDK-Objekttyp-ID: erfüllt (61 von 61)
+## Jedes Bauteil trägt eine FDK-Objekttyp-ID: erfüllt (62 von 62)
 
 Pset SBB-CFF-FFS.ObjectTypeID ist gesetzt und hat die Form OBJ_FS_<Nummer>. Der Sektorperimeter (IFCSPATIALZONE) und das Wurzelsystem (IFCDISTRIBUTIONSYSTEM) sind keine FDK-Objekte und tragen keine.
 
-## Jedes Bauteil trägt einen FDK-Objekttypnamen: erfüllt (61 von 61)
+## Jedes Bauteil trägt einen FDK-Objekttypnamen: erfüllt (62 von 62)
 
 Pset SBB-CFF-FFS.ObjectTypeName ist gesetzt.
 
-## Jedes Bauteil trägt eine Bezeichnung: erfüllt (65 von 65)
+## Jedes Bauteil trägt eine Bezeichnung: erfüllt (66 von 66)
 
 Pset SBB-CFF-FFS_LO.Bezeichnung ist gesetzt; sie ist der Name, den die Anlage im Feld führt.
 
@@ -24,7 +24,7 @@ Leistungsschalter wird als IFCSWITCHINGDEVICE, SWITCHDISCONNECTOR abgebildet, di
 
 Streckentrenner wird nach Katalog als IFCSWITCHINGDEVICE, SWITCHDISCONNECTOR abgebildet und trägt in OBJ_FS_27_LO das Property "Trennmesser eingebaut" (IFCBOOLEAN); ohne Trennmesser hat er keine Stellung und leitet nie. Die Bezeichnung folgt dem Muster ST_<Schlüssel a>-<Schlüssel b> der beiden Sektoren.
 
-## Speiseleitung (OBJ_FS_68): erfüllt (0 von 0)
+## Speiseleitung (OBJ_FS_68): erfüllt (1 von 1)
 
 Die Speiseleitung vom Unterwerk wird als IFCCABLESEGMENT, CONDUCTORSEGMENT abgebildet, die Bezeichnung folgt dem Muster SPL_[0-9]+. Ihr freier Port ist die Einspeisung der Anlage.
 
@@ -36,19 +36,13 @@ Motorantrieb wird als IFCACTUATOR, ELECTRICACTUATOR abgebildet, die Bezeichnung 
 
 Gestänge wird als IFCMECHANICALFASTENER abgebildet, die Bezeichnung folgt dem Muster G_[0-9]+.
 
-## Mast (OBJ_FS_144): verletzt (2 von 4)
+## Mast (OBJ_FS_144): erfüllt (4 von 4)
 
 Mast wird als IFCCOLUMN abgebildet, die Bezeichnung folgt dem Muster M_[0-9]+.
 
-- **M_2:2**: Property „SBB-CFF-FFS_LO“.„Bezeichnung“ ist Bezeichnung = M_2:2, erwartet Pattern M_[0-9]+
-- **M_1:2**: Property „SBB-CFF-FFS_LO“.„Bezeichnung“ ist Bezeichnung = M_1:2, erwartet Pattern M_[0-9]+
-
-## Fundament (OBJ_FS_2): verletzt (2 von 4)
+## Fundament (OBJ_FS_2): erfüllt (4 von 4)
 
 Fundament wird als IFCFOOTING, PAD_FOOTING abgebildet, die Bezeichnung folgt dem Muster F_[0-9]+.
-
-- **F_2:2**: Property „SBB-CFF-FFS_LO“.„Bezeichnung“ ist Bezeichnung = F_2:2, erwartet Pattern F_[0-9]+
-- **F_1:2**: Property „SBB-CFF-FFS_LO“.„Bezeichnung“ ist Bezeichnung = F_1:2, erwartet Pattern F_[0-9]+
 
 ## Apparatekonsole (OBJ_FS_47): erfüllt (2 von 2)
 
@@ -86,7 +80,7 @@ Schaltposten wird als IFCELEMENTASSEMBLY, TRACTION_SWITCHING_ASSEMBLY abgebildet
 
 Pset OBJ_FS_86_SPEZ."Darstellungsfarbe Sektor" ist ein Hexwert wie #2E7A4F.
 
-## Jeder Port nennt sein Netz und seine Flussrichtung: erfüllt (51 von 51)
+## Jeder Port nennt sein Netz und seine Flussrichtung: erfüllt (53 von 53)
 
 IfcDistributionPort.SystemType ist ELECTRICAL oder CONTROL, ohne diese Angabe liesse sich die Steuerleitung nicht vom Leistungsweg trennen. FlowDirection ist SOURCEANDSINK an jedem verbundenen Port, weil bei 15 kV 16,7 Hz Leistung in beide Richtungen fliesst; nur die freien Enden tragen eine Richtung, SOURCE an der Einspeisung, SINK an einem Abgang.
 

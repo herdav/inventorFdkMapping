@@ -1,4 +1,4 @@
-# Auswertung Schaltplan-2.dxf
+# Auswertung Schaltplan_Testanlage-2.dxf
 
 Erzeugt von `dxfSchema`. Jede Zeile nennt ihre Herkunft: *Zeichnung* steht so im DXF, *vermutet* musste das Skript annehmen, *manuell* wurde in der Oberflaeche gesetzt, *offen* fehlt noch.
 
@@ -6,7 +6,7 @@ Erzeugt von `dxfSchema`. Jede Zeile nennt ihre Herkunft: *Zeichnung* steht so im
 - Name: SP 2 (Zeichnung)
 - Kilometrierung: km 00.000 (Zeichnung)
 - Sammelschienen: SS_1, SS_2
-- Speiseleitung: kein eigenes Bauteil, das Speisefeld ist die Einspeisung
+- Speiseleitung: `SPL_1`
 - Sektor SS_1 (Sammelschienenfunktion): SS_1, S_2, S_3, S_4, geschaltet an S_1.out
 - Sektor SS_2 (Sammelschienenfunktion): SS_2, S_5, S_6, S_7, S_8, geschaltet an S_6.in, S_7.in
 
@@ -35,7 +35,7 @@ Erzeugt von `dxfSchema`. Jede Zeile nennt ihre Herkunft: *Zeichnung* steht so im
 
 ## Modellabgleich
 
-Bezeichnungen gegen `Schaltposten-2_IFC4X3_ADD2.ifc` (50 Bauteile): alle vorhanden.
+Bezeichnungen gegen `Schaltposten_Testanlage-2_IFC4X3_ADD2.ifc` (51 Bauteile): alle vorhanden.
 
 ## Offene Verknuepfungen
 
@@ -46,7 +46,7 @@ Keine. Jeder Schalter, jeder Trenner und jeder Sektor ist verknuepft.
 1. 2 Sammelschienen (Gerueste) erkannt, von links: `SS_1` mit S_1, S_2, S_3, S_4; `SS_2` mit S_5, S_6, S_7, S_8. Die Nummer folgt der Reihenfolge von links; im Modell muessen die Bezeichnungen so heissen.
 2. **S_1**: von Hand gesetzt, Speisung, Zugang (Zeichnung: Speisung, Zugang, vermutet).
 3. **S_8**: von Hand gesetzt, Speisung, Abgang (Zeichnung: Speisung, Zugang, vermutet).
-4. **S_1**: kein Text SPL_… am Leiter oberhalb: die Speiseleitung ist kein eigenes Bauteil, das Feld selbst ist die Einspeisung. Mit einem Text `SPL_1` am Leiter wird sie ein Bauteil.
+4. **S_1** wird von der Speiseleitung `SPL_1` gespeist (kein Text SPL_… am Leiter oberhalb: die Speiseleitung ist kein eigenes Bauteil, das Feld selbst ist die Einspeisung). Die Einspeisung ist `SPL_1.in`, die Leitung muss im Modell so heissen.
 5. **Sektor SS_1** (Sammelschienenfunktion): `SS_1` und S_2, S_3, S_4, geschaltet an S_1.out.
 6. **Sektor SS_2** (Sammelschienenfunktion): `SS_2` und S_5, S_6, S_7, S_8, geschaltet an S_6.in, S_7.in.
 7. **S_1** sitzt 0.0179 Zeichnungseinheiten neben der Sammelschiene SS_1 (Anschluss y=18.28048, Schiene y=18.26262). Die Toleranz von 0.05 faengt es ab, sauber angeschlossen ist es nicht.
