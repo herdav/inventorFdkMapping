@@ -531,13 +531,13 @@ class Pages(unittest.TestCase):
     def test_a_project_can_be_deleted_from_the_start_page(self) -> None:
         """Vergessen gilt nur für Projekte von anderswo (projects/ wird jedes Mal
         durchsucht); Löschen entfernt den Ordner nach einer Rückfrage und nimmt ihn
-        von der Liste."""
+        von der Liste, ein Projekt daneben bleibt."""
         from unittest import mock
         from app.project import PROJECTS_DIR
         from app.window import MainWindow
         from app.workspace import Workspace
         self.assertTrue(Workspace.is_scanned(PROJECTS_DIR / "irgendwas"))
-        folder = Path(tempfile.mkdtemp()) / "Wegwerf"
+        folder = Path(self.tmp.name) / "Wegwerf"
         Project.create(folder, "Wegwerf", "schaltposten")
         self.assertFalse(Workspace.is_scanned(folder))
         stub = StubWorkspace([folder])
@@ -551,6 +551,7 @@ class Pages(unittest.TestCase):
         with mock.patch.object(QtWidgets.QMessageBox, "warning", return_value=yes):
             self.assertTrue(window.delete_project(folder))
         self.assertFalse(folder.exists())
+        self.assertTrue(self.project.folder.exists(), "only the chosen folder is gone")
         self.assertEqual(stub.folders, [])
         self.assertEqual(window.start.list.count(), 0)
 
