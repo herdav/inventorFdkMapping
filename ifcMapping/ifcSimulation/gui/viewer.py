@@ -32,6 +32,7 @@ common.theme, so folgt die Ansicht einem Wechsel des Themes.
 from __future__ import annotations
 
 import math
+import time
 
 import numpy as np
 from PySide6 import QtCore, QtGui, QtWidgets
@@ -43,7 +44,7 @@ from PySide6.QtOpenGLWidgets import QOpenGLWidget
 
 from common.theme import COLOURS
 from ifcSimulation.gui import camera
-from ifcSimulation.gui.navigation import TOGGLE_TIPS, Navigation
+from ifcSimulation.gui.navigation import TOGGLE_TIPS, Navigation, TriadGlide
 from ifcSimulation.gui.viewcube import Region, view_of
 from ifcSimulation.model import Mesh
 
@@ -155,6 +156,8 @@ class Viewer3D(QOpenGLWidget):
         self._clicked: tuple | None = None          # wem der letzte Klick auf die Navigation galt
         self._dragged = False                       # das Ziehen auf dem Würfel ist kein Klick mehr
         self._lit: tuple | None = None              # das Stück Navigation unter dem Mauszeiger
+        self._triad: dict = {}                      # wo die Namen am Achsenkreuz zuletzt standen
+        self._glide = TriadGlide()                  # und wie sie gezeigt werden, wenn sie gleiten
 
         # Ein Klick auf den Würfel dreht die Ansicht in TURN_MS dorthin, sanft an
         # und sanft aus
@@ -298,7 +301,7 @@ class Viewer3D(QOpenGLWidget):
     def navigation(self) -> Navigation:
         """Würfel, Umschalter und Achsenkreuz, wie sie gerade liegen: wo, und was
         ein Klick an einer Stelle trifft."""
-        return Navigation(self.width(), self.height(), self.yaw, self.pitch, self.ortho)
+        return Navigation(self.width(), self.height(), self.yaw, self.pitch, self.ortho, self._triad)
 
     def snapshot(self) -> QtGui.QImage:
         """Die Ansicht, wie sie gerade gezeichnet ist, als Bild, ohne Würfel,
@@ -588,9 +591,13 @@ class Viewer3D(QOpenGLWidget):
         painter.setRenderHints(QtGui.QPainter.RenderHint.Antialiasing
                                | QtGui.QPainter.RenderHint.TextAntialiasing)
         try:
-            self.navigation().paint(painter, self.font(), self._lit)
+            navigation, flips = self.navigation(), set()
+            gliding = self._glide.update(navigation.triad_offsets(flips), flips, time.monotonic())
+            navigation.paint(painter, self.font(), self._lit, self._glide.shown)
         finally:
             painter.end()
+        if gliding:
+            QtCore.QTimer.singleShot(15, self.update)    # das nächste Bild, bis die Namen stehen
 
     # ── Auswahl per Klick ─────────────────────────────────────────────────────
 

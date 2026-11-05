@@ -27,17 +27,21 @@ LABEL = QtCore.QRectF(0.0, 0.0, 100.0, 100.0)      # eine Fläche des Würfels i
 AXES = (("x", (1, 0, 0), "#d0584f"),               # mittlere Töne, auf dunklem wie auf hellem Grund lesbar
         ("y", (0, 1, 0), "#3f9a4a"),
         ("z", (0, 0, 1), "#3d7fd6"))
+PAIRS = (("x", "y"), ("x", "z"), ("y", "z"))
 TOGGLE_TIPS = {False: "Perspektivische Projektion; ein Klick oder die Taste P schaltet auf orthogonal um.",
                True: "Orthogonale Projektion; ein Klick oder die Taste P schaltet auf perspektivisch um."}
 
-# Die Namen am Achsenkreuz, in Pixeln; triad_labels erklärt sie
+# Das Achsenkreuz, in Pixeln; triad_labels erklärt die Namen
 AXIS = TRIAD_BOX * 0.34              # die Länge einer Achse quer zum Blick
+HEAD = (6.0, 3.0)                    # Länge und halbe Breite der Pfeilspitze
 GAP = 9.0                            # von der Spitze einer Achse bis zur Mitte ihres Namens
-DODGE = 17.0                         # so weit von der Mitte steht der Name einer Achse längs zum Blick
-SHORT = (0.06, 0.33)                 # zwischen diesen Längen (Anteil von AXIS) gleitet er an die Spitze
-TOGETHER = (8.0, 30.0)               # zwei Achsen in einem kleineren Winkel (Grad) liegen beisammen ...
-APART = 7.0                          # ... und ihre Namen rücken je so weit quer zur Seite
-SWAP = (1.0, 9.0)                    # so weit zur dritten Achse hin (von, bis) tauschen sie die Seiten
+NEAR = 13.0                          # so nah an der Mitte steht ein Name höchstens
+APART = 12.0                         # so weit stehen zwei Namen mindestens auseinander
+HOLD = 1e-6                          # kürzer gilt eine Achse oder ein Abstand als ohne Richtung
+TURN = (25.0, 90.0, 10.0)            # ein Name gleitet, dreht seine Richtung von einem Bild zum
+                                     # nächsten weiter als 25° (Achse kürzer als 10 px) oder 90°
+TAU = 0.06                           # s: so schnell gleitet er (siehe TriadGlide) ...
+SETTLE = 0.25                        # ... bis er so nah an seinem Platz ist
 
 
 def _polygon(points) -> QtGui.QPolygonF:
@@ -57,75 +61,137 @@ def _label(text: str, font: QtGui.QFont) -> QtGui.QPainterPath:
     return path
 
 
-def _smooth(low: float, high: float, value: float) -> float:
-    """0 bis low, 1 ab high, dazwischen ein weicher Übergang ohne Knick."""
-    t = min(1.0, max(0.0, (value - low) / (high - low)))
-    return t * t * (3.0 - 2.0 * t)
+def _unit(x: float, y: float) -> tuple[float, float] | None:
+    """Die Richtung von (x, y), oder None, wenn es keine hat."""
+    n = math.hypot(x, y)
+    return (x / n, y / n) if n > HOLD else None
 
 
-def triad_labels(right, up, back) -> dict[str, tuple[float, float]]:
+def _turned(before: tuple[float, float] | None, now: tuple[float, float], degrees: float) -> bool:
+    """Ob eine Richtung seit before um mehr als degrees gedreht hat."""
+    return before is not None and before[0] * now[0] + before[1] * now[1] < math.cos(math.radians(degrees))
+
+
+def triad_labels(right, up, back, memory: dict | None = None,
+                 flips: set | None = None) -> dict[str, tuple[float, float]]:
     """Wo die Namen x, y und z am Achsenkreuz stehen, als Versatz (x nach rechts, y
-    nach unten) von seiner Mitte, für die Basis right, up, back der Kamera.  Jeder
-    Platz hängt stetig vom Blick ab, so springt kein Name, wenn die Ansicht dreht.
+    nach unten) von seiner Mitte, für die Basis right, up, back der Kamera.
 
-    Ein Name steht GAP hinter der Spitze seiner Achse.  Zeigt die Achse fast zum Auge
-    oder von ihm weg, ist ihre Richtung auf dem Bildschirm unbestimmt; dann steht der
-    Name DODGE von der Mitte gegenüber den beiden anderen Achsen, in den Ansichten
-    Vorne, Rechts, Oben usw. also frei, und gleitet an die Spitze, während die Achse
-    von SHORT[0] auf SHORT[1] wächst.  Zeigt die kurze Achse in den Winkel zwischen
-    den beiden anderen, gleitet ihr Name dabei einmal nahe der Mitte über eine von
-    ihnen: Stetig kommt er nicht anders aus dem Winkel auf die freie Seite.
+    Ein Name steht GAP hinter der Spitze seiner Achse, in ihrer Richtung, und geht
+    mit ihr.  Zeigt die Achse fast zum Auge oder von ihm weg, bleibt er NEAR von
+    der Mitte.  Zeigt sie genau dorthin, hat sie keine Richtung: Dann bleibt der
+    Name, wo er zuletzt stand, auf der Seite, von der die Ansicht kam.  memory hält
+    das fest; Viewer3D gibt bei jedem Bild dasselbe dict mit.  Ohne Vorgeschichte
+    steht er gegenüber den beiden anderen Achsen, frei.
 
-    Zeigen zwei Achsen auf dem Bildschirm in dieselbe Richtung, weist die eine zum
-    Auge, die andere von ihm weg.  Ihre Namen rücken quer auseinander: der Name der
-    vorderen Achse von der dritten weg, der der hinteren zu ihr hin.  Liegt der
-    vordere Name um SWAP zur dritten Achse hin, tauschen die beiden die Seiten.
-    Einmal müssen sie sich dabei kreuzen, stetig geht es nicht anders; das geschieht
-    knapp neben den sechs Ansichten, in denen zwei Achsen genau übereinander liegen
-    (etwa Rechts-Vorne oder Vorne-Oben), nicht in ihnen.
-    """
+    Kommen sich zwei Namen näher als APART, etwa wenn zwei Achsen auf dem
+    Bildschirm übereinander liegen (Rechts-Vorne: x und y), rücken sie längs ihrer
+    Verbindung auseinander, je zur Hälfte.  Stehen sie genau aufeinander, gilt auch
+    hier die letzte Richtung, ohne Vorgeschichte quer zu ihren Achsen.
+
+    Dreht die Ansicht durch die Richtung einer Achse hindurch, wechselt ihr Name
+    die Seite der Mitte; ebenso zwei Namen, die nah aneinander vorbeigehen.  Das
+    geht nicht stetig; flips nimmt die Namen auf, deren Richtung seit dem letzten
+    Bild weiter drehte als TURN, und TriadGlide lässt sie hinübergleiten."""
+    memory = {} if memory is None else memory
+    flips = set() if flips is None else flips
     ends = [(float(right[i]), -float(up[i])) for i in range(3)]
-    depth = [float(back[i]) for i in range(3)]         # > 0: die Achse zeigt zum Auge
-    lengths = [math.hypot(x, y) for x, y in ends]
-    unit = [(x / n, y / n) if n > 1e-12 else (0.0, 0.0) for (x, y), n in zip(ends, lengths)]
-    sure = [_smooth(*SHORT, n) for n in lengths]       # 0: Richtung unbestimmt, 1: Name an der Spitze
-    spots = []
-    for i in range(3):
-        j, k = (a for a in range(3) if a != i)
-        fx, fy = -(ends[j][0] + ends[k][0]), -(ends[j][1] + ends[k][1])    # weg von den beiden anderen
-        far = max(math.hypot(fx, fy), 1e-9)
-        reach = lengths[i] * AXIS + GAP
-        spots.append([sure[i] * reach * unit[i][0] + (1 - sure[i]) * DODGE * fx / far,
-                      sure[i] * reach * unit[i][1] + (1 - sure[i]) * DODGE * fy / far])
-    placed = [list(spot) for spot in spots]
-    near, wide = math.cos(math.radians(TOGETHER[0])), math.cos(math.radians(TOGETHER[1]))
-    for i, j in ((0, 1), (0, 2), (1, 2)):
-        together = sure[i] * sure[j] * _smooth(wide, near, unit[i][0] * unit[j][0] + unit[i][1] * unit[j][1])
-        if together <= 0.0:
-            continue
-        third = 3 - i - j
-        front, rear = (i, j) if depth[i] > depth[j] else (j, i)
-        mx, my = unit[i][0] + unit[j][0], unit[i][1] + unit[j][1]
-        norm = math.hypot(mx, my)
-        nx, ny = -my / norm, mx / norm                  # quer zu beiden, weg von der dritten Achse
-        if nx * ends[third][0] + ny * ends[third][1] > 0:
-            nx, ny = -nx, -ny
-        towards = (spots[rear][0] - spots[front][0]) * nx + (spots[rear][1] - spots[front][1]) * ny
-        shift = APART * together * (1.0 - 2.0 * _smooth(*SWAP, towards))
-        placed[front][0] += shift * nx
-        placed[front][1] += shift * ny
-        placed[rear][0] -= shift * nx
-        placed[rear][1] -= shift * ny
-    return {name: (x, y) for (name, _, _), (x, y) in zip(AXES, placed)}
+    spots = {}
+    for i, (name, _, _) in enumerate(AXES):
+        unit = _unit(*ends[i])
+        if unit is not None:
+            short = math.hypot(*ends[i]) * AXIS < TURN[2]
+            if _turned(memory.get(name), unit, TURN[0] if short else TURN[1]):
+                flips.add(name)
+            memory[name] = unit
+        elif name in memory:
+            unit = memory[name]
+        else:
+            j, k = (a for a in range(3) if a != i)
+            unit = _unit(-(ends[j][0] + ends[k][0]), -(ends[j][1] + ends[k][1])) or (-1.0, 0.0)
+            memory[name] = unit
+        reach = max(math.hypot(*ends[i]) * AXIS + GAP, NEAR)
+        spots[name] = [unit[0] * reach, unit[1] * reach]
+    for a, b in PAIRS:
+        key = a + b
+        apart = _unit(spots[b][0] - spots[a][0], spots[b][1] - spots[a][1])
+        if apart is not None:
+            if _turned(memory.get(key), apart, TURN[1]) and math.dist(spots[a], spots[b]) < APART:
+                flips.update((a, b))
+            memory[key] = apart
+        elif key in memory:
+            apart = memory[key]
+        else:
+            along = _unit(spots[a][0], spots[a][1]) or (1.0, 0.0)
+            apart = (-along[1], along[0])
+            memory[key] = apart
+        distance = (spots[b][0] - spots[a][0]) * apart[0] + (spots[b][1] - spots[a][1]) * apart[1]
+        if distance < APART:
+            push = (APART - distance) / 2
+            spots[a] = [spots[a][0] - push * apart[0], spots[a][1] - push * apart[1]]
+            spots[b] = [spots[b][0] + push * apart[0], spots[b][1] + push * apart[1]]
+    return {name: (spots[name][0], spots[name][1]) for name, _, _ in AXES}
+
+
+def arrow(end: QtCore.QPointF) -> tuple[QtCore.QPointF, QtGui.QPolygonF] | None:
+    """Für eine Achse von der Mitte (0, 0) bis end: wo ihr Strich endet und ihre
+    Pfeilspitze, ein Dreieck mit der Spitze in end.  Auf einer kurzen Achse wird
+    die Spitze kleiner, nie länger als die halbe Achse; ohne Länge gibt es keine."""
+    length = math.hypot(end.x(), end.y())
+    if length <= HOLD:
+        return None
+    ux, uy = end.x() / length, end.y() / length
+    scale = min(1.0, length / (2 * HEAD[0]))
+    long, half = HEAD[0] * scale, HEAD[1] * scale
+    base = QtCore.QPointF(end.x() - ux * long, end.y() - uy * long)
+    side = QtCore.QPointF(-uy * half, ux * half)
+    return base, QtGui.QPolygonF([end, base + side, base - side])
+
+
+class TriadGlide:
+    """Die Namen am Achsenkreuz, wie Viewer3D sie zeigt (shown, Versatz von der Mitte
+    als (x, y)).  Sie stehen, wo triad_labels sie hinsetzt; nur ein Name aus flips
+    gleitet von dort, wo er gerade steht, an seinen Platz: In jeder Zeitspanne
+    TAU schrumpft der Rest auf gut einen Drittel, auch wenn der Platz dabei
+    weiterwandert oder der Name noch einmal die Seite wechselt; näher als SETTLE
+    steht er.  Die Zeit kommt von aussen, so lässt sich die Rechnung ohne Uhr
+    prüfen."""
+
+    def __init__(self) -> None:
+        self.shown: dict[str, tuple[float, float]] = {}
+        self._gliding: set[str] = set()
+        self._last: float | None = None
+
+    def update(self, places: dict[str, tuple[float, float]], flips: set, now: float) -> bool:
+        """Rückt shown für die Zeit now (Sekunden) nach; True heisst, ein Name gleitet
+        noch, und es braucht ein weiteres Bild."""
+        step = 0.0 if self._last is None else max(0.0, now - self._last)
+        self._last = now
+        share = 1.0 - math.exp(-step / TAU)
+        for name, place in places.items():
+            if name in flips and name in self.shown:
+                self._gliding.add(name)
+            if name not in self._gliding:
+                self.shown[name] = place
+                continue
+            x, y = self.shown[name]
+            x, y = x + (place[0] - x) * share, y + (place[1] - y) * share
+            if math.hypot(place[0] - x, place[1] - y) < SETTLE:
+                self._gliding.discard(name)
+                x, y = place
+            self.shown[name] = (x, y)
+        return bool(self._gliding)
 
 
 class Navigation:
     """Würfel, Umschalter und Achsenkreuz für eine Ansicht von width x height
-    logischen Pixeln und eine Kamerastellung; ortho sagt, welche Projektion gilt."""
+    logischen Pixeln und eine Kamerastellung; ortho sagt, welche Projektion gilt.
+    memory ist das Gedächtnis der Namen am Achsenkreuz (siehe triad_labels)."""
 
     def __init__(self, width: float, height: float, yaw: float, pitch: float,
-                 ortho: bool = False) -> None:
+                 ortho: bool = False, memory: dict | None = None) -> None:
         self.ortho = bool(ortho)
+        self.memory = {} if memory is None else memory
         self.cube = CubeView(yaw, pitch, (width - MARGIN - CUBE_BOX / 2, MARGIN + CUBE_BOX / 2),
                              fitting_scale(CUBE_BOX, not self.ortho), perspective=not self.ortho)
         self.toggle = QtCore.QRectF(width - MARGIN - CUBE_BOX / 2 - 26, MARGIN + CUBE_BOX + 4, 52, 22)
@@ -143,12 +209,15 @@ class Navigation:
             return "triad", None
         return None
 
-    def paint(self, painter: QtGui.QPainter, font: QtGui.QFont, lit: tuple | None) -> None:
+    def paint(self, painter: QtGui.QPainter, font: QtGui.QFont, lit: tuple | None,
+              labels: dict | None = None) -> None:
         """Malt alles mit der Schrift font; lit ist, was unter dem Mauszeiger liegt
-        (wie von item_at) und in der Akzentfarbe erscheint."""
+        (wie von item_at) und in der Akzentfarbe erscheint.  labels sind die Plätze
+        der Namen am Achsenkreuz von seiner Mitte aus, wie TriadGlide sie zeigt;
+        ohne sie stehen die Namen, wo triad_labels sie hinsetzt."""
         self._paint_cube(painter, font, lit[1] if lit is not None and lit[0] == "cube" else None)
         self._paint_toggle(painter, font, lit is not None and lit[0] == "toggle")
-        self._paint_triad(painter, font)
+        self._paint_triad(painter, font, labels)
 
     def _paint_cube(self, painter: QtGui.QPainter, font: QtGui.QFont, lit) -> None:
         """Die sichtbaren Flächen des Würfels mit ihren Namen; das Feld lit auf allen
@@ -201,30 +270,43 @@ class Navigation:
         painter.setPen(QtGui.QColor(COLOURS["text"]))
         painter.drawText(self.toggle, QtCore.Qt.AlignmentFlag.AlignCenter, "Ortho" if self.ortho else "Persp")
 
-    def triad_labels(self) -> dict[str, QtCore.QPointF]:
-        """Wo die Namen x, y und z gerade stehen, auf dem Bildschirm (siehe triad_labels)."""
-        centre = self.triad.center()
-        return {name: centre + QtCore.QPointF(x, y)
-                for name, (x, y) in triad_labels(self.cube.right, self.cube.up, self.cube.back).items()}
+    def triad_offsets(self, flips: set | None = None) -> dict[str, tuple[float, float]]:
+        """Wo die Namen x, y und z stehen, von der Mitte des Achsenkreuzes aus (siehe
+        triad_labels); flips nimmt auf, wer die Seite wechselt."""
+        return triad_labels(self.cube.right, self.cube.up, self.cube.back, self.memory, flips)
 
-    def _paint_triad(self, painter: QtGui.QPainter, font: QtGui.QFont) -> None:
-        """Das Achsenkreuz: x, y und z, wie sie gerade auf dem Bildschirm liegen,
-        die hinterste Achse zuerst; die Namen darüber, so verdeckt keine Achse einen."""
+    def triad_labels(self) -> dict[str, QtCore.QPointF]:
+        """Wo die Namen x, y und z gerade stehen, auf dem Bildschirm."""
+        centre = self.triad.center()
+        return {name: centre + QtCore.QPointF(x, y) for name, (x, y) in self.triad_offsets().items()}
+
+    def _paint_triad(self, painter: QtGui.QPainter, font: QtGui.QFont, labels: dict | None) -> None:
+        """Das Achsenkreuz: x, y und z als Pfeile, wie sie gerade auf dem Bildschirm
+        liegen, die hinterste Achse zuerst; die Namen darüber, so verdeckt keine
+        Achse einen."""
         right, up, back = self.cube.right, self.cube.up, self.cube.back
         centre = self.triad.center()
         order = sorted(AXES, key=lambda a: float(np.dot(a[1], back)))
         for _, axis, colour in order:
+            end = QtCore.QPointF(float(np.dot(axis, right)), -float(np.dot(axis, up))) * AXIS
+            shape = arrow(end)
+            if shape is None:
+                continue                                   # zeigt genau zum Auge: nur ihr Name
+            base, head = shape
             pen = QtGui.QPen(QtGui.QColor(colour), 2.0)
             pen.setCapStyle(QtCore.Qt.PenCapStyle.FlatCap)
             painter.setPen(pen)
-            end = QtCore.QPointF(float(np.dot(axis, right)), -float(np.dot(axis, up)))
-            painter.drawLine(centre, centre + end * AXIS)
+            painter.drawLine(centre, centre + base)
+            painter.setPen(QtCore.Qt.PenStyle.NoPen)
+            painter.setBrush(QtGui.QColor(colour))
+            painter.drawPolygon(head.translated(centre))
         text = QtGui.QFont(font)
-        text.setPixelSize(12)
+        text.setPixelSize(11)
         text.setWeight(QtGui.QFont.Weight.DemiBold)
         painter.setFont(text)
         metrics = QtGui.QFontMetricsF(text)
-        spots = self.triad_labels()
+        offsets = self.triad_offsets() if labels is None else labels
+        spots = {name: centre + QtCore.QPointF(x, y) for name, (x, y) in offsets.items()}
         for name, _, colour in order:
             painter.setPen(QtGui.QColor(colour))
             # Die Tinte mittig auf den Platz; mittig in einem Kasten stünde ein Name

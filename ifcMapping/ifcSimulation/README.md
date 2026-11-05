@@ -151,8 +151,12 @@ nach einem Klick hinein.
   ein Klick darauf oder die Taste `P` wechselt.  Die Ebene, auf die die Kamera
   zielt, behält dabei ihre Grösse.  Der Würfel folgt: In der Perspektive
   erscheinen seine näheren Kanten länger.
-* **Achsenkreuz.**  Unten links zeigt es, wohin x (rot), y (grün) und z
-  (blau) gerade weisen.
+* **Achsenkreuz.**  Unten links zeigen drei Pfeile, wohin x (rot), y (grün)
+  und z (blau) gerade weisen; jeder Name steht knapp hinter der Spitze seines
+  Pfeils und geht mit ihm.  Zeigt eine Achse zum Auge, bleibt ihr Name auf der
+  Seite, von der die Ansicht kam, und zwei Namen, die sich zu nah kommen,
+  rücken auseinander.  Dreht die Ansicht durch die Richtung einer Achse
+  hindurch, gleitet ihr Name auf die andere Seite, statt zu springen.
 
 Würfel, Umschalter und Achsenkreuz wählen nie ein Element, und
 `Ansicht als Bild` speichert die 3D-Ansicht als PNG ohne sie.  In der

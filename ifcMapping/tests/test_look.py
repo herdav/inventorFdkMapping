@@ -241,26 +241,37 @@ class NormalCase(unittest.TestCase):
         self.assertEqual([text for text, plain in written if not plain], [], "no drawText on a face")
 
     def test_the_triad_names_stand_over_the_axes(self) -> None:
-        """Das Achsenkreuz zeichnet zuerst die drei Achsen, die hinterste zuerst, dann
-        ihre Namen in derselben Folge; so verdeckt keine Achse einen Namen.  Die Mitte
-        der Tinte jedes Namens liegt, wo Navigation.triad_labels ihn hinsetzt, nicht die
-        Mitte seiner Zeile: Sonst stünde er zwei bis drei Pixel zu tief."""
+        """Das Achsenkreuz zeichnet zuerst die drei Achsen als Pfeile, die hinterste
+        zuerst, je ein Strich und eine Spitze in der Farbe der Achse, dann ihre Namen
+        in derselben Folge; so verdeckt keine Achse einen Namen.  Die Mitte der Tinte
+        jedes Namens liegt, wo Navigation.triad_labels ihn hinsetzt, nicht die Mitte
+        seiner Zeile: Sonst stünde er zwei bis drei Pixel zu tief."""
+        from ifcSimulation.gui.navigation import AXES
         drawn: list[tuple[str, QtCore.QPointF | None]] = []
+        colours = {colour: name for name, _, colour in AXES}
+        real_polygon = QtGui.QPainter.drawPolygon
 
         def draw_line(_painter, *_args) -> None:
             drawn.append(("line", None))
+
+        def draw_polygon(painter, polygon, *args) -> None:
+            name = colours.get(painter.brush().color().name())
+            if name is not None and len(polygon) == 3:
+                drawn.append(("head", None))
+            real_polygon(painter, polygon, *args)
 
         def draw_text(painter, *args) -> None:
             if args[-1] in ("x", "y", "z"):
                 ink = QtGui.QFontMetricsF(painter.font()).tightBoundingRect(args[-1])
                 drawn.append((args[-1], args[0] + ink.center()))
         with mock.patch.object(QtGui.QPainter, "drawLine", draw_line), \
+                mock.patch.object(QtGui.QPainter, "drawPolygon", draw_polygon), \
                 mock.patch.object(QtGui.QPainter, "drawText", draw_text):
             nav, _ = paint_navigation()
         # Von rechts vorne oben her liegt y am weitesten hinten, x am weitesten vorne
-        self.assertEqual([kind for kind, _ in drawn], ["line"] * 3 + ["y", "z", "x"])
+        self.assertEqual([kind for kind, _ in drawn], ["line", "head"] * 3 + ["y", "z", "x"])
         spots = nav.triad_labels()
-        for name, centre in drawn[3:]:
+        for name, centre in drawn[6:]:
             self.assertAlmostEqual(centre.x(), spots[name].x(), places=6)
             self.assertAlmostEqual(centre.y(), spots[name].y(), places=6)
 
