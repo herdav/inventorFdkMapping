@@ -1,8 +1,8 @@
 """
 widgets — die kleinen Bausteine, die alle Fenster von ifcMapping teilen:
 Beschriftungen mit einer Rolle, ein Kippschalter, ein Umschalter aus
-aneinanderstossenden Knöpfen, Chips, ein umbrechendes Layout, ein scrollender
-Dialog und ein Weg, eine Datei mit dem System zu öffnen.  Nichts hier weiss
+aneinanderstossenden Knöpfen, Chips, ein «i» für einen erklärenden Text, ein
+umbrechendes Layout, ein scrollender Dialog und ein Weg, eine Datei mit dem System zu öffnen.  Nichts hier weiss
 von Projekten, Schritten oder Modellen; das lebt in app/ und in den Paketen.
 """
 
@@ -242,6 +242,29 @@ def chip(text: str, tone: str = "accent", mono: bool = False) -> QtWidgets.QLabe
     return label
 
 
+class InfoMark(QtWidgets.QLabel):
+    """Ein «i» in einem Kästchen für einen erklärenden Text, der sonst als Absatz
+    dastünde: Er erscheint als Tooltip über dem «i», auf einen Klick sofort.  Der
+    Text ist HTML (Farben dürfen darin stehen) und bricht um wie ein Absatz."""
+
+    def __init__(self, html: str = "") -> None:
+        super().__init__("i")
+        self.setObjectName("info")
+        self.setAttribute(QtCore.Qt.WidgetAttribute.WA_Hover)
+        self.setAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
+        self.setFixedSize(16, 16)
+        self.set_text(html)
+
+    def set_text(self, html: str) -> None:
+        """Der Text des Tooltips; als Absatz gesetzt, damit er umbricht."""
+        self.setToolTip(f"<p>{html}</p>" if html else "")
+
+    def mousePressEvent(self, event: QtGui.QMouseEvent) -> None:  # noqa: N802
+        if event.button() == QtCore.Qt.MouseButton.LeftButton and self.toolTip():
+            QtWidgets.QToolTip.showText(self.mapToGlobal(QtCore.QPoint(0, self.height())), self.toolTip(), self)
+        super().mousePressEvent(event)
+
+
 class FlowLayout(QtWidgets.QLayout):
     """Ordnet Widgets von links nach rechts an und bricht auf die nächste Zeile um, wie Text."""
 
@@ -327,7 +350,11 @@ class ScrollDialog(QtWidgets.QDialog):
         layout.setSpacing(10)
         head = QtWidgets.QLabel(title)
         head.setObjectName("title")
-        layout.addWidget(head)
+        self.head_row = QtWidgets.QHBoxLayout()
+        self.head_row.setSpacing(8)
+        self.head_row.addWidget(head)
+        self.head_row.addStretch(1)
+        layout.addLayout(self.head_row)
         if subtitle:
             layout.addWidget(muted(subtitle))
         self.scroll = QtWidgets.QScrollArea()
@@ -341,6 +368,12 @@ class ScrollDialog(QtWidgets.QDialog):
         self.footer = QtWidgets.QHBoxLayout()
         self.footer.addStretch(1)
         layout.addLayout(self.footer)
+
+    def add_head_info(self, html: str) -> InfoMark:
+        """Setzt ein «i» hinter den Titel, das diesen Text zeigt."""
+        mark = InfoMark(html)
+        self.head_row.insertWidget(self.head_row.count() - 1, mark, 0, QtCore.Qt.AlignmentFlag.AlignVCenter)
+        return mark
 
     def add_footer_button(self, text: str, handler, primary: bool = False) -> QtWidgets.QPushButton:
         """Fügt der Fusszeile einen Knopf hinzu; primary hebt ihn hervor."""

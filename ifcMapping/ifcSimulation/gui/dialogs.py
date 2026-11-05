@@ -7,12 +7,13 @@ IfcActuator statt IFCACTUATOR); Werte wie PredefinedType und Pattern bleiben.
 
 from __future__ import annotations
 
+import html
 from pathlib import Path
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from common.theme import COLOURS, notifier, set_tone, tint
-from common.widgets import ScrollDialog, chip, chips_row, heading, muted, open_path
+from common.widgets import InfoMark, ScrollDialog, chip, chips_row, heading, muted, open_path
 from ifcSimulation.ids import Ids, IdsResult, describe_facet, ifc_spelling
 
 CARDINALITY = {"required": "required", "prohibited": "prohibited", "optional": "optional"}
@@ -36,20 +37,24 @@ class IdsRulesDialog(ScrollDialog):
     zeigt, wenn er aus dem Prüfbericht kommt."""
 
     def __init__(self, parent, ids: Ids, on_run, on_open=None, focus: int | None = None) -> None:
-        super().__init__(parent, ifc_spelling(ids.title, ids.schema),
-                         ifc_spelling(ids.description or "", ids.schema))
+        super().__init__(parent, ifc_spelling(ids.title, ids.schema))
         self.schema = ids.schema              # für die Schreibweise der Entities
+        # Die Beschreibung der IDS und die Lesart der Karten stehen hinter einem «i»
+        description = ifc_spelling(ids.description or "", ids.schema)
+        self.about = self.add_head_info(html.escape(description)) if description else None
         # Einmal gezeigt, danach weg, mitsamt der Verbindung zum Theme
         self.setAttribute(QtCore.Qt.WidgetAttribute.WA_DeleteOnClose)
         meta = [("Version", ids.version), ("Datum", ids.date), ("Autor", ids.author),
                 ("Zweck", ids.purpose), ("Meilenstein", ids.milestone),
                 ("IFC", ", ".join(ids.ifc_versions) if ids.ifc_versions else None),
                 ("Regeln", str(len(ids.specs)))]
-        line = "   ".join(f"{k}: {v}" for k, v in meta if v)
-        self.body_layout.addWidget(muted(line))
-        self.legend = muted("")
-        self.legend.setTextFormat(QtCore.Qt.TextFormat.RichText)
-        self.body_layout.addWidget(self.legend)
+        line = QtWidgets.QHBoxLayout()
+        line.setSpacing(10)
+        line.addWidget(word("   ".join(f"{k}: {v}" for k, v in meta if v)))
+        self.reading = InfoMark()
+        line.addWidget(self.reading, 0, QtCore.Qt.AlignmentFlag.AlignVCenter)
+        line.addStretch(1)
+        self.body_layout.addLayout(line)
         self.titles: list[tuple[QtWidgets.QLabel, int, str]] = []      # Label, Nummer, Name
         self.cards = [self._rule_card(i, spec) for i, spec in enumerate(ids.specs, 1)]
         for card in self.cards:
@@ -78,9 +83,9 @@ class IdsRulesDialog(ScrollDialog):
             self.scroll.verticalScrollBar().setValue(self.focus.y())
 
     def _render_texts(self, _theme: str = "") -> None:
-        """Die Legende und die Titel der Regeln; ihre Farben stehen im HTML, darum
+        """Die Lesart und die Titel der Regeln; ihre Farben stehen im HTML, darum
         nach einem Wechsel des Themes neu gesetzt."""
-        self.legend.setText(
+        self.reading.set_text(
             "Lesart: Applicability nennt die Objekte, auf die eine Regel zutrifft, Requirements, "
             "was an ihnen stimmen muss. Ein Kästchen ist ein erlaubter Wert, „eines von“ eine "
             "Auswahl, Pattern ein regulärer Ausdruck, „ist gesetzt“ verlangt nur, dass der Wert "

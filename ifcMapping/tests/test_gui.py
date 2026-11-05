@@ -434,6 +434,42 @@ class Panels(unittest.TestCase):
         self.assertTrue(dialog.isVisible(), "choosing an object keeps the report open")
         dialog.close()
 
+    def test_the_rules_keep_their_explanations_behind_an_i(self) -> None:
+        """Die Beschreibung der IDS und die Lesart der Karten stehen nicht als Absätze
+        über den Regeln, sondern hinter je einem «i»: das erste hinter dem Titel, das
+        zweite am Ende der Zeile mit Version, Datum und Zahl der Regeln.  Ein Klick
+        auf ein «i» zeigt seinen Text sofort."""
+        import html
+        from unittest import mock
+
+        from PySide6.QtTest import QTest
+
+        from common.widgets import InfoMark
+        from ifcSimulation import ids
+        from ifcSimulation.gui.dialogs import IdsRulesDialog
+        variant = next((v for v in find_variants() if v.id == "schaltposten"), None)
+        if variant is None:
+            self.skipTest("no schaltposten variant on disk")
+        path = variant.file("simulation", "ids")
+        parsed = ids.parse_ids(path.read_text(encoding="utf-8"), path.stem)
+        dialog = IdsRulesDialog(None, parsed, None)
+        self.assertEqual(set(dialog.findChildren(InfoMark)), {dialog.about, dialog.reading})
+        description = ids.ifc_spelling(parsed.description, parsed.schema)
+        self.assertTrue(description)
+        texts = [label.text() for label in dialog.findChildren(QtWidgets.QLabel)
+                 if not isinstance(label, InfoMark)]
+        self.assertFalse([t for t in texts if description[:40] in t or "Lesart" in t], "no paragraphs")
+        self.assertIs(dialog.head_row.itemAt(1).widget(), dialog.about, "the first i follows the title")
+        self.assertIn(html.escape(description), dialog.about.toolTip())
+        line = dialog.reading.parentWidget().layout().itemAt(0).layout()
+        self.assertRegex(line.itemAt(0).widget().text(), r"^Version: .*Regeln: \d+$")
+        self.assertIs(line.itemAt(1).widget(), dialog.reading, "the second i ends the line of facts")
+        self.assertIn("Lesart: Applicability", dialog.reading.toolTip())
+        with mock.patch.object(QtWidgets.QToolTip, "showText") as shown:
+            QTest.mouseClick(dialog.reading, QtCore.Qt.MouseButton.LeftButton)
+        self.assertEqual(shown.call_args.args[1], dialog.reading.toolTip())
+        dialog.close()
+
     def test_a_rule_of_the_report_shows_its_card_in_the_ids(self) -> None:
         """Jede Regel im Prüfbericht ist ein Link auf ihre Karte in den Regeln der
         IDS: Ein Klick öffnet die Regeln, die Karte ist hervorgehoben und steht oben.

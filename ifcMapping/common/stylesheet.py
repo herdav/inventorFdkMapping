@@ -192,6 +192,13 @@ def _widgets(c: dict[str, str]) -> str:
         }}
         QLabel#chip {{ padding: 1px 8px; border-radius: 9px; font-size: 12px; }}
         QLabel#chip[mono="true"] {{ font-family: Consolas, monospace; }}
+        QLabel#info {{
+            border: 1px solid {c['muted']};
+            color: {c['muted']};
+            font-size: 11px;
+            font-weight: 600;
+        }}
+        QLabel#info:hover {{ border-color: {c['accent']}; color: {c['accent']}; }}
         QDialog {{ background: {c['window']}; }}
     """
 
