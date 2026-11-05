@@ -324,14 +324,18 @@ class CheckCard(QtWidgets.QFrame):
         buttons = QtWidgets.QHBoxLayout()
         buttons.setSpacing(6)
         if result is None:
+            # In der Zeile mit den kleinen Knöpfen «IDS» und «Erneut prüfen» ist auch
+            # der Hauptknopf klein, so stehen alle gleich hoch
             run = QtWidgets.QPushButton("Prüfung starten")
             run.setObjectName("run")
+            run.setProperty("small", True)
             run.setEnabled(can_run)
             run.clicked.connect(self.run.emit)
             buttons.addWidget(run)
         else:
             report = QtWidgets.QPushButton("Bericht")
             report.setObjectName("run")
+            report.setProperty("small", True)
             report.clicked.connect(self.report.emit)
             buttons.addWidget(report)
         buttons.addWidget(self._ids_button())

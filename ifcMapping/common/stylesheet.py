@@ -69,15 +69,17 @@ def _widgets(c: dict[str, str]) -> str:
         QPushButton#run {{
             background: {c['accent']};
             color: {c['on_accent']};
-            border: none;
+            border: 1px solid {c['accent']};
             font-weight: 600;
-            padding: 7px 20px;
+            padding: 6px 19px;
         }}
-        QPushButton#run:hover {{ background: {c['accent_hover']}; }}
+        QPushButton#run:hover {{ background: {c['accent_hover']}; border-color: {c['accent_hover']}; }}
         QPushButton#run:disabled {{
             background: {c['raised']};
             color: {c['muted']};
+            border-color: {c['border']};
         }}
+        QPushButton#run[small="true"] {{ padding: 3px 10px; }}
         QPushButton#small, QToolButton#small {{ padding: 3px 10px; }}
         QPushButton#quiet {{ background: transparent; border-color: transparent; }}
         QPushButton#quiet:hover {{ border-color: {c['border']}; }}

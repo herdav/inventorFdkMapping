@@ -502,6 +502,38 @@ class EntitySpelling(unittest.TestCase):
         dialog.close()
 
 
+class EvenButtons(unittest.TestCase):
+    """Knöpfe in einer Zeile stehen gleich hoch, auch wenn einer der Hauptknopf ist."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.app = application()
+
+    def test_the_buttons_of_the_check_card_are_equally_high(self) -> None:
+        """Auf der Karte Prüfung: «Prüfung starten» neben «IDS», danach «Bericht» neben
+        «IDS» und «Erneut prüfen»; der blaue Knopf ist so hoch wie die anderen.  Ein
+        Hauptknopf neben normalen Knöpfen ist es ebenso."""
+        from ifcSimulation import ids
+        from ifcSimulation.gui.controls import CheckCard
+        path = variant_ids()
+        if path is None:
+            self.skipTest("the IDS of the variant is not on disk")
+        parsed = ids.parse_ids(path.read_text(encoding="utf-8"), path.stem)
+        result = ids.IdsResult(title="IDS", description=None, entities=1, total=2, failed=1, specs=[])
+        card = CheckCard()
+        for shown, names in ((None, ["Prüfung starten", "IDS"]), (result, ["Bericht", "IDS", "Erneut prüfen"])):
+            card.render(parsed, shown, True, None)
+            QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+            buttons = card.findChildren(QtWidgets.QPushButton)
+            self.assertEqual([b.text() for b in buttons], names)
+            self.assertEqual(buttons[0].objectName(), "run")
+            heights = {b.text(): b.sizeHint().height() for b in buttons}
+            self.assertEqual(len(set(heights.values())), 1, heights)
+        run, plain = QtWidgets.QPushButton("Weiter"), QtWidgets.QPushButton("Zurück")
+        run.setObjectName("run")
+        self.assertEqual(run.sizeHint().height(), plain.sizeHint().height())
+
+
 class QtSpeaksGerman(unittest.TestCase):
     """common.translation: Qt schreibt seine eigenen Texte deutsch, die
     Standardknöpfe und die Kontextmenüs der Textfelder, mit ss statt ß, und
