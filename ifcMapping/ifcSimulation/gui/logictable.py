@@ -142,7 +142,11 @@ class LogicTableModel(QtCore.QAbstractTableModel):
 
 class LogicTable(QtWidgets.QWidget):
     """Die Tabelle mit Beschriftung und zwei Knöpfen: zwischen Hauptfenster und
-    eigenem Fenster verschieben und wegräumen."""
+    eigenem Fenster verschieben und wegräumen.  Angedockt steht sie bündig unter
+    der 3D-Ansicht; ihre Kopfzeile rückt dann INSET nach innen, so stossen Titel
+    und Knöpfe nicht an den Rand."""
+
+    INSET = 10
 
     chosen = QtCore.Signal(dict)              # die Stellungen der gewählten Zeile
     dock_toggled = QtCore.Signal()            # ins Hauptfenster oder heraus
@@ -155,7 +159,7 @@ class LogicTable(QtWidgets.QWidget):
         layout = QtWidgets.QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(6)
-        head = QtWidgets.QHBoxLayout()
+        head = self.head = QtWidgets.QHBoxLayout()
         head.setSpacing(6)
         head.addWidget(heading("Logiktabelle"))
         head.addStretch(1)
@@ -183,8 +187,11 @@ class LogicTable(QtWidgets.QWidget):
         self.set_docked(False)
 
     def set_docked(self, docked: bool) -> None:
-        """Merkt sich, wo die Tabelle steht, und beschriftet den Knopf passend."""
+        """Merkt sich, wo die Tabelle steht, beschriftet den Knopf passend und rückt
+        angedockt die Kopfzeile ein."""
         self.docked = docked
+        inset = self.INSET if docked else 0
+        self.head.setContentsMargins(inset, 0, inset, 0)
         if docked:
             self.dock_button.setText("Als Fenster lösen")
             self.dock_button.setToolTip("Die Logiktabelle in ein eigenes Fenster nehmen")
