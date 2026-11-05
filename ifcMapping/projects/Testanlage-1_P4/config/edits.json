@@ -1,0 +1,11 @@
+{
+  "source": "Schaltplan-Testanlage-1.dxf",
+  "plant": {},
+  "sectors": {},
+  "switches": {
+    "S_1": {
+      "line": "SPL_1"
+    }
+  },
+  "separators": {}
+}

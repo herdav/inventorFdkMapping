@@ -1,0 +1,45 @@
+{
+  "name": "Testanlage-1_P4",
+  "variant": "schaltposten",
+  "created": "2026-11-05T13:11:01",
+  "modified": "2026-11-05T13:11:25",
+  "current_step": "schema",
+  "inputs": {
+    "dxf": "input/Schaltplan-Testanlage-1.dxf",
+    "ifc": "input/Schaltposten-Testanlage-1_IFC4X3_ADD2.ifc"
+  },
+  "ids": null,
+  "steps": {
+    "schema": {
+      "status": "done",
+      "at": "2026-11-05T13:11:01",
+      "summary": "4 Schalter, 3 Sektoren, plant.yaml erzeugt",
+      "fingerprint": {
+        "dxf": "46b302c72c4c8b51",
+        "edits": "c911cf18ba9cf3b9",
+        "variant": "5a0895a1d08eb2e0"
+      }
+    },
+    "mapping": {
+      "status": "done",
+      "at": "2026-11-05T13:11:24",
+      "summary": "30 Produkte, 1 Warnung, keine Fehler",
+      "fingerprint": {
+        "plant": "8babd94e8fa93b1b",
+        "ifc": "7b1e91dd97e77de5",
+        "variant": "5a0895a1d08eb2e0",
+        "table": "acd3e6510989967d"
+      }
+    },
+    "simulation": {
+      "status": "done",
+      "at": "2026-11-05T13:11:25",
+      "summary": "4 Sektoren, IDS 21 von 21 erfüllt",
+      "fingerprint": {
+        "enriched": "2f5d226b5c6357fe",
+        "variant": "5a0895a1d08eb2e0",
+        "ids": "801f39b757774c3d"
+      }
+    }
+  }
+}

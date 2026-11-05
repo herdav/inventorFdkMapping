@@ -1,0 +1,245 @@
+{
+  "title": "SBB FDK: Schaltposten Bahnstrom",
+  "description": "Prüft, ob die Bauteile eines Schaltpostens dem SBB-Fachdatenkatalog folgen: FDK-Objekttyp-ID, Objekttypname, Bezeichnung, die Entity je Objekttyp, das Property des Streckentrenners, SystemType und FlowDirection an den Ports, dazu die zwei Objekte ausserhalb des Katalogs (Sektorperimeter, Wurzelsystem). Eine Regel je Objekttyp greift bei jeder Entity, die ein Bauteil im Modell haben kann, IFCBUILDINGELEMENTPROXY eingeschlossen, und verlangt dann die Entity des Katalogs; so bleibt ein falsch abgebildetes Bauteil nicht unbemerkt.",
+  "entities": 66,
+  "specs": [
+    {
+      "name": "Jedes Bauteil trägt eine FDK-Objekttyp-ID",
+      "description": "Pset SBB-CFF-FFS.ObjectTypeID ist gesetzt und hat die Form OBJ_FS_<Nummer>. Der Sektorperimeter (IFCSPATIALZONE) und das Wurzelsystem (IFCDISTRIBUTIONSYSTEM) sind keine FDK-Objekte und tragen keine.",
+      "instructions": null,
+      "status": "pass",
+      "applicable": 32,
+      "passed": 32,
+      "failures": [],
+      "note": null
+    },
+    {
+      "name": "Jedes Bauteil trägt einen FDK-Objekttypnamen",
+      "description": "Pset SBB-CFF-FFS.ObjectTypeName ist gesetzt.",
+      "instructions": null,
+      "status": "pass",
+      "applicable": 32,
+      "passed": 32,
+      "failures": [],
+      "note": null
+    },
+    {
+      "name": "Jedes Bauteil trägt eine Bezeichnung",
+      "description": "Pset SBB-CFF-FFS_LO.Bezeichnung ist gesetzt; sie ist der Name, den die Anlage im Feld führt.",
+      "instructions": null,
+      "status": "fail",
+      "applicable": 35,
+      "passed": 34,
+      "failures": [
+        {
+          "gid": "20FjpzjAfEQfeZ0y4rjh4H",
+          "name": "IfcColumn 1198",
+          "reason": "Property „SBB-CFF-FFS_LO“.„Bezeichnung“ fehlt"
+        }
+      ],
+      "note": null
+    },
+    {
+      "name": "Leistungsschalter (OBJ_FS_158)",
+      "description": "Leistungsschalter wird als IFCSWITCHINGDEVICE, SWITCHDISCONNECTOR abgebildet, die Bezeichnung folgt dem Muster S_[0-9]+.",
+      "instructions": null,
+      "status": "pass",
+      "applicable": 4,
+      "passed": 4,
+      "failures": [],
+      "note": null
+    },
+    {
+      "name": "Streckentrenner (OBJ_FS_27)",
+      "description": "Streckentrenner wird nach Katalog als IFCSWITCHINGDEVICE, SWITCHDISCONNECTOR abgebildet und trägt in OBJ_FS_27_LO das Property \"Trennmesser eingebaut\" (IFCBOOLEAN); ohne Trennmesser hat er keine Stellung und leitet nie. Die Bezeichnung folgt dem Muster ST_<Schlüssel a>-<Schlüssel b> der beiden Sektoren.",
+      "instructions": null,
+      "status": "pass",
+      "applicable": 1,
+      "passed": 1,
+      "failures": [],
+      "note": null
+    },
+    {
+      "name": "Speiseleitung (OBJ_FS_68)",
+      "description": "Die Speiseleitung vom Unterwerk wird als IFCCABLESEGMENT, CONDUCTORSEGMENT abgebildet, die Bezeichnung folgt dem Muster SPL_[0-9]+. Ihr freier Port ist die Einspeisung der Anlage.",
+      "instructions": null,
+      "status": "pass",
+      "applicable": 1,
+      "passed": 1,
+      "failures": [],
+      "note": null
+    },
+    {
+      "name": "Motorantrieb (OBJ_FS_56)",
+      "description": "Motorantrieb wird als IFCACTUATOR, ELECTRICACTUATOR abgebildet, die Bezeichnung folgt dem Muster MA_[0-9]+.",
+      "instructions": null,
+      "status": "pass",
+      "applicable": 4,
+      "passed": 4,
+      "failures": [],
+      "note": null
+    },
+    {
+      "name": "Gestänge (OBJ_FS_176)",
+      "description": "Gestänge wird als IFCMECHANICALFASTENER abgebildet, die Bezeichnung folgt dem Muster G_[0-9]+.",
+      "instructions": null,
+      "status": "pass",
+      "applicable": 4,
+      "passed": 4,
+      "failures": [],
+      "note": null
+    },
+    {
+      "name": "Mast (OBJ_FS_144)",
+      "description": "Mast wird als IFCCOLUMN abgebildet, die Bezeichnung folgt dem Muster M_[0-9]+.",
+      "instructions": null,
+      "status": "fail",
+      "applicable": 2,
+      "passed": 0,
+      "failures": [
+        {
+          "gid": "20FjpzjAfEQfeZ0y4rjh3b",
+          "name": "M_1:2",
+          "reason": "Property „SBB-CFF-FFS_LO“.„Bezeichnung“ ist Bezeichnung = M_1:2, erwartet Pattern M_[0-9]+"
+        },
+        {
+          "gid": "20FjpzjAfEQfeZ0y4rjh4H",
+          "name": "IfcColumn 1198",
+          "reason": "Property „SBB-CFF-FFS_LO“.„Bezeichnung“ fehlt"
+        }
+      ],
+      "note": null
+    },
+    {
+      "name": "Fundament (OBJ_FS_2)",
+      "description": "Fundament wird als IFCFOOTING, PAD_FOOTING abgebildet, die Bezeichnung folgt dem Muster F_[0-9]+.",
+      "instructions": null,
+      "status": "fail",
+      "applicable": 2,
+      "passed": 1,
+      "failures": [
+        {
+          "gid": "20FjpzjAfEQfeZ0y4rjh4x",
+          "name": "QS_1",
+          "reason": "Property „SBB-CFF-FFS_LO“.„Bezeichnung“ ist Bezeichnung = QS_1, erwartet Pattern F_[0-9]+"
+        }
+      ],
+      "note": null
+    },
+    {
+      "name": "Apparatekonsole (OBJ_FS_47)",
+      "description": "Apparatekonsole wird als IFCDISCRETEACCESSORY, BRACKET abgebildet, die Bezeichnung folgt dem Muster QS_[0-9]+.",
+      "instructions": null,
+      "status": "pass",
+      "applicable": 0,
+      "passed": 0,
+      "failures": [],
+      "note": null
+    },
+    {
+      "name": "Sammelschiene (OBJ_FS_89)",
+      "description": "Sammelschiene wird als IFCCABLESEGMENT, BUSBARSEGMENT abgebildet, die Bezeichnung folgt dem Muster SS_[0-9]+.",
+      "instructions": null,
+      "status": "pass",
+      "applicable": 1,
+      "passed": 1,
+      "failures": [],
+      "note": null
+    },
+    {
+      "name": "Fahrdraht (OBJ_FS_23)",
+      "description": "Fahrdraht wird als IFCCABLESEGMENT, CONTACTWIRESEGMENT abgebildet, die Bezeichnung folgt dem Muster FD_<Schlüssel>; ein weiteres Stück desselben Sektors heisst FD_<Schlüssel>_2.",
+      "instructions": null,
+      "status": "pass",
+      "applicable": 3,
+      "passed": 3,
+      "failures": [],
+      "note": null
+    },
+    {
+      "name": "Schalterschrank (OBJ_FS_60)",
+      "description": "Schalterschrank wird als IFCDISTRIBUTIONBOARD, SWITCHBOARD abgebildet, die Bezeichnung folgt dem Muster SA_[0-9]+.",
+      "instructions": null,
+      "status": "pass",
+      "applicable": 1,
+      "passed": 1,
+      "failures": [],
+      "note": null
+    },
+    {
+      "name": "Sektorperimeter (kein FDK-Objekt)",
+      "description": "Der Perimeterkörper eines Sektors ist eine IFCSPATIALZONE mit USERDEFINED und ObjectType Sektorperimeter, ohne FDK-Objekttyp: die Fahrleitungszone des Katalogs (OBJ_FS_116) ist ein Wartungsperimeter über mehreren Sektoren, das Gegenteil. Die Bezeichnung folgt dem Muster FS_<Schlüssel> oder Sektor_<Schlüssel>.",
+      "instructions": null,
+      "status": "pass",
+      "applicable": 3,
+      "passed": 3,
+      "failures": [],
+      "note": null
+    },
+    {
+      "name": "Sektor (OBJ_FS_86)",
+      "description": "Sektor wird als IFCSYSTEM abgebildet, die Bezeichnung folgt dem Muster Sektor <Schlüssel>; der Sammelschienen-Sektor heisst nach seiner Schiene, Sektor SS_1.",
+      "instructions": null,
+      "status": "pass",
+      "applicable": 4,
+      "passed": 4,
+      "failures": [],
+      "note": null
+    },
+    {
+      "name": "Schalterantriebssystem (OBJ_FS_175)",
+      "description": "Schalterantriebssystem wird als IFCSYSTEM abgebildet, die Bezeichnung folgt dem Muster Schalterantriebssystem .+.",
+      "instructions": null,
+      "status": "pass",
+      "applicable": 4,
+      "passed": 4,
+      "failures": [],
+      "note": null
+    },
+    {
+      "name": "Schaltposten (OBJ_FS_90)",
+      "description": "Schaltposten wird als IFCELEMENTASSEMBLY, TRACTION_SWITCHING_ASSEMBLY abgebildet, die Bezeichnung folgt dem Muster Schaltposten .+.",
+      "instructions": null,
+      "status": "pass",
+      "applicable": 1,
+      "passed": 1,
+      "failures": [],
+      "note": null
+    },
+    {
+      "name": "Sektor trägt eine Darstellungsfarbe",
+      "description": "Pset OBJ_FS_86_SPEZ.\"Darstellungsfarbe Sektor\" ist ein Hexwert wie #2E7A4F.",
+      "instructions": null,
+      "status": "pass",
+      "applicable": 4,
+      "passed": 4,
+      "failures": [],
+      "note": null
+    },
+    {
+      "name": "Jeder Port nennt sein Netz und seine Flussrichtung",
+      "description": "IfcDistributionPort.SystemType ist ELECTRICAL oder CONTROL, ohne diese Angabe liesse sich die Steuerleitung nicht vom Leistungsweg trennen. FlowDirection ist SOURCEANDSINK an jedem verbundenen Port, weil bei 15 kV 16,7 Hz Leistung in beide Richtungen fliesst; nur die freien Enden tragen eine Richtung, SOURCE an der Einspeisung, SINK an einem Abgang.",
+      "instructions": null,
+      "status": "pass",
+      "applicable": 29,
+      "passed": 29,
+      "failures": [],
+      "note": null
+    },
+    {
+      "name": "Ein Wurzelsystem über den Sektoren (kein FDK-Objekt)",
+      "description": "Genau ein IFCDISTRIBUTIONSYSTEM mit ELECTRICAL fasst die Sektoren; der Katalog hat kein Fahrstrom-Objekt für die Gesamtanlage, die Sektoren brauchen einen Träger. Es ist über seinen Namen erkennbar, nicht über eine ObjectTypeID.",
+      "instructions": null,
+      "status": "pass",
+      "applicable": 1,
+      "passed": 1,
+      "failures": [],
+      "note": null
+    }
+  ],
+  "total": 21,
+  "passed": 18,
+  "failed": 3,
+  "untested": 0,
+  "scope": {}
+}
