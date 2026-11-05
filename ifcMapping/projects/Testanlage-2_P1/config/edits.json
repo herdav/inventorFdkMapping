@@ -1,0 +1,15 @@
+{
+  "source": "Schaltplan_Testanlage-2.dxf",
+  "plant": {},
+  "sectors": {},
+  "switches": {
+    "S_1": {
+      "role": "feed",
+      "line": "SPL_1"
+    },
+    "S_8": {
+      "role": "outgoing"
+    }
+  },
+  "separators": {}
+}

@@ -1,0 +1,36 @@
+{
+  "name": "Testanlage-2_P2",
+  "variant": "schaltposten",
+  "created": "2026-11-05T12:13:32",
+  "modified": "2026-11-05T12:13:32",
+  "current_step": "mapping",
+  "inputs": {
+    "dxf": "input/Schaltplan_Testanlage-2.dxf",
+    "ifc": "input/Schaltposten_Testanlage-2_IFC4X3_ADD2.ifc"
+  },
+  "ids": null,
+  "steps": {
+    "schema": {
+      "status": "done",
+      "at": "2026-11-05T12:13:32",
+      "summary": "8 Schalter, 4 Sektoren, plant.yaml erzeugt",
+      "fingerprint": {
+        "dxf": "f656b5af176ffb43",
+        "edits": "0bb15fe83c437e6f",
+        "variant": "5a0895a1d08eb2e0"
+      }
+    },
+    "mapping": {
+      "status": "open",
+      "at": null,
+      "summary": "",
+      "fingerprint": {}
+    },
+    "simulation": {
+      "status": "open",
+      "at": null,
+      "summary": "",
+      "fingerprint": {}
+    }
+  }
+}
