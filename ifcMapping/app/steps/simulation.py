@@ -34,7 +34,6 @@ from app.project import PREVIEW_SIZE
 from app.steps import StepContext, StepPage
 from app.widgets import Header, NavBar
 from common.theme import set_tone
-from common.widgets import open_path
 from ifcSimulation.gui.dialogs import save_image_dialog
 from ifcSimulation.gui.idseditor import IdsEditor
 from ifcSimulation.gui.panel import SimulationPanel
@@ -123,13 +122,14 @@ class SimulationStep(StepPage):
         self.panel.checked.connect(self._on_checked)
         self.panel.scenario_changed.connect(self._save_scenario)
         self.panel.ids_requested.connect(self.edit_ids)
+        # Den Bericht als Datei gibt es nur zum eigenen Modell; ein fremdes schreibt keinen
+        self.panel.report_file = lambda: None if self._foreign else self.project.check_report_path
         layout.addWidget(self.panel, 1)
         self._bind_ids()
 
         self.nav = NavBar("Zurück zu Schritt 2", None)
         self.nav.back.connect(lambda: self.go.emit("mapping"))
         self.nav.add_button("Ansicht als Bild", self.save_image, "Die 3D-Ansicht als PNG speichern")
-        self.nav.add_button("Prüfbericht öffnen", lambda: open_path(self, self.project.check_report_path))
         layout.addWidget(self.nav)
 
     # ── Bindung ans Projekt ───────────────────────────────────────────────────

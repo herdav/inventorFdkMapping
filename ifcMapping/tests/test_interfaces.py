@@ -179,7 +179,7 @@ class SharedModules(unittest.TestCase):
         self.assertIsInstance(ids.Ids.schema, property)
         from ifcSimulation.gui.dialogs import IdsReportDialog
         self.assertEqual(names_of(inspect.signature(IdsReportDialog.__init__)),
-                         ["parent", "result", "model_name", "on_select", "schema"])
+                         ["parent", "result", "model_name", "on_select", "schema", "report_file"])
         import dataclasses
         from common.widgets import SegmentedSwitch
         from ifcSimulation.gui.controls import LensBar

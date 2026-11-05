@@ -624,6 +624,39 @@ class Pages(unittest.TestCase):
         self.assertTrue(editor.editor.read_only)
         editor.close()
 
+    def test_the_report_file_opens_from_the_report(self) -> None:
+        """pruefbericht.md öffnet sich im Prüfbericht, links von «Schliessen», nicht
+        mehr aus der Leiste von Schritt 3; den Knopf gibt es nur, wenn die Datei da
+        ist, und nur zum eigenen Modell, denn zu einem fremden wird keine geschrieben."""
+        from unittest import mock
+
+        from app.projectview import ProjectView
+        from ifcSimulation.gui.dialogs import IdsReportDialog
+        from ifcSimulation.ids import IdsResult
+        view = ProjectView(self.project, variants.resolve_variant(self.project))
+        page = view.pages["simulation"]
+        texts = [b.text() for b in page.nav.findChildren(QtWidgets.QPushButton)]
+        self.assertIn("Ansicht als Bild", texts)
+        self.assertNotIn("Prüfbericht öffnen", texts)
+        report = self.project.check_report_path
+        self.assertEqual(page.panel.report_file(), report)
+        page._foreign = True
+        self.assertIsNone(page.panel.report_file())
+        result = IdsResult(title="IDS", description=None, entities=0, specs=[])
+        report.parent.mkdir(parents=True, exist_ok=True)
+        report.write_text("# Prüfbericht\n", encoding="utf-8")
+        dialog = IdsReportDialog(None, result, "mini", None, None, report)
+        buttons = dialog.findChildren(QtWidgets.QPushButton)
+        self.assertEqual([b.text() for b in buttons], ["pruefbericht.md öffnen", "Schliessen"])
+        self.assertEqual(buttons[0].toolTip(), str(report))
+        with mock.patch("ifcSimulation.gui.dialogs.open_path") as opened:
+            buttons[0].click()
+        opened.assert_called_once_with(dialog, report)
+        alone = IdsReportDialog(None, result, "mini", None)
+        self.assertEqual([b.text() for b in alone.findChildren(QtWidgets.QPushButton)], ["Schliessen"])
+        dialog.close()
+        alone.close()
+
     def test_step_three_has_a_title_without_subtitle(self) -> None:
         """Über Schritt 3 steht nur der Titel; was ein Klick tut, zeigt die Seite selbst."""
         from app.projectview import ProjectView

@@ -73,6 +73,9 @@ class SimulationPanel(QtWidgets.QWidget):
         self.logic_window: LogicTableWindow | None = None
         self.logic_docked = False
         self.report_dialog: IdsReportDialog | None = None
+        # Vom Gastgeber gesetzt: () -> Path | None, der Bericht als Datei, den der
+        # Prüfbericht öffnen kann; ohne (das eigenständige Fenster) gibt es den Knopf nicht
+        self.report_file = None
         self._build()
         self.draw()
         notifier.changed.connect(self._follow_theme)
@@ -496,8 +499,10 @@ class SimulationPanel(QtWidgets.QWidget):
         if self.result is None or self.index is None:
             return
         self._close_report()
+        path = self.report_file() if self.report_file is not None else None
         self.report_dialog = IdsReportDialog(self, self.result, self.index.name, self.select,
-                                             self.ids.schema if self.ids is not None else None)
+                                             self.ids.schema if self.ids is not None else None,
+                                             path if path is not None and path.exists() else None)
         self.report_dialog.setModal(False)
         self.report_dialog.show()
         self.report_dialog.raise_()

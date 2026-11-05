@@ -12,7 +12,7 @@ from pathlib import Path
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from common.theme import COLOURS, notifier, set_tone, tint
-from common.widgets import ScrollDialog, chip, chips_row, heading, muted
+from common.widgets import ScrollDialog, chip, chips_row, heading, muted, open_path
 from ifcSimulation.ids import Ids, IdsResult, describe_facet, ifc_spelling
 
 CARDINALITY = {"required": "required", "prohibited": "prohibited", "optional": "optional"}
@@ -172,10 +172,12 @@ class IdsReportDialog(ScrollDialog):
     """Das Ergebnis, Regel für Regel.  Ein Klick auf einen Namen wählt das Objekt
     im Fenster dahinter; der Bericht bleibt offen, das Panel zeigt ihn nicht-modal.
     schema ist das Schema der geprüften IDS, für die Schreibweise der Entities in
-    den Gründen; das Ergebnis selbst behält, was die Prüfung schrieb."""
+    den Gründen; das Ergebnis selbst behält, was die Prüfung schrieb.  report_file
+    ist der Bericht als Datei (pruefbericht.md), den ein Knopf neben «Schliessen»
+    öffnet; ohne Datei gibt es den Knopf nicht."""
 
     def __init__(self, parent, result: IdsResult, model_name: str, on_select,
-                 schema: str | None = None) -> None:
+                 schema: str | None = None, report_file: Path | None = None) -> None:
         super().__init__(parent, "Prüfbericht",
                          f"{ifc_spelling(result.title, schema)}, geprüft an {model_name}")
         summary = [chip(f"{result.passed} erfüllt", "step")]
@@ -214,6 +216,9 @@ class IdsReportDialog(ScrollDialog):
         self.on_select = on_select
         tree.itemClicked.connect(clicked)
         self.body_layout.addWidget(tree, 1)
+        if report_file is not None:
+            opener = self.add_footer_button(f"{report_file.name} öffnen", lambda: open_path(self, report_file))
+            opener.setToolTip(str(report_file))
         self.add_footer_button("Schliessen", self.accept, primary=True)
 
     def choose(self, gid: str) -> None:
