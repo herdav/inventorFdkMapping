@@ -20,3 +20,9 @@ Schritte pro Projekt.
     widgets.py      Kopf, Pfadzeilen, Schrittkarten, Verlaufsbereich
     dialogs.py      neues Projekt, neue Vorgabe, Name eines Stands, Stände aufräumen
 """
+
+# Was «Über ifcMapping» zeigt
+__version__ = "1.0.0"
+DATED = "11.12.2026"
+AUTHOR = "David Herren"
+REPOSITORY = "github.com/herdav/ifcmapping"

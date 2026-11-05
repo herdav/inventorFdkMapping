@@ -15,6 +15,7 @@ from pathlib import Path
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+from app import AUTHOR, DATED, REPOSITORY, __version__
 from app.config import variants
 from app.dialogs import NewProjectDialog
 from app.help.docs import CONTEXTS, START
@@ -222,13 +223,12 @@ class MainWindow(QtWidgets.QMainWindow):
         return CONTEXTS[view.current_step() if isinstance(view, ProjectView) else START]
 
     def about(self) -> None:
-        """Der Dialog «Über ifcMapping»."""
+        """Der Dialog «Über ifcMapping»: Version, Stand, Autor und das Repository als
+        Link, der im Browser öffnet."""
         QtWidgets.QMessageBox.about(
             self, "Über ifcMapping",
-            "<b>ifcMapping</b><br>Vom einpoligen Anlagenschema über den IFC-Export aus Revit "
-            "zum angereicherten IFC4.3-Modell nach dem SBB-Fachdatenkatalog, mit Schaltsimulation "
-            "und Prüfung gegen eine IDS.<br><br>Zertifikatsarbeit CAS Digital Construction. "
-            "Alles bleibt auf dem Rechner.")
+            f"<b>ifcMapping {__version__}</b><br>Stand {DATED} · {AUTHOR}"
+            f"<br><br><a href=\"https://{REPOSITORY}\">{REPOSITORY}</a>")
 
     def _refresh_tab(self, view: ProjectView) -> None:
         """Führt den Reitertitel nach und frischt die Startseite auf."""

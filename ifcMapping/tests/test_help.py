@@ -285,6 +285,17 @@ class HelpMenu(unittest.TestCase):
             actions[0].trigger()
         self.assertEqual(opened.show_help.call_args_list, [mock.call("README.md", self.window)])
 
+    def test_about_names_version_date_author_and_repository(self) -> None:
+        """«Über ifcMapping» zeigt die Version, den Stand mit Autor und das Repository
+        als Link, sonst nichts."""
+        with mock.patch.object(QtWidgets.QMessageBox, "about") as about:
+            self.window.about()
+        parent, title, text = about.call_args.args
+        self.assertIs(parent, self.window)
+        self.assertEqual(title, "Über ifcMapping")
+        self.assertEqual(text, "<b>ifcMapping 1.0.0</b><br>Stand 11.12.2026 · David Herren<br><br>"
+                               "<a href=\"https://github.com/herdav/ifcmapping\">github.com/herdav/ifcmapping</a>")
+
     def test_f1_names_the_document_of_each_page(self) -> None:
         self.assertEqual(self.window.help_target(), "README.md")
         view = self.window.open_project(self.project.folder)
