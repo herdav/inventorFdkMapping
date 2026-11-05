@@ -182,7 +182,8 @@ class ConfigPage(QtWidgets.QWidget):
         self.adopt_button.setVisible(not own)
         self.drop_button.setVisible(own)
         self.publish_button.setVisible(own)
-        description = variant.description.strip()
+        # Die Beschreibung der Variante steht nicht auf der Karte; sie steht oben in
+        # ihrer variant.yaml, die der Reiter darunter zeigt
         if own:
             base = variants.base_name(self.project, variant)
             self.source_title.setText("Eigene Konfiguration des Projekts")
@@ -190,16 +191,14 @@ class ConfigPage(QtWidgets.QWidget):
             self.source_text.setText(
                 f"Abgeleitet von der Vorgabe {base}, abgelegt unter config/variant/ und mit "
                 f"jedem Arbeitsstand gesichert. Die drei Dateien unten sind hier veränderbar; "
-                f"eine gespeicherte Änderung setzt die betroffenen Schritte auf veraltet."
-                + (f"\n{description}" if description else ""))
+                f"eine gespeicherte Änderung setzt die betroffenen Schritte auf veraltet.")
         else:
             self.source_title.setText(f"Vorgabe {variant.name}")
             set_tone(self.source_title, None)
             self.source_text.setText(
                 f"Unverändert aus variants/{variant.id}/. Die App schreibt dort nie hinein. "
                 f"Um etwas anzupassen, legt „Im Projekt anpassen“ eine Kopie unter config/variant/ "
-                f"an; das Projekt läuft dann auf dieser Kopie."
-                + (f"\n{description}" if description else ""))
+                f"an; das Projekt läuft dann auf dieser Kopie.")
 
     def can_leave(self) -> bool:
         """Fragt nach ungespeicherten Änderungen; False heisst, auf der Seite bleiben."""

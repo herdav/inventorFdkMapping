@@ -603,15 +603,21 @@ class Pages(unittest.TestCase):
         """Läuft das Projekt auf der Vorgabe, sagen variant.yaml, mapping.csv und die
         IDS unter sich nichts, auch kein «schreibgeschützt» (die Karte oben sagt es und
         bietet «Im Projekt anpassen»), und die Seite endet mit den Reitern, ohne
-        Statuszeile.  Auf der eigenen Kopie meldet die Zeile wie bisher Datei und
-        Änderung; die Projektdateien und die IDS von Schritt 3 sagen weiter, warum
-        sie nur zum Lesen sind."""
+        Statuszeile.  Die Karte oben sagt, woher die Konfiguration kommt, ohne die
+        Beschreibung der Variante; die steht in ihrer variant.yaml.  Auf der eigenen
+        Kopie meldet die Zeile wie bisher Datei und Änderung; die Projektdateien und
+        die IDS von Schritt 3 sagen weiter, warum sie nur zum Lesen sind."""
         from app.projectview import ProjectView
         from app.steps.simulation import LOCKED_IDS
         from app.widgets import StatusLabel
-        view = ProjectView(self.project, variants.resolve_variant(self.project))
+        variant = variants.resolve_variant(self.project)
+        view = ProjectView(self.project, variant)
         view.show_config()
         page = view.config_page
+        first_line = variant.description.strip().splitlines()[0]
+        self.assertTrue(first_line)
+        self.assertTrue(page.source_text.text().startswith("Unverändert aus variants/"))
+        self.assertNotIn(first_line, page.source_text.text(), "no description on the card")
         editors = (page.variant_editor, page.table, page.ids_editor)
         self.assertTrue(all(editor.read_only for editor in editors))
         self.assertEqual([(editor.state.text(), editor.state.toolTip()) for editor in editors], [("", "")] * 3)
@@ -626,6 +632,8 @@ class Pages(unittest.TestCase):
             step.ids_editor.close()
         variants.adopt(self.project)
         view.on_config_changed()
+        self.assertTrue(page.source_text.text().startswith("Abgeleitet von der Vorgabe"))
+        self.assertNotIn(first_line, page.source_text.text(), "no description on the own copy either")
         self.assertFalse(any(editor.read_only for editor in editors))
         self.assertEqual(page.variant_editor.state.text(), "variant.yaml")
         self.assertRegex(page.table.state.text(), r"^mapping\.csv, \d+ Typen$")
