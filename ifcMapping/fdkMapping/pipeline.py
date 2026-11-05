@@ -90,7 +90,7 @@ def run_mapping(input_path: Path, mapping_path: Path, plant_path: Path,
                                 port_system, systems, perimeters, conv, r)
     build_assembly(f, by_designation, rows, plant, conv, r)
     result.checks = run_checks(f, rows, plant, ports, ports_per_component,
-                               port_system, systems, conv, r)
+                               port_system, systems, conv, r, by_designation)
 
     targets = output_targets(input_path, out_dir)
     result.targets = targets

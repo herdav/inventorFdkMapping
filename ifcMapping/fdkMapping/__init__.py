@@ -16,7 +16,7 @@ Module, in der Reihenfolge, in der ein Lauf sie durchgeht:
     ports         Schritt 4: Ports und Verbindungen, zwei Netze
     systems       Schritte 5 bis 7: Sektoren, Antriebssysteme, Wurzelsystem
     assembly      Schritt 8: der Schaltposten als IfcElementAssembly
-    checks        Schritt 9: B1, B2, B3
+    checks        Schritt 9: B1 bis B4
     modeljson     der Portgraph als model.json (Contract von ifcSimulation)
     pipeline      run_mapping()
     cli           die Kommandozeile

@@ -58,7 +58,7 @@ Abschnitte, die die Zeichnung nicht kennen kann (`control`, `drives`,
 `IfcBuildingElementProxy`.  Der Schritt macht daraus die passenden
 IFC4.3-Klassen mit den FDK-Property-Sets, legt Ports und Verbindungen an, baut
 Sektoren, Antriebssysteme, das Wurzelsystem über den Sektoren und die
-Baugruppe und prüft drei Graphregeln.  Wo Katalog und Anlagenlogik
+Baugruppe und prüft vier Graphregeln.  Wo Katalog und Anlagenlogik
 auseinandergehen, folgt das Modell dem Katalog und hält die Abweichung fest.
 Der Umschalter «Probelauf | Schreiben» steht zuerst auf `Probelauf`, mit
 einem gelben Balken über dem Bericht; erst ein Lauf auf `Schreiben` legt
@@ -182,9 +182,10 @@ legt genau die Ports aus `plant.yaml` und ihre Verbindungen in zwei Netzen an
 (`ELECTRICAL` und `CONTROL`, jeder verbundene Port `SOURCEANDSINK`, nur die
 freien Enden mit Richtung), baut ein `IfcSystem` pro Sektor und pro
 Antriebssystem, ein `IfcDistributionSystem` über den Sektoren, fasst den
-Posten in eine `IfcElementAssembly` und prüft drei Regeln: mindestens eine
+Posten in eine `IfcElementAssembly` und prüft vier Regeln: mindestens eine
 Einspeisung pro Sektor, zwei Leistungsports pro Schaltgerät, jeder
-spannungsführende Leiter mit allen Schaltern geschlossen erreichbar.
+spannungsführende Leiter mit allen Schaltern geschlossen erreichbar, jeder
+Leiter (Fahrdraht, Sammelschiene) Mitglied genau eines Sektors.
 
 Die Schlüsselbeziehung ist
 `IfcRelAssignsToProduct(RelatedObjects=[Sektor], RelatingProduct=Port)`,

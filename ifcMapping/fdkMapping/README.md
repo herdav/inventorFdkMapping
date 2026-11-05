@@ -89,7 +89,8 @@ through the name suffix (`A` gives `FD_A`, `FS_A`), drives through the number
 9. **Check.** B1: every sector has a feed. B2: every switching device has at
    least two power ports. B3: with all switches closed, every live conductor
    is reachable from a feed. Only the power network counts, and a section
-   insulator is no edge.
+   insulator is no edge. B4: every conductor (contact wire, busbar) is a
+   member of exactly one sector.
 10. **Write** IFC, `model.json` and report.
 
 ## The key relation

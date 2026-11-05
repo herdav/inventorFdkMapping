@@ -416,7 +416,7 @@ class FeedAssignments(unittest.TestCase):
         systems, perimeters = build_sectors(f, made, rows, plant, ports, conv, r)
         root, upstream = build_root_system(f, made, rows, plant, ports, per_component, port_system,
                                            systems, perimeters, conv, r)
-        checks = run_checks(f, rows, plant, ports, per_component, port_system, systems, conv, r)
+        checks = run_checks(f, rows, plant, ports, per_component, port_system, systems, conv, r, made)
         self.assertEqual(checks["b1"], 0, "at least one feed each")
         assigned = [rel for rel in f.by_type("IfcRelAssignsToProduct") if systems["C"] in rel.RelatedObjects]
         self.assertEqual({rel.RelatingProduct.Name for rel in assigned}, {"out"})
@@ -484,7 +484,7 @@ class GraphRules(unittest.TestCase):
         r = Report(sink=silent_sink)
         ports, per_component, port_system = build_ports(f, made, plant, conv, r)
         systems, _ = build_sectors(f, made, rows, plant, ports, conv, r)
-        return run_checks(f, rows, plant, ports, per_component, port_system, systems, conv, r)
+        return run_checks(f, rows, plant, ports, per_component, port_system, systems, conv, r, made)
 
     def plant(self, cut: bool) -> dict:
         """S_1 speist die Sammelschiene, S_2 den Fahrdraht A, S_3 den Fahrdraht B; A und
@@ -502,8 +502,8 @@ class GraphRules(unittest.TestCase):
                             "B": {"long_name": "Sektor B", "source": "S_3.out"}}}
 
     def test_a_cut_counted_conductor_is_an_island(self) -> None:
-        self.assertEqual(self.checks(self.plant(cut=False)), {"b1": 0, "b2": 0, "b3": []})
-        self.assertEqual(self.checks(self.plant(cut=True)), {"b1": 0, "b2": 0, "b3": ["FD_B:1"]},
+        self.assertEqual(self.checks(self.plant(cut=False)), {"b1": 0, "b2": 0, "b3": [], "b4": []})
+        self.assertEqual(self.checks(self.plant(cut=True)), {"b1": 0, "b2": 0, "b3": ["FD_B:1"], "b4": []},
                          "the switch of sector B is reached, its contact wire is not")
 
     def test_a_counted_switch_keeps_its_ports(self) -> None:
@@ -511,8 +511,18 @@ class GraphRules(unittest.TestCase):
         plant["connections"] = [["S_2.in" if key == "S_2.out" else key for key in pair]
                                 for pair in plant["connections"]]
         plant["sectors"]["A"]["source"] = "S_2.in"
-        self.assertEqual(self.checks(plant), {"b1": 0, "b2": 1, "b3": []},
+        self.assertEqual(self.checks(plant), {"b1": 0, "b2": 1, "b3": [], "b4": []},
                          "S_2 with one port only, everything still reached")
+
+    def test_a_conductor_in_two_sectors_or_none(self) -> None:
+        """B4: Ein Fahrdraht, den zwei Sektoren als Mitglied nennen, oder einer, den
+        keiner nennt, fällt auf; die Schalter der Sammelschiene zählen nicht."""
+        plant = self.plant(cut=False)
+        plant["sectors"]["B"]["members"] = ["FD_B:1", "FD_A:1"]
+        self.assertEqual(self.checks(plant), {"b1": 0, "b2": 0, "b3": [], "b4": ["FD_A:1 (A, B)"]})
+        plant["sectors"]["A"]["members"] = ["FD_B:1"]
+        plant["sectors"]["B"]["members"] = ["FD_B:1"]
+        self.assertEqual(self.checks(plant)["b4"], ["FD_A:1 (in keinem)", "FD_B:1 (A, B)"])
 
 
 class ModelJsonContract(unittest.TestCase):

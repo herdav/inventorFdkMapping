@@ -1,11 +1,13 @@
 """
-Schritt 9: die drei Graphregeln mit dem höchsten Ertrag.
+Schritt 9: die vier Graphregeln.
 
     B1  jeder Sektor hat mindestens eine Speisezuweisung; ein Sektor, der von
         zwei Gerüsten gespeist wird, hat zwei
     B2  jedes Schaltgerät hat mindestens zwei Leistungsports
     B3  Inselsuche: Mit jedem Schalter geschlossen ist jeder spannungsführende
         Leiter von der Einspeisung aus erreichbar
+    B4  jeder Leiter (Fahrdraht, Sammelschiene) ist Mitglied genau eines
+        Sektors; die Speiseleitung liegt oberhalb der Sektoren und zählt nicht
 
 Die Ports zählen am Teil, an dem sie hängen: plant.yaml spricht von FD_Blau,
 das Modell hat oft nur FD_Blau:1 (common.names), und build_ports hängt die
@@ -84,8 +86,9 @@ def reachable_ports(plant: dict, ports_per_component, ports, port_system,
 
 
 def run_checks(f, rows, plant: dict, ports, ports_per_component, port_system,
-               sector_systems, conv: Conventions, r: Report) -> dict:
-    """Prüft B1 bis B3, schreibt Warnungen in den Bericht und gibt die Fehlerzahlen zurück."""
+               sector_systems, conv: Conventions, r: Report, elements: dict) -> dict:
+    """Prüft B1 bis B4, schreibt Warnungen in den Bericht und gibt die Fehlerzahlen
+    zurück.  elements ist das Element zu jeder Bezeichnung (by_designation)."""
     power = conv.power
     owned = ports_of_elements(ports, port_system, power, rows)
 
@@ -152,7 +155,28 @@ def run_checks(f, rows, plant: dict, ports, ports_per_component, port_system,
         r.warn(f"B3  nicht von der Einspeisung erreichbar: "
                f"{', '.join(sorted(islands))}")
 
-    if not failed_b1 and not failed_b2 and not islands:
-        r.step("B1, B2 und B3 bestanden: jeder Sektor gespeist, jedes "
-               "Schaltgerät zweipolig, keine Inseln")
-    return {"b1": failed_b1, "b2": failed_b2, "b3": islands}
+    # B4  Leiter sind die spannungsführenden Teile, die weder schalten noch
+    #     trennen noch speisen: Fahrdraht und Sammelschiene
+    key_of = {system.id(): key for key, system in sector_systems.items()}
+    sectors_of: dict[int, list[str]] = defaultdict(list)
+    for rel in f.by_type("IfcRelAssignsToGroup"):
+        key = key_of.get(rel.RelatingGroup.id())
+        if key is not None:
+            for member in rel.RelatedObjects:
+                sectors_of[member.id()].append(key)
+    shared = []
+    for name, row in rows.items():
+        if (row["fdk_id"] not in conv.fdk_live or row["fdk_id"] == conv.fdk_separator
+                or row["fdk_id"] in conv.fdk_feed_types or conv.is_true(row.get("switchable"))):
+            continue
+        element = elements.get(name)
+        keys = sorted(set(sectors_of.get(element.id(), []))) if element is not None else []
+        if len(keys) != 1:
+            shared.append(f"{name} ({', '.join(keys) if keys else 'in keinem'})")
+    if shared:
+        r.warn(f"B4  nicht in genau einem Sektor: {', '.join(sorted(shared))}")
+
+    if not failed_b1 and not failed_b2 and not islands and not shared:
+        r.step("B1 bis B4 bestanden: jeder Sektor gespeist, jedes Schaltgerät "
+               "zweipolig, keine Inseln, jeder Leiter in genau einem Sektor")
+    return {"b1": failed_b1, "b2": failed_b2, "b3": islands, "b4": shared}
