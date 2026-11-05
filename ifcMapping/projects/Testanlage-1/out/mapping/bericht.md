@@ -1,6 +1,6 @@
 # FDK-Mappingbericht
 
-Quelle: `Schaltposten-1_IFC4X3_ADD2.ifc`
+Quelle: `Schaltposten-Testanlage-1_IFC4X3_ADD2.ifc`
 
 ## Durchgeführt
 
