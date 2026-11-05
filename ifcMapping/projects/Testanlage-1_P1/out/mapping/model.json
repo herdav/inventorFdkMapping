@@ -446,7 +446,7 @@
   "ports": [
     {
       "id": "SPL_1.out",
-      "gid": "1CR9tYflj4QvrUR8jHjxMt",
+      "gid": "1DB0lPcOf5SBoPLj4HhlfW",
       "name": "SPL_1.out",
       "el": "20FjpzjAfEQfeZ0y4rjh4P",
       "flow": "SOURCEANDSINK",
@@ -454,7 +454,7 @@
     },
     {
       "id": "S_1.in",
-      "gid": "1sS6OtWpr0ZusLnFaRyKny",
+      "gid": "0ZN7rTXnn7tAHkOidbx_fl",
       "name": "S_1.in",
       "el": "20FjpzjAfEQfeZ0y4rjh44",
       "flow": "SOURCEANDSINK",
@@ -462,7 +462,7 @@
     },
     {
       "id": "S_1.out",
-      "gid": "2iPAOHSD17P8Z6ZOfgT9cp",
+      "gid": "2AwYOeG7LFMPAws_2$58DU",
       "name": "S_1.out",
       "el": "20FjpzjAfEQfeZ0y4rjh44",
       "flow": "SOURCEANDSINK",
@@ -470,7 +470,7 @@
     },
     {
       "id": "SS_1.in",
-      "gid": "15pMlF0Vn1RQRADZrSuUsC",
+      "gid": "2RQpPeNSb3keSesNynJB1g",
       "name": "SS_1.in",
       "el": "20FjpzjAfEQfeZ0y4rjh3h",
       "flow": "SOURCEANDSINK",
@@ -478,7 +478,7 @@
     },
     {
       "id": "SS_1.out2",
-      "gid": "1DWUAWgtH2lRl10BWM5jzB",
+      "gid": "1VgDjP4Q95ZPtu8qBFTm1i",
       "name": "SS_1.out2",
       "el": "20FjpzjAfEQfeZ0y4rjh3h",
       "flow": "SOURCEANDSINK",
@@ -486,7 +486,7 @@
     },
     {
       "id": "S_2.in",
-      "gid": "14lA1oKKn5qRCgBMOiMGQB",
+      "gid": "24I9bIeDj7S8_FKFKcRCBu",
       "name": "S_2.in",
       "el": "20FjpzjAfEQfeZ0y4rjh3y",
       "flow": "SOURCEANDSINK",
@@ -494,7 +494,7 @@
     },
     {
       "id": "SS_1.out3",
-      "gid": "1QyBiWjS52ABFnZU9RR6Ye",
+      "gid": "1dLqpY7ST1WgrbodBYRPO1",
       "name": "SS_1.out3",
       "el": "20FjpzjAfEQfeZ0y4rjh3h",
       "flow": "SOURCEANDSINK",
@@ -502,7 +502,7 @@
     },
     {
       "id": "S_3.in",
-      "gid": "1EH5yZ1nHE6AR_oamwSXa1",
+      "gid": "08H2Hz7LH7Cw0HHs$_rwL9",
       "name": "S_3.in",
       "el": "20FjpzjAfEQfeZ0y4rjh3t",
       "flow": "SOURCEANDSINK",
@@ -510,7 +510,7 @@
     },
     {
       "id": "SS_1.out4",
-      "gid": "219jnmKjnAlhpIYiL00pPP",
+      "gid": "2xnaMPqYH24BhDabrbU87L",
       "name": "SS_1.out4",
       "el": "20FjpzjAfEQfeZ0y4rjh3h",
       "flow": "SOURCEANDSINK",
@@ -518,7 +518,7 @@
     },
     {
       "id": "S_4.in",
-      "gid": "3tEN9bNnL1Cv1vq2kEayGV",
+      "gid": "0vGbW9_mv7Fw__6ic0Y1jr",
       "name": "S_4.in",
       "el": "20FjpzjAfEQfeZ0y4rjh3X",
       "flow": "SOURCEANDSINK",
@@ -526,7 +526,7 @@
     },
     {
       "id": "S_2.out",
-      "gid": "1EXmewFxHBWPU9VgkSI5XZ",
+      "gid": "1cvWhnUk59bgqFT47tmSD4",
       "name": "S_2.out",
       "el": "20FjpzjAfEQfeZ0y4rjh3y",
       "flow": "SOURCEANDSINK",
@@ -534,7 +534,7 @@
     },
     {
       "id": "FD_Magenta.feed",
-      "gid": "1Jpcm6zwX2Cwtx5nvj3u9$",
+      "gid": "37GTEfi5n4jxgBAsS2PKz8",
       "name": "FD_Magenta.feed",
       "el": "20FjpzjAfEQfeZ0y4rjh4J",
       "flow": "SOURCEANDSINK",
@@ -542,7 +542,7 @@
     },
     {
       "id": "S_3.out",
-      "gid": "3yl_7g7N12Hed1fKRo6wJJ",
+      "gid": "0NBNV7GHD8pAzBhObiJWDi",
       "name": "S_3.out",
       "el": "20FjpzjAfEQfeZ0y4rjh3t",
       "flow": "SOURCEANDSINK",
@@ -550,7 +550,7 @@
     },
     {
       "id": "FD_Cyan.feed",
-      "gid": "3_1NRpY2jEXxvRqbaXV0ek",
+      "gid": "0fGBaRpHTBcffOEhLhOjyM",
       "name": "FD_Cyan.feed",
       "el": "20FjpzjAfEQfeZ0y4rjh3q",
       "flow": "SOURCEANDSINK",
@@ -558,7 +558,7 @@
     },
     {
       "id": "S_4.out",
-      "gid": "0mAMEFVyf8Sxku7sCGH9bl",
+      "gid": "2IMnzG8Qf86RyPUtra1SJb",
       "name": "S_4.out",
       "el": "20FjpzjAfEQfeZ0y4rjh3X",
       "flow": "SOURCEANDSINK",
@@ -566,7 +566,7 @@
     },
     {
       "id": "FD_Gruen.feed",
-      "gid": "2kOYP0KMHC2hWzppEraIuf",
+      "gid": "1v1w1FK1r96PawoOzlhki0",
       "name": "FD_Gruen.feed",
       "el": "20FjpzjAfEQfeZ0y4rjh3v",
       "flow": "SOURCEANDSINK",
@@ -574,7 +574,7 @@
     },
     {
       "id": "FD_Magenta.end",
-      "gid": "1v_VVIcwv6_w1Fk$5r85L_",
+      "gid": "0mEW$sfmX8IO_Or6GfVqOy",
       "name": "FD_Magenta.end",
       "el": "20FjpzjAfEQfeZ0y4rjh4J",
       "flow": "SOURCEANDSINK",
@@ -582,7 +582,7 @@
     },
     {
       "id": "ST_Magenta-Gruen.p1",
-      "gid": "0P9HQ97GPExeHrQc_mJWAH",
+      "gid": "1N8AGr9jX60eyhC57U_3By",
       "name": "ST_Magenta-Gruen.p1",
       "el": "20FjpzjAfEQfeZ0y4rjh41",
       "flow": "SOURCEANDSINK",
@@ -590,7 +590,7 @@
     },
     {
       "id": "ST_Magenta-Gruen.p2",
-      "gid": "0OxDoJwgbDn8EvMM5IrM7y",
+      "gid": "0RlfNCf1bCjf4eG67DqRM1",
       "name": "ST_Magenta-Gruen.p2",
       "el": "20FjpzjAfEQfeZ0y4rjh41",
       "flow": "SOURCEANDSINK",
@@ -598,7 +598,7 @@
     },
     {
       "id": "FD_Gruen.end",
-      "gid": "2I7EDXxxb0ZBrr1JjzOdYG",
+      "gid": "3Teha1U8n0DBR83ChXtuvD",
       "name": "FD_Gruen.end",
       "el": "20FjpzjAfEQfeZ0y4rjh3v",
       "flow": "SOURCEANDSINK",
@@ -606,7 +606,7 @@
     },
     {
       "id": "SA_1.ctrl1",
-      "gid": "0dEWDlCKD43uTPKPW69B40",
+      "gid": "3j5vAqXJXAswhUcN8sSOYw",
       "name": "SA_1.ctrl1",
       "el": "20FjpzjAfEQfeZ0y4rjh3n",
       "flow": "SOURCEANDSINK",
@@ -614,7 +614,7 @@
     },
     {
       "id": "MA_1.ctrl",
-      "gid": "0ptwDubrTEOuqwKd_1aFs_",
+      "gid": "062Gsh_xf6$8HIJZyXzJZN",
       "name": "MA_1.ctrl",
       "el": "20FjpzjAfEQfeZ0y4rjh4S",
       "flow": "SOURCEANDSINK",
@@ -622,7 +622,7 @@
     },
     {
       "id": "SA_1.ctrl2",
-      "gid": "1MMm72MZj2Vvwq7zzHqRZ7",
+      "gid": "3Cr0FLwAT1avC1O$EEbtEL",
       "name": "SA_1.ctrl2",
       "el": "20FjpzjAfEQfeZ0y4rjh3n",
       "flow": "SOURCEANDSINK",
@@ -630,7 +630,7 @@
     },
     {
       "id": "MA_2.ctrl",
-      "gid": "0tT7X2XEHBEgXgbOXyg7U8",
+      "gid": "1YcO7sP2rDeQM5NbnxWS4G",
       "name": "MA_2.ctrl",
       "el": "20FjpzjAfEQfeZ0y4rjh3e",
       "flow": "SOURCEANDSINK",
@@ -638,7 +638,7 @@
     },
     {
       "id": "SA_1.ctrl3",
-      "gid": "2h8x1eNK9EbgVVRF9VlR$m",
+      "gid": "0RGED4Exr8exjGcxrIwrTR",
       "name": "SA_1.ctrl3",
       "el": "20FjpzjAfEQfeZ0y4rjh3n",
       "flow": "SOURCEANDSINK",
@@ -646,7 +646,7 @@
     },
     {
       "id": "MA_3.ctrl",
-      "gid": "1ZrxXSKdT9RRVyqRA4GE0o",
+      "gid": "1aYauCwGrB1eBl4uPBanu1",
       "name": "MA_3.ctrl",
       "el": "20FjpzjAfEQfeZ0y4rjh3Z",
       "flow": "SOURCEANDSINK",
@@ -654,7 +654,7 @@
     },
     {
       "id": "SA_1.ctrl4",
-      "gid": "1WLrJbjfX1ZPolfUk4KA4j",
+      "gid": "2wGUBchf95Cv00BdiCyQci",
       "name": "SA_1.ctrl4",
       "el": "20FjpzjAfEQfeZ0y4rjh3n",
       "flow": "SOURCEANDSINK",
@@ -662,7 +662,7 @@
     },
     {
       "id": "MA_4.ctrl",
-      "gid": "0NT3uuALDBBv6Cg4IrNMq3",
+      "gid": "2PmMvHsXH70BcNcNE_ULYX",
       "name": "MA_4.ctrl",
       "el": "20FjpzjAfEQfeZ0y4rjh48",
       "flow": "SOURCEANDSINK",
@@ -670,7 +670,7 @@
     },
     {
       "id": "SPL_1.in",
-      "gid": "3xPfWQhh9DtOzBmuCSe8Jp",
+      "gid": "0nSUQ41xb1_8YaQ2iiWfzM",
       "name": "SPL_1.in",
       "el": "20FjpzjAfEQfeZ0y4rjh4P",
       "flow": "SOURCE",
@@ -755,7 +755,7 @@
   "defaultState": {},
   "groups": [
     {
-      "gid": "0Jiw0VPsbAMRFoCABh1$AF",
+      "gid": "3UYEzu5ZT05RSImU3Qdydc",
       "name": "Sektor SS_1",
       "kind": "sector",
       "class": "IfcSystem",
@@ -775,7 +775,7 @@
       "serves": []
     },
     {
-      "gid": "3qTl0byG56QPdyZHsQvbsx",
+      "gid": "0Pl_4l3Lv8rQEkiHOMJ$V9",
       "name": "Sektor Cyan",
       "kind": "sector",
       "class": "IfcSystem",
@@ -794,7 +794,7 @@
       ]
     },
     {
-      "gid": "2yvV6t40zAZOAv0$kZx8$9",
+      "gid": "0QceCCxvf0x9H1sxWP7RYO",
       "name": "Sektor Magenta",
       "kind": "sector",
       "class": "IfcSystem",
@@ -811,7 +811,7 @@
       ]
     },
     {
-      "gid": "1zm9u3YZP1WvMxUxxjHjCj",
+      "gid": "01XoyAxyX7h8UUOn7vOO4a",
       "name": "Sektor Gruen",
       "kind": "sector",
       "class": "IfcSystem",
@@ -830,7 +830,7 @@
       ]
     },
     {
-      "gid": "0w61J_MKTBdOH62krVfgtB",
+      "gid": "303O8cwXrAuvEjJNnayzr8",
       "name": "Bahnstrom 15 kV 16,7 Hz",
       "kind": "network",
       "class": "IfcDistributionSystem",
@@ -841,14 +841,14 @@
         "20FjpzjAfEQfeZ0y4rjh44"
       ],
       "sectors": [
-        "0Jiw0VPsbAMRFoCABh1$AF",
-        "3qTl0byG56QPdyZHsQvbsx",
-        "2yvV6t40zAZOAv0$kZx8$9",
-        "1zm9u3YZP1WvMxUxxjHjCj"
+        "3UYEzu5ZT05RSImU3Qdydc",
+        "0Pl_4l3Lv8rQEkiHOMJ$V9",
+        "0QceCCxvf0x9H1sxWP7RYO",
+        "01XoyAxyX7h8UUOn7vOO4a"
       ]
     },
     {
-      "gid": "0NJSBfOEn5ZeQM_eGulpj9",
+      "gid": "3bqOIlqZbF7QHLYT5x2sIW",
       "name": "Schalterantriebssystem S_1",
       "kind": "drive",
       "class": "IfcSystem",
@@ -861,7 +861,7 @@
       ]
     },
     {
-      "gid": "2uXvrqBGrA_wmO4jeqJNhi",
+      "gid": "3TAkwg96n4Zhguvf_PDhK_",
       "name": "Schalterantriebssystem S_2",
       "kind": "drive",
       "class": "IfcSystem",
@@ -874,7 +874,7 @@
       ]
     },
     {
-      "gid": "2waVF$th97cx29LIRUtueQ",
+      "gid": "1x0s0Tx7z8bO0iz2V8xsEC",
       "name": "Schalterantriebssystem S_3",
       "kind": "drive",
       "class": "IfcSystem",
@@ -887,7 +887,7 @@
       ]
     },
     {
-      "gid": "3sOcZ9ydD9ePw9hN48bY_8",
+      "gid": "2xqXs$wQjD7PfNzmD9aEqy",
       "name": "Schalterantriebssystem S_4",
       "kind": "drive",
       "class": "IfcSystem",

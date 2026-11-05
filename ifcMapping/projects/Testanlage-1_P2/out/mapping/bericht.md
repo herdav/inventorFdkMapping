@@ -44,4 +44,4 @@ Quelle: `Schaltposten-Testanlage-1_IFC4X3_ADD2.ifc`
 
 ## Warnungen
 
-- B2  Schaltgerät 'S_2' hat 1 Leistungsports, erwartet mindestens zwei
+- B2  Schaltgerät 'S_2' hat 1 Leistungsport, erwartet mindestens zwei

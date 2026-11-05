@@ -8,7 +8,8 @@
       "line": "SPL_1"
     },
     "S_8": {
-      "role": "outgoing"
+      "role": "outgoing",
+      "feeds": "Sektor -Cyan"
     }
   },
   "separators": {}

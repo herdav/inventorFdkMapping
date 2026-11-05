@@ -246,8 +246,9 @@
         "note": "der Leiter oberhalb liegt auf keinem Sektorlayer und verlaesst das Blatt: eine Speisung, als Zugang angenommen; ein Abgang muss gesetzt werden"
       },
       "feeds": {
-        "value": null,
-        "source": "missing",
+        "value": "Sektor -Cyan",
+        "source": "edit",
+        "org": null,
         "note": "Speisung"
       },
       "line": {

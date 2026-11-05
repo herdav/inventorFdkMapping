@@ -830,7 +830,7 @@
   "ports": [
     {
       "id": "SPL_1.out",
-      "gid": "1dJPtU5iP5XOn0foftkQGj",
+      "gid": "3ezkdZ4W54Ye2YjRWIwWWo",
       "name": "SPL_1.out",
       "el": "0sYyft8x52KfqCGqJj4Ysx",
       "flow": "SOURCEANDSINK",
@@ -838,7 +838,7 @@
     },
     {
       "id": "S_1.in",
-      "gid": "2eXfhqdPPD9PY_teMAN58A",
+      "gid": "3ZzR66tHf59AXgdRviL8v0",
       "name": "S_1.in",
       "el": "0sYyft8x52KfqCGqJj4Yng",
       "flow": "SOURCEANDSINK",
@@ -846,7 +846,7 @@
     },
     {
       "id": "S_1.out",
-      "gid": "3yf0LjMIz22gGcxtbLIFoL",
+      "gid": "01FSmtnGb8p84PvqtNv4vl",
       "name": "S_1.out",
       "el": "0sYyft8x52KfqCGqJj4Yng",
       "flow": "SOURCEANDSINK",
@@ -854,7 +854,7 @@
     },
     {
       "id": "SS_1.in",
-      "gid": "2yLxqIqYH1oAoYPYiLEV1k",
+      "gid": "3HxQ$J7rn8gPjVigxa2FLS",
       "name": "SS_1.in",
       "el": "0sYyft8x52KfqCGqJj4Ynd",
       "flow": "SOURCEANDSINK",
@@ -862,7 +862,7 @@
     },
     {
       "id": "SS_1.out2",
-      "gid": "2XY3gGTZDFAvwIBAZ65c5$",
+      "gid": "1wK$Rl0kv7nvzuvqw3jhMY",
       "name": "SS_1.out2",
       "el": "0sYyft8x52KfqCGqJj4Ynd",
       "flow": "SOURCEANDSINK",
@@ -870,7 +870,7 @@
     },
     {
       "id": "S_2.in",
-      "gid": "0tUZ8xaYr8HPHXfBCBlQ2L",
+      "gid": "1JAIoyECr7h8etcjPqOfwy",
       "name": "S_2.in",
       "el": "0sYyft8x52KfqCGqJj4Ys3",
       "flow": "SOURCEANDSINK",
@@ -878,7 +878,7 @@
     },
     {
       "id": "SS_1.out3",
-      "gid": "3RE_pTG2n4q9t6smLpaChO",
+      "gid": "1WJQKZNwfCvgMcSh5r1VSd",
       "name": "SS_1.out3",
       "el": "0sYyft8x52KfqCGqJj4Ynd",
       "flow": "SOURCEANDSINK",
@@ -886,7 +886,7 @@
     },
     {
       "id": "S_3.in",
-      "gid": "29k07EjrLE_hIZa4B7KYDz",
+      "gid": "2BWHg5Yw14f9_BKx3t6zdK",
       "name": "S_3.in",
       "el": "0sYyft8x52KfqCGqJj4YsI",
       "flow": "SOURCEANDSINK",
@@ -894,7 +894,7 @@
     },
     {
       "id": "SS_1.out4",
-      "gid": "1mJ6maWjD7teCSvNh2sK27",
+      "gid": "1DhGKznpP9UvEQ34UHYg2K",
       "name": "SS_1.out4",
       "el": "0sYyft8x52KfqCGqJj4Ynd",
       "flow": "SOURCEANDSINK",
@@ -902,7 +902,7 @@
     },
     {
       "id": "S_4.in",
-      "gid": "2YmwtEA2T10RAf8HdhcolW",
+      "gid": "3K39dLWzD3vwBJ05khm_G4",
       "name": "S_4.in",
       "el": "0sYyft8x52KfqCGqJj4YsU",
       "flow": "SOURCEANDSINK",
@@ -910,7 +910,7 @@
     },
     {
       "id": "SS_2.out5",
-      "gid": "1N75TGkWD8GubNL964bwZG",
+      "gid": "2UNRb5Ruv2if1$JWPMsV7V",
       "name": "SS_2.out5",
       "el": "0sYyft8x52KfqCGqJj4YtI",
       "flow": "SOURCEANDSINK",
@@ -918,7 +918,7 @@
     },
     {
       "id": "S_5.in",
-      "gid": "2q$JXk9NnEvfbjDDIxj_gv",
+      "gid": "1rAppxj3nFVeE98Cj7gXx6",
       "name": "S_5.in",
       "el": "0sYyft8x52KfqCGqJj4YtN",
       "flow": "SOURCEANDSINK",
@@ -926,7 +926,7 @@
     },
     {
       "id": "SS_2.out6",
-      "gid": "3PBFXwuL92wP17Ef4hfNNx",
+      "gid": "2vlO4j6Yz1OAyWOBcHvQzk",
       "name": "SS_2.out6",
       "el": "0sYyft8x52KfqCGqJj4YtI",
       "flow": "SOURCEANDSINK",
@@ -934,7 +934,7 @@
     },
     {
       "id": "S_6.in",
-      "gid": "3Wggmb2MTCc9jRCRiHfwIs",
+      "gid": "2rULAOJBXApu2b0HEQpRPj",
       "name": "S_6.in",
       "el": "0sYyft8x52KfqCGqJj4YsB",
       "flow": "SOURCEANDSINK",
@@ -942,7 +942,7 @@
     },
     {
       "id": "SS_2.out7",
-      "gid": "2pzKGZVnLFCArJVMlIyaqO",
+      "gid": "2LCJ8_wOnC9ucWhVSsEZu0",
       "name": "SS_2.out7",
       "el": "0sYyft8x52KfqCGqJj4YtI",
       "flow": "SOURCEANDSINK",
@@ -950,7 +950,7 @@
     },
     {
       "id": "S_7.in",
-      "gid": "2gHgUYmPn7Y8A79Au$dpJ7",
+      "gid": "1ZgpGlQJnBxwse$JCQfL2R",
       "name": "S_7.in",
       "el": "0sYyft8x52KfqCGqJj4Ynm",
       "flow": "SOURCEANDSINK",
@@ -958,7 +958,7 @@
     },
     {
       "id": "SS_2.out8",
-      "gid": "2RpY7oqIP3AvHLAfRcIr2M",
+      "gid": "2qWHWn6zf9XwowIxmtQlKs",
       "name": "SS_2.out8",
       "el": "0sYyft8x52KfqCGqJj4YtI",
       "flow": "SOURCEANDSINK",
@@ -966,7 +966,7 @@
     },
     {
       "id": "S_8.in",
-      "gid": "0Q76hjuoT88vSX8oiTK4bR",
+      "gid": "2bFiqBgz119gstHFlWU1Q8",
       "name": "S_8.in",
       "el": "0sYyft8x52KfqCGqJj4Ys5",
       "flow": "SOURCEANDSINK",
@@ -974,7 +974,7 @@
     },
     {
       "id": "FD_Magenta.feed",
-      "gid": "2Ea7LSNTD9MfI_2F5zG1q3",
+      "gid": "212LTWfID4HR8oLD4OjEVS",
       "name": "FD_Magenta.feed",
       "el": "0sYyft8x52KfqCGqJj4YtK",
       "flow": "SOURCEANDSINK",
@@ -982,7 +982,7 @@
     },
     {
       "id": "S_3.out",
-      "gid": "1$lu3o8Kv3$BqDX2noQPUd",
+      "gid": "1VyHSPrVDEyuWnc1khQ8$F",
       "name": "S_3.out",
       "el": "0sYyft8x52KfqCGqJj4YsI",
       "flow": "SOURCEANDSINK",
@@ -990,7 +990,7 @@
     },
     {
       "id": "FD_Cyan.feed",
-      "gid": "3N9HfDvYj95ualLiXscm9_",
+      "gid": "24drw4b_H4sBn$_PAlz_Zh",
       "name": "FD_Cyan.feed",
       "el": "0sYyft8x52KfqCGqJj4Yt8",
       "flow": "SOURCEANDSINK",
@@ -998,7 +998,7 @@
     },
     {
       "id": "S_4.out",
-      "gid": "0Q2zFeHJ1FDBTHyLobL6Uf",
+      "gid": "2Q8yIgOi56bxr1DzmWKaI$",
       "name": "S_4.out",
       "el": "0sYyft8x52KfqCGqJj4YsU",
       "flow": "SOURCEANDSINK",
@@ -1006,7 +1006,7 @@
     },
     {
       "id": "FD_Gruen.feed",
-      "gid": "2y7c2BHUDDm9vIuKyuUbfo",
+      "gid": "3hLNuKv415MuD8701QCf0a",
       "name": "FD_Gruen.feed",
       "el": "0sYyft8x52KfqCGqJj4YnY",
       "flow": "SOURCEANDSINK",
@@ -1014,7 +1014,7 @@
     },
     {
       "id": "S_5.out",
-      "gid": "1R_LPKJAjEyfrN$8R6jn3V",
+      "gid": "3z1DEzeuP2bgq4c9gcFm8g",
       "name": "S_5.out",
       "el": "0sYyft8x52KfqCGqJj4YtN",
       "flow": "SOURCEANDSINK",
@@ -1022,7 +1022,7 @@
     },
     {
       "id": "FD_Blau.feed",
-      "gid": "1n7jtwxT14QP4WX_iX9eUW",
+      "gid": "3h45mXRLbAfPNDjwHQZi8a",
       "name": "FD_Blau.feed",
       "el": "0sYyft8x52KfqCGqJj4YsZ",
       "flow": "SOURCEANDSINK",
@@ -1030,7 +1030,7 @@
     },
     {
       "id": "S_6.out",
-      "gid": "1OETiMhjH4aAdF87TXMHip",
+      "gid": "1vU8hLMuTBJOu32aH8CGUJ",
       "name": "S_6.out",
       "el": "0sYyft8x52KfqCGqJj4YsB",
       "flow": "SOURCEANDSINK",
@@ -1038,7 +1038,7 @@
     },
     {
       "id": "S_7.out",
-      "gid": "1t_28EOaLA7PB5ZWC0PaAp",
+      "gid": "0O5fIse1rFROCwqtozgeuo",
       "name": "S_7.out",
       "el": "0sYyft8x52KfqCGqJj4Ynm",
       "flow": "SOURCEANDSINK",
@@ -1046,7 +1046,7 @@
     },
     {
       "id": "FD_Magenta.end",
-      "gid": "3fYXF4Ca94kA6rznMUDbGT",
+      "gid": "3KEHRbDrP3JAoovyzxJbkr",
       "name": "FD_Magenta.end",
       "el": "0sYyft8x52KfqCGqJj4YtK",
       "flow": "SOURCEANDSINK",
@@ -1054,7 +1054,7 @@
     },
     {
       "id": "ST_Magenta-Gruen.p1",
-      "gid": "0jJrx2vsfF18kDGkbRCgxB",
+      "gid": "39YhN4fTPApfVW61ti1rMP",
       "name": "ST_Magenta-Gruen.p1",
       "el": "0sYyft8x52KfqCGqJj4YsD",
       "flow": "SOURCEANDSINK",
@@ -1062,7 +1062,7 @@
     },
     {
       "id": "ST_Magenta-Gruen.p2",
-      "gid": "0pzrSPqdb67w4vXTUPsXRS",
+      "gid": "2NkGUsHfL42Au9TzunsceA",
       "name": "ST_Magenta-Gruen.p2",
       "el": "0sYyft8x52KfqCGqJj4YsD",
       "flow": "SOURCEANDSINK",
@@ -1070,7 +1070,7 @@
     },
     {
       "id": "FD_Gruen.end",
-      "gid": "0_DFB6LeL5uus5mDaUdv6a",
+      "gid": "1l1FJ3ahv5MvLF_aYXlNiA",
       "name": "FD_Gruen.end",
       "el": "0sYyft8x52KfqCGqJj4YnY",
       "flow": "SOURCEANDSINK",
@@ -1078,7 +1078,7 @@
     },
     {
       "id": "FD_Cyan.end",
-      "gid": "0E1Wn7MoT3Pw3ulIAPrbqt",
+      "gid": "3XET3NAmfDIei373bg3DGb",
       "name": "FD_Cyan.end",
       "el": "0sYyft8x52KfqCGqJj4Yt8",
       "flow": "SOURCEANDSINK",
@@ -1086,7 +1086,7 @@
     },
     {
       "id": "ST_Gruen-Cyan.p1",
-      "gid": "0ApNNAzBr5QxmnNHb9CH8j",
+      "gid": "1CE_U4wi99shb3P7LyvcTe",
       "name": "ST_Gruen-Cyan.p1",
       "el": "0sYyft8x52KfqCGqJj4YsX",
       "flow": "SOURCEANDSINK",
@@ -1094,7 +1094,7 @@
     },
     {
       "id": "ST_Gruen-Cyan.p2",
-      "gid": "3_w1i028r8S95yTrV3u1nH",
+      "gid": "0d8QaQGp17bPI8yTTBU422",
       "name": "ST_Gruen-Cyan.p2",
       "el": "0sYyft8x52KfqCGqJj4YsX",
       "flow": "SOURCEANDSINK",
@@ -1102,7 +1102,7 @@
     },
     {
       "id": "SA_1.ctrl1",
-      "gid": "03VrPO5Iv9Cwf8wQWAwaOL",
+      "gid": "0KIRN9S$rAsOJ1BfRlLQTS",
       "name": "SA_1.ctrl1",
       "el": "0sYyft8x52KfqCGqJj4YtP",
       "flow": "SOURCEANDSINK",
@@ -1110,7 +1110,7 @@
     },
     {
       "id": "MA_1.ctrl",
-      "gid": "39rHBn$BzDOAZjm9xoE11B",
+      "gid": "24fTxHK1L5AQOjQw9iEYeI",
       "name": "MA_1.ctrl",
       "el": "0sYyft8x52KfqCGqJj4Ys7",
       "flow": "SOURCEANDSINK",
@@ -1118,7 +1118,7 @@
     },
     {
       "id": "SA_1.ctrl2",
-      "gid": "3m07GrqDL9$QkRxTpBiihy",
+      "gid": "2FI_bwJaP1ogGY7QUl46bd",
       "name": "SA_1.ctrl2",
       "el": "0sYyft8x52KfqCGqJj4YtP",
       "flow": "SOURCEANDSINK",
@@ -1126,7 +1126,7 @@
     },
     {
       "id": "MA_2.ctrl",
-      "gid": "09_v0E7e981w2lO4vA_1fE",
+      "gid": "20dUbkhXH9uOtqVrkC5lGW",
       "name": "MA_2.ctrl",
       "el": "0sYyft8x52KfqCGqJj4YtV",
       "flow": "SOURCEANDSINK",
@@ -1134,7 +1134,7 @@
     },
     {
       "id": "SA_1.ctrl3",
-      "gid": "06hBo43j17mf38qEu_b7w$",
+      "gid": "1we4wR3OX9MQQHEr0$2JG6",
       "name": "SA_1.ctrl3",
       "el": "0sYyft8x52KfqCGqJj4YtP",
       "flow": "SOURCEANDSINK",
@@ -1142,7 +1142,7 @@
     },
     {
       "id": "MA_3.ctrl",
-      "gid": "0h3flHjbj9vw0cHvyx2aey",
+      "gid": "1V1lvLcJ94Nh6tKf5YI4qS",
       "name": "MA_3.ctrl",
       "el": "0sYyft8x52KfqCGqJj4YsP",
       "flow": "SOURCEANDSINK",
@@ -1150,7 +1150,7 @@
     },
     {
       "id": "SA_1.ctrl4",
-      "gid": "0iWgQWu_zBJQOIIEeqBOoZ",
+      "gid": "2j37xLRxzErvNb6SD2GtBW",
       "name": "SA_1.ctrl4",
       "el": "0sYyft8x52KfqCGqJj4YtP",
       "flow": "SOURCEANDSINK",
@@ -1158,7 +1158,7 @@
     },
     {
       "id": "MA_4.ctrl",
-      "gid": "15Fi4rI9T8Mvg8P_RZzq7k",
+      "gid": "2x_XzG2rT6ogu8liYJjznz",
       "name": "MA_4.ctrl",
       "el": "0sYyft8x52KfqCGqJj4Yni",
       "flow": "SOURCEANDSINK",
@@ -1166,7 +1166,7 @@
     },
     {
       "id": "SA_1.ctrl5",
-      "gid": "3UtWa5UF93f9ZN3gpvtbrO",
+      "gid": "0SxsxDm2H829qPAxTtH6q_",
       "name": "SA_1.ctrl5",
       "el": "0sYyft8x52KfqCGqJj4YtP",
       "flow": "SOURCEANDSINK",
@@ -1174,7 +1174,7 @@
     },
     {
       "id": "MA_5.ctrl",
-      "gid": "344lpJ3gD3lAdvczy9EUB5",
+      "gid": "1CHnYC3iP0UQbaZA1P7uIR",
       "name": "MA_5.ctrl",
       "el": "0sYyft8x52KfqCGqJj4Ynb",
       "flow": "SOURCEANDSINK",
@@ -1182,7 +1182,7 @@
     },
     {
       "id": "SA_1.ctrl6",
-      "gid": "2G5SSe$3HFGRxJPvw2$rkL",
+      "gid": "3Jng0C1N1CNQoc8kCophFP",
       "name": "SA_1.ctrl6",
       "el": "0sYyft8x52KfqCGqJj4YtP",
       "flow": "SOURCEANDSINK",
@@ -1190,7 +1190,7 @@
     },
     {
       "id": "MA_6.ctrl",
-      "gid": "1QANYL30XB1BQ1VnWEfcyD",
+      "gid": "0Gq0kGhwz07f0Rh1PvBpyA",
       "name": "MA_6.ctrl",
       "el": "0sYyft8x52KfqCGqJj4Ynk",
       "flow": "SOURCEANDSINK",
@@ -1198,7 +1198,7 @@
     },
     {
       "id": "SA_1.ctrl7",
-      "gid": "0nqbHgxY1Csgq54qAyJf6W",
+      "gid": "3ttmudGh905R3IhjQlECOk",
       "name": "SA_1.ctrl7",
       "el": "0sYyft8x52KfqCGqJj4YtP",
       "flow": "SOURCEANDSINK",
@@ -1206,7 +1206,7 @@
     },
     {
       "id": "MA_7.ctrl",
-      "gid": "3PsvMZHyn6ehj57vAZ8rsE",
+      "gid": "2CauXjM9H4b8a068gWinqE",
       "name": "MA_7.ctrl",
       "el": "0sYyft8x52KfqCGqJj4YtE",
       "flow": "SOURCEANDSINK",
@@ -1214,7 +1214,7 @@
     },
     {
       "id": "SA_1.ctrl8",
-      "gid": "30$2kZ_qTEjPBPmHpONnJP",
+      "gid": "3vY6nlShLA89NrQyJi29Lo",
       "name": "SA_1.ctrl8",
       "el": "0sYyft8x52KfqCGqJj4YtP",
       "flow": "SOURCEANDSINK",
@@ -1222,7 +1222,7 @@
     },
     {
       "id": "MA_8.ctrl",
-      "gid": "0M1EIbMS11kQFvEZrN5fIu",
+      "gid": "2rXFn7yz9CGAA6icKDPWxB",
       "name": "MA_8.ctrl",
       "el": "0sYyft8x52KfqCGqJj4Yns",
       "flow": "SOURCEANDSINK",
@@ -1230,7 +1230,7 @@
     },
     {
       "id": "SPL_1.in",
-      "gid": "3Qfn_OqlbDVu9p$yw_N8sf",
+      "gid": "084gMtzcP4QvH2lnVUeM$d",
       "name": "SPL_1.in",
       "el": "0sYyft8x52KfqCGqJj4Ysx",
       "flow": "SOURCE",
@@ -1238,7 +1238,7 @@
     },
     {
       "id": "S_8.out",
-      "gid": "3ro1QXAdDATg2W_JocQCxW",
+      "gid": "0dNO_sBd56De2UJJm1UWCK",
       "name": "S_8.out",
       "el": "0sYyft8x52KfqCGqJj4Ys5",
       "flow": "SINK",
@@ -1388,7 +1388,7 @@
   "defaultState": {},
   "groups": [
     {
-      "gid": "2G2_6bM8H3HAOmnL_lZi4N",
+      "gid": "3q$4799JPFj8zSHuwX8PBc",
       "name": "Sektor SS_1",
       "kind": "sector",
       "class": "IfcSystem",
@@ -1408,7 +1408,7 @@
       "serves": []
     },
     {
-      "gid": "07VHqIi9f2ufenjJwuuFP7",
+      "gid": "2NAbywxczAkBWHXhIaYT8A",
       "name": "Sektor SS_2",
       "kind": "sector",
       "class": "IfcSystem",
@@ -1430,7 +1430,7 @@
       "serves": []
     },
     {
-      "gid": "3Sb_5HV8j1IuQCuYu6yCLw",
+      "gid": "3N2oXadpfCIPnAZPMh131e",
       "name": "Sektor Cyan",
       "kind": "sector",
       "class": "IfcSystem",
@@ -1451,7 +1451,7 @@
       ]
     },
     {
-      "gid": "0OGHz0MGPFmQ1KDhJd6507",
+      "gid": "0EXXu$npT6QBLh9ivMw_rE",
       "name": "Sektor Magenta",
       "kind": "sector",
       "class": "IfcSystem",
@@ -1470,7 +1470,7 @@
       ]
     },
     {
-      "gid": "3O24RXkhLC8xW$JKhre2m8",
+      "gid": "3Gc9_tKyTBRAsuv580Bgve",
       "name": "Sektor Blau",
       "kind": "sector",
       "class": "IfcSystem",
@@ -1489,7 +1489,7 @@
       ]
     },
     {
-      "gid": "06C74vBGH6ZAe1Opbgg5QC",
+      "gid": "1uYNPNGkv2Wek1Lgfqex6L",
       "name": "Sektor Gruen",
       "kind": "sector",
       "class": "IfcSystem",
@@ -1510,7 +1510,7 @@
       ]
     },
     {
-      "gid": "1sX85cd3jEDe2xAJAXwpvt",
+      "gid": "1acm_fDev4_ghwoaIvopvL",
       "name": "Bahnstrom 15 kV 16,7 Hz",
       "kind": "network",
       "class": "IfcDistributionSystem",
@@ -1521,16 +1521,16 @@
         "0sYyft8x52KfqCGqJj4Yng"
       ],
       "sectors": [
-        "2G2_6bM8H3HAOmnL_lZi4N",
-        "07VHqIi9f2ufenjJwuuFP7",
-        "3Sb_5HV8j1IuQCuYu6yCLw",
-        "0OGHz0MGPFmQ1KDhJd6507",
-        "3O24RXkhLC8xW$JKhre2m8",
-        "06C74vBGH6ZAe1Opbgg5QC"
+        "3q$4799JPFj8zSHuwX8PBc",
+        "2NAbywxczAkBWHXhIaYT8A",
+        "3N2oXadpfCIPnAZPMh131e",
+        "0EXXu$npT6QBLh9ivMw_rE",
+        "3Gc9_tKyTBRAsuv580Bgve",
+        "1uYNPNGkv2Wek1Lgfqex6L"
       ]
     },
     {
-      "gid": "1_sGpLWfnAbfSVMylcVWgm",
+      "gid": "0dB_EeGszEow5vlSSWLc$Y",
       "name": "Schalterantriebssystem S_1",
       "kind": "drive",
       "class": "IfcSystem",
@@ -1543,7 +1543,7 @@
       ]
     },
     {
-      "gid": "1MxdjE04zDAA_21FPi$3OJ",
+      "gid": "1ixJg9a8bDRBdqHbM6gnAB",
       "name": "Schalterantriebssystem S_2",
       "kind": "drive",
       "class": "IfcSystem",
@@ -1556,7 +1556,7 @@
       ]
     },
     {
-      "gid": "2RpB1H5rjELwgVfqcnvSaO",
+      "gid": "2jF_wSwZrC6w3_3o4daaBo",
       "name": "Schalterantriebssystem S_3",
       "kind": "drive",
       "class": "IfcSystem",
@@ -1569,7 +1569,7 @@
       ]
     },
     {
-      "gid": "3UCsnPfNnCq9O8bQQIlTP2",
+      "gid": "0YrmhRe2H8euj$MERdIRz_",
       "name": "Schalterantriebssystem S_4",
       "kind": "drive",
       "class": "IfcSystem",
@@ -1582,7 +1582,7 @@
       ]
     },
     {
-      "gid": "02K78iBO5AMfQ2Mr5jdgVq",
+      "gid": "2eaAIn3ZX2lAvyx8LNMzFK",
       "name": "Schalterantriebssystem S_5",
       "kind": "drive",
       "class": "IfcSystem",
@@ -1595,7 +1595,7 @@
       ]
     },
     {
-      "gid": "1Shz9A939BIR6y$Y$$6WGu",
+      "gid": "2qU8sbb8jC69GwMQdzUtnr",
       "name": "Schalterantriebssystem S_6",
       "kind": "drive",
       "class": "IfcSystem",
@@ -1608,7 +1608,7 @@
       ]
     },
     {
-      "gid": "0v$uTkwGfC2fMthWSOjByD",
+      "gid": "0Ri61bFibETeo4pN5bOTfa",
       "name": "Schalterantriebssystem S_7",
       "kind": "drive",
       "class": "IfcSystem",
@@ -1621,7 +1621,7 @@
       ]
     },
     {
-      "gid": "3z_zzaSYDF8BX1CWcAMYnA",
+      "gid": "0dtNZt5wjEihH_qwfP1Nx2",
       "name": "Schalterantriebssystem S_8",
       "kind": "drive",
       "class": "IfcSystem",

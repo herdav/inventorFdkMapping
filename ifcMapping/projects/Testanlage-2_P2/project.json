@@ -1,8 +1,8 @@
 {
   "name": "Testanlage-2_P2",
   "variant": "schaltposten",
-  "created": "2026-11-05T12:13:32",
-  "modified": "2026-11-05T13:00:14",
+  "created": "2026-11-05T13:23:33",
+  "modified": "2026-11-05T13:24:36",
   "current_step": "schema",
   "inputs": {
     "dxf": "input/Schaltplan_Testanlage-2.dxf",
@@ -12,20 +12,20 @@
   "steps": {
     "schema": {
       "status": "done",
-      "at": "2026-11-05T12:13:32",
+      "at": "2026-11-05T13:23:33",
       "summary": "8 Schalter, 4 Sektoren, plant.yaml erzeugt",
       "fingerprint": {
         "dxf": "f656b5af176ffb43",
-        "edits": "0bb15fe83c437e6f",
+        "edits": "072dad871354458b",
         "variant": "5a0895a1d08eb2e0"
       }
     },
     "mapping": {
       "status": "done",
-      "at": "2026-11-05T13:00:13",
+      "at": "2026-11-05T13:24:34",
       "summary": "54 Produkte, 1 Warnung, keine Fehler",
       "fingerprint": {
-        "plant": "3495ca7d9fcecf40",
+        "plant": "07e820ea2ff06a33",
         "ifc": "347768ebc483ac89",
         "variant": "5a0895a1d08eb2e0",
         "table": "acd3e6510989967d"
@@ -33,10 +33,10 @@
     },
     "simulation": {
       "status": "done",
-      "at": "2026-11-05T13:00:14",
+      "at": "2026-11-05T13:24:36",
       "summary": "6 Sektoren, IDS 21 von 21 erfüllt",
       "fingerprint": {
-        "enriched": "19f40df8e13e0274",
+        "enriched": "0cd797dd43326575",
         "variant": "5a0895a1d08eb2e0",
         "ids": "801f39b757774c3d"
       }
