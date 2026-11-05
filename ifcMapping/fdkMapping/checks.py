@@ -111,8 +111,8 @@ def run_checks(f, rows, plant: dict, ports, ports_per_component, port_system,
         own = owned.get(name, set())
         if len(own) < 2:
             failed_b2 += 1
-            r.warn(f"B2  Schaltgerät '{name}' hat {len(own)} Leistungsports, "
-                   f"erwartet mindestens zwei")
+            r.warn(f"B2  Schaltgerät '{name}' hat {len(own)} "
+                   f"{'Leistungsport' if len(own) == 1 else 'Leistungsports'}, erwartet mindestens zwei")
 
     # Eine Stellung in plant.yaml für etwas, das nicht schaltbar ist (ein
     # Streckentrenner ohne Messer), hat im Modell keinen Platz.
