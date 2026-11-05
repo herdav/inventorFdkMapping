@@ -107,9 +107,12 @@ class SharedModules(unittest.TestCase):
         r.note("b")
         r.warn("c")
         self.assertTrue(r.ok)
-        self.assertIn("1 Warnungen", r.summary())
+        self.assertEqual(r.summary(), "1 Warnung, keine Fehler")
+        r.warn("c2")
+        self.assertEqual(r.summary(), "2 Warnungen, keine Fehler")
         r.error("d")
         self.assertFalse(r.ok)
+        self.assertEqual(r.summary(), "1 Fehler, 2 Warnungen")
         text = r.as_markdown("T", "src")
         for heading in ("Durchgeführt", "Hinweise", "Warnungen", "Fehler"):
             self.assertIn(heading, text)

@@ -70,10 +70,11 @@ class Report:
 
     def summary(self) -> str:
         """Eine deutsche Zeile für eine Statusleiste."""
+        warnings = f"{len(self.warnings)} {'Warnung' if len(self.warnings) == 1 else 'Warnungen'}"
         if self.errors:
-            return f"{len(self.errors)} Fehler, {len(self.warnings)} Warnungen"
+            return f"{len(self.errors)} Fehler, {warnings}"
         if self.warnings:
-            return f"{len(self.warnings)} Warnungen, keine Fehler"
+            return f"{warnings}, keine Fehler"
         return "Ohne Befund durchgelaufen"
 
     def as_markdown(self, title: str, source: str,
