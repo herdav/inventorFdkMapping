@@ -302,7 +302,9 @@ class Panels(unittest.TestCase):
 
     def test_an_object_type_can_be_shown_alone(self) -> None:
         """Ein Klick auf einen Typ in der Legende malt diesen Typ in seiner Farbe und
-        jedes andere Teil grau; ein zweiter Klick zeigt wieder alle."""
+        jedes andere Teil grau; ein zweiter Klick zeigt wieder alle.  Unter der
+        Legende steht kein Hinweis, das sagt der Tooltip einer Zeile."""
+        from PySide6 import QtWidgets
         from ifcSimulation.gui.controls import LegendRow
         from ifcSimulation.gui.panel import SimulationPanel
         from ifcSimulation.lenses import type_key
@@ -316,7 +318,15 @@ class Panels(unittest.TestCase):
         rows = [r for r in panel.palette_chooser.findChildren(LegendRow)
                 if r.key == key and not r.isHidden()]
         self.assertTrue(rows, "one clickable row per object type")
+        self.assertIn("ein Klick zeigt diesen Objekttyp", rows[0].toolTip(), "the tooltip says what a click does")
+
+        def lines() -> list[str]:
+            legend = panel.palette_chooser.legend
+            return [legend.itemAt(i).widget().text() for i in range(legend.count())
+                    if isinstance(legend.itemAt(i).widget(), QtWidgets.QLabel)]
+        self.assertEqual(lines(), [], "only the rows, no line of advice below them")
         rows[0].clicked.emit(key)
+        self.assertEqual(lines(), [], "not with one type alone either")
         self.assertEqual(panel.focus_type, key)
         self.assertEqual(lens.paint(switch, panel.context)[0], panel.context.type_colour(key))
         self.assertEqual(lens.paint(other, panel.context)[0], panel.conv.colour_dead)

@@ -148,9 +148,6 @@ class PaletteChooser(QtWidgets.QWidget):
                             fdk == focus, bool(focus) and fdk != focus)
             row.clicked.connect(self.focused.emit)
             self.legend.addWidget(row)
-        self.legend.addWidget(muted(
-            f"Nur {names.get(focus, focus)} ist farbig, alles andere grau. Nochmals klicken zeigt alle."
-            if focus else "Klick auf einen Objekttyp zeigt ihn im Modell allein in Farbe."))
 
 
 class SwitchList(QtWidgets.QWidget):
