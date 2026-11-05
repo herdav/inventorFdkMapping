@@ -13,7 +13,7 @@ Quelle: `Schaltposten_Testanlage-2_IFC4X3_ADD2.ifc`
 - 8 Schalterantriebssysteme als IfcSystem angelegt, 8 wirken auf ihren Schalter (IfcRelFlowControlElements)
 - Wurzelsystem 'Bahnstrom 15 kV 16,7 Hz' (IfcDistributionSystem ELECTRICAL) über 6 Sektoren, direkte Mitglieder oberhalb der Sektoren: SPL_1, S_1; mit 4 Perimeterzonen im Projekt deklariert
 - IfcElementAssembly TRACTION_SWITCHING_ASSEMBLY mit 38 Teilen, 38 Teile aus der direkten Geschossenthaltung genommen
-- B1, B2 und B3 bestanden: jeder Sektor gespeist, jedes Schaltgerät zweipolig, keine Inseln
+- B1 bis B4 bestanden: jeder Sektor gespeist, jedes Schaltgerät zweipolig, keine Inseln, jeder Leiter in genau einem Sektor
 
 ## Hinweise
 
