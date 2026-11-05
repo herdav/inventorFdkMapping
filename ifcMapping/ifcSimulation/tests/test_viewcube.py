@@ -1,7 +1,8 @@
 """
-Die Navigation der 3D-Ansicht: Kamera, ViewCube, die Lage von Würfel,
-Umschalter und Achsenkreuz und die Namen am Achsenkreuz als reine Rechnung
-(gui/camera.py, gui/viewcube.py, gui/navigation.py) und, wo es OpenGL gibt, die
+Die Navigation der 3D-Ansicht: Kamera, ViewCube (orthogonal und
+perspektivisch), die Lage von Würfel, Umschalter und Achsenkreuz und die Namen
+am Achsenkreuz als reine Rechnung (gui/camera.py, gui/viewcube.py,
+gui/navigation.py) und, wo es OpenGL gibt, die
 Ansicht selbst mit Würfel, Umschalter der Projektion, Bild der Ansicht und
 Vorschaubild.  Die Sammlung läuft auf der offscreen-Plattform von Qt, dort gibt
 es kein OpenGL, und die Tests der Ansicht werden übersprungen; für sich allein
@@ -28,7 +29,7 @@ from ifcSimulation.gui.camera import (align_yaw, angles, basis, clip_planes, dep
                                       projection_matrix, shortest, view_matrix, wrap)
 from ifcSimulation.gui.navigation import (AXIS, CUBE_BOX, MARGIN, SHORT, TRIAD_BOX,  # noqa: E402
                                           Navigation, triad_labels)
-from ifcSimulation.gui.viewcube import CubeView, name_of, regions, view_of  # noqa: E402
+from ifcSimulation.gui.viewcube import EYE, CubeView, fitting_scale, name_of, regions, view_of  # noqa: E402
 from ifcSimulation.model import Mesh  # noqa: E402
 
 DEG = math.radians
@@ -206,6 +207,9 @@ class MainDirection(unittest.TestCase):
 
 
 class CubeRegions(unittest.TestCase):
+    """Der Würfel orthogonal und perspektivisch: Ein Klick trifft das Feld, das dort
+    gezeichnet ist, die Schrift liest sich aufrecht, und er passt in jeder Lage in
+    sein Quadrat."""
 
     def test_26_regions_turn_the_view_from_their_direction(self) -> None:
         found = regions()
@@ -242,61 +246,99 @@ class CubeRegions(unittest.TestCase):
         self.assertEqual(view_of((0, 0, 1), 0.4, -level, -1.2), (0.4, level), "from below to above")
 
     def test_a_face_falls_into_nine_regions(self) -> None:
-        cube = CubeView(DEG(-90), 0.0, (100.0, 100.0), 30.0)
-        self.assertEqual([f.name for f in cube.faces()], ["Vorne"])
-        hits = {(100, 100): (0, -1, 0), (124, 100): (1, -1, 0), (76, 100): (-1, -1, 0),
-                (100, 76): (0, -1, 1), (100, 124): (0, -1, -1), (124, 76): (1, -1, 1),
-                (76, 124): (-1, -1, -1), (117, 100): (0, -1, 0), (131, 100): None, (100, 40): None}
-        for (x, y), region in hits.items():
-            self.assertEqual(cube.region_at(x, y), region, (x, y))
+        """Von vorne zeigt sich nur Vorne; in der Perspektive steht die Fläche näher und
+        erscheint 1 / (1 − 1/EYE) mal so gross."""
+        for perspective in (False, True):
+            cube = CubeView(DEG(-90), 0.0, (100.0, 100.0), 30.0, perspective)
+            self.assertEqual([f.name for f in cube.faces()], ["Vorne"])
+            half = 30.0 / (1.0 - 1.0 / EYE) if perspective else 30.0     # die halbe Fläche in Pixeln
+            hits = {(0, 0): (0, -1, 0), (0.8, 0): (1, -1, 0), (-0.8, 0): (-1, -1, 0),
+                    (0, -0.8): (0, -1, 1), (0, 0.8): (0, -1, -1), (0.8, -0.8): (1, -1, 1),
+                    (-0.8, 0.8): (-1, -1, -1), (0.57, 0): (0, -1, 0), (1.03, 0): None, (0, -2): None}
+            for (a, b), region in hits.items():
+                self.assertEqual(cube.region_at(100 + a * half, 100 + b * half), region, (perspective, a, b))
 
     def test_every_visible_region_is_hit_where_it_is_drawn(self) -> None:
-        for yaw, pitch in ((DEG(-55), DEG(28)), (DEG(30), DEG(-60)), (DEG(-90), DEG(90)), (2.4, 0.9)):
-            cube = CubeView(yaw, pitch, (200.0, 60.0), 30.0)
-            seen = 0
-            for region in regions():
-                centre = cube.centre_of(region)
-                quads = cube.quads(region)
-                self.assertEqual(centre is None, not quads, name_of(region))
-                if centre is not None:
-                    seen += 1
-                    self.assertEqual(cube.region_at(*centre), region, name_of(region))
-            self.assertGreaterEqual(seen, 9)
+        for perspective in (False, True):
+            for yaw, pitch in ((DEG(-55), DEG(28)), (DEG(30), DEG(-60)), (DEG(-90), DEG(90)), (2.4, 0.9)):
+                cube = CubeView(yaw, pitch, (200.0, 60.0), 30.0, perspective)
+                seen = 0
+                for region in regions():
+                    centre = cube.centre_of(region)
+                    quads = cube.quads(region)
+                    self.assertEqual(centre is None, not quads, name_of(region))
+                    if centre is not None:
+                        seen += 1
+                        self.assertEqual(cube.region_at(*centre), region, (perspective, name_of(region)))
+                        for quad in quads:                    # auch die Ecken jedes Felds, knapp innen
+                            mx, my = sum(x for x, _ in quad) / 4, sum(y for _, y in quad) / 4
+                            for x, y in quad:
+                                inner = (x + (mx - x) * 0.05, y + (my - y) * 0.05)
+                                self.assertEqual(cube.region_at(*inner), region, (perspective, name_of(region)))
+                self.assertGreaterEqual(seen, 9)
 
     def test_labels_read_upright_from_their_own_view(self) -> None:
         """Aus ihrer eigenen Ansicht liest sich jede Fläche aufrecht und nicht
         gespiegelt: oben links liegt links von oben rechts und über unten links."""
         views = {"Vorne": (-90, 0), "Rechts": (0, 0), "Hinten": (90, 0), "Links": (180, 0),
                  "Oben": (-90, 90), "Unten": (-90, -90)}
-        for name, (yaw, pitch) in views.items():
-            cube = CubeView(DEG(yaw), DEG(pitch), (0.0, 0.0), 30.0)
-            face = next(f for f in cube.faces() if f.name == name)
-            top_left, top_right, _, bottom_left = face.corners
-            self.assertAlmostEqual(face.facing, 1.0)
-            self.assertLess(top_left[0], top_right[0] - 50, name)
-            self.assertLess(top_left[1], bottom_left[1] - 50, name)
+        for perspective in (False, True):
+            for name, (yaw, pitch) in views.items():
+                cube = CubeView(DEG(yaw), DEG(pitch), (0.0, 0.0), 30.0, perspective)
+                face = next(f for f in cube.faces() if f.name == name)
+                top_left, top_right, _, bottom_left = face.corners
+                self.assertAlmostEqual(face.facing, 1.0)
+                self.assertLess(top_left[0], top_right[0] - 50, name)
+                self.assertLess(top_left[1], bottom_left[1] - 50, name)
+
+    def test_in_perspective_the_nearer_edges_are_longer(self) -> None:
+        """Von Rechts-Vorne her liegt die gemeinsame Kante von Rechts und Vorne √2 näher
+        am Auge als die beiden äusseren: perspektivisch ist sie EYE / (EYE − √2) mal so
+        lang, orthogonal gleich lang.  Von schräg vorne oben wird die obere Fläche zum
+        Auge hin ebenso breiter."""
+        for perspective in (False, True):
+            expected = EYE / (EYE - math.sqrt(2)) if perspective else 1.0
+            cube = CubeView(DEG(-45), 0.0, (0.0, 0.0), 30.0, perspective)
+
+            def edge(view: CubeView, a, b) -> float:
+                return math.dist(view.to_screen(a), view.to_screen(b))
+            near = edge(cube, (1, -1, 1), (1, -1, -1))
+            for outer in (edge(cube, (1, 1, 1), (1, 1, -1)), edge(cube, (-1, -1, 1), (-1, -1, -1))):
+                self.assertAlmostEqual(near / outer, expected, places=9)
+            top = CubeView(DEG(-90), DEG(45), (0.0, 0.0), 30.0, perspective)
+            front = edge(top, (-1, -1, 1), (1, -1, 1))
+            back = edge(top, (-1, 1, 1), (1, 1, 1))
+            self.assertAlmostEqual(front / back, expected, places=9)
 
     def test_the_cube_fits_its_box_in_every_turn(self) -> None:
-        for yaw in YAWS:
-            for pitch in PITCHES:
-                cube = CubeView(yaw, pitch, (0.0, 0.0), CUBE_BOX / (2 * math.sqrt(3)))
-                self.assertLessEqual(cube.extent(), CUBE_BOX / 2 + 1e-9)
+        for perspective in (False, True):
+            scale = fitting_scale(CUBE_BOX, perspective)
+            worst = 0.0
+            for yaw in range(-180, 181, 5):
+                for pitch in range(-90, 91, 5):
+                    cube = CubeView(DEG(yaw), DEG(pitch), (0.0, 0.0), scale, perspective)
+                    worst = max(worst, cube.extent())
+            self.assertLessEqual(worst, CUBE_BOX / 2 + 1e-9, perspective)
+            self.assertGreater(worst, CUBE_BOX / 2 * 0.9, "and it is not much smaller")
 
     def test_the_navigation_lies_where_it_is_hit(self) -> None:
         """Der Würfel oben rechts, der Umschalter mittig darunter, das Achsenkreuz unten
-        links, je MARGIN vom Rand; daneben liegt die Szene."""
+        links, je MARGIN vom Rand; daneben liegt die Szene.  Der Würfel folgt der
+        Projektion der Ansicht."""
         from PySide6.QtCore import QPointF
-        nav = Navigation(640, 480, DEG(-55), DEG(28))
-        cx, cy = nav.cube.centre
-        self.assertEqual((cx + CUBE_BOX / 2, cy - CUBE_BOX / 2), (640 - MARGIN, MARGIN))
-        self.assertEqual(nav.item_at(QPointF(*nav.cube.centre_of((0, -1, 0)))), ("cube", (0, -1, 0)))
-        self.assertEqual(nav.item_at(nav.toggle.center()), ("toggle", None))
-        self.assertAlmostEqual(nav.toggle.center().x(), cx)
-        self.assertGreater(nav.toggle.top(), cy + CUBE_BOX / 2)
-        self.assertEqual(nav.item_at(nav.triad.center()), ("triad", None))
-        self.assertEqual((nav.triad.left(), nav.triad.bottom()), (MARGIN, 480 - MARGIN))
-        self.assertIsNone(nav.item_at(QPointF(320, 240)))
-        self.assertIsNone(nav.item_at(QPointF(640 - MARGIN - 2, MARGIN + 2)), "the box corner is scene")
+        for ortho in (False, True):
+            nav = Navigation(640, 480, DEG(-55), DEG(28), ortho)
+            self.assertEqual(nav.cube.near, 0.0 if ortho else 1.0 / EYE)
+            cx, cy = nav.cube.centre
+            self.assertEqual((cx + CUBE_BOX / 2, cy - CUBE_BOX / 2), (640 - MARGIN, MARGIN))
+            self.assertEqual(nav.item_at(QPointF(*nav.cube.centre_of((0, -1, 0)))), ("cube", (0, -1, 0)))
+            self.assertEqual(nav.item_at(nav.toggle.center()), ("toggle", None))
+            self.assertAlmostEqual(nav.toggle.center().x(), cx)
+            self.assertGreater(nav.toggle.top(), cy + CUBE_BOX / 2)
+            self.assertEqual(nav.item_at(nav.triad.center()), ("triad", None))
+            self.assertEqual((nav.triad.left(), nav.triad.bottom()), (MARGIN, 480 - MARGIN))
+            self.assertIsNone(nav.item_at(QPointF(320, 240)))
+            self.assertIsNone(nav.item_at(QPointF(640 - MARGIN - 2, MARGIN + 2)), "the box corner is scene")
 
 
 def label_places(yaw: float, pitch: float) -> dict[str, tuple[float, float]]:

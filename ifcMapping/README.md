@@ -71,8 +71,8 @@ spannungslos.  Zwei Ansichten, im Umschalter «Schaltzustand | Objekttyp»: der
 Schaltzustand, der jedes Teil unter Spannung in der Farbe seines Sektors und
 jedes spannungslose grau malt, und der Objekttyp.  Ein ViewCube oben rechts
 in der 3D-Ansicht dreht sie auf eine Seite, eine Kante oder eine Ecke,
-darunter wechselt `Persp` / `Ortho` die Projektion, und unten links zeigt ein
-Achsenkreuz, wohin x, y und z weisen.  Dazu das IFC als aufklappbarer
+darunter wechselt `Persp` / `Ortho` die Projektion, auch die des Würfels,
+und unten links zeigt ein Achsenkreuz, wohin x, y und z weisen.  Dazu das IFC als aufklappbarer
 Strukturbaum vom Projekt bis zu den Ports, ein Inspektor, der trennt, was das
 IFC sagt und was die Simulation daraus macht, und die Prüfung gegen die IDS
 der Variante mit Bericht.  Die Grundstellung der Schalter kommt aus

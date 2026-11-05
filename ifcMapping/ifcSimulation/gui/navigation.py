@@ -3,9 +3,10 @@ Die Navigation über der 3D-Ansicht: der ViewCube oben rechts, mittig darunter
 der Umschalter der Projektion, unten links das Achsenkreuz.  Sie sind keine
 Widgets, sondern Teil des Bildes: Viewer3D malt sie mit QPainter über die Szene
 und fragt hier, was unter dem Mauszeiger liegt.  Wie der Würfel liegt und wo
-ein Klick ihn trifft, rechnet viewcube.py, wo die Namen am Achsenkreuz stehen,
-triad_labels.  Die Farben kommen bei jedem Zeichnen aus common.theme, so folgen
-sie einem Wechsel des Themes; runde Ecken hat hier nichts.
+ein Klick ihn trifft, rechnet viewcube.py; ist die Ansicht perspektivisch, ist
+es auch der Würfel.  Wo die Namen am Achsenkreuz stehen, rechnet triad_labels.
+Die Farben kommen bei jedem Zeichnen aus common.theme, so folgen sie einem
+Wechsel des Themes; runde Ecken hat hier nichts.
 """
 
 from __future__ import annotations
@@ -17,7 +18,7 @@ from PySide6 import QtCore, QtGui
 
 from common.theme import COLOURS
 from common.widgets import blend
-from ifcSimulation.gui.viewcube import FACES, CubeView
+from ifcSimulation.gui.viewcube import FACES, CubeView, fitting_scale
 
 MARGIN = 12                          # Abstand von Würfel und Achsenkreuz zum Rand
 CUBE_BOX = 104                       # das Quadrat, in das der Würfel in jeder Lage passt
@@ -120,11 +121,13 @@ def triad_labels(right, up, back) -> dict[str, tuple[float, float]]:
 
 class Navigation:
     """Würfel, Umschalter und Achsenkreuz für eine Ansicht von width x height
-    logischen Pixeln und eine Kamerastellung."""
+    logischen Pixeln und eine Kamerastellung; ortho sagt, welche Projektion gilt."""
 
-    def __init__(self, width: float, height: float, yaw: float, pitch: float) -> None:
+    def __init__(self, width: float, height: float, yaw: float, pitch: float,
+                 ortho: bool = False) -> None:
+        self.ortho = bool(ortho)
         self.cube = CubeView(yaw, pitch, (width - MARGIN - CUBE_BOX / 2, MARGIN + CUBE_BOX / 2),
-                             CUBE_BOX / (2 * math.sqrt(3)))
+                             fitting_scale(CUBE_BOX, not self.ortho), perspective=not self.ortho)
         self.toggle = QtCore.QRectF(width - MARGIN - CUBE_BOX / 2 - 26, MARGIN + CUBE_BOX + 4, 52, 22)
         self.triad = QtCore.QRectF(MARGIN, height - MARGIN - TRIAD_BOX, TRIAD_BOX, TRIAD_BOX)
 
@@ -140,11 +143,11 @@ class Navigation:
             return "triad", None
         return None
 
-    def paint(self, painter: QtGui.QPainter, font: QtGui.QFont, ortho: bool, lit: tuple | None) -> None:
+    def paint(self, painter: QtGui.QPainter, font: QtGui.QFont, lit: tuple | None) -> None:
         """Malt alles mit der Schrift font; lit ist, was unter dem Mauszeiger liegt
         (wie von item_at) und in der Akzentfarbe erscheint."""
         self._paint_cube(painter, font, lit[1] if lit is not None and lit[0] == "cube" else None)
-        self._paint_toggle(painter, font, ortho, lit is not None and lit[0] == "toggle")
+        self._paint_toggle(painter, font, lit is not None and lit[0] == "toggle")
         self._paint_triad(painter, font)
 
     def _paint_cube(self, painter: QtGui.QPainter, font: QtGui.QFont, lit) -> None:
@@ -174,7 +177,7 @@ class Navigation:
             fitted.setPixelSize(max(1, round(20 * min(1.0, 80.0 / width))))
             on_accent = lit == FACES[face.name][0]
             colour = QtGui.QColor(COLOURS["on_accent" if on_accent else "text"])
-            painter.setTransform(transform)
+            painter.setTransform(transform)                # in der Perspektive eine projektive Abbildung
             painter.fillPath(_label(face.name, fitted), colour)
             painter.resetTransform()
 
@@ -185,7 +188,7 @@ class Navigation:
         for face in faces:
             painter.drawPolygon(_polygon(face.corners))
 
-    def _paint_toggle(self, painter: QtGui.QPainter, font: QtGui.QFont, ortho: bool, lit: bool) -> None:
+    def _paint_toggle(self, painter: QtGui.QPainter, font: QtGui.QFont, lit: bool) -> None:
         """Der Umschalter der Projektion: ein eckiger Knopf mit der, die gilt."""
         pen = QtGui.QPen(QtGui.QColor(COLOURS["accent" if lit else "border"]), 1.0)
         pen.setJoinStyle(QtCore.Qt.PenJoinStyle.MiterJoin)
@@ -196,7 +199,7 @@ class Navigation:
         text.setPixelSize(11)
         painter.setFont(text)
         painter.setPen(QtGui.QColor(COLOURS["text"]))
-        painter.drawText(self.toggle, QtCore.Qt.AlignmentFlag.AlignCenter, "Ortho" if ortho else "Persp")
+        painter.drawText(self.toggle, QtCore.Qt.AlignmentFlag.AlignCenter, "Ortho" if self.ortho else "Persp")
 
     def triad_labels(self) -> dict[str, QtCore.QPointF]:
         """Wo die Namen x, y und z gerade stehen, auf dem Bildschirm (siehe triad_labels)."""

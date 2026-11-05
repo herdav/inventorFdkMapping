@@ -298,7 +298,7 @@ class Viewer3D(QOpenGLWidget):
     def navigation(self) -> Navigation:
         """Würfel, Umschalter und Achsenkreuz, wie sie gerade liegen: wo, und was
         ein Klick an einer Stelle trifft."""
-        return Navigation(self.width(), self.height(), self.yaw, self.pitch)
+        return Navigation(self.width(), self.height(), self.yaw, self.pitch, self.ortho)
 
     def snapshot(self) -> QtGui.QImage:
         """Die Ansicht, wie sie gerade gezeichnet ist, als Bild, ohne Würfel,
@@ -588,7 +588,7 @@ class Viewer3D(QOpenGLWidget):
         painter.setRenderHints(QtGui.QPainter.RenderHint.Antialiasing
                                | QtGui.QPainter.RenderHint.TextAntialiasing)
         try:
-            self.navigation().paint(painter, self.font(), self.ortho, self._lit)
+            self.navigation().paint(painter, self.font(), self._lit)
         finally:
             painter.end()
 

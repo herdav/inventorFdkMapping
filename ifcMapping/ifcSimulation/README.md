@@ -149,7 +149,8 @@ nach einem Klick hinein.
   Würfel dreht wie die linke Maustaste.
 * **Projektion.**  Unter dem Würfel steht, welche gilt, `Persp` oder `Ortho`;
   ein Klick darauf oder die Taste `P` wechselt.  Die Ebene, auf die die Kamera
-  zielt, behält dabei ihre Grösse.
+  zielt, behält dabei ihre Grösse.  Der Würfel folgt: In der Perspektive
+  erscheinen seine näheren Kanten länger.
 * **Achsenkreuz.**  Unten links zeigt es, wohin x (rot), y (grün) und z
   (blau) gerade weisen.
 

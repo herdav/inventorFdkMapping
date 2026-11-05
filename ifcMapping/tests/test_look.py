@@ -65,14 +65,14 @@ def paint_navigation(ortho: bool = False, lit: tuple | None = None):
     gemalt wie von Viewer3D, auf durchsichtigem Grund von 400 x 300 Pixeln; dazu
     die Navigation, die sie gemalt hat (ohne OpenGL)."""
     from ifcSimulation.gui.navigation import Navigation
-    nav = Navigation(400, 300, math.radians(-55.0), math.radians(28.0))
+    nav = Navigation(400, 300, math.radians(-55.0), math.radians(28.0), ortho)
     image = QtGui.QImage(400, 300, QtGui.QImage.Format.Format_ARGB32_Premultiplied)
     image.fill(0)
     painter = QtGui.QPainter(image)
     painter.setRenderHints(QtGui.QPainter.RenderHint.Antialiasing
                            | QtGui.QPainter.RenderHint.TextAntialiasing)
     try:
-        nav.paint(painter, QtGui.QFont(), ortho, lit)
+        nav.paint(painter, QtGui.QFont(), lit)
     finally:
         painter.end()
     return nav, image

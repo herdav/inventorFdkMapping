@@ -1,9 +1,10 @@
 """
 Der ViewCube der 3D-Ansicht als reine Rechnung, ohne Fenster: ein Würfel um
-den Ursprung mit halber Kantenlänge 1, der sich mit der Kamera dreht und
-orthogonal auf den Bildschirm fällt (x nach rechts, y nach unten, in Pixeln).
-Seine Flächen tragen die Ansichten Oben (+Z), Unten (-Z), Vorne (-Y), Hinten
-(+Y), Rechts (+X) und Links (-X).
+den Ursprung mit halber Kantenlänge 1, der sich mit der Kamera dreht und auf
+den Bildschirm fällt (x nach rechts, y nach unten, in Pixeln), orthogonal oder,
+wenn die Ansicht perspektivisch ist, aus EYE halben Kanten Abstand
+perspektivisch.  Seine Flächen tragen die Ansichten Oben (+Z), Unten (-Z),
+Vorne (-Y), Hinten (+Y), Rechts (+X) und Links (-X).
 
 Jede Fläche zerfällt wie beim ViewCube von Autodesk in neun Felder: Die Mitte
 steht für die Fläche, die vier Randstreifen für die Kanten, die vier Ecken für
@@ -24,6 +25,8 @@ from ifcSimulation.gui.camera import angles, basis
 
 CENTRE = 0.6                  # halbe Breite des Mittelfelds einer Fläche, in halben Kantenlängen
 LEVEL = math.radians(0.5)     # so nah an ±90° gilt eine Ansicht schon als Drauf- oder Untersicht
+EYE = 6.0                     # so weit steht das Auge in der Perspektive vor der Mitte, in halben
+                              # Kanten: die nahe Fläche wird 1.4-mal so gross wie die ferne
 
 # Name -> (Normale, Leserichtung, oben der Schrift).  Von aussen gesehen steht die
 # Schrift aufrecht; Oben liest sich in der Draufsicht mit Vorne unten, Unten in
@@ -69,29 +72,43 @@ def _span(i: int) -> tuple[float, float]:
     return ((-1.0, -CENTRE), (-CENTRE, CENTRE), (CENTRE, 1.0))[i + 1]
 
 
+def fitting_scale(box: float, perspective: bool) -> float:
+    """Die halbe Kantenlänge in Pixeln, mit der der Würfel in jeder Lage in ein
+    Quadrat der Seite box passt: Seine Ecken liegen auf einer Kugel vom Radius
+    √3, und deren Umriss wird in der Perspektive um EYE / √(EYE² − 3) grösser."""
+    reach = math.sqrt(3) * (EYE / math.sqrt(EYE * EYE - 3) if perspective else 1.0)
+    return box / (2 * reach)
+
+
 @dataclass(frozen=True)
 class Face:
     """Eine sichtbare Fläche auf dem Bildschirm."""
     name: str
     normal: Region
     corners: tuple      # oben links, oben rechts, unten rechts, unten links der Schrift
-    facing: float       # 1 frontal, gegen 0 streifend
+    facing: float       # 1 frontal, gegen 0 streifend: wie das Auge die Fläche von ihrer Mitte aus sieht
 
 
 class CubeView:
     """Der Würfel für eine Kamerastellung: centre ist seine Mitte auf dem
-    Bildschirm, scale die halbe Kantenlänge in Pixeln."""
+    Bildschirm, scale die halbe Kantenlänge in Pixeln, in der Perspektive in der
+    Ebene durch die Mitte.  perspective zeigt ihn aus EYE halben Kanten Abstand;
+    ein Punkt in der Tiefe z (zum Auge hin positiv) erscheint dann 1 / (1 − z/EYE)
+    mal so gross."""
 
-    def __init__(self, yaw: float, pitch: float, centre: tuple[float, float], scale: float) -> None:
+    def __init__(self, yaw: float, pitch: float, centre: tuple[float, float], scale: float,
+                 perspective: bool = False) -> None:
         self.right, self.up, self.back = basis(yaw, pitch)
         self.centre = (float(centre[0]), float(centre[1]))
         self.scale = float(scale)
+        self.near = 1.0 / EYE if perspective else 0.0     # 0: orthogonal
 
     def to_screen(self, point) -> tuple[float, float]:
         """Ein Punkt des Würfels auf dem Bildschirm."""
         p = np.asarray(point, dtype=float)
-        return (self.centre[0] + self.scale * float(p @ self.right),
-                self.centre[1] - self.scale * float(p @ self.up))
+        grow = self.scale / (1.0 - self.near * float(p @ self.back))
+        return (self.centre[0] + grow * float(p @ self.right),
+                self.centre[1] - grow * float(p @ self.up))
 
     def _point(self, name: str, a: float, b: float) -> tuple[float, float]:
         """Der Punkt (a, b) einer Fläche, in ihren Achsen von -1 bis 1, auf dem Bildschirm."""
@@ -99,12 +116,15 @@ class CubeView:
         return self.to_screen(normal + a * across + b * upward)
 
     def faces(self) -> list[Face]:
-        """Die Flächen, die zum Auge zeigen; orthogonal überdecken sie sich nie."""
+        """Die Flächen, die zum Auge zeigen, in der Perspektive die, vor deren Ebene
+        das Auge steht; sie überdecken sich nie, der Würfel ist konvex."""
         shown = []
+        w = self.near
         for name, (normal, _, _) in FACES.items():
-            facing = float(np.dot(normal, self.back))
-            if facing > 1e-6:
+            toward = float(np.dot(normal, self.back))
+            if toward > w + 1e-6:
                 corners = tuple(self._point(name, a, b) for a, b in ((-1, 1), (1, 1), (1, -1), (-1, -1)))
+                facing = (toward - w) / math.sqrt(1.0 - 2.0 * w * toward + w * w)
                 shown.append(Face(name, normal, corners, facing))
         return shown
 
@@ -112,15 +132,22 @@ class CubeView:
         """Das Feld unter einem Bildschirmpunkt, oder None neben dem Würfel."""
         sx = (x - self.centre[0]) / self.scale
         sy = (self.centre[1] - y) / self.scale
+        w = self.near
         for face in self.faces():
             normal, across, upward = (np.array(v, dtype=float) for v in FACES[face.name])
-            # normal + a·across + b·upward fällt auf (sx, sy): zwei Gleichungen für a
-            # und b; ihre Determinante ist face.facing
-            m00, m01 = across @ self.right, upward @ self.right
-            m10, m11 = across @ self.up, upward @ self.up
-            rx, ry = sx - normal @ self.right, sy - normal @ self.up
-            a = (rx * m11 - m01 * ry) / face.facing
-            b = (m00 * ry - rx * m10) / face.facing
+            # normal + a·across + b·upward fällt auf (sx, sy), wenn p·right = sx (1 − w p·back)
+            # und p·up = sy (1 − w p·back): zwei lineare Gleichungen für a und b
+            m00 = across @ self.right + sx * w * (across @ self.back)
+            m01 = upward @ self.right + sx * w * (upward @ self.back)
+            m10 = across @ self.up + sy * w * (across @ self.back)
+            m11 = upward @ self.up + sy * w * (upward @ self.back)
+            rx = sx - normal @ self.right - sx * w * (normal @ self.back)
+            ry = sy - normal @ self.up - sy * w * (normal @ self.back)
+            det = m00 * m11 - m01 * m10
+            if abs(det) < 1e-12:
+                continue
+            a = (rx * m11 - m01 * ry) / det
+            b = (m00 * ry - rx * m10) / det
             if abs(a) <= 1 + 1e-9 and abs(b) <= 1 + 1e-9:
                 i = 0 if abs(a) <= CENTRE else int(math.copysign(1, a))
                 j = 0 if abs(b) <= CENTRE else int(math.copysign(1, b))
