@@ -72,10 +72,7 @@ class SimulationStep(StepPage):
         layout = QtWidgets.QVBoxLayout(self)
         layout.setContentsMargins(18, 14, 18, 12)
         layout.setSpacing(10)
-        layout.addWidget(Header("3  Simulation und Prüfung",
-                                "Klick auf ein Schaltgerät, der zugehörige Sektor wird "
-                                "spannungsfrei. Dazu die Prüfung des Modells gegen die IDS, "
-                                "die der Variante oder eine eigene des Projekts."))
+        layout.addWidget(Header("3  Simulation und Prüfung"))
 
         source = QtWidgets.QHBoxLayout()
         source.setSpacing(8)

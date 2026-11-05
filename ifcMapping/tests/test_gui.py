@@ -592,6 +592,16 @@ class Pages(unittest.TestCase):
         self.assertTrue(editor.editor.read_only)
         editor.close()
 
+    def test_step_three_has_a_title_without_subtitle(self) -> None:
+        """Über Schritt 3 steht nur der Titel; was ein Klick tut, zeigt die Seite selbst."""
+        from app.projectview import ProjectView
+        from app.widgets import Header
+        view = ProjectView(self.project, variants.resolve_variant(self.project))
+        header = view.pages["simulation"].findChildren(Header)[0]
+        self.assertEqual(header.title.text(), "3  Simulation und Prüfung")
+        self.assertEqual(header.subtitle.text(), "")
+        self.assertTrue(header.subtitle.isHidden())
+
     def test_the_work_states_end_with_their_buttons(self) -> None:
         """Unter der Liste der Arbeitsstände stehen nur die beiden Knöpfe, keine
         Hinweiszeile; dass Zurückgehen vorher den jetzigen Stand sichert, sagt der
