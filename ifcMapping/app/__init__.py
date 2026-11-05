@@ -25,4 +25,4 @@ Schritte pro Projekt.
 __version__ = "1.0.0"
 DATED = "11.12.2026"
 AUTHOR = "David Herren"
-REPOSITORY = "github.com/herdav/ifcmapping"
+REPOSITORY = "github.com/herdav/inventorFdkMapping"

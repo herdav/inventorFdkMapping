@@ -294,7 +294,7 @@ class HelpMenu(unittest.TestCase):
         self.assertIs(parent, self.window)
         self.assertEqual(title, "Über ifcMapping")
         self.assertEqual(text, "<b>ifcMapping 1.0.0</b><br>Stand 11.12.2026 · David Herren<br><br>"
-                               "<a href=\"https://github.com/herdav/ifcmapping\">github.com/herdav/ifcmapping</a>")
+                               "<a href=\"https://github.com/herdav/inventorFdkMapping\">github.com/herdav/inventorFdkMapping</a>")
 
     def test_f1_names_the_document_of_each_page(self) -> None:
         self.assertEqual(self.window.help_target(), "README.md")
