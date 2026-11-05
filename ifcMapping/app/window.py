@@ -17,7 +17,7 @@ from PySide6 import QtCore, QtGui, QtWidgets
 
 from app.config import variants
 from app.dialogs import NewProjectDialog
-from app.help.docs import ARCHITECTURE, CONTEXTS, START
+from app.help.docs import CONTEXTS, START
 from app.project import PROJECTS_DIR, Project
 from app.projectview import ProjectView
 from app.startpage import StartPage
@@ -83,7 +83,6 @@ class MainWindow(QtWidgets.QMainWindow):
         # F1 gilt auch in den Fenstern, die eine Seite öffnet (siehe help_target), nur unter
         # einem modalen Dialog nicht
         self.help_action.setShortcutContext(QtCore.Qt.ShortcutContext.ApplicationShortcut)
-        help_menu.addAction("&Architektur und Schnittstellen", lambda: self.show_help(ARCHITECTURE))
         help_menu.addSeparator()
         help_menu.addAction("&Über ifcMapping", self.about)
 

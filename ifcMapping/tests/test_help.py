@@ -272,19 +272,18 @@ class HelpMenu(unittest.TestCase):
         QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
         cls.tmp.cleanup()
 
-    def test_the_menu_has_the_help_architecture_and_about(self) -> None:
+    def test_the_menu_has_the_help_and_about(self) -> None:
+        """Das Menü Hilfe hat nur die Hilfe (F1) und «Über ifcMapping»; ARCHITECTURE.md
+        steht im Baum der Hilfe wie die anderen Dokumente."""
         menu = next(a.menu() for a in self.window.menuBar().actions() if a.text() == "&Hilfe")
         actions = menu.actions()
-        self.assertEqual([a.text() for a in actions],
-                         ["&Hilfe", "&Architektur und Schnittstellen", "", "&Über ifcMapping"])
-        self.assertTrue(actions[2].isSeparator())
+        self.assertEqual([a.text() for a in actions], ["&Hilfe", "", "&Über ifcMapping"])
+        self.assertTrue(actions[1].isSeparator())
         self.assertEqual(actions[0].shortcut(), QtGui.QKeySequence(QtCore.Qt.Key.Key_F1))
         opened = types.SimpleNamespace(show_help=mock.Mock())
         with mock.patch.dict(sys.modules, {"app.help.window": opened}):
             actions[0].trigger()
-            actions[1].trigger()
-        self.assertEqual(opened.show_help.call_args_list,
-                         [mock.call("README.md", self.window), mock.call("ARCHITECTURE.md", self.window)])
+        self.assertEqual(opened.show_help.call_args_list, [mock.call("README.md", self.window)])
 
     def test_f1_names_the_document_of_each_page(self) -> None:
         self.assertEqual(self.window.help_target(), "README.md")
