@@ -72,7 +72,7 @@ dahinter wird spannungslos.  Zwei Ansichten, Schaltzustand und Objekttyp, das
 IFC als Strukturbaum, ein Inspektor, der trennt, was das IFC sagt und was die
 Simulation daraus macht, und die Prüfung gegen die IDS der Variante mit
 Bericht.  Ein ViewCube dreht die 3D-Ansicht auf eine Seite, eine Kante oder
-eine Ecke, `Persp` / `Ortho` wechselt die Projektion, ein Achsenkreuz zeigt
+eine Ecke, ein Rechtsklick auf ihn wählt die Projektion, ein Achsenkreuz zeigt
 x, y und z.  Die Grundstellung der Schalter kommt aus `plant.yaml` über
 `model.json`; das IFC selbst hat keinen Platz dafür.  Ein Streckentrenner ist
 laut Katalog ein `IfcSwitchingDevice`, trägt aber `Trennmesser eingebaut =

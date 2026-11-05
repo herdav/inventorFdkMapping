@@ -1,7 +1,7 @@
 """
-Die Navigation über der 3D-Ansicht: der ViewCube oben rechts, mittig darunter
-der Umschalter der Projektion, unten links das Achsenkreuz.  Sie sind keine
-Widgets, sondern Teil des Bildes: Viewer3D malt sie mit QPainter über die Szene
+Die Navigation über der 3D-Ansicht: der ViewCube oben rechts, unten links das
+Achsenkreuz; die Projektion wählt ein Rechtsklick auf den Würfel (Viewer3D).
+Sie sind keine Widgets, sondern Teil des Bildes: Viewer3D malt sie mit QPainter über die Szene
 und fragt hier, was unter dem Mauszeiger liegt.  Wie der Würfel liegt und wo
 ein Klick ihn trifft, rechnet viewcube.py; ist die Ansicht perspektivisch, ist
 es auch der Würfel.  Wo die Namen am Achsenkreuz stehen, rechnet triad_labels.
@@ -28,8 +28,7 @@ AXES = (("x", (1, 0, 0), "#d0584f"),               # mittlere Töne, auf dunklem
         ("y", (0, 1, 0), "#3f9a4a"),
         ("z", (0, 0, 1), "#3d7fd6"))
 PAIRS = (("x", "y"), ("x", "z"), ("y", "z"))
-TOGGLE_TIPS = {False: "Perspektivische Projektion; ein Klick oder die Taste P schaltet auf orthogonal um.",
-               True: "Orthogonale Projektion; ein Klick oder die Taste P schaltet auf perspektivisch um."}
+CUBE_TIP = "Rechtsklick wählt die Projektion, perspektivisch oder orthogonal; auch die Taste P."
 
 # Das Achsenkreuz, in Pixeln; triad_labels erklärt die Namen
 AXIS = TRIAD_BOX * 0.34              # die Länge einer Achse quer zum Blick
@@ -184,7 +183,7 @@ class TriadGlide:
 
 
 class Navigation:
-    """Würfel, Umschalter und Achsenkreuz für eine Ansicht von width x height
+    """Würfel und Achsenkreuz für eine Ansicht von width x height
     logischen Pixeln und eine Kamerastellung; ortho sagt, welche Projektion gilt.
     memory ist das Gedächtnis der Namen am Achsenkreuz (siehe triad_labels)."""
 
@@ -194,17 +193,14 @@ class Navigation:
         self.memory = {} if memory is None else memory
         self.cube = CubeView(yaw, pitch, (width - MARGIN - CUBE_BOX / 2, MARGIN + CUBE_BOX / 2),
                              fitting_scale(CUBE_BOX, not self.ortho), perspective=not self.ortho)
-        self.toggle = QtCore.QRectF(width - MARGIN - CUBE_BOX / 2 - 26, MARGIN + CUBE_BOX + 4, 52, 22)
         self.triad = QtCore.QRectF(MARGIN, height - MARGIN - TRIAD_BOX, TRIAD_BOX, TRIAD_BOX)
 
     def item_at(self, pos: QtCore.QPointF) -> tuple | None:
-        """Was an dieser Stelle liegt: ("cube", Feld), ("toggle", None) oder
-        ("triad", None); None heisst, die Szene."""
+        """Was an dieser Stelle liegt: ("cube", Feld) oder ("triad", None); None
+        heisst, die Szene."""
         region = self.cube.region_at(pos.x(), pos.y())
         if region is not None:
             return "cube", region
-        if self.toggle.contains(pos):
-            return "toggle", None
         if self.triad.contains(pos):
             return "triad", None
         return None
@@ -216,7 +212,6 @@ class Navigation:
         der Namen am Achsenkreuz von seiner Mitte aus, wie TriadGlide sie zeigt;
         ohne sie stehen die Namen, wo triad_labels sie hinsetzt."""
         self._paint_cube(painter, font, lit[1] if lit is not None and lit[0] == "cube" else None)
-        self._paint_toggle(painter, font, lit is not None and lit[0] == "toggle")
         self._paint_triad(painter, font, labels)
 
     def _paint_cube(self, painter: QtGui.QPainter, font: QtGui.QFont, lit) -> None:
@@ -256,19 +251,6 @@ class Navigation:
         painter.setBrush(QtCore.Qt.BrushStyle.NoBrush)
         for face in faces:
             painter.drawPolygon(_polygon(face.corners))
-
-    def _paint_toggle(self, painter: QtGui.QPainter, font: QtGui.QFont, lit: bool) -> None:
-        """Der Umschalter der Projektion: ein eckiger Knopf mit der, die gilt."""
-        pen = QtGui.QPen(QtGui.QColor(COLOURS["accent" if lit else "border"]), 1.0)
-        pen.setJoinStyle(QtCore.Qt.PenJoinStyle.MiterJoin)
-        painter.setPen(pen)
-        painter.setBrush(QtGui.QColor(COLOURS["raised"]))
-        painter.drawRect(self.toggle.adjusted(0.5, 0.5, -0.5, -0.5))
-        text = QtGui.QFont(font)
-        text.setPixelSize(11)
-        painter.setFont(text)
-        painter.setPen(QtGui.QColor(COLOURS["text"]))
-        painter.drawText(self.toggle, QtCore.Qt.AlignmentFlag.AlignCenter, "Ortho" if self.ortho else "Persp")
 
     def triad_offsets(self, flips: set | None = None) -> dict[str, tuple[float, float]]:
         """Wo die Namen x, y und z stehen, von der Mitte des Achsenkreuzes aus (siehe

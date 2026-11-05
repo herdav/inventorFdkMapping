@@ -291,7 +291,7 @@ class Panels(unittest.TestCase):
     def test_a_double_click_in_the_3d_view_keeps_the_choice(self) -> None:
         """Ein Doppelklick in die 3D-Ansicht, wie Windows ihn liefert (drücken,
         loslassen, Doppelklick, loslassen), zeigt alles; gewählt hat nur der erste
-        Klick.  Landet der zweite Druck auf dem Umschalter, schaltet er dort und wählt
+        Klick.  Landet der zweite Druck auf dem Würfel, dreht er dort und wählt
         nichts.  Ohne OpenGL steht pick() für das Element unter dem Zeiger."""
         from unittest import mock
         from PySide6 import QtCore
@@ -310,17 +310,20 @@ class Panels(unittest.TestCase):
                 QtWidgets.QApplication.sendEvent(viewer, QtGui.QMouseEvent(
                     kind, pos, viewer.mapToGlobal(pos), left, held, QtCore.Qt.KeyboardModifier.NoModifier))
 
-        toggle = viewer.navigation().toggle
-        beside = QtCore.QPointF(toggle.left() - 2, toggle.center().y())
+        from ifcSimulation.gui.navigation import CUBE_BOX
+        cube = viewer.navigation().cube
+        front = QtCore.QPointF(*cube.centre_of((0, -1, 0)))
+        beside = QtCore.QPointF(cube.centre[0] - CUBE_BOX / 2 - 4, cube.centre[1])
         with mock.patch.object(viewer, "pick", return_value=switch) as pick, \
-                mock.patch.object(viewer, "frame_all") as frame_all:
+                mock.patch.object(viewer, "frame_all") as frame_all, \
+                mock.patch.object(viewer, "look_from") as look_from:
             double_click(QtCore.QPointF(240, 180), QtCore.QPointF(240, 180))
             self.assertEqual((pick.call_count, frame_all.call_count), (1, 1))
             self.assertEqual(panel.selected, switch, "the first click chose, the release kept it")
             pick.return_value = None
-            double_click(beside, toggle.center())
+            double_click(beside, front)
             self.assertEqual((pick.call_count, frame_all.call_count), (2, 1), "only the first click picks")
-        self.assertTrue(viewer.ortho, "the second press switched where it landed")
+        look_from.assert_called_once_with((0, -1, 0))
 
     def test_an_object_type_can_be_shown_alone(self) -> None:
         """Ein Klick auf einen Typ in der Legende malt diesen Typ in seiner Farbe und

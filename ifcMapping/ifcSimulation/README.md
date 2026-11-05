@@ -89,8 +89,9 @@ under the cursor; transparent elements let the click through.
   there (26 directions). Vorne looks from −y, like the south view in Revit. A
   second click on Oben turns the plant until its main direction lies
   horizontal.
-* **Projection** below the cube: `Persp` or `Ortho`, also with `P`. In
-  perspective the cube is drawn in perspective too.
+* **Projection.** A right click on the cube offers `Perspektivisch` and
+  `Orthogonal`, the key `P` switches too. In perspective the cube is drawn in
+  perspective as well.
 * **Axis triad** bottom left. Arrows for x (red), y (green) and z (blue), each
   name just beyond its tip. When an axis points at the eye, its name stays on
   the side the view came from and glides instead of jumping.

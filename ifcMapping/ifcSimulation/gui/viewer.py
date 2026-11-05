@@ -14,11 +14,10 @@ eine Fläche, eine Kante oder eine Ecke dreht die Ansicht dorthin, Ziehen auf
 dem Würfel dreht wie die linke Maustaste.  Der erste Klick auf Oben (oder
 Unten) gibt die Draufsicht (Untersicht) mit dem bisherigen Drehwinkel, der
 zweite dreht sie um die Hochachse, bis die Anlage waagrecht liegt: ihre
-Hauptrichtung von links nach rechts.  Darunter schaltet «Persp» / «Ortho»
-zwischen perspektivischer und orthogonaler Projektion um, auch die Taste P;
-unten links zeigt ein Achsenkreuz, wohin x, y und z gerade weisen.  Würfel,
-Umschalter und Achsenkreuz wählen nie ein Element und zeigen keine
-Bezeichnung; wo sie liegen und wie sie aussehen, steht in navigation.py, die
+Hauptrichtung von links nach rechts.  Ein Rechtsklick auf den Würfel bietet
+die Projektion an, perspektivisch oder orthogonal; die Taste P wechselt sie
+auch.  Unten links zeigt ein Achsenkreuz, wohin x, y und z gerade weisen.
+Würfel und Achsenkreuz wählen nie ein Element und zeigen keine Bezeichnung; wo sie liegen und wie sie aussehen, steht in navigation.py, die
 Rechnung des Würfels in viewcube.py.
 
 Die Auswahl zeichnet die IDs in einen unsichtbaren Puffer und liest ein Pixel
@@ -44,7 +43,7 @@ from PySide6.QtOpenGLWidgets import QOpenGLWidget
 
 from common.theme import COLOURS
 from ifcSimulation.gui import camera
-from ifcSimulation.gui.navigation import TOGGLE_TIPS, Navigation, TriadGlide
+from ifcSimulation.gui.navigation import CUBE_TIP, Navigation, TriadGlide
 from ifcSimulation.gui.viewcube import Region, view_of
 from ifcSimulation.model import Mesh
 
@@ -229,13 +228,13 @@ class Viewer3D(QOpenGLWidget):
         return self._names.get(gid or "", "")
 
     def tip_at(self, pos: QtCore.QPointF) -> str:
-        """Was eine Pause des Mauszeigers an dieser Stelle zeigt: über dem Umschalter,
-        was er tut, über Würfel und Achsenkreuz nichts, sonst die Bezeichnung des
-        Elements darunter."""
+        """Was eine Pause des Mauszeigers an dieser Stelle zeigt: über dem Würfel,
+        dass ein Rechtsklick die Projektion wählt, über dem Achsenkreuz nichts,
+        sonst die Bezeichnung des Elements darunter."""
         item = self.navigation().item_at(pos)
         if item is None:
             return self.tip_for(self.pick(pos))
-        return TOGGLE_TIPS[self.ortho] if item[0] == "toggle" else ""
+        return CUBE_TIP if item[0] == "cube" else ""
 
     def paint(self, colours: dict[str, tuple[str, float]]) -> None:
         """gid -> (Farbe, Deckkraft), aus einer Linse."""
@@ -282,6 +281,26 @@ class Viewer3D(QOpenGLWidget):
     def toggle_projection(self) -> None:
         """Wechselt zwischen perspektivischer und orthogonaler Projektion."""
         self.set_projection(not self.ortho)
+
+    def projection_menu(self) -> QtWidgets.QMenu:
+        """Das Menü eines Rechtsklicks auf den Würfel: die beiden Projektionen, die
+        geltende abgehakt; eine Wahl stellt sie ein."""
+        menu = QtWidgets.QMenu(self)
+        group = QtGui.QActionGroup(menu)
+        for text, ortho in (("Perspektivisch", False), ("Orthogonal", True)):
+            action = menu.addAction(text)
+            action.setCheckable(True)
+            action.setChecked(self.ortho == ortho)
+            action.triggered.connect(lambda _checked=False, ortho=ortho: self.set_projection(ortho))
+            group.addAction(action)
+        return menu
+
+    def show_projection_menu(self, at: QtCore.QPoint) -> None:
+        """Zeigt das Menü der Projektion an dieser Stelle des Bildschirms und wartet
+        auf die Wahl."""
+        menu = self.projection_menu()
+        menu.exec(at)
+        menu.deleteLater()
 
     def look_from(self, region: Region, animate: bool = True) -> None:
         """Dreht die Ansicht wie ein Klick auf dieses Feld des Würfels, siehe
@@ -735,8 +754,8 @@ class Viewer3D(QOpenGLWidget):
         self.update()
 
     def mouseReleaseEvent(self, event: QtGui.QMouseEvent) -> None:    # noqa: N802
-        # Ein Klick ohne nennenswerte Bewegung wählt das Element unter dem Zeiger,
-        # auf dem Würfel dreht er die Ansicht, auf dem Umschalter die Projektion
+        # Ein Klick ohne nennenswerte Bewegung wählt das Element unter dem Zeiger, auf
+        # dem Würfel dreht er die Ansicht; ein Rechtsklick dort bietet die Projektion an
         pos = event.position()
         moved = self._press is not None and (pos - self._press).manhattanLength() > SLOP
         owner = self._owner
@@ -747,8 +766,8 @@ class Viewer3D(QOpenGLWidget):
                 self.picked.emit(gid or "")
             elif owner[0] == "cube":
                 self.look_from(owner[1])
-            elif owner[0] == "toggle" and self.navigation().toggle.contains(pos):
-                self.toggle_projection()
+        offer = (event.button() == QtCore.Qt.MouseButton.RightButton and not moved
+                 and owner is not None and owner[0] == "cube")
         self._clicked = owner if clicked else None
         self._press = None
         self._last = None
@@ -757,6 +776,8 @@ class Viewer3D(QOpenGLWidget):
         self._dragged = False
         self._hover_at = pos
         self._set_lit(self.navigation().item_at(pos))
+        if offer:
+            self.show_projection_menu(event.globalPosition().toPoint())
 
     def mouseDoubleClickEvent(self, event: QtGui.QMouseEvent) -> None:    # noqa: N802
         clicked = self._clicked

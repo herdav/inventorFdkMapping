@@ -386,26 +386,35 @@ class Themes(unittest.TestCase):
         self.assertNotEqual(table.current_row(), row)
 
     def test_the_3d_view_and_its_navigation_follow(self) -> None:
-        """Würfel, Umschalter und Achsenkreuz holen ihre Farben bei jedem Zeichnen aus
-        COLOURS, so wie die Szene; ein Wechsel lässt die 3D-Ansicht neu zeichnen."""
+        """Würfel und Achsenkreuz holen ihre Farben bei jedem Zeichnen aus COLOURS, so
+        wie die Szene; ein Wechsel lässt die 3D-Ansicht neu zeichnen."""
+        import numpy as np
+
+        from common.widgets import blend
         from ifcSimulation.gui.viewer import Viewer3D
         from tests.test_look import paint_navigation
         corner = (1, -1, 1)                       # Rechts-Vorne-Oben, dort steht keine Schrift
         nav, image = paint_navigation(lit=("cube", corner))
-        points = [(nav.toggle.topLeft() + QtCore.QPointF(4, 4)).toPoint(),          # Grund des Umschalters
-                  QtCore.QPoint(int(nav.toggle.left()), int(nav.toggle.center().y())),   # sein Rand
-                  QtCore.QPointF(*nav.cube.centre_of(corner)).toPoint()]           # das Feld unter der Maus
+        lit = np.array(nav.cube.centre_of(corner))
+        face = max(nav.cube.faces(), key=lambda f: f.facing)
+        middle = np.mean(face.corners, axis=0)
+        far = max(face.corners, key=lambda c: np.linalg.norm(np.array(c) - lit))
+        ground = QtCore.QPointF(*(middle + 0.85 * (np.array(far) - middle))).toPoint()   # Grund einer Fläche
+        points = [ground, QtCore.QPointF(*lit).toPoint()]                                # das Feld unter der Maus
 
         def seen(picture: QtGui.QImage) -> list[str]:
             return [picture.pixelColor(point).name() for point in points]
-        self.assertEqual(seen(image), [DARK["raised"], DARK["border"], DARK["accent"]])
+
+        def painted(palette: dict) -> list[str]:
+            return [blend(palette["raised"], palette["border"], 0.7 * (1.0 - face.facing)).name(),
+                    palette["accent"]]
+        self.assertEqual(seen(image), painted(DARK))
         viewer = Viewer3D()
         repainted: list[QtWidgets.QWidget] = []
         with mock.patch.object(Viewer3D, "update", lambda widget, *args: repainted.append(widget)):
             theme.set_theme("light")
         self.assertIn(viewer, repainted, "the 3D view paints itself anew")
-        self.assertEqual(seen(paint_navigation(lit=("cube", corner))[1]),
-                         [LIGHT["raised"], LIGHT["border"], LIGHT["accent"]])
+        self.assertEqual(seen(paint_navigation(lit=("cube", corner))[1]), painted(LIGHT))
 
     def test_the_switch_at_the_right_end_shows_and_switches_the_theme(self) -> None:
         """Die Menüleiste hat nur noch Projekt und Hilfe; rechts aussen in der Zeile,

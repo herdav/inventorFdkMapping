@@ -1,9 +1,9 @@
 """
 Die Navigation der 3D-Ansicht: Kamera, ViewCube (orthogonal und
-perspektivisch), die Lage von Würfel, Umschalter und Achsenkreuz, seine Pfeile
+perspektivisch), die Lage von Würfel und Achsenkreuz, seine Pfeile
 und die Namen daran mit ihrem Gleiten als reine Rechnung (gui/camera.py,
 gui/viewcube.py, gui/navigation.py) und, wo es OpenGL gibt, die
-Ansicht selbst mit Würfel, Umschalter der Projektion, Bild der Ansicht und
+Ansicht selbst mit Würfel, seinem Menü der Projektion, Bild der Ansicht und
 Vorschaubild.  Die Sammlung läuft auf der offscreen-Plattform von Qt, dort gibt
 es kein OpenGL, und die Tests der Ansicht werden übersprungen; für sich allein
 laufen sie mit einem unsichtbaren Fenster:
@@ -323,9 +323,9 @@ class CubeRegions(unittest.TestCase):
             self.assertGreater(worst, CUBE_BOX / 2 * 0.9, "and it is not much smaller")
 
     def test_the_navigation_lies_where_it_is_hit(self) -> None:
-        """Der Würfel oben rechts, der Umschalter mittig darunter, das Achsenkreuz unten
-        links, je MARGIN vom Rand; daneben liegt die Szene.  Der Würfel folgt der
-        Projektion der Ansicht."""
+        """Der Würfel oben rechts, das Achsenkreuz unten links, je MARGIN vom Rand;
+        daneben liegt die Szene, auch unter dem Würfel, wo früher der Umschalter der
+        Projektion stand.  Der Würfel folgt der Projektion der Ansicht."""
         from PySide6.QtCore import QPointF
         for ortho in (False, True):
             nav = Navigation(640, 480, DEG(-55), DEG(28), ortho)
@@ -333,9 +333,7 @@ class CubeRegions(unittest.TestCase):
             cx, cy = nav.cube.centre
             self.assertEqual((cx + CUBE_BOX / 2, cy - CUBE_BOX / 2), (640 - MARGIN, MARGIN))
             self.assertEqual(nav.item_at(QPointF(*nav.cube.centre_of((0, -1, 0)))), ("cube", (0, -1, 0)))
-            self.assertEqual(nav.item_at(nav.toggle.center()), ("toggle", None))
-            self.assertAlmostEqual(nav.toggle.center().x(), cx)
-            self.assertGreater(nav.toggle.top(), cy + CUBE_BOX / 2)
+            self.assertIsNone(nav.item_at(QPointF(cx, cy + CUBE_BOX / 2 + 15)), "no switch below")
             self.assertEqual(nav.item_at(nav.triad.center()), ("triad", None))
             self.assertEqual((nav.triad.left(), nav.triad.bottom()), (MARGIN, 480 - MARGIN))
             self.assertIsNone(nav.item_at(QPointF(320, 240)))
@@ -729,66 +727,111 @@ class ViewerNavigation(unittest.TestCase):
         self.assertEqual(self.picked, ["block"])
         self.assertAlmostEqual(v.distance, v.radius * 2.4, msg="framed all")
 
-    def test_the_toggle_and_p_switch_the_projection(self) -> None:
+    def right_click(self, point) -> None:
         from PySide6 import QtCore
         from PySide6.QtTest import QTest
-        from ifcSimulation.gui.navigation import TOGGLE_TIPS
+        QTest.mouseClick(self.viewer, QtCore.Qt.MouseButton.RightButton, QtCore.Qt.KeyboardModifier.NoModifier,
+                         QtCore.QPoint(round(point[0]), round(point[1])))
+
+    def test_a_right_click_on_the_cube_and_p_switch_the_projection(self) -> None:
+        """Ein Rechtsklick auf den Würfel bietet «Perspektivisch» und «Orthogonal» an,
+        die geltende abgehakt; die Wahl stellt sie ein, der Würfel dreht dabei nicht.
+        Die Taste P wechselt ebenso.  In der Szene bleibt die rechte Taste beim
+        Verschieben und öffnet kein Menü.  Über dem Würfel sagt der Tooltip, was ein
+        Rechtsklick tut, statt eine Bezeichnung zu nennen."""
+        from unittest import mock
+
+        from PySide6 import QtCore
+        from PySide6.QtTest import QTest
+        from ifcSimulation.gui.navigation import CUBE_TIP
+        from ifcSimulation.gui.viewer import Viewer3D
         v = self.viewer
-        toggle = v.navigation().toggle.center()
-        self.assertEqual(v.tip_at(toggle), TOGGLE_TIPS[False])
-        self.click((toggle.x(), toggle.y()))
+        cube = v.navigation().cube.centre_of((0, -1, 0))
+        yaw, pitch = v.yaw, v.pitch
+        offered: list[list[tuple[str, bool]]] = []
+
+        def choose(text: str):
+            def run(viewer, _at):
+                menu = viewer.projection_menu()
+                offered.append([(a.text(), a.isChecked()) for a in menu.actions()])
+                next(a for a in menu.actions() if a.text() == text).trigger()
+                menu.deleteLater()
+            return run
+        with mock.patch.object(Viewer3D, "show_projection_menu", choose("Orthogonal")):
+            self.right_click(cube)
+        self.assertTrue(v.ortho)
+        with mock.patch.object(Viewer3D, "show_projection_menu", choose("Perspektivisch")):
+            self.right_click(cube)
+        self.assertFalse(v.ortho)
+        self.assertEqual(offered, [[("Perspektivisch", True), ("Orthogonal", False)],
+                                   [("Perspektivisch", False), ("Orthogonal", True)]])
+        self.assertEqual((v.yaw, v.pitch), (yaw, pitch), "the right click does not turn the cube")
+        QTest.keyClick(v, QtCore.Qt.Key.Key_P)
         self.assertTrue(v.ortho)
         QTest.keyClick(v, QtCore.Qt.Key.Key_P)
         self.assertFalse(v.ortho)
-        cube = QtCore.QPointF(*v.navigation().cube.centre)
-        self.assertEqual(v.tip_at(cube), "", "no element names over the cube")
+        with mock.patch.object(Viewer3D, "show_projection_menu") as menu:
+            self.right_click((240, 180))
+            self.right_click(v.navigation().triad.center().toTuple())
+        menu.assert_not_called()
+        self.assertEqual(v.tip_at(QtCore.QPointF(*cube)), CUBE_TIP)
+        self.assertEqual(v.tip_at(v.navigation().triad.center()), "")
         self.assertEqual(self.picked, [])
+
+    def face_pixel(self, frame, dpr: float):
+        """Ein Pixel der Fläche, die am meisten zum Auge zeigt, nah an einer Ecke und
+        weg von ihrem Namen, dazu die Farbe, in der der Würfel sie malt."""
+        from common.theme import COLOURS
+        from common.widgets import blend
+        face = max(self.viewer.navigation().cube.faces(), key=lambda f: f.facing)
+        (cx, cy), (kx, ky) = np.mean(face.corners, axis=0), face.corners[0]
+        x, y = cx + 0.85 * (kx - cx), cy + 0.85 * (ky - cy)
+        colour = blend(COLOURS["raised"], COLOURS["border"], 0.7 * (1.0 - face.facing)).name()
+        return frame.pixelColor(round(x * dpr), round(y * dpr)).name(), colour, (round(x * dpr), round(y * dpr))
 
     def test_the_colours_follow_the_theme_on_the_next_repaint(self) -> None:
         """Ein Wechsel des Themes schreibt neue Farben in COLOURS; die Ansicht holt sie
-        beim nächsten Zeichnen, hier am Grund des Umschalters und über dem Raster."""
+        beim nächsten Zeichnen, hier an einer Fläche des Würfels und über dem Raster."""
         from common import theme
         v = self.viewer
-        corner = v.navigation().toggle.topLeft()
         dpr = v.devicePixelRatioF()
-        x, y = round((corner.x() + 4) * dpr), round((corner.y() + 4) * dpr)
         try:
+            seen = set()
             for name in ("light", "dark"):
                 theme.apply_theme(self.app, name)
                 frame = v.grabFramebuffer()
-                self.assertEqual(frame.pixelColor(x, y).name(), theme.PALETTES[name]["raised"], name)
+                shown, painted, _ = self.face_pixel(frame, dpr)
+                self.assertEqual(shown, painted, name)
+                seen.add(shown)
                 self.assertEqual(frame.pixelColor(2, 2).name(), theme.PALETTES[name]["canvas"], name)
+            self.assertEqual(len(seen), 2, "the face changed its colour")
         finally:
             theme.apply_theme(self.app, "dark")
 
     def test_the_snapshot_is_opaque_and_leaves_the_navigation_out(self) -> None:
         """«Ansicht als Bild» ist auch auf hellem Grund unter dem Raster und der
-        durchscheinenden Platte deckend und zeigt weder Würfel noch Umschalter noch
-        Achsenkreuz."""
+        durchscheinenden Platte deckend und zeigt weder Würfel noch Achsenkreuz."""
         from common import theme
         v = self.viewer
-        corner = v.navigation().toggle.topLeft()
         dpr = v.devicePixelRatioF()
-        x, y = round((corner.x() + 4) * dpr), round((corner.y() + 4) * dpr)
         try:
             theme.apply_theme(self.app, "light")
             shot = v.snapshot()
             frame = v.grabFramebuffer()
+            shown, painted, (x, y) = self.face_pixel(frame, dpr)
         finally:
             theme.apply_theme(self.app, "dark")
         bits = np.frombuffer(shot.constBits(), dtype=np.uint8)
         pixels = bits.reshape(shot.height(), shot.bytesPerLine())[:, :shot.width() * 4]
         self.assertEqual(pixels.reshape(shot.height(), shot.width(), 4)[:, :, 3].min(), 255)
-        raised = theme.PALETTES["light"]["raised"]
-        self.assertEqual(frame.pixelColor(x, y).name(), raised, "the screen shows the switch")
-        self.assertNotEqual(shot.pixelColor(x, y).name(), raised, "the picture does not")
+        self.assertEqual(shown, painted, "the screen shows the cube")
+        self.assertNotEqual(shot.pixelColor(x, y).name(), painted, "the picture does not")
 
     def test_dragging_turns_on_the_cube_only(self) -> None:
         v = self.viewer
         yaw, pitch = v.yaw, v.pitch
-        self.drag(v.navigation().toggle.center().toTuple(), (60, 30))
         self.drag(v.navigation().triad.center().toTuple(), (60, -30))
-        self.assertEqual((v.yaw, v.pitch, v.ortho), (yaw, pitch, False), "toggle and triad hold still")
+        self.assertEqual((v.yaw, v.pitch, v.ortho), (yaw, pitch, False), "the triad holds still")
         self.drag(v.navigation().cube.centre_of((0, -1, 0)), (-50, 0))
         self.assertAlmostEqual(v.yaw, yaw + 50 * 0.008, msg="the cube turns like the scene")
         self.assertEqual(self.picked, [])
@@ -828,7 +871,8 @@ class NativeExit(unittest.TestCase):
     def test_a_native_run_ends_with_exit_code_zero(self) -> None:
         env = {key: value for key, value in os.environ.items() if key != "QT_QPA_PLATFORM"}
         env["QT_FORCE_STDERR_LOGGING"] = "1"             # die Meldung von qFatal auch ohne Konsole
-        test = "ifcSimulation.tests.test_viewcube.ViewerNavigation.test_the_toggle_and_p_switch_the_projection"
+        test = ("ifcSimulation.tests.test_viewcube.ViewerNavigation."
+                "test_a_right_click_on_the_cube_and_p_switch_the_projection")
         result = subprocess.run([sys.executable, "-m", "unittest", test], cwd=Path(__file__).resolve().parents[2],
                                 env=env, capture_output=True, text=True, encoding="utf-8", errors="replace",
                                 timeout=120)
