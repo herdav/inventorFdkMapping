@@ -19,10 +19,11 @@ nach einem Namen, der Variante (dem Anlagentyp, siehe unten), der Zeichnung
 und dem IFC-Export.  Projekte liegen unter `projects/`; die beiden Testanlagen
 dort, `Testanlage-1` und `Testanlage-2`, gehören zum Repository.
 
-Der Schalter *Hell | Dunkel* rechts neben den Menüs wählt das Theme: *Dunkel*,
-die Vorgabe, oder *Hell*.  Der Wechsel gilt sofort in jedem Fenster, auch in
-der Hilfe, und bleibt für den nächsten Start gemerkt.  `F1` öffnet die
-[Hilfe](#hilfe) bei dem Dokument, das die gezeigte Seite beschreibt.  Das
+Der Kippschalter rechts aussen in der Zeile der Menüs wählt das Theme:
+eingeschaltet *Dunkel*, die Vorgabe, ausgeschaltet *Hell*.  Der Wechsel gilt
+sofort in jedem Fenster, auch in der Hilfe, und bleibt für den nächsten Start
+gemerkt.  `F1` öffnet die [Hilfe](#hilfe) bei dem Dokument, das die gezeigte
+Seite beschreibt.  Das
 Mausrad über einem Auswahlfeld oder über Reitern ändert nie die Wahl, es rollt,
 was darum liegt, etwa die Tabelle oder die Seite.
 

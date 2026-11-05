@@ -63,7 +63,7 @@ class MainWindow(QtWidgets.QMainWindow):
         return self.menu_row.bar
 
     def _build_menu(self) -> None:
-        """Die Menüs Projekt und Hilfe; der Schalter des Themes steht rechts daneben."""
+        """Die Menüs Projekt und Hilfe; der Schalter des Themes steht rechts aussen in der Zeile."""
         bar = self.menuBar()
         project = bar.addMenu("&Projekt")
         project.addAction("&Neues Projekt …", QtGui.QKeySequence.StandardKey.New, self.new_project)

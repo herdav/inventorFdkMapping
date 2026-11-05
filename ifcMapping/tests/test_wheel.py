@@ -282,9 +282,8 @@ class Guarded(unittest.TestCase):
                     self.assertFalse(turn(button, notches), f"{where}: the wheel goes on to the parent")
                     self.assertEqual(switch.current(), before, f"{where}: the choice stays")
         toggle = window.theme_switch.toggle
-        for widget in (toggle, window.theme_switch.light, window.theme_switch.dark):
-            for notches in (-1, 1):
-                self.assertFalse(turn(widget, notches), "theme switch: the wheel goes on to the parent")
+        for notches in (-1, 1):
+            self.assertFalse(turn(toggle, notches), "theme switch: the wheel goes on to the parent")
         QTest.qWait(window.theme_switch.SETTLE + 50)
         self.assertTrue(toggle.isChecked())
         self.assertEqual(theme.current_theme(), "dark", "the theme stays")

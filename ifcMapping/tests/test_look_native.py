@@ -1,13 +1,12 @@
 """
-Das Aussehen, wie es nur die native Plattform zeigt: Die Wörter des Schalters
-«Hell | Dunkel» stehen auf der Grundlinie der Menütitel «Projekt» und «Hilfe»,
-bei 100 %, 175 % und 200 % und in beiden Themes, und ein Titel unter der Maus
-bleibt, wo er steht.  Gemessen wird die Tinte gleicher Buchstaben (l in Hilfe,
-Hell und Dunkel, k in Projekt und Dunkel) im Bild der Zeile, in Pixeln des
-Geräts.  Ob zwei Texte auf dieselbe Pixelzeile runden, zeigt erst die Schrift
-von Windows bei der jeweiligen Skalierung; der offscreen-Plattform fehlt sie,
-und was dort steht, hängt davon ab, welche Schrift sie findet.  Eine
-Skalierung, auf der der Bildschirm nicht steht, misst ein eigener Prozess, dem
+Das Aussehen, wie es nur die native Plattform zeigt: In der Zeile der Menüs
+steht der Kippschalter des Themes mittig in der Höhe, und ein Menütitel unter
+der Maus bleibt, wo er steht, bei 100 %, 175 % und 200 % und in beiden Themes.
+Gemessen wird die Tinte im Bild der Zeile, in Pixeln des Geräts: beim Schalter
+seine Spalten, bei einem Titel ein Buchstabe (k in Projekt, l in Hilfe).  Auf
+welche Pixelzeile etwas rundet, zeigen erst die Schrift von Windows und die
+jeweilige Skalierung; der offscreen-Plattform fehlt beides.  Eine Skalierung,
+auf der der Bildschirm nicht steht, misst ein eigener Prozess, dem
 QT_SCALE_FACTOR den Bildschirm dorthin stellt; das Fenster erscheint nie auf dem
 Bildschirm.  In der Sammlung auf der offscreen-Plattform werden die Tests
 übersprungen; für sich allein laufen sie unter Windows:
@@ -35,7 +34,7 @@ from common import theme
 from tests.qtapp import StubWorkspace, application
 
 ROOT = Path(__file__).resolve().parents[1]
-LETTERS = {"Projekt": "k", "Hilfe": "l", "Hell": "l", "Dunkel": "kl"}   # dieselben in Titeln und Wörtern
+LETTERS = {"Projekt": "k", "Hilfe": "l"}
 
 
 def ink_rows(image: QtGui.QImage, left: int, right: int, bottom: int) -> tuple[int, int]:
@@ -54,29 +53,27 @@ def ink_rows(image: QtGui.QImage, left: int, right: int, bottom: int) -> tuple[i
     return inked[0], inked[-1]
 
 
-def letters(row) -> dict[str, tuple[int, int]]:
-    """Wo die Buchstaben aus LETTERS in der Zeile stehen, als {«Wort:Buchstabe»:
-    (oberste, unterste Zeile)} in Pixeln des Geräts.  Ein Menütitel steht mittig
-    in seinem Eintrag, ein Wort des Schalters links in seinem Label."""
+def measure(row) -> dict[str, tuple[int, int]]:
+    """Wo die Buchstaben aus LETTERS und der Kippschalter in der Zeile stehen, als
+    {Name: (oberste, unterste Zeile)} in Pixeln des Geräts, ohne die Linie unter
+    der Zeile.  Ein Menütitel steht mittig in seinem Eintrag."""
     image = row.grab().toImage()
     ratio = image.devicePixelRatio()
-    bottom = int((row.height() - 1) * ratio)        # ohne die Linie unter der Zeile
+    bottom = int((row.height() - 1) * ratio)
     bar = row.bar
-    places = []
+    found = {}
     for action in bar.actions():
         text = action.text().replace("&", "")
         item = bar.actionGeometry(action)
-        width = QtGui.QFontMetricsF(bar.font()).horizontalAdvance(text)
-        places.append((text, bar.mapTo(row, item.topLeft()).x() + (item.width() - width) / 2, bar.font()))
-    for word in (row.theme.light, row.theme.dark):
-        places.append((word.text(), word.mapTo(row, QtCore.QPoint(0, 0)).x(), word.font()))
-    found = {}
-    for text, left, font in places:
-        metrics = QtGui.QFontMetricsF(font)
-        for letter in LETTERS.get(text, ""):
-            start = left + metrics.horizontalAdvance(text[:text.index(letter)])
-            end = start + metrics.horizontalAdvance(letter)
-            found[f"{text}:{letter}"] = ink_rows(image, int(start * ratio) + 1, int(end * ratio) - 1, bottom)
+        metrics = QtGui.QFontMetricsF(bar.font())
+        left = bar.mapTo(row, item.topLeft()).x() + (item.width() - metrics.horizontalAdvance(text)) / 2
+        letter = LETTERS[text]
+        start = left + metrics.horizontalAdvance(text[:text.index(letter)])
+        end = start + metrics.horizontalAdvance(letter)
+        found[f"{text}:{letter}"] = ink_rows(image, int(start * ratio) + 1, int(end * ratio) - 1, bottom)
+    toggle = row.theme.toggle
+    left = toggle.mapTo(row, QtCore.QPoint(0, 0)).x()
+    found["toggle"] = ink_rows(image, int(left * ratio) + 2, int((left + toggle.width()) * ratio) - 3, bottom)
     return found
 
 
@@ -117,7 +114,7 @@ class MenuLine(unittest.TestCase):
         in einem eigenen Prozess, der denselben Test bei percent ausführt."""
         ratio = self.window.devicePixelRatioF()
         if round(ratio * 100) == percent:
-            self.assert_on_one_line(f"{percent} %")
+            self.assert_the_row(f"{percent} %")
             return
         if "QT_SCALE_FACTOR" in os.environ:       # schon gesetzt, von diesem Test oder von aussen
             self.skipTest(f"the screen stands at {round(ratio * 100)} %, set from outside")
@@ -131,26 +128,30 @@ class MenuLine(unittest.TestCase):
         self.assertIn("Ran 1 test", result.stderr)
         self.assertNotIn("skipped", result.stderr, f"{percent} %: the process stood at another scale")
 
-    def assert_on_one_line(self, where: str) -> None:
-        """In beiden Themes steht jeder Buchstabe in Titeln und Wörtern auf denselben
-        Pixelzeilen, und «Hilfe» unter der Maus bleibt, wo es stand."""
+    def assert_the_row(self, where: str) -> None:
+        """In beiden Themes liegt die Mitte der Tinte des Kippschalters höchstens ein
+        Pixel neben der Mitte der Zeile, und die Titel unter der Maus bleiben, wo sie
+        standen."""
         row = self.window.menu_row
+        bottom = round((row.height() - 1) * self.window.devicePixelRatioF())
         for name in ("dark", "light"):
             theme.set_theme(name)
             QTest.qWait(50)
-            seen = letters(row)
-            self.assertEqual(len(seen), 5, seen)
-            for letter in ("k", "l"):
-                rows = {spot: place for spot, place in seen.items() if spot.endswith(letter)}
-                self.assertEqual(len(set(rows.values())), 1, f"{where}, {name}: {rows}")
+            seen = measure(row)
+            top, low = seen["toggle"]
+            self.assertLessEqual(abs((top + low) - (bottom - 1)), 2, f"{where}, {name}: {seen['toggle']}")
         bar = row.bar
-        centre = QtCore.QPointF(bar.actionGeometry(bar.actions()[-1]).center())
         none = QtCore.Qt.MouseButton.NoButton
-        QtWidgets.QApplication.sendEvent(bar, QtGui.QMouseEvent(
-            QtCore.QEvent.Type.MouseMove, centre, bar.mapToGlobal(centre), none, none,
-            QtCore.Qt.KeyboardModifier.NoModifier))
-        QTest.qWait(50)
-        self.assertEqual(letters(row)["Hilfe:l"], seen["Hilfe:l"], f"{where}: «Hilfe» under the mouse")
+        for action in bar.actions():
+            centre = QtCore.QPointF(bar.actionGeometry(action).center())
+            QtWidgets.QApplication.sendEvent(bar, QtGui.QMouseEvent(
+                QtCore.QEvent.Type.MouseMove, centre, bar.mapToGlobal(centre), none, none,
+                QtCore.Qt.KeyboardModifier.NoModifier))
+            QTest.qWait(50)
+            hovered = measure(row)
+            for spot in seen:
+                if spot != "toggle":
+                    self.assertEqual(hovered[spot], seen[spot], f"{where}: {spot} with the mouse on {action.text()}")
 
     def test_at_100_percent(self) -> None:
         self.at(100)

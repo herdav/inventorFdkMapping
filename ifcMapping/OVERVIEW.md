@@ -32,9 +32,10 @@ python main.py projects/<name>        # ein Projekt direkt öffnen
 
 Die Anwendung öffnet auf ihrer Startseite.  `Neues Projekt` fragt nach Name,
 Variante, Zeichnung und IFC-Export.  Projekte liegen unter `projects/`; die
-beiden Testanlagen dort gehören zum Repository.  Der Schalter *Hell | Dunkel*
-rechts neben den Menüs wechselt das Theme.  Das Mausrad über einem
-Auswahlfeld oder über Reitern ändert nie die Wahl, es rollt, was darum liegt.
+beiden Testanlagen dort gehören zum Repository.  Der Kippschalter rechts
+aussen in der Zeile der Menüs wechselt zwischen dunklem und hellem Theme.
+Das Mausrad über einem Auswahlfeld oder über Reitern ändert nie die Wahl, es
+rollt, was darum liegt.
 `F1` öffnet die Hilfe, ein eigenes Fenster mit diesen Dokumenten: links ein
 Baum aus Dokumenten und Kapiteln, rechts der Text wie auf GitHub, mit Suche
 (`Strg+F`) und Links zwischen den Dateien.

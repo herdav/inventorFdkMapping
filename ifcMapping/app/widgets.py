@@ -14,7 +14,7 @@ from PySide6 import QtCore, QtGui, QtWidgets
 
 from app.history import Snapshot
 from app.project import STATUS_WORDS, STEP_SUBTITLES, STEP_TITLES, STEPS
-from common.theme import THEMES, current_theme, notifier, set_theme, set_tone, tint
+from common.theme import current_theme, notifier, set_theme, set_tone, tint
 from common.widgets import ToggleSwitch, heading
 
 
@@ -69,14 +69,12 @@ class TabCloseButton(QtWidgets.QToolButton):
 
 
 class ThemeSwitch(QtWidgets.QWidget):
-    """Der Schalter des Themes: «Hell», ein Kippschalter, «Dunkel».  Eingeschaltet
-    heisst Dunkel; das Wort des geltenden Themes steht in der Textfarbe, das andere
-    gedämpft, und ein Klick auf ein Wort wählt es, wie beim Kippschalter mit der
-    linken Taste und beim Loslassen über dem Wort.  Der Kippschalter ist mit Tab
-    erreichbar, die Leertaste schaltet um.  Nach einem Klick gleitet zuerst der
-    Knopf, nach SETTLE wechselt set_theme das Theme und merkt die Wahl: Der Wechsel
-    poliert jedes Widget neu und hielte den Knopf sonst bis zu einer Sekunde an.
-    Ein Wechsel von anderswo stellt den Schalter nur nach."""
+    """Der Schalter des Themes: ein Kippschalter ohne Wörter, eingeschaltet heisst
+    Dunkel; der Tooltip sagt, was er tut.  Er ist mit Tab erreichbar, die Leertaste
+    schaltet um.  Nach einem Klick gleitet zuerst der Knopf, nach SETTLE wechselt
+    set_theme das Theme und merkt die Wahl: Der Wechsel poliert jedes Widget neu und
+    hielte den Knopf sonst bis zu einer Sekunde an.  Ein Wechsel von anderswo stellt
+    den Schalter nur nach."""
 
     TIP = "Zwischen hellem und dunklem Aussehen wechseln"
     SETTLE = 160                   # ms, etwas länger, als der Knopf gleitet (120 ms)
@@ -85,22 +83,10 @@ class ThemeSwitch(QtWidgets.QWidget):
         super().__init__()
         row = QtWidgets.QHBoxLayout(self)
         row.setContentsMargins(0, 0, 0, 0)
-        row.setSpacing(6)
-        self.light = QtWidgets.QLabel(THEMES["light"])
         self.toggle = ToggleSwitch()
         self.toggle.setAccessibleName("Dunkles Aussehen")
-        self.dark = QtWidgets.QLabel(THEMES["dark"])
-        # Die Wörter nehmen die ganze Höhe der Zeile und stehen darin mittig wie die
-        # Menütitel in ihrem Eintrag: So teilen sie deren Grundlinie bei jeder
-        # Skalierung, in kleineren Kästen rundete ihr Text anders
-        row.addWidget(self.light)
+        self.toggle.setToolTip(self.TIP)
         row.addWidget(self.toggle, 0, QtCore.Qt.AlignmentFlag.AlignVCenter)
-        row.addWidget(self.dark)
-        for widget in (self.light, self.toggle, self.dark):
-            widget.setToolTip(self.TIP)
-        for word in (self.light, self.dark):
-            word.setCursor(QtCore.Qt.CursorShape.PointingHandCursor)
-        self._pressed: QtWidgets.QLabel | None = None    # das Wort unter der gedrückten Taste
         self._settle = QtCore.QTimer(self)
         self._settle.setSingleShot(True)
         self._settle.setInterval(self.SETTLE)
@@ -110,14 +96,12 @@ class ThemeSwitch(QtWidgets.QWidget):
         notifier.changed.connect(self.show_theme)
 
     def show_theme(self, name: str) -> None:
-        """Stellt Schalter und Wörter auf das Theme name, ohne es zu wählen."""
+        """Stellt den Schalter auf das Theme name, ohne es zu wählen."""
         dark = name == "dark"
         if self.toggle.isChecked() != dark:
             blocked = self.toggle.blockSignals(True)
             self.toggle.setChecked(dark)
             self.toggle.blockSignals(blocked)
-        set_tone(self.dark, "text" if dark else "muted")
-        set_tone(self.light, "muted" if dark else "text")
 
     def _choose(self, _dark: bool) -> None:
         """Der Schalter wurde umgelegt: Das Theme folgt nach SETTLE.  Wer zweimal
@@ -131,49 +115,27 @@ class ThemeSwitch(QtWidgets.QWidget):
         self.toggle.setChecked(dark)
         set_theme("dark" if dark else "light")
 
-    def mousePressEvent(self, event: QtGui.QMouseEvent) -> None:     # noqa: N802
-        """Merkt sich das Wort unter der linken Taste; andere Tasten gehen weiter."""
-        if event.button() != QtCore.Qt.MouseButton.LeftButton:
-            event.ignore()
-            return
-        word = self.childAt(event.position().toPoint())
-        self._pressed = word if word in (self.light, self.dark) else None
-        event.accept()
-
-    def mouseReleaseEvent(self, event: QtGui.QMouseEvent) -> None:   # noqa: N802
-        """Losgelassen über dem gedrückten Wort: schaltet auf sein Theme, wenn es nicht
-        schon gilt.  Wer vom Wort wegzieht, bricht ab wie bei einem Knopf."""
-        if event.button() != QtCore.Qt.MouseButton.LeftButton:
-            event.ignore()
-            return
-        word, self._pressed = self._pressed, None
-        if (word is not None and self.childAt(event.position().toPoint()) is word
-                and self.toggle.isChecked() != (word is self.dark)):
-            self.toggle.click()
-        event.accept()
-
 
 class MenuRow(QtWidgets.QFrame):
-    """Die Zeile oben im Hauptfenster: die Menüleiste (bar) und knapp rechts von
-    ihrem letzten Menü der Schalter des Themes (theme), so hoch wie die Leiste;
-    seine Wörter stehen auf der Grundlinie der Menütitel.  QMainWindow nimmt die
-    Zeile als menuWidget; Grund und Linie darunter trägt sie selbst
-    (QFrame#menurow im Stylesheet), so reichen sie über die ganze Breite."""
+    """Die Zeile oben im Hauptfenster: links die Menüleiste (bar), rechts aussen der
+    Schalter des Themes (theme), mittig in der Höhe und EDGE vom rechten Rand, so
+    weit wie der Text des ersten Menüs vom linken (12 px bis zum Eintrag, 10 px
+    darin).  QMainWindow nimmt die Zeile als menuWidget; Grund und Linie darunter trägt sie
+    selbst (QFrame#menurow im Stylesheet), so reichen sie über die ganze Breite."""
 
-    GAP = 14                       # Abstand vom letzten Menü bis zum Schalter
+    EDGE = 22                      # Abstand des Schalters vom rechten Rand
 
     def __init__(self) -> None:
         super().__init__()
         self.setObjectName("menurow")
         row = QtWidgets.QHBoxLayout(self)
-        row.setContentsMargins(0, 0, 0, 0)
+        row.setContentsMargins(0, 0, self.EDGE, 0)
         row.setSpacing(0)
         self.bar = QtWidgets.QMenuBar()
         row.addWidget(self.bar)
-        row.addSpacing(self.GAP)
+        row.addStretch(1)
         self.theme = ThemeSwitch()
         row.addWidget(self.theme)
-        row.addStretch(1)
 
 
 class PathRow(QtWidgets.QWidget):
