@@ -7,6 +7,11 @@ Schritt 9: die drei Graphregeln mit dem höchsten Ertrag.
     B3  Inselsuche: Mit jedem Schalter geschlossen ist jeder spannungsführende
         Leiter von der Einspeisung aus erreichbar
 
+Die Ports zählen am Teil, an dem sie hängen: plant.yaml spricht von FD_Blau,
+das Modell hat oft nur FD_Blau:1 (common.names), und build_ports hängt die
+Ports an dieses Stück.  So hat auch ein gezählter Leiter oder Schalter seine
+eigenen Ports, statt nur als Stück seines Sektors zu gelten.
+
 Die Suche geht nur über das Leistungsnetz.  Ports verschiedener SystemTypes
 werden nie verbunden, auch nicht innerhalb eines Bauteils, sonst zählte die
 Steuerverkabelung als Spannungsweg.  Ein Streckentrenner ohne Messer
@@ -18,6 +23,7 @@ from __future__ import annotations
 
 from collections import defaultdict, deque
 
+from common.names import known_as
 from common.report import Report
 from fdkMapping.config import of_sector, sources_of
 from fdkMapping.conventions import Conventions
@@ -27,6 +33,20 @@ def power_ports_of(name: str, ports, port_system, power: str) -> set[str]:
     """Die Leistungsports eines Bauteils, ohne Steuerverdrahtung."""
     return {k for k in ports
             if k.startswith(f"{name}.") and port_system.get(k) == power}
+
+
+def ports_of_elements(ports, port_system, power: str, names) -> dict[str, set[str]]:
+    """Die Leistungsports je Element des Modells: ein Port «FD_Blau.feed» bei
+    dem Teil, für das FD_Blau steht (FD_Blau:1), wie build_ports ihn anhängt."""
+    names = list(names)
+    owned: dict[str, set[str]] = defaultdict(set)
+    for key in ports:
+        if port_system.get(key) != power:
+            continue
+        actual = known_as(key.partition(".")[0], names)
+        if actual is not None:
+            owned[actual].add(key)
+    return owned
 
 
 def reachable_ports(plant: dict, ports_per_component, ports, port_system,
@@ -67,6 +87,7 @@ def run_checks(f, rows, plant: dict, ports, ports_per_component, port_system,
                sector_systems, conv: Conventions, r: Report) -> dict:
     """Prüft B1 bis B3, schreibt Warnungen in den Bericht und gibt die Fehlerzahlen zurück."""
     power = conv.power
+    owned = ports_of_elements(ports, port_system, power, rows)
 
     # B1  Nur die Sektorsysteme werden geprüft; die Antriebssysteme und die
     #     Wurzel tragen keine Speisezuweisung.
@@ -84,7 +105,7 @@ def run_checks(f, rows, plant: dict, ports, ports_per_component, port_system,
     for name, row in rows.items():
         if not conv.is_true(row.get("switchable")):
             continue
-        own = power_ports_of(name, ports, port_system, power)
+        own = owned.get(name, set())
         if len(own) < 2:
             failed_b2 += 1
             r.warn(f"B2  Schaltgerät '{name}' hat {len(own)} Leistungsports, "
@@ -102,7 +123,10 @@ def run_checks(f, rows, plant: dict, ports, ports_per_component, port_system,
     # B3  Ein spannungsführendes Element ohne eigene Ports ist in Ordnung, wenn
     #     es ein Stück eines Sektors ist, von dem ein Einspeiseport erreicht wird
     #     (FD_A:2 neben FD_A); es übernimmt den Zustand seines Sektors.
-    insulating = {name for name, row in rows.items() if row["fdk_id"] == conv.fdk_separator}
+    # Die Suche kennt die Namen von plant.yaml; ein gezählter Trenner (ST_A-B:1) isoliert ebenso
+    separators = {name for name, row in rows.items() if row["fdk_id"] == conv.fdk_separator}
+    insulating = {component for component in ports_per_component
+                  if known_as(component, rows) in separators}
     reached = reachable_ports(plant, ports_per_component, ports, port_system, power,
                               insulating=insulating)
     sectors = plant.get("sectors") or {}
@@ -118,7 +142,7 @@ def run_checks(f, rows, plant: dict, ports, ports_per_component, port_system,
     for name, row in rows.items():
         if row["fdk_id"] not in conv.fdk_live:
             continue
-        own = power_ports_of(name, ports, port_system, power)
+        own = owned.get(name, set())
         if not own:
             if not piece_of_reached_sector(name):
                 islands.append(f"{name} (keine Ports)")

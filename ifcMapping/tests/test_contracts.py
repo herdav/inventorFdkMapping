@@ -454,6 +454,67 @@ class FeedAssignments(unittest.TestCase):
 
 # ── model.json ────────────────────────────────────────────────────────────
 
+class GraphRules(unittest.TestCase):
+    """B1 bis B3 zählen die Ports am Teil, an dem sie hängen.  Das Modell hat oft
+    nur gezählte Stücke (FD_B:1), plant.yaml spricht von der Familie (FD_B), und
+    die Ports hängen am Stück.  Ein abgeschnittener Leiter fällt darum in B3 auf,
+    auch wenn der Schalter seines Sektors erreicht wird, und ein gezählter
+    Streckentrenner leitet so wenig wie ein ungezählter.  So prüfen es die
+    Fehlerkopien der Testanlagen (projects/Testanlage-1_P3)."""
+
+    def checks(self, plant: dict) -> dict:
+        import ifcopenshell
+        import ifcopenshell.guid
+        from fdkMapping.checks import run_checks
+        from fdkMapping.ports import build_ports
+        from fdkMapping.systems import build_sectors
+
+        f = ifcopenshell.file(schema="IFC4X3")
+        made, rows = {}, {}
+        switch = {"fdk_id": "OBJ_FS_158", "switchable": "yes", "ifc_class": "IfcSwitchingDevice"}
+        for name, cls, row in (("S_1", "IfcSwitchingDevice", switch), ("S_2", "IfcSwitchingDevice", switch),
+                               ("S_3", "IfcSwitchingDevice", switch),
+                               ("SS_1", "IfcCableSegment", {"fdk_id": "OBJ_FS_89"}),
+                               ("FD_A:1", "IfcCableSegment", {"fdk_id": "OBJ_FS_23"}),
+                               ("FD_B:1", "IfcCableSegment", {"fdk_id": "OBJ_FS_23"}),
+                               ("ST_A-B:1", "IfcSwitchingDevice", {"fdk_id": "OBJ_FS_27"})):
+            made[name] = f.create_entity(cls, GlobalId=ifcopenshell.guid.new(), Name=name)
+            rows[name] = {"switchable": "no", "ifc_class": cls, **row}
+        conv = MappingConventions()
+        r = Report(sink=silent_sink)
+        ports, per_component, port_system = build_ports(f, made, plant, conv, r)
+        systems, _ = build_sectors(f, made, rows, plant, ports, conv, r)
+        return run_checks(f, rows, plant, ports, per_component, port_system, systems, conv, r)
+
+    def plant(self, cut: bool) -> dict:
+        """S_1 speist die Sammelschiene, S_2 den Fahrdraht A, S_3 den Fahrdraht B; A und
+        B stossen an einen Trenner.  cut: Die Verbindung von S_3 nach FD_B fehlt, beide
+        Enden stehen offen."""
+        connections = [["S_1.out", "SS_1.in"], ["SS_1.out2", "S_2.in"], ["SS_1.out3", "S_3.in"],
+                       ["S_2.out", "FD_A.feed"], ["FD_A.end", "ST_A-B.p1"], ["ST_A-B.p2", "FD_B.end"]]
+        if not cut:
+            connections.append(["S_3.out", "FD_B.feed"])
+        return {"feeds": ["S_1.in"], "connections": connections,
+                "ports": ["S_3.out", "FD_B.feed"] if cut else [],
+                "sectors": {"SS_1": {"long_name": "Sektor SS_1", "busbar": True,
+                                     "members": ["SS_1", "S_2", "S_3"], "source": "S_1.out"},
+                            "A": {"long_name": "Sektor A", "source": "S_2.out"},
+                            "B": {"long_name": "Sektor B", "source": "S_3.out"}}}
+
+    def test_a_cut_counted_conductor_is_an_island(self) -> None:
+        self.assertEqual(self.checks(self.plant(cut=False)), {"b1": 0, "b2": 0, "b3": []})
+        self.assertEqual(self.checks(self.plant(cut=True)), {"b1": 0, "b2": 0, "b3": ["FD_B:1"]},
+                         "the switch of sector B is reached, its contact wire is not")
+
+    def test_a_counted_switch_keeps_its_ports(self) -> None:
+        plant = self.plant(cut=False)
+        plant["connections"] = [["S_2.in" if key == "S_2.out" else key for key in pair]
+                                for pair in plant["connections"]]
+        plant["sectors"]["A"]["source"] = "S_2.in"
+        self.assertEqual(self.checks(plant), {"b1": 0, "b2": 1, "b3": []},
+                         "S_2 with one port only, everything still reached")
+
+
 class ModelJsonContract(unittest.TestCase):
 
     def test_writer_and_reader_agree_on_the_schema_name(self) -> None:
