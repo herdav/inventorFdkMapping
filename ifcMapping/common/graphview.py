@@ -12,7 +12,7 @@ from PySide6 import QtCore, QtGui, QtWidgets
 
 from common.graph import LEVELS, NETWORK_WORDS, SINGULAR, Adjacency, Edge, adjacency_of, networks_of
 from common.theme import COLOURS, tint
-from common.widgets import ToggleSwitch
+from common.widgets import PAGE_MARGINS, ToggleSwitch
 
 ALL_NETWORKS = "*"
 READING = {
@@ -93,7 +93,7 @@ class GraphView(QtWidgets.QWidget):
     def _build(self) -> None:
         """Bedienzeile, die Reiter Adjazenzliste und Adjazenzmatrix und der Hinweis darunter."""
         column = QtWidgets.QVBoxLayout(self)
-        column.setContentsMargins(0, 6, 0, 0)
+        column.setContentsMargins(*PAGE_MARGINS)
         column.setSpacing(6)
         controls = QtWidgets.QHBoxLayout()
         controls.setSpacing(8)

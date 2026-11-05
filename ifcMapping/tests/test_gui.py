@@ -89,6 +89,20 @@ class Panels(unittest.TestCase):
         mapping = MappingPanel()
         self.assertTrue(mapping.missing(), "nothing configured, so something is missing")
 
+    def test_pages_with_text_keep_off_the_frame_of_their_tab(self) -> None:
+        """Die Seiten «Modell (IFC-Eingang)» und «model.json (Ergebnis)» in Schritt 2
+        und die Graphen haben links und rechts den Rand eines Reitertexts, so steht
+        ihr Hinweis unter dem Namen des Reiters und nicht am Rahmen."""
+        from common.graphview import GraphView
+        from common.widgets import PAGE_MARGINS
+        from fdkMapping.gui.panel import MappingPanel
+        mapping = MappingPanel()
+        for page in (mapping.model_tree, mapping.model_json, GraphView()):
+            margins = page.layout().contentsMargins()
+            self.assertEqual((margins.left(), margins.top(), margins.right(), margins.bottom()),
+                             PAGE_MARGINS, type(page).__name__)
+        self.assertEqual(PAGE_MARGINS[0], 12, "the padding of a tab in the stylesheet")
+
     def test_step_two_starts_on_the_dry_run(self) -> None:
         """Ein neues MappingPanel steht auf «Probelauf»: Über dem Bericht liegt der
         Balken, der Knopf heisst «Probelauf starten».  Auf «Schreiben» ist der Balken

@@ -15,6 +15,12 @@ from PySide6 import QtCore, QtGui, QtWidgets
 
 from common.theme import COLOURS, set_tone
 
+# Der Rand einer Seite in einem Reiter, die mehr trägt als einen Editor: links und
+# rechts so viel, wie der Text eines Reiters von dessen Kante absteht (12 px
+# Polster im Reiter), so beginnen Hinweis, Felder und Baum unter seinem Namen und
+# nicht am Rahmen
+PAGE_MARGINS = (12, 8, 12, 12)
+
 
 def heading(text: str) -> QtWidgets.QLabel:
     """Eine Zwischenüberschrift, geschrieben, wie sie übergeben wird, nie in

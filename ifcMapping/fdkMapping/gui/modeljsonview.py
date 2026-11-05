@@ -14,6 +14,7 @@ from pathlib import Path
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from common.graphview import GraphView
+from common.widgets import PAGE_MARGINS
 from fdkMapping.adjacency import edges_of
 from fdkMapping.gui.modeltree import stamp
 
@@ -39,7 +40,7 @@ class ModelJsonView(QtWidgets.QWidget):
     def _build(self) -> None:
         """Hinweis, Pfadzeile mit «Neu lesen» und die Reiter Roh und Graph."""
         column = QtWidgets.QVBoxLayout(self)
-        column.setContentsMargins(0, 6, 0, 0)
+        column.setContentsMargins(*PAGE_MARGINS)
         column.setSpacing(6)
         intro = QtWidgets.QLabel(INTRO)
         intro.setObjectName("muted")

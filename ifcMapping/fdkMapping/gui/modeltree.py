@@ -15,6 +15,7 @@ from pathlib import Path
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from common.theme import notifier, tint, tone_colour
+from common.widgets import PAGE_MARGINS
 from fdkMapping.config import load_mapping, load_plant
 from fdkMapping.conventions import Conventions
 from fdkMapping.ifc import open_ifc
@@ -55,7 +56,7 @@ class ModelTree(QtWidgets.QWidget):
     def _build(self) -> None:
         """Hinweis, Filterzeile, Zusammenfassung, Baum und Detailbereich."""
         column = QtWidgets.QVBoxLayout(self)
-        column.setContentsMargins(0, 6, 0, 0)
+        column.setContentsMargins(*PAGE_MARGINS)
         column.setSpacing(6)
         intro = QtWidgets.QLabel(
             "Das IFC aus Revit, wie es vor dem Mapping ankommt: jeder Typ mit seiner Zeile in "
