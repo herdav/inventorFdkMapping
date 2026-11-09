@@ -1,21 +1,20 @@
 """
-style — das Stylesheet der Hilfeseiten, gebaut, wie GitHub ein Markdown-Dokument
-zeigt: Systemschrift in 16 px mit Zeilenhöhe 1.5 in einer Spalte von höchstens
-980 px, H1 und H2 mit einer feinen Linie darunter, Tabellen mit Rahmen und
-abwechselnden Zeilen, Code in einer Festbreitenschrift auf leicht abgesetztem
-Grund, Zitate mit einer Linie links, Links in der Akzentfarbe, mit der Tastatur
-angesteuert auch mit einem Rahmen in ihr.  Anders als bei GitHub ist alles eckig
-wie in der App: nirgends border-radius, auch nicht an den Bildlaufleisten oder
-am Fokusrahmen, der zudem neben dem Text liegt statt auf ihm.  Im Code des
-Texts bricht die Zeile nicht nach einem Bindestrich um (die Klasse WHOLE, siehe
-render.py), «--plant» bleibt ganz; und Codeblöcke bleiben einfarbig, auch mit
-einer Sprache (```yaml), die GitHub einfärbt.
+style: das Stylesheet der Hilfeseiten, nach dem Vorbild von GitHub.  Systemschrift
+in 16 px, Zeilenhöhe 1.5, Spalte höchstens 980 px.  H1 und H2 mit feiner Linie
+darunter, Tabellen mit Rahmen und abwechselnden Zeilen.  Code in Festbreitenschrift
+auf leicht abgesetztem Grund, Zitate mit einer Linie links.  Links in der
+Akzentfarbe, mit der Tastatur angesteuert auch mit einem Rahmen in ihr.  Anders als
+bei GitHub ist alles eckig wie in der App: nirgends border-radius, auch nicht an
+Bildlaufleisten oder Fokusrahmen.  Der Fokusrahmen liegt neben dem Text statt auf
+ihm.  Im Code des Texts bricht die Zeile nicht nach einem Bindestrich um (Klasse
+WHOLE, siehe render.py): «--plant» bleibt ganz.  Codeblöcke bleiben einfarbig,
+auch mit einer Sprache (```yaml), die GitHub einfärbt.
 
-Es kennt keine Farbwerte, nur die Schlüssel der Palette, die css() bekommt
-(COLOURS des geltenden Themes).  PAGE ist der Grund der Seite; das Fenster zeigt
-ihn auch, bevor eine Seite geladen ist.  Codeblöcke, jede zweite Tabellenzeile
-und, etwas deutlicher, Code im Text liegen auf einer Mischung aus diesem Grund
-und der Rahmenfarbe: so wenig abgesetzt wie bei GitHub, in beiden Themes gleich.
+Es kennt keine Farbwerte, nur die Schlüssel der Palette für css() (COLOURS des
+geltenden Themes).  PAGE ist der Grund der Seite; das Fenster zeigt ihn auch vor
+dem Laden einer Seite.  Codeblöcke und jede zweite Tabellenzeile liegen auf einer
+Mischung aus diesem Grund und der Rahmenfarbe.  Code im Text ist etwas deutlicher
+abgesetzt.  So wenig abgesetzt wie bei GitHub, in beiden Themes gleich.
 """
 
 from __future__ import annotations

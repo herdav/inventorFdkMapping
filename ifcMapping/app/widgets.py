@@ -1,9 +1,8 @@
 """
-Die Widgets, die alle Seiten der App teilen: ein Kopf, eine Pfadzeile, die
-Schrittkarten links, der Verlaufsbereich, eine Statuszeile, die untere
-Navigationsleiste; dazu die Zeile oben im Hauptfenster mit den Menüs und dem
-Schalter des Themes.  Die allgemeinen (Beschriftungen, Chips, der Kippschalter)
-liegen in common.widgets.
+Die Widgets aller Seiten der App: Kopf, Pfadzeile, Schrittkarten links,
+Verlaufsbereich, Statuszeile, untere Navigationsleiste.  Dazu die Zeile oben im
+Hauptfenster mit den Menüs und dem Schalter des Themes.  Allgemeine Widgets
+(Beschriftungen, Chips, Kippschalter) liegen in common.widgets.
 """
 
 from __future__ import annotations
@@ -58,8 +57,8 @@ class StatusLabel(QtWidgets.QLabel):
 
 
 class TabCloseButton(QtWidgets.QToolButton):
-    """Das Schliesszeichen eines Projektreiters und der Suchleiste der Hilfe: ein
-    ruhiges Kreuz, das erst unter dem Mauszeiger aufleuchtet.  Gestaltet über
+    """Das Schliesszeichen eines Projektreiters und der Suchleiste der Hilfe.  Ein
+    ruhiges Kreuz, erst unter dem Mauszeiger leuchtet es auf.  Gestaltet über
     QToolButton#tabclose im Theme."""
 
     def __init__(self, tip: str = "Projekt schliessen") -> None:
@@ -75,11 +74,11 @@ class TabCloseButton(QtWidgets.QToolButton):
 
 class ThemeSwitch(QtWidgets.QWidget):
     """Der Schalter des Themes: ein Kippschalter ohne Wörter, eingeschaltet heisst
-    Dunkel; der Tooltip sagt, was er tut.  Er ist mit Tab erreichbar, die Leertaste
-    schaltet um.  Nach einem Klick gleitet zuerst der Knopf, nach SETTLE wechselt
-    set_theme das Theme und merkt die Wahl: Der Wechsel poliert jedes Widget neu und
-    hielte den Knopf sonst bis zu einer Sekunde an.  Ein Wechsel von anderswo stellt
-    den Schalter nur nach."""
+    Dunkel.  Erreichbar mit Tab, die Leertaste schaltet um.  Nach einem Klick
+    gleitet zuerst der Knopf.  Erst nach SETTLE wechselt set_theme das Theme und
+    merkt die Wahl.  Grund: Der Wechsel poliert jedes Widget neu und hielte den
+    Knopf sonst bis zu einer Sekunde an.  Ein Wechsel von anderswo stellt den
+    Schalter nur nach."""
 
     TIP = "Zwischen hellem und dunklem Aussehen wechseln"
     SETTLE = 160                   # ms, etwas länger, als der Knopf gleitet (120 ms)
@@ -109,13 +108,13 @@ class ThemeSwitch(QtWidgets.QWidget):
             self.toggle.blockSignals(blocked)
 
     def _choose(self, _dark: bool) -> None:
-        """Der Schalter wurde umgelegt: Das Theme folgt nach SETTLE.  Wer zweimal
-        rasch klickt, startet die Frist neu, so wird höchstens einmal gewechselt."""
+        """Das Theme folgt nach SETTLE.  Ein zweiter rascher Klick startet die Frist
+        neu, so wird höchstens einmal gewechselt."""
         self._settle.start()
 
     def _apply(self) -> None:
-        """Wechselt auf das Theme, auf das der Schalter steht; gilt es schon, geschieht
-        nichts.  Hat das Gleiten gestockt, setzt setChecked den Knopf zuerst ans Ende."""
+        """Wechselt auf das Theme des Schalters; gilt es schon, geschieht nichts.
+        Hat das Gleiten gestockt, setzt setChecked den Knopf zuerst ans Ende."""
         dark = self.toggle.isChecked()
         self.toggle.setChecked(dark)
         set_theme("dark" if dark else "light")
@@ -123,10 +122,11 @@ class ThemeSwitch(QtWidgets.QWidget):
 
 class MenuRow(QtWidgets.QFrame):
     """Die Zeile oben im Hauptfenster: links die Menüleiste (bar), rechts aussen der
-    Schalter des Themes (theme), mittig in der Höhe und EDGE vom rechten Rand, so
-    weit wie der Text des ersten Menüs vom linken (12 px bis zum Eintrag, 10 px
-    darin).  QMainWindow nimmt die Zeile als menuWidget; Grund und Linie darunter trägt sie
-    selbst (QFrame#menurow im Stylesheet), so reichen sie über die ganze Breite."""
+    Schalter des Themes (theme).  Der Schalter steht mittig in der Höhe, EDGE vom
+    rechten Rand.  Das ist so weit wie der Text des ersten Menüs vom linken (12 px
+    bis zum Eintrag, 10 px darin).  QMainWindow nimmt die Zeile als menuWidget.
+    Grund und Linie darunter trägt sie selbst (QFrame#menurow im Stylesheet), so
+    reichen sie über die ganze Breite."""
 
     EDGE = 22                      # Abstand des Schalters vom rechten Rand
 
@@ -233,16 +233,16 @@ class StepCard(QtWidgets.QFrame):
         notifier.changed.connect(self._render_status)
 
     def set_status(self, status: str, summary: str = "") -> None:
-        """Färbt Nummer und Statuszeile nach dem Status und zeigt die Zusammenfassung;
-        verletzte Regeln («2 verletzt») stehen darin in der Fehlerfarbe."""
+        """Färbt Nummer und Statuszeile nach dem Status und zeigt die Zusammenfassung.
+        Verletzte Regeln («2 verletzt») stehen darin in der Fehlerfarbe."""
         self._shown = (status, summary)
         self._render_status()
         set_tone(self.status, status)
         set_tone(self.number, status)
 
     def _render_status(self, _theme: str = "") -> None:
-        """Die Statuszeile; ihre Fehlerfarbe steht im HTML, darum nach einem Wechsel
-        des Themes neu gesetzt."""
+        """Die Statuszeile.  Ihre Fehlerfarbe steht im HTML, darum wird sie nach
+        einem Wechsel des Themes neu gesetzt."""
         status, summary = self._shown
         text = html.escape(STATUS_WORDS.get(status, status) + (f": {summary}" if summary else ""))
         # Zahl und Wort bleiben auf einer Zeile
@@ -290,8 +290,8 @@ class Stepper(QtWidgets.QWidget):
 
 
 class ConfigCard(QtWidgets.QFrame):
-    """Die Konfiguration in der linken Spalte: welche gilt, und ein Klick zur
-    Seite, die sie zeigt."""
+    """Die Konfiguration in der linken Spalte: zeigt, welche gilt.  Ein Klick
+    öffnet ihre Seite."""
 
     clicked = QtCore.Signal()
 
@@ -330,8 +330,8 @@ class ConfigCard(QtWidgets.QFrame):
 
 
 class HistoryPanel(QtWidgets.QWidget):
-    """Die Stände eines Projekts, neueste zuerst, mit Wiederherstellen, Löschen
-    und dem Aufräumen mehrerer auf einmal."""
+    """Die Stände eines Projekts, neueste zuerst.  Wiederherstellen, Löschen,
+    mehrere auf einmal aufräumen."""
 
     save_requested = QtCore.Signal()
     restore_requested = QtCore.Signal(object)     # Snapshot

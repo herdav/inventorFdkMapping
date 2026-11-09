@@ -1,16 +1,15 @@
 """
-FlowDiagram: wie die drei Schritte und ihre Dateien zusammenhängen, gezeichnet
-aus denselben Schritttiteln, die der Rest der App verwendet.  Vier Zeilen: die
-Konfiguration der Variante, die jeder Schritt liest, die Eingaben von aussen,
-die Schritte und was jeder Schritt hinterlässt.  Eine Datei, die ein Schritt
-schreibt und der nächste liest, sitzt als Übergabefeld zwischen den beiden
-Schritten, in der Akzentfarbe gezeichnet, so erscheint sie einmal, und die
-Kette liest sich von links nach rechts.  Die Eingaben tragen eine eigene Farbe.
+FlowDiagram: wie die drei Schritte und ihre Dateien zusammenhängen, mit den
+Schritttiteln der übrigen App.  Vier Zeilen: die Konfiguration der Variante (jeder
+Schritt liest sie), die Eingaben von aussen, die Schritte und ihre Ergebnisse.
+Eine Datei, die ein Schritt schreibt und der nächste liest, sitzt als
+Übergabefeld in der Akzentfarbe zwischen beiden Schritten.  So erscheint sie
+nur einmal.  Die Kette liest sich von links nach rechts.  Die Eingaben tragen
+eine eigene Farbe.
 
-Jedes Feld reagiert auf den Mauszeiger: Es leuchtet darunter auf, zusammen
-mit den Pfeilen, die es verlassen, und ein Klick öffnet ein kleines Fenster
-mit einer kurzen Beschreibung (app.flowtexts), das offen bleibt und dem
-nächsten Klick folgt.
+Unter dem Mauszeiger leuchtet ein Feld samt seinen ausgehenden Pfeilen auf.  Ein
+Klick öffnet ein kleines Fenster mit einer kurzen Beschreibung (app.flowtexts).
+Es bleibt offen und folgt dem nächsten Klick.
 """
 
 from __future__ import annotations
@@ -101,9 +100,9 @@ class FlowDiagram(QtWidgets.QWidget):
         return out
 
     def _label_width(self) -> float:
-        """Die Breite der Spalte mit den Zeilennamen: der längste Name, gemessen in der
-        Schrift, in der _row_name ihn zeichnet, und LABEL_GAP bis zu den Feldern.  So
-        bleibt der Abstand in jeder Schrift und Skalierung derselbe."""
+        """Die Breite der Spalte mit den Zeilennamen: der längste Name in der Schrift
+        von _row_name plus LABEL_GAP.  So bleibt der Abstand in jeder Schrift und
+        Skalierung derselbe."""
         self.ensurePolished()                     # die Schrift aus dem Stylesheet
         metrics = QtGui.QFontMetricsF(label_font(self.font()))
         return max(metrics.horizontalAdvance(name) for name in ROW_NAMES) + LABEL_GAP
@@ -124,8 +123,7 @@ class FlowDiagram(QtWidgets.QWidget):
         return steps, hands
 
     def layout_boxes(self) -> tuple[list[Box], list[Arrow]]:
-        """Jedes Feld und jeder Pfeil bei der aktuellen Breite; ein Pfeil kennt das
-        Feld, das er verlässt."""
+        """Alle Felder und Pfeile bei der aktuellen Breite."""
         (y_var, h_var), (y_in, h_in), (y_step, h_step), (y_out, h_out) = self._rows()
         steps, hands = self._slots()
         P = QtCore.QPointF
@@ -257,9 +255,8 @@ class FlowDiagram(QtWidgets.QWidget):
 
     def _tinted(self, painter: QtGui.QPainter, rect: QtCore.QRectF, text: str,
                 colour: str, padding: int) -> None:
-        """Ein Feld in eigener Farbe: die Übergabe (eine Datei, die ein Schritt
-        schreibt und der nächste liest) in der Akzentfarbe, eine Eingabe in der
-        Eingabefarbe."""
+        """Ein Feld in eigener Farbe: eine Übergabe in der Akzentfarbe, eine Eingabe
+        in der Eingabefarbe."""
         fill = QtGui.QColor(colour)
         fill.setAlpha(60)
         painter.setPen(QtGui.QPen(QtGui.QColor(colour), 1.2))
@@ -270,8 +267,7 @@ class FlowDiagram(QtWidgets.QWidget):
                          int(QtCore.Qt.AlignmentFlag.AlignCenter | QtCore.Qt.TextFlag.TextWordWrap), text)
 
     def _step(self, painter: QtGui.QPainter, rect: QtCore.QRectF, number: int, title: str) -> None:
-        """Ein Schrittfeld mit Nummernkreis und Titel; eckig wie jedes Feld, nur die
-        Nummer sitzt in einem Kreis."""
+        """Ein eckiges Schrittfeld mit Titel; nur die Nummer sitzt in einem Kreis."""
         painter.setPen(QtGui.QPen(QtGui.QColor(COLOURS["accent"]), 1.5))
         painter.setBrush(QtGui.QColor(COLOURS["raised"]))
         painter.drawRect(rect)
@@ -291,8 +287,8 @@ class FlowDiagram(QtWidgets.QWidget):
         painter.setFont(QtGui.QFont())
 
     def _hover(self, painter: QtGui.QPainter, rect: QtCore.QRectF) -> None:
-        """Das Feld unter dem Mauszeiger: ein Schleier und ein Rand in der Textfarbe,
-        im dunklen Theme also heller, im hellen dunkler."""
+        """Das Feld unter dem Mauszeiger: Schleier und Rand in der Textfarbe, also im
+        dunklen Theme heller, im hellen dunkler."""
         veil = QtGui.QColor(COLOURS["text"])
         veil.setAlpha(22)
         painter.setPen(QtGui.QPen(QtGui.QColor(COLOURS["text"]), 1.6))
@@ -301,8 +297,8 @@ class FlowDiagram(QtWidgets.QWidget):
 
     def _arrow(self, painter: QtGui.QPainter, start: QtCore.QPointF, end: QtCore.QPointF,
                lit: bool) -> None:
-        """Ein Pfeil; ein hervorgehobener (er verlässt das Feld unter dem Mauszeiger)
-        ist heller, dicker und hat eine grössere Spitze."""
+        """Ein Pfeil.  Verlässt er das Feld unter dem Mauszeiger (lit), ist er heller,
+        dicker und hat eine grössere Spitze."""
         colour = QtGui.QColor(COLOURS["text"] if lit else COLOURS["muted"])
         painter.setPen(QtGui.QPen(colour, 2.2 if lit else 1.2))
         painter.drawLine(start, end)
@@ -320,8 +316,8 @@ class FlowDiagram(QtWidgets.QWidget):
 
 
 class FlowDetailDialog(QtWidgets.QDialog):
-    """Die Beschreibung eines Felds in einem kleinen Fenster, das offen bleibt; ein
-    Klick auf das nächste Feld ersetzt, was es sagt."""
+    """Die Beschreibung eines Felds in einem kleinen Fenster, das offen bleibt.  Ein
+    Klick auf ein anderes Feld ersetzt den Inhalt."""
 
     def __init__(self, parent: QtWidgets.QWidget | None = None) -> None:
         super().__init__(parent)

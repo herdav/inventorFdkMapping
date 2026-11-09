@@ -10,6 +10,6 @@ links als Baum aus Dokumenten und Kapiteln, rechts der Text, wie GitHub ihn zeig
     findbar.py   die Suchleiste über dem Text (Strg+F)
     window.py    das Fenster, eines pro Anwendung: show_help()
 
-Nur docs.py lädt die App beim Start; die übrigen Module und mit ihnen
-QtWebEngine und markdown-it erst, wenn die Hilfe zum ersten Mal aufgeht.
+Beim Start lädt die App nur docs.py.  Die übrigen Module samt QtWebEngine und
+markdown-it folgen erst beim ersten Öffnen der Hilfe.
 """

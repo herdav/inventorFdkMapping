@@ -1,8 +1,8 @@
 """
 Schritt 1: das Schema aus der Zeichnung.  Die Arbeit macht das SchemaPanel
-von dxfSchema; diese Seite bindet es an das Projekt: DXF und IFC aus input/,
-die manuellen Setzungen in config/edits.json, plant.yaml nach config/, die
-übrigen Ausgaben nach out/schema/.
+von dxfSchema.  Diese Seite bindet es an das Projekt: DXF und IFC aus input/,
+manuelle Setzungen in config/edits.json, plant.yaml nach config/, übrige
+Ausgaben nach out/schema/.
 """
 
 from __future__ import annotations
@@ -93,7 +93,7 @@ class SchemaStep(StepPage):
     def reload(self) -> None:
         """Verwirft das geladene Schema; das nächste enter() liest neu."""
         self.panel.dirty = False
-        self.panel.clear()                 # das nächste enter() liest neu
+        self.panel.clear()
 
     def can_leave(self) -> bool:
         """Fragt nach ungespeicherten Setzungen."""
@@ -101,9 +101,9 @@ class SchemaStep(StepPage):
 
     def _set_input(self, kind: str, path: Path | None) -> None:
         """Eine neue Datei für das Projekt.  Die Zeile meldet sich auch, wenn der
-        Fokus das Feld bloss verlassen hat, darum ist ein unveränderter Pfad keine
-        Änderung; eine neue Zeichnung fragt nach ungespeicherten Setzungen, bevor sie
-        das Schema ersetzt."""
+        Fokus bloss das Feld verlässt.  Ein unveränderter Pfad ist darum keine
+        Änderung.  Vor einer neuen Zeichnung fragt die Seite nach ungespeicherten
+        Setzungen."""
         row = self.dxf_row if kind == "dxf" else self.ifc_row
         current = self.project.input_path(kind)
         if path is not None and not path.is_file():
@@ -145,9 +145,9 @@ class SchemaStep(StepPage):
         self.nav.status.set(text, level)
 
     def _on_panel_changed(self) -> None:
-        """Nach einer Änderung im Panel; gespeichert heisst, die Bearbeitungsdatei hat sich geändert."""
+        """Nach einer Änderung im Panel.  Gespeichert heisst: edits.json hat sich geändert."""
         self._update_buttons()
-        if not self.panel.dirty:                     # gespeichert: die Bearbeitungsdatei hat sich geändert
+        if not self.panel.dirty:
             self.project_changed.emit()
 
     def _update_buttons(self) -> None:
@@ -157,8 +157,8 @@ class SchemaStep(StepPage):
     # ── den Schritt abschliessen ──────────────────────────────────────────────
 
     def generate(self) -> None:
-        """Speichert die Setzungen, schreibt die Ausgaben und plant.yaml und schliesst
-        den Schritt ab; fragt vorher bei offenen Verknüpfungen nach.
+        """Speichert die Setzungen, schreibt Ausgaben und plant.yaml, schliesst den
+        Schritt ab.  Fragt vorher bei offenen Verknüpfungen nach.
         """
         schema = self.panel.schema
         if schema is None:

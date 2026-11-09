@@ -4,11 +4,10 @@ Mit welcher Konfiguration ein Projekt läuft und wie sie den Besitzer wechselt.
 Die Ordner unter variants/ sind die Vorgaben der Anlagentypen.  Die Anwendung
 schreibt nie hinein.  Ein Projekt, das etwas anderes will, nimmt zuerst eine
 Kopie (adopt): variant.yaml, mapping.csv und die IDS kommen nach
-config/variant/, die YAML bekommt oben `based_on: <Vorgabe>`, und von da an
-läuft das Projekt mit dieser Kopie.  Die Kopie wird auf der Seite
-Konfiguration bearbeitet, mit jedem Stand gesichert und kann wieder
-verworfen (zurück zur Vorgabe) oder als neue Vorgabe unter variants/
-abgelegt werden, damit andere Projekte sie wählen können (publish).
+config/variant/.  Die YAML bekommt oben `based_on: <Vorgabe>`.  Ab dann läuft
+das Projekt mit dieser Kopie.  Sie wird auf der Seite Konfiguration bearbeitet
+und mit jedem Stand gesichert.  Sie lässt sich verwerfen (zurück zur Vorgabe)
+oder als neue Vorgabe unter variants/ ablegen, für andere Projekte (publish).
 """
 
 from __future__ import annotations
@@ -26,8 +25,8 @@ ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
 
 
 def resolve_variant(project: Project) -> Variant:
-    """Die geltende Konfiguration.  Liegt die Vorgabe, die das Projekt nennt, nicht
-    auf der Platte, springt die erste vorhandene ein; der Aufrufer sagt es."""
+    """Die geltende Konfiguration.  Fehlt die genannte Vorgabe auf der Platte,
+    springt die erste vorhandene ein; der Aufrufer meldet es."""
     try:
         return project.load_variant()
     except FileNotFoundError:
@@ -90,7 +89,7 @@ def drop(project: Project) -> None:
 
 
 def check_new_id(new_id: str) -> str | None:
-    """Eine deutsche Zeile, die sagt, was an einem Ordnernamen nicht stimmt, oder None."""
+    """Was an einem Ordnernamen nicht stimmt, als deutsche Zeile, oder None."""
     if not ID_PATTERN.match(new_id):
         return "Der Ordnername braucht Kleinbuchstaben, Ziffern, - oder _ und beginnt mit einem Buchstaben oder einer Ziffer."
     if (VARIANTS_DIR / new_id).exists():

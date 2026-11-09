@@ -1,12 +1,12 @@
 """
-docs — was die Hilfe zeigt: die Dokumente in ihrer Reihenfolge, ihre Kapitel,
-die Anker der Überschriften und wohin ein Link führt; dazu CONTEXTS, das Ziel,
-das F1 auf jeder Seite der App öffnet.
+docs: was die Hilfe zeigt.  Die Dokumente in ihrer Reihenfolge, ihre Kapitel,
+die Anker der Überschriften, wohin ein Link führt.  Dazu CONTEXTS: das Ziel von
+F1 auf jeder Seite der App.
 
 Ein Dokument heisst nach seinem Pfad relativ zu ifcMapping/, mit «/»
-(«dxfSchema/README.md»); ein Ziel ist ein solcher Pfad, wahlweise mit #Anker.
-Die Anker sind die, die GitHub einer Überschrift gibt (slug), so führen Links,
-die für GitHub geschrieben sind, auch hier ans Ziel.
+(«dxfSchema/README.md»).  Ein Ziel ist ein solcher Pfad, wahlweise mit #Anker.
+Die Anker sind dieselben wie bei GitHub (slug).  So treffen Links für GitHub
+auch hier ihr Ziel.
 
 Den Parser (markdown) legt erst der erste Gebrauch an: Die App liest dieses
 Modul beim Start, markdown-it lädt erst die Hilfe.
@@ -94,8 +94,8 @@ def slug(text: str) -> str:
 
 
 class Slugs:
-    """Die Anker eines Dokuments, der Reihe nach vergeben: Eine Überschrift, deren
-    Anker es schon gibt, bekommt -1, die nächste gleiche -2, wie bei GitHub."""
+    """Die Anker eines Dokuments, der Reihe nach vergeben.  Wie bei GitHub bekommt
+    eine Überschrift mit schon vergebenem Anker -1, die nächste gleiche -2."""
 
     def __init__(self) -> None:
         self.seen: dict[str, int] = {}
@@ -114,7 +114,7 @@ class Slugs:
 @cache
 def markdown():
     """Der Parser der Hilfe (markdown_it.MarkdownIt): CommonMark mit Tabellen und
-    Durchstreichen wie auf GitHub, HTML in einem Dokument bleibt Text, und jede
+    Durchstreichen wie auf GitHub.  HTML in einem Dokument bleibt Text.  Jede
     Überschrift trägt ihren Anker als id."""
     from markdown_it import MarkdownIt           # erst mit der Hilfe, nicht beim Start der App
     parser = MarkdownIt("commonmark", {"html": False}).enable(["table", "strikethrough"])
@@ -160,7 +160,7 @@ def chapters(path: str) -> list[Heading]:
 
 def references(tokens):
     """Jeder Link und jedes Bild unter den Tokens eines Texts, als (Token, Attribut
-    mit dem Ziel): ("href" eines Links, "src" eines Bilds)."""
+    mit dem Ziel): "href" eines Links, "src" eines Bilds."""
     for token in tokens:
         for child in token.children or ():
             if child.type == "link_open":
@@ -186,7 +186,7 @@ def rooted(href: str, document: str) -> str:
 def target(href: str, document: str = "") -> Target:
     """Wohin ein Link aus document führt; ohne document gilt er von ifcMapping/
     aus, wie die Ziele von F1.  Versteht auch die file:-Adressen, die die Seite
-    meldet, wenn auf einen Link geklickt wird."""
+    beim Klick auf einen Link meldet."""
     parts = urlsplit(href)
     anchor = unquote(parts.fragment)
     if parts.scheme == "file":

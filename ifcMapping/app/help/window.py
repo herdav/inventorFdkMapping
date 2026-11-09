@@ -1,15 +1,15 @@
 """
-window — das Fenster der Hilfe, eines pro Anwendung (show_help).  Links der
-Baum: die Dokumente aus docs.DOCUMENTS, unter jedem seine Kapitel (##, darunter
-###); rechts das Dokument, darüber auf Strg+F die Suche.
+window: das Fenster der Hilfe, eines pro Anwendung (show_help).  Links der Baum:
+die Dokumente aus docs.DOCUMENTS, unter jedem seine Kapitel (##, darunter ###).
+Rechts das Dokument, darüber auf Strg+F die Suche.
 
 Ein Klick auf ein Dokument zeigt es von oben, ein Klick auf ein Kapitel springt
-dorthin.  Ein Link zu einem der Dokumente öffnet es hier, mit oder ohne Anker,
-eine Adresse im Netz geht an den Browser des Systems, eine andere Datei an das
-Programm, das das System für sie nimmt.  Jeder Sprung kommt in den Verlauf:
-Alt+Links und Alt+Rechts oder die Maustasten Zurück und Vor gehen darin, und
-der Baum zeigt, wo man ist.  Ein Wechsel des Themes färbt Fenster, Baum und
-Seite sofort um; Dokument und Stelle bleiben.
+dorthin.  Ein Link zu einem der Dokumente öffnet es hier, mit oder ohne Anker.
+Eine Adresse im Netz geht an den Browser des Systems, eine andere Datei an ihr
+Standardprogramm.  Jeder Sprung kommt in den Verlauf.  Alt+Links und Alt+Rechts
+oder die Maustasten Zurück und Vor gehen darin.  Der Baum zeigt, wo man ist.  Ein
+Wechsel des Themes färbt Fenster, Baum und Seite sofort um; Dokument und Stelle
+bleiben.
 
 Das Fenster hält die Anwendung nicht offen und wird gelöscht, bevor sie endet.
 """
@@ -88,7 +88,7 @@ class HelpWindow(QtWidgets.QWidget):
         self._update_actions()
 
     def _build_tree(self) -> QtWidgets.QTreeWidget:
-        """Ein Eintrag pro Dokument, halbfett, darunter seine Kapitel; ein Kapitel
+        """Ein Eintrag pro Dokument, halbfett, darunter seine Kapitel.  Ein Kapitel
         mit Unterkapiteln ist aufgeklappt, ein Dokument erst, wenn es gezeigt wird."""
         tree = QtWidgets.QTreeWidget()
         tree.setHeaderHidden(True)
@@ -115,8 +115,8 @@ class HelpWindow(QtWidgets.QWidget):
         return tree
 
     def _item(self, parent, title: str, document: str, anchor: str) -> QtWidgets.QTreeWidgetItem:
-        """Ein Eintrag im Baum, der weiss, wohin er führt; der Tooltip zeigt den
-        ganzen Titel, falls der Baum ihn kürzt."""
+        """Ein Eintrag im Baum mit seinem Ziel.  Der Tooltip zeigt den ganzen Titel,
+        falls der Baum ihn kürzt."""
         item = QtWidgets.QTreeWidgetItem(parent, [title])
         item.setData(0, PLACE, (document, anchor))
         item.setToolTip(0, title)
@@ -138,8 +138,8 @@ class HelpWindow(QtWidgets.QWidget):
         return self.history[self.position] if self.position >= 0 else None
 
     def open(self, document: str, anchor: str = "") -> None:
-        """Geht zu document, an den Anker oder ohne ihn an den Anfang, und nimmt
-        den Sprung in den Verlauf auf; dasselbe Ziel noch einmal springt nur."""
+        """Geht zu document, an den Anker oder ohne ihn an den Anfang.  Der Sprung
+        kommt in den Verlauf; dasselbe Ziel noch einmal springt nur."""
         before = self.current()
         if before is not None and (before.document, before.anchor) == (document, anchor):
             self.view.scroll_to(anchor)
@@ -181,7 +181,7 @@ class HelpWindow(QtWidgets.QWidget):
 
     def follow(self, url: QtCore.QUrl) -> None:
         """Folgt einem Link der Seite: ein Dokument der Hilfe hier, eine Adresse im
-        Netz im Browser, eine andere Datei mit dem Programm, das das System dafür nimmt."""
+        Netz im Browser, eine andere Datei mit ihrem Standardprogramm."""
         place = self.current()
         goal = docs.target(url.toEncoded().data().decode("ascii"), place.document if place else "")
         if goal.kind == "document":
@@ -196,9 +196,8 @@ class HelpWindow(QtWidgets.QWidget):
         self.open(*item.data(0, PLACE))
 
     def _select(self, place: Place) -> None:
-        """Markiert im Baum das Kapitel, zu dem es ging, sonst das Dokument.  Das
-        gezeigte Dokument klappt auf, das zuvor gezeigte wieder zu; was man selbst
-        aufgeklappt hat, bleibt."""
+        """Markiert im Baum das Ziel-Kapitel, sonst das Dokument.  Das gezeigte
+        Dokument klappt auf, das vorige wieder zu.  Von Hand Aufgeklapptes bleibt."""
         if place.document != self.expanded:
             if self.expanded:
                 self.items[(self.expanded, "")].setExpanded(False)
@@ -221,8 +220,8 @@ class HelpWindow(QtWidgets.QWidget):
         self.view.setFocus()
 
     def _watch_page(self) -> None:
-        """Die Maustasten Zurück und Vor auch über der Seite (das Widget, das ihre
-        Eingaben bekommt, legt QtWebEngine erst mit der Seite an)."""
+        """Die Maustasten Zurück und Vor auch über der Seite.  Das Widget für ihre
+        Eingaben legt QtWebEngine erst mit der Seite an."""
         proxy = self.view.focusProxy()
         if proxy is not None:
             proxy.installEventFilter(self)
@@ -265,9 +264,9 @@ def show_help(goal: str = docs.HOME, parent: QtWidgets.QWidget | None = None) ->
     """Zeigt die Hilfe bei goal, einem Dokument wie in docs.DOCUMENTS, wahlweise mit
     #Anker («ARCHITECTURE.md#7-python-schnittstellen-die-die-app-verwendet»).
     Steht das Fenster schon in diesem Dokument und nennt goal keinen Anker,
-    bleibt es, wo es ist.  Beim ersten Mal steht es mittig über parent, danach
-    kommt es dort nach vorn, wo es war, und so, wie es war: Minimiert kommt es
-    zurück wie aus der Taskleiste, maximiert also maximiert."""
+    bleibt es, wo es ist.  Beim ersten Mal steht es mittig über parent.  Danach
+    kommt es am alten Ort im alten Zustand nach vorn.  Minimiert kommt es zurück
+    wie aus der Taskleiste, maximiert also maximiert."""
     window = help_window()
     place = docs.target(goal)
     if place.kind != "document":
@@ -291,8 +290,8 @@ def show_help(goal: str = docs.HOME, parent: QtWidgets.QWidget | None = None) ->
 
 
 def discard() -> None:
-    """Schliesst und löscht das Fenster, bevor die Anwendung endet; die Seite
-    geht so vor dem Profil von QtWebEngine, das sie hält."""
+    """Schliesst und löscht das Fenster, bevor die Anwendung endet.  So geht die
+    Seite vor dem Profil von QtWebEngine, das sie hält."""
     global _window
     if _window is not None:
         _window.close()

@@ -1,8 +1,7 @@
 """
-Die drei Schrittseiten eines Projekts.  Jede ist ein QWidget, das einen
-StepContext (Projekt, Variante, Konventionen) bekommt, einen Kopf, ihren
-eigenen Inhalt und eine NavBar zeigt und über Signale mit der ProjectView
-spricht:
+Die drei Schrittseiten eines Projekts.  Jede ist ein QWidget mit einem
+StepContext (Projekt, Variante, Konventionen).  Sie zeigt einen Kopf, ihren
+Inhalt und eine NavBar.  Mit der ProjectView spricht sie über Signale:
 
     completed(summary)   der Schritt hat seine Arbeit auf den aktuellen Dateien beendet
     go(step)             zu einem anderen Schritt wechseln
@@ -42,9 +41,8 @@ class StepContext:
         return ctx
 
     def rebind(self, variant: Variant) -> None:
-        """Die Konfiguration hat sich geändert (angepasst, gespeichert,
-        zurückgenommen): Die Konventionen aller drei Schritte folgen.  Die Seiten
-        erfahren es über ihr reload()."""
+        """Die Konfiguration hat sich geändert: Die Konventionen aller drei Schritte
+        folgen.  Die Seiten erfahren es über ihr reload()."""
         self.variant = variant
         self.drawing = DrawingConventions.from_variant(variant)
         self.mapping = MappingConventions.from_variant(variant)
@@ -77,6 +75,6 @@ class StepPage(QtWidgets.QWidget):
         return True
 
     def reload(self) -> None:
-        """Die Projektdateien oder die Konfiguration haben sich darunter geändert
-        (ein Stand wurde wiederhergestellt, die Variante angepasst).  Die Seite
-        verwirft, was sie hält; das nächste enter() liest neu."""
+        """Projektdateien oder Konfiguration haben sich geändert (Stand
+        wiederhergestellt, Variante angepasst).  Die Seite verwirft, was sie hält;
+        das nächste enter() liest neu."""

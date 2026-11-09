@@ -1,17 +1,17 @@
 """
-view — die Seite im Fenster der Hilfe: ein QWebEngineView, der nur zeigt, was
-render.py baut, und nichts aus dem Netz lädt.
+view: die Seite im Fenster der Hilfe.  Ein QWebEngineView zeigt nur, was
+render.py baut.  Aus dem Netz lädt er nichts.
 
-Ein Klick auf einen Link lädt nichts, er geht als link_clicked an das Fenster,
-das entscheidet, wohin er führt; einer mit Strg, Umschalt oder der mittleren
-Maustaste, für den Chromium ein neues Fenster will, ebenso.  show_document()
-lädt ein Dokument und stellt es an einen Anker oder eine Stelle; ready kommt,
-sobald es dort steht.  find() markiert die Treffer einer Suche, found meldet
-sie.  Ein Wechsel des Themes setzt den Grund und tauscht das Stylesheet in der
-geladenen Seite aus: Dokument und Stelle bleiben.
+Ein Klick auf einen Link lädt nichts.  Er geht als link_clicked an das Fenster;
+dieses entscheidet, wohin er führt.  Das gilt auch mit Strg, Umschalt oder der
+mittleren Maustaste (Chromium will dafür ein neues Fenster).  show_document() lädt
+ein Dokument und stellt es an einen Anker oder eine Stelle; ready kommt, sobald
+es dort steht.  find() markiert die Treffer einer Suche, found meldet sie.  Ein
+Wechsel des Themes setzt den Grund und tauscht das Stylesheet in der geladenen
+Seite aus: Dokument und Stelle bleiben.
 
-Das Fenster braucht nur, was hier öffentlich ist; eine andere Ansicht (etwa ein
-QTextBrowser) könnte an die Stelle treten, wenn sie dasselbe bietet.  Die
+Das Fenster braucht nur, was hier öffentlich ist.  Eine andere Ansicht mit
+denselben Methoden (etwa ein QTextBrowser) könnte an die Stelle treten.  Die
 Ansicht gehört in ein eigenes Fenster: Im selben Fenster wie die 3D-Ansicht
 (ein QOpenGLWidget) bekäme diese keinen OpenGL-Kontext mehr.
 """
@@ -41,10 +41,10 @@ class LocalOnly(QtWebEngineCore.QWebEngineUrlRequestInterceptor):
 
 
 class HelpPage(Page):
-    """Lädt nur, was das Fenster ihr gibt (setHtml); ein Klick auf einen Link geht
-    als link_clicked hinaus, statt zu laden, auch einer, für den Chromium ein neues
-    Fenster verlangt (Strg, Umschalt, mittlere Maustaste).  Ihr eigener Verlauf
-    bleibt unbenutzt.  Wer link_clicked empfängt, muss es über die
+    """Lädt nur, was das Fenster ihr gibt (setHtml).  Ein Klick auf einen Link geht
+    als link_clicked hinaus, statt zu laden.  Das gilt auch für Strg, Umschalt und
+    die mittlere Maustaste (Chromium verlangt dort ein neues Fenster).  Ihr eigener
+    Verlauf bleibt unbenutzt.  Wer link_clicked empfängt, muss es über die
     Ereignisschleife tun: Eine neue Seite mitten in der Anfrage zu laden, bringt
     QtWebEngine zum Absturz."""
 
@@ -62,8 +62,8 @@ class HelpPage(Page):
         return False
 
     def _new_window(self, request: QtWebEngineCore.QWebEngineNewWindowRequest) -> None:
-        """Ein Link für ein neues Fenster: wie ein Klick, ohne Fenster (die Anfrage
-        bleibt unbeantwortet und verfällt)."""
+        """Ein Link für ein neues Fenster: wie ein Klick, ohne Fenster.  Die Anfrage
+        bleibt unbeantwortet und verfällt."""
         self.link_clicked.emit(request.requestedUrl())
 
 
@@ -94,8 +94,8 @@ class DocumentView(QtWebEngineWidgets.QWebEngineView):
     # ── Seite und Stelle ──────────────────────────────────────────────────────
 
     def show_document(self, text: str, document: str, anchor: str = "", scroll: float | None = None) -> None:
-        """Lädt den Markdown-Text eines Dokuments; steht die Seite, springt sie an die
-        Stelle scroll (CSS-Pixel von oben), sonst an den Anker, sonst nach oben."""
+        """Lädt den Markdown-Text eines Dokuments.  Danach springt die Seite an scroll
+        (CSS-Pixel von oben), sonst an den Anker, sonst nach oben."""
         self._goal = (anchor, scroll, self.css)
         self.setHtml(render.page(text, document, self.css), QtCore.QUrl.fromLocalFile(f"{ROOT}/"))
 
@@ -116,8 +116,8 @@ class DocumentView(QtWebEngineWidgets.QWebEngineView):
 
     def _loaded(self, ok: bool) -> None:
         """Die Seite steht: das Stylesheet nachführen, falls das Theme beim Laden
-        wechselte, dann an den Anker oder die Stelle.  Ein Link, den die Seite
-        nicht lädt, meldet sich hier mit ok = False; das ist nicht die neue Seite."""
+        wechselte, dann an den Anker oder die Stelle.  Ein nicht geladener Link
+        meldet sich hier mit ok = False; das ist nicht die neue Seite."""
         if not ok or self._goal is None:
             return
         anchor, scroll, built = self._goal
@@ -156,8 +156,8 @@ class DocumentView(QtWebEngineWidgets.QWebEngineView):
                                   f".textContent = {json.dumps(self.css)};")
 
     def contextMenuEvent(self, event: QtGui.QContextMenuEvent) -> None:   # noqa: N802
-        """Ein kurzes Menü: die Aktionen, die das Fenster der Seite gibt (Zurück,
-        Vorwärts), Kopieren und Alles auswählen."""
+        """Ein kurzes Menü: die Aktionen des Fensters (Zurück, Vorwärts), Kopieren
+        und Alles auswählen."""
         menu = QtWidgets.QMenu(self)
         menu.addActions(self.actions())
         menu.addSeparator()

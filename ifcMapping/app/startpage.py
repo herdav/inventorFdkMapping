@@ -1,12 +1,11 @@
 """
-StartPage: was die App tut, als Ablaufdiagramm, und die Projekte, die sie
-kennt.  Das Fenster ist zweigeteilt: oben das Ablaufdiagramm, unten die
-Projekte auf eigenem Grund.
+StartPage: oben das Ablaufdiagramm der App, unten die bekannten Projekte auf
+eigenem Grund.
 
-Jede Projektzeile zeigt links das Vorschaubild, das Schritt 3 hinterlässt
-(out/simulation/vorschau.png), klein in einem dünnen Rahmen; ein Projekt ohne
-Bild zeigt den Rahmen leer.  Ein Bild wird beim Auffrischen der Liste nur
-gelesen, wenn es neu ist oder sich seine Datei geändert hat.
+Jede Projektzeile zeigt links das Vorschaubild von Schritt 3
+(out/simulation/vorschau.png) in einem dünnen Rahmen.  Ohne Bild bleibt der
+Rahmen leer.  Beim Auffrischen wird ein Bild nur gelesen, wenn seine Datei neu
+ist oder sich geändert hat.
 """
 
 from __future__ import annotations
@@ -49,11 +48,11 @@ def file_key(path: Path) -> tuple | None:
 
 
 class PreviewDelegate(QtWidgets.QStyledItemDelegate):
-    """Zeichnet eine Projektzeile mit dem Vorschaubild links: in einem dünnen Rahmen
-    in der Randfarbe, auf dem Grund der 3D-Ansicht, seitenrichtig und mittig; ohne
-    Bild bleibt der Rahmen leer.  Die Farben kommen beim Zeichnen aus dem geltenden
-    Theme.  Das Bild wird einmal pro Auflösung des Bildschirms auf dessen Pixel
-    umgerechnet und dann ungeglättet gezeichnet, so bleibt es auch bei 150 % scharf."""
+    """Zeichnet eine Projektzeile mit dem Vorschaubild links.  Das Bild steht
+    seitenrichtig und mittig auf dem Grund der 3D-Ansicht, in einem dünnen Rahmen in
+    der Randfarbe.  Die Farben kommen beim Zeichnen aus dem geltenden Theme.  Das
+    Bild wird einmal pro Bildschirmauflösung auf dessen Pixel umgerechnet und
+    ungeglättet gezeichnet.  So bleibt es auch bei 150 % scharf."""
 
     def __init__(self, parent: QtWidgets.QWidget) -> None:
         super().__init__(parent)
@@ -229,9 +228,8 @@ class StartPage(QtWidgets.QWidget):
         self._update_buttons()
 
     def _preview(self, path: Path, previews: dict) -> QtGui.QImage | None:
-        """Das Vorschaubild unter path, oder None.  Ist die Datei noch dieselbe wie
-        beim letzten Auffrischen, bleibt das gelesene Bild, sonst wird sie neu gelesen;
-        previews sammelt, was die Liste diesmal zeigt."""
+        """Das Vorschaubild unter path, oder None.  Ist die Datei unverändert, bleibt
+        das zuletzt gelesene Bild.  previews sammelt, was die Liste diesmal zeigt."""
         key = file_key(path)
         if key is None:
             return None
@@ -249,9 +247,8 @@ class StartPage(QtWidgets.QWidget):
         return Path(item.data(QtCore.Qt.ItemDataRole.UserRole)) if item else None
 
     def _update_buttons(self) -> None:
-        """Ein Projekt unter projects/ findet die Suche jedes Mal, darum lässt es sich
-        nur löschen, nicht vergessen; eines von anderswo kann aus der Liste genommen
-        werden."""
+        """Ein Projekt unter projects/ findet die Suche immer wieder.  Es lässt sich
+        darum nur löschen, nicht aus der Liste nehmen."""
         folder = self.current_folder()
         has = folder is not None
         self.open_button.setEnabled(has)

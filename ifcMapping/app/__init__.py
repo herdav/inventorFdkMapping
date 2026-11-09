@@ -1,11 +1,11 @@
 """
-app — die Desktop-Anwendung ifcMapping: ein Fenster, mehrere Projekte, drei
+app: die Desktop-Anwendung ifcMapping. Ein Fenster, mehrere Projekte, drei
 Schritte pro Projekt.
 
     main.py         startet die Anwendung
     window.py       das Hauptfenster: Startseite plus ein Reiter pro offenem Projekt
-    startpage.py    oben das Ablaufdiagramm, unten die Projekte auf der Platte, jedes
-                    mit dem Vorschaubild, das Schritt 3 hinterlässt
+    startpage.py    oben das Ablaufdiagramm, unten die Projekte auf der Platte mit
+                    dem Vorschaubild aus Schritt 3
     flow.py         das Ablaufdiagramm: Schritte, Eingaben, Übergaben, Ergebnisse;
                     ein Klick auf ein Feld öffnet seine Beschreibung
     flowtexts.py    die kurzen Beschreibungen hinter diesen Feldern

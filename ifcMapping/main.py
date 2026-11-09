@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-main.py — startet die Desktop-Anwendung ifcMapping.
+main.py: startet die Desktop-Anwendung ifcMapping.
 
     python main.py
     python main.py projects/Testanlage-1

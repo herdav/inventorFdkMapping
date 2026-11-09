@@ -8,11 +8,10 @@ erzeugt hat, damit sich ein paar Schritte zurücknehmen lassen.
       config/           edits.json, plant.yaml
       out/              die Ausgaben der drei Schritte
 
-Die App legt einen Stand an, wenn ein Schritt abgeschlossen wird, und auf
-Wunsch.  Beim Wiederherstellen wird zuerst ein Sicherheitsstand des aktuellen
-Zustands angelegt, so geht beim Zurückgehen nie etwas verloren.  Das
-Aufräumen löscht mehrere auf einmal und schlägt die automatischen über die
-neuesten paar hinaus vor.
+Die App legt einen Stand an, wenn ein Schritt abgeschlossen wird, sonst auf
+Wunsch.  Vor dem Wiederherstellen sichert sie den aktuellen Zustand, so geht
+nie etwas verloren.  Das Aufräumen löscht mehrere auf einmal.  Es schlägt die
+automatischen Stände über die neuesten paar hinaus vor.
 """
 
 from __future__ import annotations
@@ -95,9 +94,8 @@ def list_snapshots(project: Project) -> list[Snapshot]:
 
 def _empty_folder(folder: Path) -> None:
     """Entfernt den Inhalt eines Ordners, behält aber den Ordner selbst.  Windows
-    weigert sich, einen Ordner zu entfernen, auf den jemand anderes ein Handle
-    hat (ein Explorer-Fenster, die Indizierung), und der Ordner wird ohnehin
-    gleich wieder gefüllt."""
+    entfernt keinen Ordner, auf den jemand anderes ein Handle hat (Explorer,
+    Indizierung).  Der Ordner wird ohnehin gleich wieder gefüllt."""
     if not folder.exists():
         folder.mkdir(parents=True, exist_ok=True)
         return
@@ -144,9 +142,8 @@ def snapshot_size(snapshot: Snapshot) -> int:
 
 def cleanup_candidates(snapshots: list[Snapshot], keep: int = KEEP_AUTOMATIC) -> list[Snapshot]:
     """Was das Aufräumen vorschlägt: die automatischen Stände über die neuesten
-    `keep` hinaus.  Ein unter einem Namen gespeicherter Stand wird nie
-    vorgeschlagen, und die neuesten automatischen bleiben als gewohnter Weg
-    zurück nach einem Schritt."""
+    `keep` hinaus.  Ein benannter Stand wird nie vorgeschlagen.  Die neuesten
+    automatischen bleiben als Weg zurück nach einem Schritt."""
     automatic = sorted((s for s in snapshots if s.automatic),
                        key=lambda s: (s.at, s.folder.name), reverse=True)
     return automatic[keep:]

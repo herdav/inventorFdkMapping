@@ -1,11 +1,10 @@
 """
-MainWindow: eine Menüleiste, die Startseite und ein Reiter pro offenem
-Projekt.  Die App öffnet auf der Startseite; ein Projekt wird geladen, wenn
-es dort, über das Menü oder auf der Kommandozeile gewählt wird.  Der Schalter
-rechts neben den Menüs wechselt das Theme (Hell oder Dunkel) sofort und merkt
-es sich.  F1 öffnet die Hilfe (app.help) bei dem Dokument, das die gezeigte
-Seite beschreibt, auch in den Fenstern, die eine Seite öffnet (die IDS oder die
-Logiktabelle von Schritt 3).
+MainWindow: Menüleiste, Startseite und ein Reiter pro offenem Projekt.
+Die App öffnet auf der Startseite.  Ein Projekt lädt erst, wenn es dort, im
+Menü oder auf der Kommandozeile gewählt wird.  Der Schalter rechts neben den
+Menüs wechselt das Theme sofort und merkt es sich.  F1 öffnet die Hilfe
+(app.help) beim Dokument zur gezeigten Seite.  Das gilt auch in den Fenstern
+einer Seite (IDS, Logiktabelle von Schritt 3).
 """
 
 from __future__ import annotations
@@ -81,8 +80,8 @@ class MainWindow(QtWidgets.QMainWindow):
         help_menu = bar.addMenu("&Hilfe")
         self.help_action = help_menu.addAction("&Hilfe", QtGui.QKeySequence.StandardKey.HelpContents,
                                                lambda: self.show_help())
-        # F1 gilt auch in den Fenstern, die eine Seite öffnet (siehe help_target), nur unter
-        # einem modalen Dialog nicht
+        # F1 gilt auch in den Fenstern einer Seite (siehe help_target), nur nicht unter
+        # einem modalen Dialog
         self.help_action.setShortcutContext(QtCore.Qt.ShortcutContext.ApplicationShortcut)
         help_menu.addSeparator()
         help_menu.addAction("&Über ifcMapping", self.about)
@@ -94,7 +93,7 @@ class MainWindow(QtWidgets.QMainWindow):
         return [self.tabs.widget(i) for i in range(1, self.tabs.count())]
 
     def open_project(self, folder: Path) -> ProjectView | None:
-        """Öffnet ein Projekt in einem Reiter, oder wechselt auf seinen, wenn es schon offen ist."""
+        """Öffnet ein Projekt in einem Reiter.  Ist es schon offen, wird nur sein Reiter gezeigt."""
         folder = Path(folder)
         for i, view in enumerate(self.views(), 1):
             if view.project.folder.resolve() == folder.resolve():
@@ -166,8 +165,8 @@ class MainWindow(QtWidgets.QMainWindow):
         return True
 
     def delete_project(self, folder: Path) -> bool:
-        """Entfernt einen Projektordner von der Platte, nachdem sein Reiter
-        geschlossen und einmal nachgefragt wurde.  Gibt True zurück, wenn er weg ist."""
+        """Löscht einen Projektordner von der Platte.  Schliesst vorher seinen Reiter
+        und fragt einmal nach.  True, wenn er weg ist."""
         folder = Path(folder)
         for view in self.views():
             if view.project.folder.resolve() == folder.resolve():
@@ -203,17 +202,16 @@ class MainWindow(QtWidgets.QMainWindow):
             self.close_view(view)
 
     def show_help(self, goal: str = "") -> None:
-        """Öffnet das Fenster der Hilfe bei goal (ein Dokument, wahlweise mit #Anker),
-        ohne goal bei dem Dokument zur Seite, auf der man ist (F1)."""
+        """Öffnet die Hilfe bei goal (ein Dokument, wahlweise mit #Anker).  Ohne goal
+        beim Dokument zur aktuellen Seite (F1)."""
         from app.help.window import show_help     # QtWebEngine und markdown-it erst mit der Hilfe
         show_help(goal or self.help_target(), self)
 
     def help_target(self) -> str:
-        """Das Dokument zur Seite, auf der man ist: die Startseite, ein Schritt oder die
-        Konfiguration.  Ist ein Fenster aktiv, das eine Seite geöffnet hat (die IDS
-        oder die Logiktabelle von Schritt 3), gilt diese Seite, auch wenn das
-        Hauptfenster inzwischen eine andere zeigt; sonst, auch in der Hilfe selbst,
-        die Seite, die das Hauptfenster zeigt."""
+        """Das Dokument zur aktuellen Seite: Startseite, ein Schritt oder die Konfiguration.
+        Ist ein Fenster einer Seite aktiv (IDS, Logiktabelle von Schritt 3), gilt diese
+        Seite.  Das gilt auch, wenn das Hauptfenster inzwischen eine andere zeigt.  Sonst
+        gilt die Seite des Hauptfensters, auch in der Hilfe selbst."""
         active = QtWidgets.QApplication.activeWindow()
         for view in self.views():
             step = view.step_of(active)
@@ -224,7 +222,7 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def about(self) -> None:
         """Der Dialog «Über ifcMapping»: Version, Stand, Autor und das Repository als
-        Link, der im Browser öffnet."""
+        Link für den Browser."""
         QtWidgets.QMessageBox.about(
             self, "Über ifcMapping",
             f"<b>ifcMapping {__version__}</b><br>Stand {DATED} · {AUTHOR}"

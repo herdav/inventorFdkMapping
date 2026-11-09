@@ -1,24 +1,22 @@
 """
 Schritt 3: die Schaltsimulation und die IDS-Prüfung.  Die Arbeit macht das
-SimulationPanel von ifcSimulation; diese Seite bindet es an das Projekt: das
-angereicherte IFC aus out/mapping/, die geltende IDS, Szenario und
+SimulationPanel von ifcSimulation.  Diese Seite bindet es an das Projekt:
+angereichertes IFC aus out/mapping/, die geltende IDS, Szenario und
 Prüfergebnis nach out/simulation/.
 
-Die geltende IDS ist die, die die Konfiguration nennt, ausser das Projekt hat
-eine eigene gewählt, geändert oder geschrieben; diese liegen unter
-config/ids/ (siehe app.config.projectids).  Eine andere IDS oder eine
-gespeicherte Änderung an ihr verwirft das Prüfergebnis, und der Schritt wird
+Die geltende IDS nennt die Konfiguration.  Ausnahme: Das Projekt hat eine
+eigene unter config/ids/ (siehe app.config.projectids).  Eine andere IDS oder
+eine gespeicherte Änderung verwirft das Prüfergebnis.  Der Schritt wird dann
 über seinen Fingerabdruck veraltet.
 
-Der Schritt gilt als erledigt, wenn die Prüfung am eigenen angereicherten IFC
-des Projekts lief.  Dieses Modell neu zu laden verwirft das Ergebnis, so wird
-der Schritt veraltet, bis die Prüfung wieder läuft.  Ein Modell von anderswo
-wird gezeigt und lässt sich prüfen, schliesst den Schritt aber nie ab.
+Der Schritt ist erledigt, wenn die Prüfung am eigenen angereicherten IFC lief.
+Dieses Modell neu zu laden verwirft das Ergebnis.  Der Schritt bleibt veraltet,
+bis die Prüfung wieder läuft.  Ein Modell von anderswo lässt sich zeigen und
+prüfen, schliesst den Schritt aber nie ab.
 
-Verschwindet die Seite (ein anderer Schritt, die Konfiguration, ein anderer
-Reiter, der Reiter oder das Fenster schliesst), schreibt sie das Vorschaubild
-der Startseite nach out/simulation/vorschau.png: das eigene Modell, wie es die
-3D-Ansicht zuletzt zeigte, auf durchsichtigem Grund.  Kein Schritt hängt davon ab.
+Verschwindet die Seite, schreibt sie das Vorschaubild der Startseite nach
+out/simulation/vorschau.png.  Es zeigt das eigene Modell wie zuletzt in der
+3D-Ansicht, auf durchsichtigem Grund.  Kein Schritt hängt davon ab.
 """
 
 from __future__ import annotations
@@ -150,8 +148,8 @@ class SimulationStep(StepPage):
                                 "aktuellen plant.yaml.", "warn")
 
     def reload(self) -> None:
-        """Dateien oder Konfiguration haben sich darunter geändert: das Modell
-        verwerfen, Konventionen und geltende IDS übernehmen; das nächste enter() lädt."""
+        """Dateien oder Konfiguration haben sich geändert: Modell verwerfen,
+        Konventionen und IDS übernehmen.  Das nächste enter() lädt."""
         self.panel.clear()
         self._foreign = False
         self.source_label.setText("noch keines geladen")
@@ -181,9 +179,9 @@ class SimulationStep(StepPage):
         self.default_ids_button.setVisible(own)
 
     def _ids_changed(self) -> None:
-        """Eine andere IDS oder dieselbe gespeichert: Das Panel liest sie, das alte
-        Ergebnis ist weg.  Ist die IDS noch die, gegen die der Schritt geprüft
-        wurde, kommt das gespeicherte Ergebnis zurück."""
+        """Eine andere IDS oder dieselbe gespeichert: Das Panel liest sie neu, das
+        alte Ergebnis ist weg.  Ist es noch die geprüfte IDS, kommt das gespeicherte
+        Ergebnis zurück."""
         self.project.save()
         self._bind_ids()
         self.project.refresh_status()
@@ -232,8 +230,7 @@ class SimulationStep(StepPage):
 
     def edit_ids(self) -> None:
         """Öffnet die geltende IDS in einem eigenen Fenster.  Die Vorgabe der
-        Variante öffnet schreibgeschützt, mit einem Knopf, der sie ins Projekt
-        kopiert, um sie dort zu ändern."""
+        Variante ist schreibgeschützt.  Ein Knopf kopiert sie zum Ändern ins Projekt."""
         path = self._ids_path()
         if path is None:
             self.new_ids()
@@ -297,8 +294,8 @@ class SimulationStep(StepPage):
     # ── Laden ─────────────────────────────────────────────────────────────────
 
     def _load_own(self, auto: bool) -> None:
-        """Das angereicherte IFC des Projekts.  Neu laden von Hand macht den Schritt
-        ungültig; das erste Laden beim Öffnen der Seite nicht."""
+        """Lädt das angereicherte IFC des Projekts.  Neu laden von Hand macht den
+        Schritt ungültig, das erste Laden beim Öffnen der Seite nicht."""
         enriched = self.project.enriched_ifc
         if enriched is None or not enriched.exists():
             return
@@ -372,8 +369,8 @@ class SimulationStep(StepPage):
     # ── die Prüfung und damit der Schritt ─────────────────────────────────────
 
     def _restore_result(self) -> None:
-        """Ein Ergebnis aus einer früheren Sitzung, wieder gezeigt, wenn der Schritt
-        auf genau dieser Datei noch erledigt ist."""
+        """Zeigt das Ergebnis einer früheren Sitzung wieder, wenn der Schritt auf
+        genau dieser Datei noch erledigt ist."""
         path = self.project.check_result_path
         if self.project.status_of("simulation") != "done" or not path.exists():
             return
@@ -385,8 +382,8 @@ class SimulationStep(StepPage):
         self.nav.status.set(f"Erledigt: {self.panel.check_summary()}", "step")
 
     def _on_checked(self, result: IdsResult) -> None:
-        """Nach einer Prüfung: am eigenen Modell Bericht und Ergebnis schreiben und den
-        Schritt abschliessen, an einem fremden nur den Bericht zeigen.
+        """Nach einer Prüfung am eigenen Modell: Bericht und Ergebnis schreiben, den
+        Schritt abschliessen.  An einem fremden nur den Bericht zeigen.
         """
         if self._foreign:
             self.nav.status.set(f"Prüfung des fremden Modells: {self.panel.check_summary()}. "
@@ -414,21 +411,19 @@ class SimulationStep(StepPage):
     # ── das Vorschaubild der Startseite ───────────────────────────────────────
 
     def hideEvent(self, event: QtGui.QHideEvent) -> None:              # noqa: N802
-        """Die Seite verschwindet (ein anderer Schritt, die Konfiguration, ein anderer
-        Reiter, der Reiter oder das Fenster schliesst): Zeit für das Vorschaubild.  Das
-        Fenster zu minimieren, ein spontanes Ereignis des Fenstersystems, zählt nicht."""
+        """Die Seite verschwindet (anderer Schritt oder Reiter, Konfiguration,
+        Reiter oder Fenster schliesst): Zeit für das Vorschaubild.  Minimieren zählt
+        nicht, es ist ein spontanes Ereignis des Fenstersystems."""
         super().hideEvent(event)
         if not event.spontaneous():
             self.save_preview()
 
     def save_preview(self) -> bool:
-        """Schreibt das Vorschaubild nach out/simulation/vorschau.png: das ganze Modell
-        mit Drehung, Neigung, Projektion und Farben, die die 3D-Ansicht gerade hat,
-        auf durchsichtigem Grund.  Nur für das eigene Modell des Projekts, nur, wenn
-        die Ansicht schon gezeichnet wurde, und nie in einen Projektordner, den es
-        nicht mehr gibt.  project.json und der Schrittstatus bleiben, wie sie sind;
-        misslingt das Schreiben, steht es nur im Protokoll.  True, wenn das Bild
-        geschrieben wurde."""
+        """Schreibt das Vorschaubild nach out/simulation/vorschau.png.  Es zeigt das
+        ganze Modell wie gerade in der 3D-Ansicht, auf durchsichtigem Grund.
+        Bedingungen: eigenes Modell, Ansicht schon gezeichnet, Projektordner noch da.
+        project.json und Schrittstatus bleiben unberührt.  Ein Fehler steht nur im
+        Protokoll.  True, wenn das Bild geschrieben wurde."""
         if self.panel.current is None or self._foreign or not self.project.file.exists():
             return False
         image = self.panel.preview(*PREVIEW_SIZE)
@@ -440,9 +435,9 @@ class SimulationStep(StepPage):
         except OSError as exc:
             log.warning("Vorschaubild nicht geschrieben: %s", exc)
             return False
-        # QSaveFile schreibt in eine temporäre Datei daneben und ersetzt die alte erst
-        # mit commit(); ohne commit() verwirft es sie.  Die Startseite liest so nie
-        # ein halbes Bild.
+        # QSaveFile schreibt in eine temporäre Datei daneben.  Erst commit() ersetzt
+        # die alte, ohne commit() wird die temporäre verworfen.  Die Startseite liest
+        # so nie ein halbes Bild.
         file = QtCore.QSaveFile(str(target))
         if file.open(QtCore.QIODevice.OpenModeFlag.WriteOnly) and image.save(file, "PNG") and file.commit():
             return True

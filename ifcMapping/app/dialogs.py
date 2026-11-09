@@ -77,7 +77,7 @@ class NewProjectDialog(QtWidgets.QDialog):
         self.variant_hint.setText(text)
 
     def _suggest_folder(self, text: str) -> None:
-        """Schlägt den Projektordner nach dem Namen vor, solange niemand ihn selbst gesetzt hat."""
+        """Schlägt den Projektordner nach dem Namen vor, bis jemand ihn selbst setzt."""
         if not self._folder_touched:
             self.folder.set_path(PROJECTS_DIR / slug(text) if text.strip() else None)
 
@@ -141,7 +141,7 @@ class PublishVariantDialog(QtWidgets.QDialog):
         self.resize(520, self.sizeHint().height())
 
     def _suggest_id(self, text: str) -> None:
-        """Schlägt den Ordnernamen nach dem Namen vor, solange niemand ihn selbst gesetzt hat."""
+        """Schlägt den Ordnernamen nach dem Namen vor, bis jemand ihn selbst setzt."""
         if not self._folder_touched:
             self.folder.setText(slug(text).lower())
 
@@ -180,9 +180,8 @@ def megabytes(size: int) -> str:
 
 
 class CleanupSnapshotsDialog(QtWidgets.QDialog):
-    """Welche Stände das Aufräumen löscht.  Zu Beginn angehakt: die automatischen
-    über die neuesten paar hinaus; ein unter einem Namen gespeicherter Stand ist
-    nie von selbst angehakt."""
+    """Welche Stände das Aufräumen löscht.  Vorgewählt sind die automatischen ausser
+    den neuesten.  Ein von Hand benannter Stand ist nie vorgewählt."""
 
     def __init__(self, parent, snapshots: list[Snapshot]) -> None:
         super().__init__(parent)

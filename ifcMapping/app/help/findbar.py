@@ -1,12 +1,11 @@
 """
-findbar — die Suchleiste über dem Text der Hilfe: ein Feld, «Weiter» und
-«Zurück» und daneben, der wievielte Treffer von wie vielen gezeigt ist.  Sie
-sucht schon beim Tippen; Enter springt zum nächsten Treffer, Umschalt+Enter
-zum vorigen, Esc schliesst sie, solange sie offen ist, von überall im Fenster.
-F3 und Umschalt+F3 springen ebenso und öffnen sie dafür, wenn sie zu ist: Kein
-Treffer ist markiert, ohne dass die Leiste zu sehen ist und Esc ihn wegnimmt.
-Kommt ein anderes Dokument, bleibt sie offen und sucht erst auf Enter darin,
-so springt die Seite nicht vom Ziel des Links weg.
+findbar: die Suchleiste über dem Text der Hilfe.  Ein Feld, «Weiter», «Zurück»
+und daneben der Zähler («3 von 12»).  Sie sucht schon beim Tippen.  Enter springt
+zum nächsten Treffer, Umschalt+Enter zum vorigen.  Esc schliesst die offene
+Leiste von überall im Fenster.  F3 und Umschalt+F3 springen ebenso und öffnen die
+Leiste dafür.  So ist nie ein Treffer markiert, ohne dass die Leiste zu sehen ist
+und Esc ihn wegnehmen kann.  Bei einem anderen Dokument bleibt sie offen, sucht
+darin aber erst auf Enter.  So springt die Seite nicht vom Ziel des Links weg.
 """
 
 from __future__ import annotations
@@ -52,7 +51,7 @@ class FindBar(QtWidgets.QWidget):
             button.clicked.connect(slot)
             layout.addWidget(button)
         # Gedämpft über die Stufe, nicht über muted(): Dessen Name im Stylesheet ginge
-        # der Stufe vor, und «Nicht gefunden» bliebe grau statt in der Farbe der Warnung
+        # der Stufe vor.  «Nicht gefunden» bliebe dann grau statt in der Farbe der Warnung
         self.count = QtWidgets.QLabel()
         set_tone(self.count, "muted")
         layout.addWidget(self.count)
@@ -66,9 +65,9 @@ class FindBar(QtWidgets.QWidget):
         self.hide()
 
     def open(self) -> None:
-        """Zeigt die Leiste, setzt den Fokus ins Feld und markiert, was dort steht;
-        ein Text von früher wird gleich wieder gesucht.  Ist sie schon offen, holt
-        sie nur den Fokus."""
+        """Zeigt die Leiste mit dem Fokus im Feld und markiert, was dort steht.  Ein
+        alter Text wird gleich wieder gesucht.  Ist sie schon offen, holt sie nur den
+        Fokus."""
         again = not self.isVisible() and bool(self.field.text())
         self._show()
         if again:
@@ -89,8 +88,8 @@ class FindBar(QtWidgets.QWidget):
         self._find(True)
 
     def _find(self, backward: bool) -> None:
-        """Sucht weiter, nie hinter der geschlossenen Leiste: Ihre Markierungen nähme
-        sonst kein Esc mehr weg."""
+        """Sucht weiter und öffnet dafür die Leiste.  Sonst nähme kein Esc die
+        Markierungen weg."""
         if not self.isVisible():
             self._show()
         self.search.emit(self.field.text(), backward)

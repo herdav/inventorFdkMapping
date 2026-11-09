@@ -1,8 +1,7 @@
 """
 Die kurzen Beschreibungen hinter den Feldern des Ablaufdiagramms auf der
-Startseite: was ein Feld ist, was dort geschieht, wohin seine Dateien gehen.
-Ein Eintrag pro Feldschlüssel von app.flow; der Test der Startseite hält
-beide im Gleichschritt.
+Startseite.  Ein Eintrag pro Feldschlüssel von app.flow; der Test der Startseite
+hält beide im Gleichschritt.
 """
 
 from __future__ import annotations

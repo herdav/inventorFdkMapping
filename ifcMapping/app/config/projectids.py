@@ -1,11 +1,10 @@
 """
-Die IDS, gegen die Schritt 3 prüft.  Vorgegeben ist die, die die geltende
-Konfiguration nennt (simulation.ids der Variante oder der Kopie des
-Projekts); ein Projekt kann eine andere IDS wählen, eine ändern oder eine
-neue schreiben.  Diese Dateien liegen unter config/ids/, project.json nennt
-die geltende (`ids`), und sie gehen mit jedem Stand mit.  Eine Datei unter
-variants/ wird nie geschrieben: Um die Vorgabe-IDS zu ändern, wird sie zuerst
-ins Projekt kopiert.
+Die IDS, gegen die Schritt 3 prüft.  Vorgegeben ist die IDS der geltenden
+Konfiguration (simulation.ids der Variante oder der Kopie des Projekts).  Ein
+Projekt kann eine andere IDS wählen, eine ändern oder eine neue schreiben.
+Diese Dateien liegen unter config/ids/ und gehen mit jedem Stand mit.
+project.json nennt die geltende (`ids`).  Eine Datei unter variants/ wird nie
+geschrieben: Um die Vorgabe-IDS zu ändern, wird sie zuerst ins Projekt kopiert.
 """
 
 from __future__ import annotations
@@ -27,8 +26,8 @@ def inside(project: Project, path: Path) -> bool:
 
 
 def relative(project: Project, path: Path) -> str:
-    """Der Pfad, wie das Projekt ihn nennt, config/ids/x.ids; der volle Pfad für
-    eine Datei ausserhalb."""
+    """Der Pfad relativ zum Projekt (config/ids/x.ids); der volle Pfad für eine
+    Datei ausserhalb."""
     try:
         return Path(path).resolve().relative_to(project.folder.resolve()).as_posix()
     except ValueError:
@@ -48,8 +47,8 @@ def free_target(folder: Path, name: str, content: bytes | None = None) -> Path:
 
 def use(project: Project, path: Path | None) -> Path | None:
     """Setzt eine IDS für Schritt 3 in Kraft und gibt zurück, wo sie liegt.  Eine
-    Datei von ausserhalb des Projekts wird zuerst nach config/ids/ kopiert; None
-    geht zurück auf die IDS der Konfiguration.  Der Aufrufer speichert das Projekt."""
+    Datei ausserhalb des Projekts wird zuerst nach config/ids/ kopiert.  None geht
+    zurück auf die IDS der Konfiguration.  Der Aufrufer speichert das Projekt."""
     if path is None:
         project.ids = None
         project.touch()
@@ -67,8 +66,8 @@ def use(project: Project, path: Path | None) -> Path | None:
 
 
 def create(project: Project, title: str, text: str) -> Path:
-    """Schreibt eine neue IDS unter config/ids/, nach ihrem Titel benannt, und
-    setzt sie in Kraft."""
+    """Schreibt eine neue IDS nach config/ids/ und setzt sie in Kraft.  Der Dateiname
+    kommt aus dem Titel."""
     target = free_target(project.ids_dir, slug(title) + SUFFIX)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(text, encoding="utf-8")

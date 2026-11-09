@@ -1,9 +1,9 @@
 """
-ConfigPage: alles, was das Projekt konfiguriert, an einem Ort.  Oben, welche
-Konfiguration gilt, die Vorgabe der Variante oder die eigene Kopie des
-Projekts, und die Knöpfe, die zwischen beiden wechseln.  Darunter ein Reiter
-pro Datei: variant.yaml, mapping.csv, die IDS und die beiden Projektdateien
-edits.json und plant.yaml.  Eine Vorgabe wird gezeigt, aber nie geschrieben.
+ConfigPage: alles, was das Projekt konfiguriert, an einem Ort.  Oben steht, welche
+Konfiguration gilt: die Vorgabe der Variante oder die eigene Kopie des Projekts.
+Knöpfe wechseln zwischen beiden.  Darunter ein Reiter pro Datei: variant.yaml,
+mapping.csv, die IDS sowie edits.json und plant.yaml des Projekts.  Eine Vorgabe
+wird gezeigt, aber nie geschrieben.
 """
 
 from __future__ import annotations
@@ -182,8 +182,7 @@ class ConfigPage(QtWidgets.QWidget):
         self.adopt_button.setVisible(not own)
         self.drop_button.setVisible(own)
         self.publish_button.setVisible(own)
-        # Die Beschreibung der Variante steht nicht auf der Karte; sie steht oben in
-        # ihrer variant.yaml, die der Reiter darunter zeigt
+        # Die Beschreibung der Variante fehlt auf der Karte; sie steht im Reiter variant.yaml
         if own:
             base = variants.base_name(self.project, variant)
             self.source_title.setText("Eigene Konfiguration des Projekts")

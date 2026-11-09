@@ -1,8 +1,7 @@
 """
 Schritt 2: das FDK-Mapping.  Die Arbeit macht das MappingPanel von
-fdkMapping; diese Seite bindet es an das Projekt: das IFC aus input/,
-plant.yaml aus config/, mapping.csv aus der Variante, die Ergebnisse nach
-out/mapping/.
+fdkMapping.  Diese Seite bindet es an das Projekt: IFC aus input/, plant.yaml
+aus config/, mapping.csv aus der Variante, Ergebnisse nach out/mapping/.
 """
 
 from __future__ import annotations
@@ -103,7 +102,7 @@ class MappingStep(StepPage):
 
     def reload(self) -> None:
         """Verwirft den geladenen Editorinhalt; das nächste enter() konfiguriert neu."""
-        self.panel.yaml_editor.load(None)  # das nächste enter() konfiguriert neu
+        self.panel.yaml_editor.load(None)
 
     def can_leave(self) -> bool:
         """Nicht während eines Laufs; fragt nach ungespeicherter plant.yaml."""
@@ -152,14 +151,14 @@ class MappingStep(StepPage):
     # ── die Statuszeile vor dem nächsten Lauf ─────────────────────────────────
 
     def _wait(self, summary: str, level: str) -> None:
-        """Die Statuszeile wartet auf den nächsten Lauf: bereit oder, nach einem
-        Probelauf, sein Ergebnis (summary).  Was sie dazu sagt, folgt dem Umschalter."""
+        """Die Statuszeile wartet auf den nächsten Lauf.  Sie zeigt «bereit» oder das
+        Ergebnis eines Probelaufs (summary).  Der Text folgt dem Umschalter."""
         self._waiting = (summary, level)
         self._follow_switch()
 
     def _follow_switch(self, _key: str = "") -> None:
-        """Der Umschalter hat gewechselt (oder die Zeile ist neu): Wartet sie auf den
-        nächsten Lauf, nennt sie, was er tun wird."""
+        """Die wartende Zeile nennt, was der nächste Lauf tun wird.  Läuft nach
+        jedem Wechsel des Umschalters und aus _wait."""
         if self._waiting is None:
             return
         summary, level = self._waiting
@@ -173,8 +172,7 @@ class MappingStep(StepPage):
         self.nav.status.set(text, level)
 
     def _panel_status(self, text: str, level: str) -> None:
-        """Was das Panel meldet (der Lauf beginnt, endet oder bricht ab), ersetzt die
-        wartende Zeile."""
+        """Meldungen des Panels (Lauf beginnt, endet, bricht ab) ersetzen die wartende Zeile."""
         self._waiting = None
         self.nav.status.set(text, level)
 

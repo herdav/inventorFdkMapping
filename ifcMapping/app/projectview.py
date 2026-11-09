@@ -122,10 +122,8 @@ class ProjectView(QtWidgets.QWidget):
         return STEPS[index] if index < len(STEPS) else CONFIG
 
     def step_of(self, widget: QtWidgets.QWidget | None) -> str | None:
-        """Die Seite, zu der ein Widget gehört, auch über die Grenze eines eigenen
-        Fensters hinweg, das sie geöffnet hat (die IDS, die Logiktabelle von
-        Schritt 3): ein Schritt, "config" oder None, wenn es zu keiner Seite
-        dieses Projekts gehört."""
+        """Die Seite, zu der ein Widget gehört: ein Schritt, "config" oder None.
+        Das gilt auch für Fenster, die eine Seite geöffnet hat (IDS, Logiktabelle)."""
         while widget is not None:
             if widget is self.config_page:
                 return CONFIG
@@ -193,8 +191,8 @@ class ProjectView(QtWidgets.QWidget):
         self.refresh_sidebar()
 
     def reload_pages(self) -> None:
-        """Konventionen aus der geltenden Konfiguration, und jede Seite verwirft, was
-        sie hält; die aktuelle betritt der Aufrufer."""
+        """Liest die Konventionen der geltenden Konfiguration neu.  Jede Seite
+        verwirft, was sie hält; die aktuelle betritt der Aufrufer."""
         self.ctx.rebind(variants.resolve_variant(self.project))
         for page in self.pages.values():
             page.reload()
@@ -205,9 +203,8 @@ class ProjectView(QtWidgets.QWidget):
         # Ein späterer Schritt, der auf den alten Dateien erledigt war, ist jetzt veraltet.
         self.project.refresh_status()
         self.project.save()
-        # Schritte 1 und 2 erzeugen die Dateien, auf denen die späteren aufbauen;
-        # das sind die Stände, zu denen sich die Rückkehr lohnt.  Schritt 3 hält nur
-        # sein Ergebnis fest.
+        # Schritte 1 und 2 erzeugen die Dateien für die späteren; zu diesen Ständen
+        # lohnt sich die Rückkehr.  Schritt 3 hält nur sein Ergebnis fest.
         if step in ("schema", "mapping"):
             take_snapshot(self.project, f"{STEP_TITLES[step]} abgeschlossen", automatic=True)
         self.refresh_sidebar()

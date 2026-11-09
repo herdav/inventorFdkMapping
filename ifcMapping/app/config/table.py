@@ -1,10 +1,9 @@
 """
 MappingTableEditor: mapping.csv als Tabelle, eine Zeile pro Revit-Typ, die
 Spalten so, wie fdkMapping sie liest.  Zeilen lassen sich hinzufügen und
-entfernen; beim Speichern wird geprüft, dass jede Zeile ihren Typ und ihre
-IFC-Klasse nennt und ihren FDK-Objekttyp oder, für ein Objekt ausserhalb des
-Katalogs, wenigstens den Namen, der sein ObjectType wird.  Schreibgeschützt
-für eine Vorgabe.
+entfernen.  Beim Speichern muss jede Zeile ihren Typ und ihre IFC-Klasse nennen.
+Dazu kommt der FDK-Objekttyp oder, für ein Objekt ausserhalb des Katalogs, ein
+Name als ObjectType.  Schreibgeschützt für eine Vorgabe.
 """
 
 from __future__ import annotations
@@ -113,8 +112,7 @@ class MappingTableEditor(QtWidgets.QWidget):
         return self._read_only
 
     def set_read_only(self, read_only: bool, why: str = "") -> None:
-        """Schaltet Bearbeiten und Knöpfe aus; why erscheint in der Zustandszeile,
-        ohne why bleibt sie leer."""
+        """Schaltet Bearbeiten und Knöpfe aus; why erscheint in der Zustandszeile."""
         self._read_only = read_only
         self._why = why
         trigger = (QtWidgets.QAbstractItemView.EditTrigger.NoEditTriggers if read_only
@@ -174,7 +172,7 @@ class MappingTableEditor(QtWidgets.QWidget):
             self._update_buttons()
 
     def problems(self) -> list[str]:
-        """Deutsche Zeilen zu Zeilen, die sich nicht speichern lassen."""
+        """Je eine deutsche Meldung pro Fehler, der das Speichern verhindert."""
         out = []
         seen: set[str] = set()
         for i, row in enumerate(self.rows(), 1):

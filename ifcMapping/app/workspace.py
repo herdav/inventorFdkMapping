@@ -1,7 +1,7 @@
 """
-Workspace: welche Projekte die App kennt.  Der Ordner projects/ wird
-durchsucht, Projekte von anderswo werden in den Benutzereinstellungen
-gemerkt, ebenso die Fenstergeometrie.  Nichts wird von selbst geöffnet.
+Workspace: welche Projekte die App kennt.  Sie durchsucht den Ordner projects/.
+Projekte von anderswo und die Fenstergeometrie merkt sie in den
+Benutzereinstellungen.  Nichts öffnet sich von selbst.
 """
 
 from __future__ import annotations

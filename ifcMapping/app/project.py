@@ -22,13 +22,12 @@ variants/.  Solange config/variant/ existiert, läuft das Projekt stattdessen
 mit dieser Kopie; die Vorgabe wird nie geschrieben.  Schritt 3 prüft gegen
 die IDS dieser Konfiguration, ausser project.json nennt eine eigene des Projekts.
 
-Ein Schritt ist «erledigt» (done), wenn er auf den Dateien abgeschlossen
-wurde, die er festgehalten hat.  Er wird «veraltet» (stale), wenn sich eine
-dieser Dateien danach geändert hat (plant.yaml nach dem Mapping bearbeitet,
-mapping.csv geändert), wenn ein früherer Schritt veraltet ist (eine Änderung
-weiter oben erreicht jeden Schritt darunter) oder wenn die Seite selbst es
-sagt (das Modell wurde neu geladen, die Prüfung steht aus).  Er ist «offen»
-(open), wenn seine eigene Ausgabe fehlt oder er nie lief.
+Ein Schritt ist «erledigt» (done), wenn er auf den festgehaltenen Dateien
+abgeschlossen wurde.  Er wird «veraltet» (stale), wenn:
+  - sich eine dieser Dateien danach geändert hat (plant.yaml, mapping.csv),
+  - ein früherer Schritt veraltet ist (das erreicht jeden Schritt darunter),
+  - die Seite es selbst sagt (Modell neu geladen, Prüfung steht aus).
+Er ist «offen» (open), wenn seine eigene Ausgabe fehlt oder er nie lief.
 """
 
 from __future__ import annotations
@@ -231,8 +230,8 @@ class Project:
         return self.own_variant_dir if self.has_own_variant else self.default_variant_dir
 
     def load_variant(self) -> Variant:
-        """Die geltende Konfiguration.  Wirft FileNotFoundError, wenn die Vorgabe, die
-        das Projekt nennt, nicht unter variants/ liegt."""
+        """Die geltende Konfiguration.  Wirft FileNotFoundError, wenn die genannte
+        Vorgabe nicht unter variants/ liegt."""
         return load_variant(self.variant_folder())
 
     def variant_files(self) -> dict[str, Path]:
@@ -250,8 +249,8 @@ class Project:
         return self.path(IDS_DIR)
 
     def ids_in_force(self) -> Path | None:
-        """Die IDS, gegen die Schritt 3 prüft: die vom Projekt gewählte, sonst die,
-        die die geltende Konfiguration nennt."""
+        """Die IDS, gegen die Schritt 3 prüft: die vom Projekt gewählte, sonst die
+        der geltenden Konfiguration."""
         if self.ids:
             return self.path(self.ids)
         return self.variant_files().get("ids")
@@ -259,9 +258,9 @@ class Project:
     # ── Status ────────────────────────────────────────────────────────────────
 
     def watched_files(self, step: str) -> dict[str, Path | None]:
-        """Die Dateien, von denen das Ergebnis eines Schritts abhängt, für die Prüfung
-        auf «veraltet»: seine Eingaben und die Teile der Variante, die er liest, mit
-        der eigenen IDS des Projekts anstelle der IDS der Variante."""
+        """Die Dateien, von denen ein Schritt abhängt (Prüfung auf «veraltet»): seine
+        Eingaben und die Teile der Variante, die er liest.  Eine eigene IDS des
+        Projekts ersetzt die der Variante."""
         if step == "schema":
             own = {"dxf": self.input_path("dxf"), "edits": self.edits_path}
         elif step == "mapping":
@@ -302,9 +301,9 @@ class Project:
         self.touch()
 
     def invalidate_step(self, step: str, summary: str | None = None) -> None:
-        """Die Seite erklärt ihr Ergebnis für veraltet, obwohl sich keine Datei
-        geändert hat (das Modell wurde neu geladen, die Prüfung steht aus).  Der
-        Schritt bleibt veraltet, bis er wieder abgeschlossen wird."""
+        """Die Seite erklärt ihr Ergebnis für veraltet, ohne dass sich eine Datei
+        änderte (Modell neu geladen, Prüfung steht aus).  Das gilt bis zum nächsten
+        Abschluss."""
         state = self.steps[step]
         if state.status == "open":
             return
@@ -328,9 +327,8 @@ class Project:
         return [self.check_report_path]
 
     def refresh_status(self) -> None:
-        """Setzt einen erledigten Schritt auf veraltet, wenn sich die Dateien geändert
-        haben, auf denen er abgeschlossen wurde, oder ein früherer Schritt veraltet
-        ist, und auf offen, wenn seine eigene Ausgabe fehlt."""
+        """Frischt jeden nicht offenen Schritt auf: veraltet bei geänderten Dateien
+        oder veraltetem Vorgänger, offen ohne eigene Ausgabe."""
         upstream_fresh = True
         for step in STEPS:
             state = self.steps[step]
