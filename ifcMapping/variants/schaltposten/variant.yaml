@@ -1,7 +1,7 @@
 # ─────────────────────────────────────────────────────────────────────────────
-# Variante "Schaltposten" — alle Konventionen dieses Anlagentyps an einem Ort.
+# Variante "Schaltposten": alle Konventionen dieses Anlagentyps an einem Ort.
 #
-# Die drei Schritte lesen hier, was sie über den Anlagentyp wissen müssen:
+# Was die drei Schritte über den Anlagentyp wissen müssen:
 #   drawing     wie die Zeichnung (DXF) aufgebaut ist          -> dxfSchema
 #   naming      wie Bauteile und Ports heissen                 -> alle Schritte
 #   mapping     was das FDK-Mapping anlegt                     -> fdkMapping

@@ -13,9 +13,9 @@ ErrorReports/
 ifcSimulation/out/
 *.bak
 *.log
-# Das Vorschaubild der Startseite, das die App beim Verlassen von Schritt 3 schreibt
+# Vorschaubild der Startseite, geschrieben beim Verlassen von Schritt 3
 projects/*/out/simulation/vorschau.png
 
-# Die eine Zeichnung, die eine Test-Fixture ist: das Beispiel, reduziert auf
-# Layertabelle und Entities, siehe tests/test_drawing.py
+# Einzige Zeichnung als Test-Fixture: das Beispiel, reduziert auf Layertabelle
+# und Entities (tests/test_drawing.py)
 !tests/fixtures/*.dxf
