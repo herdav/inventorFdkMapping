@@ -1,7 +1,7 @@
 """
-Die Dateien, die ein Lauf neben plant.yaml schreibt: schema.json (das ganze
-Herauslösen mit Herkunft), schema.svg (das Schema neu gezeichnet aus dem
-Herausgelösten, zum Vergleich mit dem Original) und bericht.md.
+Die Dateien eines Laufs neben plant.yaml: schema.json (alles Herausgelöste mit
+Herkunft), schema.svg (daraus neu gezeichnet, zum Vergleich mit dem Original)
+und bericht.md.
 """
 
 from __future__ import annotations
@@ -24,8 +24,8 @@ STATE_WORD = {OPEN: "offen", CLOSED: "geschlossen"}
 
 
 def line_end(schema: Schema, sw: Switch) -> tuple[float, float, int]:
-    """Wo die Speiseleitung eines Speisefelds das Blatt verlässt: (x, y, Seite),
-    Seite -1, wenn sie nach links hinausläuft, +1 nach rechts."""
+    """Wo die Speiseleitung eines Speisefelds das Blatt verlässt: (x, y, Seite).
+    Seite -1 heisst nach links, +1 nach rechts."""
     ext = schema.raw["comp_extent"].get(sw.comp_upper, {})
     x = sw.at[0]
     top = sw.upper[1] if sw.upper else sw.at[1] + 7.5

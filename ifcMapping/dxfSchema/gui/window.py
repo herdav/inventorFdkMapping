@@ -240,8 +240,8 @@ class MainWindow(QtWidgets.QMainWindow):
         self._update_buttons()
 
     def _export(self) -> None:
-        """Exportiert plant.yaml in einen gewählten Ordner, nach Rückfrage bei offenen
-        Verknüpfungen und mit der gewählten Vorlage für die Handabschnitte.
+        """Exportiert plant.yaml in einen gewählten Ordner.  Fragt bei offenen
+        Verknüpfungen nach.  Die Handabschnitte kommen aus der gewählten Vorlage.
         """
         schema = self.panel.schema
         if schema is None:

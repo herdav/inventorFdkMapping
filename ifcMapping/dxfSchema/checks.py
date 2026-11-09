@@ -1,6 +1,6 @@
 """
-Prüfungen: die deutschen Befunde, die in den Bericht kommen.  Nichts wird
-stillschweigend geraten; was nicht aus der Zeichnung folgt, steht als Befund da.
+Prüfungen: die deutschen Befunde für den Bericht. Nichts wird stillschweigend
+geraten. Was nicht aus der Zeichnung folgt, steht als Befund da.
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from dxfSchema.status import sector_status, separator_status, switch_status
 
 
 def check(schema: Schema, r: Report) -> list[str]:
-    """Meldet, was gefunden wurde, was angenommen werden musste und was fehlt.
+    """Meldet Gefundenes, Angenommenes und Fehlendes.
     Gibt die Befunde als Liste zurück und legt sie am Schema ab."""
     conv = schema.conv
     findings: list[str] = []
@@ -111,7 +111,7 @@ def check(schema: Schema, r: Report) -> list[str]:
                          f"anderswo gespeist wird. Der Sammelschienen-Sektor bleibt "
                          f"ohne Speisung.")
 
-    # Schalter, die knapp neben der Sammelschiene sitzen und nur dank Toleranz anschliessen
+    # Schalter knapp neben der Sammelschiene, die nur dank Toleranz anschliessen
     for sw in schema.switches:
         bus = schema.busbar_of(sw)
         if sw.lower and bus is not None:

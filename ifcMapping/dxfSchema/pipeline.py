@@ -1,7 +1,6 @@
 """
-Die Einstiegspunkte, gemeinsam genutzt von Kommandozeile, eigenständigem
-Fenster und ifcMapping-App: eine Zeichnung in ein Schema lesen und das Ganze
-ausführen.
+Die Einstiegspunkte für Kommandozeile, eigenständiges Fenster und
+ifcMapping-App: eine Zeichnung in ein Schema lesen und das Ganze ausführen.
 """
 
 from __future__ import annotations

@@ -1,8 +1,8 @@
 """
-Simulation: zweiwertige Erreichbarkeit über den Portgraphen, dieselben Regeln
-wie ifcSimulation.simulate.  Ein Schalter ist eine interne Kante, die besteht,
-solange er geschlossen ist; ein Trenner hat gar keine interne Kante, er leitet
-nie; alles, was von den Einspeiseports aus erreichbar ist, steht unter Spannung.
+Simulation: zweiwertige Erreichbarkeit über den Portgraphen, mit denselben Regeln
+wie ifcSimulation.simulate.  Ein geschlossener Schalter ist eine interne Kante.
+Ein Trenner hat keine interne Kante, er leitet nie.  Alles, was von den
+Einspeiseports aus erreichbar ist, steht unter Spannung.
 """
 
 from __future__ import annotations
@@ -68,8 +68,8 @@ def simulate(schema: Schema, org_only: bool = False,
 
 
 def islands(schema: Schema, org_only: bool = False) -> list[Sector]:
-    """Sektoren, die auch mit jedem Gerät geschlossen spannungslos bleiben: Sie
-    hängen an nichts, das ist ein Zeichnungsfehler, kein Zustand."""
+    """Sektoren, die auch mit allen Geräten geschlossen spannungslos bleiben.  Sie
+    hängen an nichts: ein Zeichnungsfehler, kein Zustand."""
     all_closed = {name: CLOSED for name in wiring(schema, org_only).switchable}
     sim = simulate(schema, org_only, all_closed)
     return [sec for sec in schema.sectors if not sim.sectors[sec.id]]

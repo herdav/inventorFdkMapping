@@ -1,10 +1,9 @@
 """
-Conventions — was dxfSchema von der Zeichnung erwartet und wie es Dinge benennt.
+Conventions: was dxfSchema von der Zeichnung erwartet und wie es Dinge benennt.
 
-Ein eingefrorenes Objekt trägt jede Konvention, damit nichts über einen
-Anlagentyp in den Modulen verstreut ist.  Die Vorgaben beschreiben die
-Variante Schaltposten; eine Variante (variants/<name>/variant.yaml)
-überschreibt sie.
+Ein eingefrorenes Objekt trägt jede Konvention. So ist nichts über einen
+Anlagentyp in den Modulen verstreut. Die Vorgaben beschreiben die Variante
+Schaltposten. Eine Variante (variants/<name>/variant.yaml) überschreibt sie.
 """
 
 from __future__ import annotations
@@ -36,15 +35,15 @@ class Conventions:
     layer_post: str = "Schaltposten"          # Sammelschiene, Stiche, Anlagentexte
     sector_layer_prefix: str = "sektor"       # «Sektor -Gruen» usw., ohne Rücksicht auf Gross- und Kleinschreibung
     feed_block_hints: tuple[str, ...] = ("pfeil", "arrow")
-    tol: float = 0.05        # Zeichnungseinheiten; Endpunkte, die näher liegen, sind ein Knoten
+    tol: float = 0.05        # Zeichnungseinheiten; näher liegende Endpunkte sind ein Knoten
     gap: float = 6.0         # grösster Abstand, den ein Trenner überbrücken darf
     dot: float = 1.5         # kürzere Segmente sind Verbindungsmarken
     column: float = 0.5      # x-Toleranz für «in derselben Spalte wie der Schalter»
     aci: dict[int, str] = field(default_factory=lambda: dict(ACI_DEFAULT))
     default_colour: str = "#3a3a3a"
-    busbar_colour: str = "#d64541"   # die Darstellungsfarbe des Sammelschienensektors: die Einspeisefarbe von Schritt 1
+    busbar_colour: str = "#d64541"   # Farbe des Sammelschienensektors: die Einspeisefarbe von Schritt 1
 
-    # ── die Namen, die das Modell verwendet ──
+    # ── die Namen im Modell ──
     busbar: str = "SS_1"      # die erste Sammelschiene; ein zweites Gerüst zählt weiter: SS_2
     switchboard: str = "SA_1"
     switch_prefix: str = "S_"
@@ -59,7 +58,7 @@ class Conventions:
     assembly_name: str = "Schaltposten {plant}"
     default_plant_name: str = "Schaltposten"
 
-    # ── die Ports, die plant.yaml nennt ──
+    # ── die Ports in plant.yaml ──
     port_switch_in: str = "in"
     port_switch_out: str = "out"
     port_line_in: str = "in"          # SPL_1.in, die Einspeisung

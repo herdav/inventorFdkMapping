@@ -1,6 +1,6 @@
 """
 Ein minimaler DXF-Leser: Paare aus Gruppencode und Wert, der Abschnitt
-ENTITIES und die Layertabelle.  Ohne Abhängigkeiten, genug für LINE,
+ENTITIES und die Layertabelle. Ohne Abhängigkeiten, genug für LINE,
 LWPOLYLINE, INSERT, TEXT und MTEXT.
 """
 
@@ -10,9 +10,9 @@ from pathlib import Path
 
 
 def read_pairs(path: Path):
-    """Liefert (Gruppencode, Wert).  DXF ab 2007 ist UTF-8, ältere Dateien
-    verwenden die Windows-Codepage; der Rückfall deckt die Umlaute in den
-    Layernamen ab."""
+    """Liefert (Gruppencode, Wert). DXF ab 2007 ist UTF-8, ältere Dateien
+    verwenden die Windows-Codepage. Der Rückfall rettet die Umlaute in den
+    Layernamen."""
     raw = Path(path).read_bytes()
     try:
         text = raw.decode("utf-8")

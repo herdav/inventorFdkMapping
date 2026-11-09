@@ -3,17 +3,15 @@ Herauslösen: reine Geometrie, noch keine Deutung.
 
   1. jede LINE / LWPOLYLINE wird ein Segment, jeder INSERT ein Symbol
   2. Union-Find über die Segmentendpunkte ergibt die elektrischen
-     Komponenten; ein Punkt, der AUF einem Segment liegt, wird ebenfalls
-     damit verbunden (T-Stoss), weil ein Feld die Sammelschiene in der
-     Spannweite abgreift, nicht an ihrem Ende
+     Komponenten. Auch ein Punkt AUF einem Segment wird verbunden (T-Stoss):
+     Ein Feld greift die Sammelschiene in der Spannweite ab, nicht am Ende
   3. ein Schalterkörper und eine Trennerlücke unterbrechen das Netz von selbst
   4. pro Schalter: sein unterer und oberer Anschluss in seiner eigenen Spalte
-  5. pro Trenner: die Leiterenden beidseits seiner Lücke, entlang der Achse,
-     in die das Symbol gedreht ist (eine Querverbindung läuft schräg)
-  6. eine Sammelschiene ist die Komponente, die die unteren Anschlüsse der
-     Schalter teilen; eine Zeichnung mit zwei Gerüsten hat zwei davon, von
-     links gezählt
-  7. ein Text auf dem Posten-Layer wie SPL_1 am Leiter oberhalb eines
+  5. pro Trenner: die Leiterenden beidseits seiner Lücke entlang der
+     Symbolachse (eine Querverbindung läuft schräg)
+  6. eine Sammelschiene ist die Komponente der unteren Schalteranschlüsse;
+     zwei Gerüste ergeben zwei, von links gezählt
+  7. ein Text wie SPL_1 auf dem Posten-Layer am Leiter oberhalb eines
      Schalters benennt diesen Leiter: die Speiseleitung vom Unterwerk
 """
 
@@ -196,9 +194,10 @@ def extract(path: Path, conv: Conventions) -> dict:
         seg = longest_horizontal([s for s in conductors if s["comp"] == root])
         if seg is not None:
             busbars.append({"layer": seg["layer"], "a": seg["a"], "b": seg["b"], "comp": root})
-    if not busbars:                                   # kein Schalter erreicht eine: den
+    # kein Schalter erreicht eine: den längsten Leiter auf dem Posten-Layer nehmen
+    if not busbars:
         seg = longest_horizontal([s for s in conductors if s["layer"] == conv.layer_post])
-        if seg is not None:                           # längsten Leiter auf dem Posten-Layer nehmen
+        if seg is not None:
             busbars.append({"layer": seg["layer"], "a": seg["a"], "b": seg["b"],
                             "comp": seg["comp"]})
     busbars.sort(key=lambda bus: min(bus["a"][0], bus["b"][0]))

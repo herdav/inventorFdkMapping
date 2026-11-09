@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-dxfSchemaGui.py — das eigenständige Fenster von dxfSchema.
+dxfSchemaGui.py: das eigenständige Fenster von dxfSchema.
 
     python dxfSchema/dxfSchemaGui.py                    # neuestes DXF unter projects/
     python dxfSchema/dxfSchemaGui.py input/plan.dxf

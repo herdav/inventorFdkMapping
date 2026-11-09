@@ -1,9 +1,8 @@
 """
-SchemaPanel: die Zeichenfläche des Schemas, die Verknüpfungstabellen, die
-Simulationszeile und der Bericht in einem Widget, mit Rückgängig und
-Wiederholen über die manuellen Setzungen.  Dateien kennt es nur über load();
-das eigenständige Fenster und die ifcMapping-App legen ihre eigenen
-Dateizeilen und Knöpfe darum.
+SchemaPanel: Zeichenfläche, Verknüpfungstabellen, Simulationszeile und Bericht
+in einem Widget.  Rückgängig und Wiederholen wirken auf die manuellen Setzungen.
+Dateien kennt es nur über load().  Das eigenständige Fenster und die
+ifcMapping-App legen ihre Dateizeilen und Knöpfe darum.
 """
 
 from __future__ import annotations
@@ -348,7 +347,7 @@ class SchemaPanel(QtWidgets.QWidget):
                 + (" Manuelle Setzungen sind blau markiert." if self.schema.has_edits() else ""))
 
     def _follow_theme(self, _theme: str) -> None:
-        """Ein anderes Theme: die Texte, deren Farben im HTML stehen, neu setzen; die
+        """Ein anderes Theme: setzt die Texte mit Farben im HTML neu.  Die
         Zeichenfläche folgt von selbst."""
         self.legend.setText(legend_text())
         self._update_sim_label()

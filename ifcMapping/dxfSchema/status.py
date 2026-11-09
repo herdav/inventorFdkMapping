@@ -57,9 +57,9 @@ def separator_status(schema: Schema, sep: Separator) -> tuple[str, str]:
 
 
 def sector_status(schema: Schema, sec: Sector) -> tuple[str, str]:
-    """Ein Sektor, der von zwei Gerüsten gespeist wird (ein Feld pro
-    Sammelschiene), ist in Ordnung; zwei Felder derselben Sammelschiene auf einen
-    Sektor deuten auf einen Fehler in der Zeichnung."""
+    """Stufe und kurzer Text für einen Sektor.  Zwei Gerüste dürfen ihn speisen
+    (ein Feld pro Sammelschiene).  Zwei Felder derselben Sammelschiene deuten auf
+    einen Fehler in der Zeichnung."""
     feeders = schema.fed_by(sec)
     if not feeders:
         return "missing", "keine Speisung"

@@ -1,19 +1,18 @@
 """
-Das Schema: Schalter, Trenner, Sektoren, Sammelschienen und die Anlage, jeder
-hergeleitete Wert als Field mit seiner Herkunft.  Schema liefert auch die
-geltenden Werte (Zeichnung plus Bearbeitungen, oder mit org_only=True die
-Zeichnung allein).
+Das Schema: Schalter, Trenner, Sektoren, Sammelschienen und die Anlage. Jeder
+hergeleitete Wert ist ein Field mit seiner Herkunft.  Schema liefert auch die
+geltenden Werte: Zeichnung plus Bearbeitungen, mit org_only=True die Zeichnung allein.
 
 Ein Schalter hat eine von drei Rollen.  Ein Abgangsfeld speist einen Sektor.
-Ein Speisefeld trägt eine Speiseleitung, die das Blatt verlässt: hereinkommend
-(Einspeisung, die Wurzel der Erreichbarkeit) oder hinausgehend (eine Leitung
+Ein Speisefeld trägt eine Speiseleitung, die das Blatt verlässt.  Sie kommt herein
+(Einspeisung, die Wurzel der Erreichbarkeit) oder geht hinaus (eine Leitung
 weiter, von der Sammelschiene gespeist).  Die Zeichnung kann die beiden nicht
 unterscheiden, ein Abgang ist darum immer eine Einstellung.  Trägt die
-Speiseleitung einen Text (SPL_1), ist sie ein eigenes Bauteil, und die
-Einspeisung wandert auf ihren freien Port.  Ein Trenner hat zwei Seiten und
-keine Stellung: Er ist eine isolierende Strecke, die nie leitet.  Jede
-Sammelschiene ist auch ein Sektor, mit den Schaltern darauf als Mitgliedern
-und dem Speisefeld als Einspeisung; sie hat keinen Layer und keine Farbe und
+Speiseleitung einen Text (SPL_1), ist sie ein eigenes Bauteil.  Die Einspeisung
+wandert dann auf ihren freien Port.  Ein Trenner hat zwei Seiten und keine
+Stellung: Er ist eine isolierende Strecke, die nie leitet.  Jede Sammelschiene
+ist auch ein Sektor.  Seine Mitglieder sind die Schalter darauf, seine
+Einspeisung ist das Speisefeld.  Er hat keinen Layer und keine Farbe und
 erscheint nur in der Verdrahtung.
 """
 
@@ -171,10 +170,10 @@ class Schema:
         return self.conv.busbar_name(index + 1)
 
     def busbar_sector_sources(self, index: int, org_only: bool = False) -> list[str]:
-        """Die Ports, an denen der Sammelschienensektor geschaltet wird: der abgehende
-        Port jedes Speisefelds daran; ohne Speisefeld der eingehende Port jedes
-        Felds daran, dessen Sektor auch von einer anderen Sammelschiene gespeist
-        wird, weil dort die Spannung dieses Gerüst erreicht."""
+        """Die Ports, an denen der Sammelschienensektor geschaltet wird.  Das ist der
+        abgehende Port jedes Speisefelds daran.  Ohne Speisefeld ist es der eingehende
+        Port jedes Felds, dessen Sektor auch von einer anderen Sammelschiene gespeist
+        wird.  Dort erreicht die Spannung dieses Gerüst."""
         conv = self.conv
         on_it = self.switches_on(index)
         feeds = [sw for sw in on_it if self.switch_role(sw, org_only) == ROLE_FEED]
@@ -200,8 +199,8 @@ class Schema:
         return sec.colour.get(org_only) or self.conv.default_colour
 
     def sector_long_name(self, sec: Sector, org_only: bool = False) -> str:
-        """Folgt dem Schlüssel, damit Schlüssel A wie FD_A und FS_A im Modell
-        «Sektor A» ergibt, ausser jemand hat eine Beschriftung von Hand getippt."""
+        """Der lange Name folgt dem Schlüssel: Schlüssel A ergibt wie FD_A und FS_A
+        im Modell «Sektor A».  Eine von Hand getippte Beschriftung geht vor."""
         if sec.label.edited and not org_only:
             return self.conv.long_name(sec.label.edit)
         return self.conv.long_name(self.sector_key(sec, org_only))

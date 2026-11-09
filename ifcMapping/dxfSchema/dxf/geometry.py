@@ -30,8 +30,8 @@ def point_on_segment(p, a, b, tol: float) -> bool:
 
 
 class Nodes:
-    """Union-Find über 2D-Punkte mit Toleranz, auf einem Raster indexiert, damit
-    eine grosse Zeichnung nicht jede Suche zu einem vollen Durchlauf macht."""
+    """Union-Find über 2D-Punkte mit Toleranz. Ein Raster als Index erspart bei
+    grossen Zeichnungen den vollen Durchlauf pro Suche."""
 
     def __init__(self, tol: float) -> None:
         self.tol = tol

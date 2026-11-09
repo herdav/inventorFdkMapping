@@ -1,20 +1,19 @@
 """
-Verdrahtung: der Portgraph, gemeinsam genutzt von Simulation und plant.yaml.
-Die Portnamen sind genau die, die fdkMapping ins IFC schreibt, so prüft das
+Verdrahtung: der Portgraph für Simulation und plant.yaml.
+Die Portnamen sind genau die, die fdkMapping ins IFC schreibt.  So prüft das
 Schema-Fenster genau das Netz, das im Modell landet.
 
 Jeder Schalter hängt an seiner Sammelschiene: Eine Einspeisung liefert auf sie
 (S_1.out -> SS_1.in), ein Abgangsfeld und eine abgehende Speisung werden von
 ihr bedient (SS_1.out2 -> S_2.in).  Ist die Speiseleitung ein eigenes Bauteil
-(ein Text SPL_1 an ihrem Leiter), ist die Einspeisung ihr freier Port, und sie
-liefert auf das Speisefeld (SPL_1.out -> S_1.in); sonst ist der eigene
+(ein Text SPL_1 an ihrem Leiter), ist ihr freier Port die Einspeisung.  Sie
+liefert dann auf das Speisefeld (SPL_1.out -> S_1.in).  Sonst ist der eigene
 Anschluss des Felds die Einspeisung.  Der ferne Anschluss der abgehenden
-Speisung hat in der Zeichnung kein Gegenstück; er wird als loser Port
-geführt, damit das Modell trotzdem einen Schalter mit zwei Anschlüssen
-bekommt.  Ein Trenner wird beidseitig verdrahtet, leitet aber nie.  Jede
-Sammelschiene ist ein eigener Sektor (Sammelschienenfunktion): Ihre Mitglieder
-sind die Sammelschiene und die Schalter darauf, geschaltet wird er am
-abgehenden Port des Speisefelds.
+Speisung hat in der Zeichnung kein Gegenstück.  Er wird als loser Port geführt,
+damit das Modell trotzdem einen Schalter mit zwei Anschlüssen bekommt.  Ein
+Trenner wird beidseitig verdrahtet, leitet aber nie.  Jede Sammelschiene ist ein
+eigener Sektor (Sammelschienenfunktion).  Seine Mitglieder sind die Sammelschiene
+und die Schalter darauf.  Geschaltet wird er am abgehenden Port des Speisefelds.
 """
 
 from __future__ import annotations
@@ -215,9 +214,9 @@ def wiring(schema: Schema, org_only: bool = False) -> Wiring:
 
 def edges_of(schema: Schema, org_only: bool = False) -> dict[str, list[tuple[str, str, str]]]:
     """Die Verbindungen der Verdrahtung als Kanten eines Portgraphen
-    (common.graph), für den Reiter Graph: "port", wie plant.yaml sie nennt, der
-    erste speist den zweiten, und "element" mit jedem Port ersetzt durch sein
-    Bauteil.  Die Zeichnung kennt nur ein Netz, darum bleibt das Netz leer."""
+    (common.graph) für den Reiter Graph.  "port" nennt sie wie plant.yaml, der
+    erste speist den zweiten.  "element" ersetzt jeden Port durch sein Bauteil.
+    Die Zeichnung kennt nur ein Netz, darum bleibt das Netz leer."""
     ports = [(a, b, "") for _, pairs in wiring(schema, org_only).groups for a, b, _ in pairs]
     parts = [(a.split(".", 1)[0], b.split(".", 1)[0], "") for a, b, _ in ports]
     return {"element": parts, "port": ports}

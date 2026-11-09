@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-dxfSchema.py — Starter für die Kommandozeile, von überall aufrufbar.
+dxfSchema.py: Starter für die Kommandozeile, von überall aufrufbar.
 
     python dxfSchema/dxfSchema.py input/plan.dxf
     python dxfSchema/dxfSchema.py --help

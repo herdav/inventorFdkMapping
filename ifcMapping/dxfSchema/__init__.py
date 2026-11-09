@@ -1,14 +1,13 @@
 """
-dxfSchema — leitet die Topologie der Anlage aus einem Einlinienschema im DXF ab.
+dxfSchema: leitet die Topologie der Anlage aus einem Einlinienschema im DXF ab.
 
 Die Zeichnung trägt ihre Semantik in den Layernamen: Die Leiter eines Sektors
-liegen auf einem Layer «Sektor -*», Schalter sind Blockreferenzen auf
+liegen auf einem Layer «Sektor -*». Schalter sind Blockreferenzen auf
 «Schalter», Trenner auf «Streckentrenner», alles im Schaltposten auf
-«Schaltposten».  Die Geometrie liefert, was die Layer nicht können: welcher
-Schalter welchen Sektor speist.  Daraus entsteht plant.yaml, die
-Konfiguration, die fdkMapping liest.
+«Schaltposten». Die Geometrie zeigt, welcher Schalter welchen Sektor speist.
+Daraus entsteht plant.yaml, die Konfiguration für fdkMapping.
 
-Module, in der Reihenfolge, in der ein Lauf sie durchgeht:
+Module in der Reihenfolge eines Laufs:
 
     conventions   wie die Zeichnung aussieht und wie Dinge heissen
     dxf           der DXF-Leser

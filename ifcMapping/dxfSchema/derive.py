@@ -2,15 +2,14 @@
 Herleitung: von der Geometrie zu einem benannten, prüfbaren Schema.
 
 Die Komponente oberhalb eines Schalters nennt über ihren Layer den Sektor,
-den er speist.  Eine Komponente, die auf keinem Sektorlayer liegt und das
-Blatt verlässt, ist ein Speisefeld; ob die Leitung hereinkommt (Einspeisung)
-oder hinausgeht, steht nicht in der Zeichnung, darum gilt sie als
-hereinkommend, bis jemand anderes sagt.  Ein Pfeilsymbol daran macht die
-Einspeisung zur Tatsache; ein Text SPL_1 an diesem Leiter benennt die
-Speiseleitung, die dann in plant.yaml ein eigenes Bauteil wird.  Ein Trenner
-sitzt zwischen den beiden Komponenten beidseits seiner Lücke, jede über ihren
-Layer benannt; er hat keine Stellung, er leitet nie.  Jeder Wert hält fest,
-woher er kommt.
+den er speist. Liegt sie auf keinem Sektorlayer und verlässt das Blatt, ist
+sie ein Speisefeld. Ob die Leitung hereinkommt (Einspeisung) oder hinausgeht,
+sagt die Zeichnung nicht. Darum gilt sie als hereinkommend, bis es jemand
+anders setzt. Ein Pfeilsymbol daran macht die Einspeisung zur Tatsache. Ein
+Text SPL_1 an diesem Leiter benennt die Speiseleitung. Sie wird in plant.yaml
+ein eigenes Bauteil. Ein Trenner sitzt zwischen den Komponenten beidseits
+seiner Lücke, jede über ihren Layer benannt. Er hat keine Stellung und leitet
+nie. Jeder Wert hält fest, woher er kommt.
 """
 
 from __future__ import annotations
@@ -25,9 +24,8 @@ from dxfSchema.model import (ROLE_BAY, ROLE_FEED, SUPPLY_ROLES, Plant, Schema, S
 
 def derive(raw: dict, source: str, conv: Conventions) -> Schema:
     """Baut aus den Rohdaten der Zeichnung das Schema: Sektoren, Schalter, Trenner, Anlage."""
-    # Der Layer sagt, zu welchem Sektor ein Leiter gehört, ob er mit dem
-    # Hauptzug des Sektors verbunden ist oder nicht; ein loser Stich wird
-    # gesondert gemeldet.
+    # Der Layer sagt, zu welchem Sektor ein Leiter gehört, auch ohne
+    # Verbindung zum Hauptzug. Ein loser Stich wird gesondert gemeldet.
     comp_sector = {root: lay for root, lay in raw["sector_of_component"].items()
                    if lay in raw["sectors"]}
 

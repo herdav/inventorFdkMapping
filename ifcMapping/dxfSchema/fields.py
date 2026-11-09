@@ -1,10 +1,10 @@
 """
-Field — ein hergeleiteter Wert und woher er kommt.
+Field: ein hergeleiteter Wert und woher er kommt.
 
     org      was die Zeichnung sagt; None, wenn sie nichts sagt
     edit     was jemand von Hand gesetzt hat; zählt nur, solange edited True ist
-    assumed  org ist eine Vermutung, die das Skript treffen musste, keine Tatsache der Zeichnung
-    note     eine Zeile, die sagt, warum org ist, was es ist
+    assumed  org ist eine Vermutung des Skripts, keine Tatsache der Zeichnung
+    note     eine Zeile, die org begründet
 """
 
 from __future__ import annotations
@@ -46,9 +46,8 @@ class Field:
         return "assumed" if self.assumed else "org"
 
     def set(self, value: Any) -> None:
-        """Einen Wert zurück auf das zu setzen, was die Zeichnung sagt, ist gar keine
-        Bearbeitung; eine Annahme zu bestätigen schon, sie macht aus der Vermutung
-        einen Entscheid."""
+        """Setzt einen Wert von Hand. Der Wert der Zeichnung setzt die Bearbeitung zurück.
+        Bei einer Annahme nicht: Die Bestätigung macht aus der Vermutung einen Entscheid."""
         if value == self.org and not self.assumed:
             self.reset()
         else:

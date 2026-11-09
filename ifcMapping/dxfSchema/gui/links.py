@@ -1,7 +1,7 @@
 """
-LinkPanel: vier Reiter, um zu setzen, was die Zeichnung offen lässt (Schalter,
-Trenner, Sektoren, Anlage), und ein fünfter, der den daraus hergeleiteten
-Portgraphen zeigt.  Jede bearbeitbare Zelle schreibt in ein Field des Schemas
+LinkPanel: vier Reiter für das, was die Zeichnung offen lässt (Schalter,
+Trenner, Sektoren, Anlage). Ein fünfter zeigt den daraus hergeleiteten
+Portgraphen.  Jede bearbeitbare Zelle schreibt in ein Field des Schemas
 und meldet die Änderung nach oben.
 """
 
@@ -176,8 +176,8 @@ class LinkPanel(QtWidgets.QTabWidget):
 
     @staticmethod
     def _colour_by_source(widget, field: Field) -> None:
-        """Färbt ein Eingabeelement nach Herkunft: von Hand, vermutet oder fehlend;
-        was die Zeichnung sagt, bleibt ungefärbt."""
+        """Färbt ein Eingabeelement nach Herkunft: von Hand, vermutet oder fehlend.
+        Was die Zeichnung sagt, bleibt ungefärbt."""
         set_tone(widget, field.source if field.source in ("edit", "assumed", "missing") else None)
 
     def _set_text(self, field: Field, edit: QtWidgets.QLineEdit) -> None:
@@ -290,9 +290,9 @@ class LinkPanel(QtWidgets.QTabWidget):
         self._widths(t, [120, 70, 110, 84, 90])
 
     def _colour_button(self, sec: Sector) -> QtWidgets.QPushButton:
-        """Ein Knopf in der Sektorfarbe, der einen Farbdialog öffnet.  Die Sektorfarbe
-        gehört zum Schema und steht am Knopf selbst; der Rand (QPushButton#swatch,
-        akzentfarben, wenn von Hand gesetzt) folgt dem Theme."""
+        """Ein Knopf in der Sektorfarbe; ein Klick öffnet den Farbdialog.  Die Sektorfarbe
+        gehört zum Schema und steht am Knopf selbst. Der Rand (QPushButton#swatch) folgt
+        dem Theme; ist die Farbe von Hand gesetzt, ist er akzentfarben."""
         colour = self.schema.sector_colour(sec, self.org_only)
         button = QtWidgets.QPushButton(colour)
         button.setObjectName("swatch")

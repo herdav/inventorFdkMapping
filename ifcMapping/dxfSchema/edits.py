@@ -1,6 +1,6 @@
 """
-Bearbeitungen: was jemand von Hand gesetzt hat, als JSON neben der Zeichnung
-gespeichert (oder wo der Aufrufer es sagt) und bei jedem Lesen wieder angewendet.
+Bearbeitungen: was jemand von Hand gesetzt hat. Sie liegen als JSON neben der
+Zeichnung (oder wo der Aufrufer es sagt) und gelten bei jedem Lesen wieder.
 """
 
 from __future__ import annotations
@@ -17,8 +17,7 @@ EDIT_FIELDS = {
     "switches": ("name", "role", "feeds", "line"),
     "separators": ("name", "a", "b"),
 }
-# Felder, die eine ältere edits.json tragen kann und die nichts mehr bedeuten:
-# Ein Trenner hat keine Stellung, er leitet nie.
+# Felder älterer edits.json ohne Bedeutung: Ein Trenner hat keine Stellung.
 OBSOLETE_FIELDS = {"separators": ("default_state",)}
 
 
@@ -49,14 +48,13 @@ def collect_edits(schema: Schema) -> dict:
 
 
 def apply_edits(schema: Schema, edits: dict, report: Report | None = None) -> int:
-    """Wendet ein gespeichertes Bearbeitungs-dict an.  Gibt zurück, wie viele Felder
-    gesetzt wurden; jeder Verweis auf etwas, das die Zeichnung nicht mehr hat,
-    wird gemeldet und verworfen."""
+    """Wendet ein gespeichertes Bearbeitungs-dict an und gibt die Zahl gesetzter Felder
+    zurück. Verweise auf Dinge, die in der Zeichnung fehlen, werden gemeldet und verworfen."""
     r = report or Report(sink=silent_sink)
     applied = 0
 
     def put(obj, names, values, what, obsolete=()):
-        """Setzt die Felder eines Objekts; Unbekanntes und Veraltetes wird gemeldet und übergangen."""
+        """Setzt die Felder eines Objekts; meldet und übergeht Unbekanntes und Veraltetes."""
         nonlocal applied
         for n, v in (values or {}).items():
             if n in obsolete:

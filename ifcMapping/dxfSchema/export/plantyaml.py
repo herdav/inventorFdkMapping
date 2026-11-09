@@ -1,11 +1,11 @@
 """
-plant.yaml in der Form, die fdkMapping liest, von Hand geschrieben, damit
-jede Zeile ihre Herkunft als Kommentar tragen kann (eine YAML-Bibliothek
-würde die Kommentare verwerfen).
+plant.yaml in der Form, die fdkMapping liest. Der Text wird von Hand
+geschrieben. So trägt jede Zeile ihre Herkunft als Kommentar (eine
+YAML-Bibliothek würde die Kommentare verwerfen).
 
-Die Abschnitte, von denen die Zeichnung nichts weiss (vorgegeben control,
-drives, assembly), werden aus einer Vorlage übernommen, meist der plant.yaml,
-die ersetzt wird, oder aus dem Modell und den Konventionen hergeleitet.
+Die Abschnitte, die die Zeichnung nicht kennt (vorgegeben control, drives,
+assembly), kommen aus einer Vorlage. Meist ist das die zu ersetzende
+plant.yaml. Ohne Vorlage werden sie aus Modell und Konventionen hergeleitet.
 """
 
 from __future__ import annotations
@@ -135,9 +135,9 @@ def plant_yaml(schema: Schema, kept: dict | None = None,
 
 
 def default_sections(schema: Schema, have: set[str]) -> list[str]:
-    """control, drives und assembly für einen Export ohne Vorlage.  Das Modell
-    sagt, wenn bekannt, welche Antriebe und welche Steuerverkabelung es gibt;
-    ohne Modell steht die Regel «ein Antrieb pro Schalter» als Annahme da."""
+    """control, drives und assembly für einen Export ohne Vorlage. Ein bekanntes
+    Modell nennt die vorhandenen Antriebe und die Steuerverkabelung. Ohne Modell
+    steht die Regel «ein Antrieb pro Schalter» als Annahme da."""
     conv = schema.conv
     L = []
     names = [schema.switch_name(sw) for sw in schema.switches]
@@ -217,9 +217,8 @@ def read_kept_sections(template: Path, sections: tuple[str, ...]) -> tuple[dict,
 
 
 def prune_drives(schema: Schema, kept: dict) -> list[str]:
-    """Ein aus der Vorlage übernommener Antrieb muss noch zu einem Schalter dieses
-    Schemas gehören; ein umbenannter oder verschwundener Schalter nimmt seinen
-    Eintrag mit.  Gibt die verworfenen Namen zurück."""
+    """Verwirft übernommene Antriebe ohne Schalter in diesem Schema (umbenannt oder
+    verschwunden). Gibt die verworfenen Namen zurück."""
     drives = kept.get("drives")
     if not isinstance(drives, dict):
         return []
@@ -231,8 +230,8 @@ def prune_drives(schema: Schema, kept: dict) -> list[str]:
 
 
 def template_candidates(config_dir: Path) -> list[Path]:
-    """plant.yaml zuerst, wenn es sie gibt, dann jede andere YAML im Ordner, die
-    neueste zuerst: eine beiseitegelegte plant-0.yaml ist der übliche Fall."""
+    """plant.yaml zuerst, falls vorhanden, dann jede andere YAML im Ordner, die
+    neueste zuerst. Üblich ist eine beiseitegelegte plant-0.yaml."""
     config_dir = Path(config_dir)
     target = config_dir / "plant.yaml"
     others = sorted((p for p in config_dir.glob("*.y*ml") if p != target),
@@ -243,10 +242,9 @@ def template_candidates(config_dir: Path) -> list[Path]:
 def export_plant_yaml(schema: Schema, target: Path, r: Report,
                       keep_from: Path | None = None,
                       edits_name: str | None = None) -> Path:
-    """Schreibt plant.yaml nach target (eine Datei oder ein Ordner, der plant.yaml
-    bekommt).  Eine bestehende Datei wird als plant.yaml.bak gesichert.  Die
-    Abschnitte, die die Zeichnung nicht kennen kann, werden aus keep_from
-    übernommen; None heisst «Vorgaben herleiten»."""
+    """Schreibt plant.yaml nach target (eine Datei oder ein Ordner). Eine bestehende
+    Datei wird als plant.yaml.bak gesichert. Die Abschnitte, die die Zeichnung nicht
+    kennt, kommen aus keep_from; None heisst «Vorgaben herleiten»."""
     target = Path(target)
     if target.is_dir() or target.suffix.lower() not in (".yaml", ".yml"):
         target = target / "plant.yaml"

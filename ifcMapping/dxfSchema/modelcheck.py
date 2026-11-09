@@ -63,9 +63,9 @@ def attach_model(schema: Schema, path: Path | None, r: Report | None = None) -> 
 
 
 def model_mismatch(schema: Schema, name: str, taken: set[str] = frozenset()) -> str | None:
-    """None, wenn das Modell den Namen kennt (oder ein gezähltes Stück davon, etwa
-    FD_Blau:1 für FD_Blau), sonst ein kurzer deutscher Befund mit der
-    nächstliegenden Bezeichnung derselben Art, die sonst niemand verwendet."""
+    """None, wenn das Modell den Namen kennt, auch als gezähltes Stück (FD_Blau:1
+    für FD_Blau).  Sonst ein kurzer Befund.  Er nennt die nächstliegende freie
+    Bezeichnung derselben Art."""
     if not schema.model or known_as(name, schema.model["designations"]):
         return None
     pool = sorted(schema.model["designations"] - set(taken))

@@ -1,8 +1,8 @@
 """
-SchemaView: die Zeichnung, eingefärbt nach dem, was die Simulation sagt.  Ein
-Klick auf einen Schalter schaltet ihn um, ein Klick auf irgendetwas wählt es.
-Ein Trenner hat keine Stellung, er wird als die isolierende Strecke
-gezeichnet, die er ist.  Ein Wechsel des Themes zeichnet die Szene neu.
+SchemaView: die Zeichnung, eingefärbt nach der Simulation. Ein Klick auf einen
+Schalter schaltet ihn um, ein Klick auf irgendetwas wählt es. Ein Trenner hat
+keine Stellung. Er wird als isolierende Strecke gezeichnet. Ein Wechsel des
+Themes zeichnet die Szene neu.
 """
 
 from __future__ import annotations
@@ -84,8 +84,8 @@ class SchemaView(QtWidgets.QGraphicsView):
         any_live = any(bus_live.values())
 
         def supply_on(sw) -> bool:
-            """Eine Einspeisung steht immer unter Spannung; ein Abgang nur, wenn sein
-            Schalter geschlossen ist und die Sammelschiene unter Spannung steht."""
+            """Eine Einspeisung steht immer unter Spannung. Ein Abgang nur bei
+            geschlossenem Schalter an einer Sammelschiene unter Spannung."""
             return schema.switch_role(sw, org_only) == ROLE_FEED or sim.switches[sw.id]
 
         if show_raw:
@@ -228,8 +228,7 @@ class SchemaView(QtWidgets.QGraphicsView):
                 stub.setZValue(3)
                 self._marker(scene, P(x, top + 6), "?", colour)
         if role in SUPPLY_ROLES:
-            # Ein Pfeil am Blattrand: nach innen für eine Einspeisung, nach aussen für
-            # einen Abgang.
+            # Pfeil am Blattrand: nach innen für eine Einspeisung, nach aussen für einen Abgang
             fx, fy, side = line_end(schema, sw)
             inward = role == ROLE_FEED
             tip, base = ((fx - side * 1.6, fx) if inward else (fx, fx - side * 1.6))
@@ -296,10 +295,9 @@ class SchemaView(QtWidgets.QGraphicsView):
     def _label(scene, anchor: QtCore.QPointF, text: str, colour: str, size: int,
                bold: bool = False, dx: float = 0.0, dy: float = 0.0,
                align: str = "left") -> QtWidgets.QGraphicsItem:
-        """Eine Beschriftung, an einen Zeichnungspunkt geheftet.  Sie behält bei jedem
-        Zoom ihre Pixelgrösse, darum sind auch dx und dy Pixel, und ein Grund in der
-        Farbe der Zeichenfläche, fast deckend, hält sie lesbar, wo sie einen Leiter
-        kreuzt."""
+        """Eine Beschriftung, an einen Zeichnungspunkt geheftet. Sie behält bei jedem
+        Zoom ihre Pixelgrösse, darum sind auch dx und dy Pixel. Ein fast deckender Grund
+        in der Farbe der Zeichenfläche hält sie über einem Leiter lesbar."""
         font = QtGui.QFont()
         font.setPointSize(size)
         font.setBold(bold)
@@ -394,7 +392,7 @@ class SchemaView(QtWidgets.QGraphicsView):
         return None
 
     def mousePressEvent(self, event: QtGui.QMouseEvent) -> None:
-        """Ein Klick auf ein Element wählt es, auf einen Schalter schaltet er ihn zudem um."""
+        """Ein Klick wählt ein Element. Einen Schalter schaltet er zudem um."""
         hit = self._device_at(event.position().toPoint())
         if hit and event.button() == QtCore.Qt.MouseButton.LeftButton:
             kind, ident = hit

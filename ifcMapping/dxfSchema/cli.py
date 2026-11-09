@@ -30,8 +30,8 @@ def conventions_for(variant_arg: str | None) -> Conventions:
 
 
 def main(argv: list[str] | None = None) -> int:
-    # Umlaute auch in einer Windows-Konsole mit Codepage 1252 ausgeben
     """Liest die Zeichnung, leitet das Schema ab und schreibt die Ausgaben; 1 bei Fehlern."""
+    # Umlaute auch in einer Windows-Konsole mit Codepage 1252 ausgeben
     for stream in (sys.stdout, sys.stderr):
         try:
             stream.reconfigure(encoding="utf-8", errors="replace")
