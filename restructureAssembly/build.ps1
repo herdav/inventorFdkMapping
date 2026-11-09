@@ -2,7 +2,7 @@
 # build.ps1
 # -------------------------------------------------------------------------------------
 # Baut das Add-In. Voraussetzung ist das .NET SDK 10, passend zu Inventor 2027.
-# Der reine .NET-Runtime, der mit Inventor mitkommt, genuegt zum Bauen NICHT.
+# Die .NET-Runtime von Inventor allein genuegt zum Bauen NICHT.
 #
 # Aufruf:  .\build.ps1            (Release)
 #          .\build.ps1 -Debug     (Debug, mit Symbolen)

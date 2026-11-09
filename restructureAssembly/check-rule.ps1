@@ -4,11 +4,10 @@
 # Kompiliert die Flatten-Regel ausserhalb von Inventor und prueft ihre
 # Namens-Hilfsfunktionen.
 #
-# iLogic kompiliert eine Regel erst, wenn sie in Inventor gestartet wird, ein
-# Tippfehler zeigt sich also spaet.  Dieses Skript packt restructureAssembly.vb so
-# ein, wie iLogic es tut (die Imports oben, der Rest in einer Klasse, die
-# ThisApplication und Logger bereitstellt), baut es mit dem .NET SDK und startet
-# RuleCheck.
+# iLogic kompiliert eine Regel erst beim Start in Inventor. Ein Tippfehler zeigt sich
+# also spaet. Dieses Skript packt restructureAssembly.vb ein wie iLogic: die Imports
+# oben, der Rest in einer Klasse mit ThisApplication und Logger. Dann baut es mit dem
+# .NET SDK und startet RuleCheck.
 #
 # Aufruf:  .\check-rule.ps1                       kompilieren + Unit-Checks, ohne Inventor
 #          .\check-rule.ps1 -Run <quelle.iam>     flacht zusaetzlich <quelle.iam> in einem

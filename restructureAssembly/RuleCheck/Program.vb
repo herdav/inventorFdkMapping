@@ -2,23 +2,23 @@ Imports System.Diagnostics
 Imports Inventor
 
 ' =====================================================================================
-' RuleCheck - prueft die Flatten-Regel, ohne den iLogic-Editor zu oeffnen
+' RuleCheck: prueft die Flatten-Regel, ohne den iLogic-Editor zu oeffnen
 ' -------------------------------------------------------------------------------------
 ' Zwei Stufen:
 '   1. Unit-Checks der Namens-Hilfsfunktionen (DesignationSuffix, StripInstanceSuffix,
-'      ParsePrefixTable). Kein Inventor noetig - der Build selbst beweist schon, dass
-'      der Regeltext kompiliert.
+'      ParsePrefixTable). Kein Inventor noetig. Dass der Regeltext kompiliert, beweist
+'      schon der Build.
 '   2. Optionaler Lauf ohne Oberflaeche: RuleCheck <quelle.iam> [<ziel.iam>] startet ein
-'      verstecktes Inventor, flacht die Quelle ueber den Einstieg RunWithOptions der
-'      Regel ab (kein Dialog, keine Meldungsfenster) und listet Namen und Ordner des
-'      Ergebnisses. Das Ziel liegt vorgegeben im Temp-Ordner des Benutzers, die Quelle
-'      wird nie geschrieben.
+'      verstecktes Inventor. Es flacht die Quelle ueber den Einstieg RunWithOptions der
+'      Regel ab (kein Dialog, keine Meldungsfenster). Danach listet es Namen und Ordner
+'      des Ergebnisses. Das Ziel liegt vorgegeben im Temp-Ordner des Benutzers. Die
+'      Quelle wird nie geschrieben.
 '
 ' Exit-Code 0 = alles bestanden.
 ' =====================================================================================
 Module Program
 
-    ' Fuehrt die Unit-Checks aus und, wenn eine Quelle genannt ist, den Lauf ohne Oberflaeche.
+    ' Fuehrt die Unit-Checks aus. Ist eine Quelle genannt, folgt der Lauf ohne Oberflaeche.
     Function Main(ByVal args As String()) As Integer
         Dim failed As Integer = 0
 
@@ -171,9 +171,9 @@ Module Program
             Console.WriteLine("FAIL  " & ex.ToString())
             Return 1
         Finally
-            ' Jedes Dokument ohne Speichern schliessen, dann die versteckte Instanz beenden
-            ' und warten, bis der Prozess wirklich weg ist - eine zurueckgebliebene Instanz
-            ' wuerde das naechste install.ps1 blockieren (es laeuft nicht, solange Inventor laeuft).
+            ' Alle Dokumente ohne Speichern schliessen, die versteckte Instanz beenden und
+            ' warten, bis der Prozess weg ist. Eine zurueckgebliebene Instanz wuerde das
+            ' naechste install.ps1 blockieren (es laeuft nicht, solange Inventor laeuft).
             If inv IsNot Nothing Then
                 Dim pid As Integer = 0
                 Try : pid = inv.ProcessID : Catch : End Try

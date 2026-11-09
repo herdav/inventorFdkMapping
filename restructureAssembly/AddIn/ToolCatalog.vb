@@ -1,10 +1,10 @@
 Imports System.Xml.Linq
 
 ' =====================================================================================
-' ToolEntry / ToolCatalog - der Werkzeugkatalog aus Tools.xml
+' ToolEntry / ToolCatalog: der Werkzeugkatalog aus Tools.xml
 ' -------------------------------------------------------------------------------------
-' Ein neues Werkzeug hinzuzufuegen heisst: eine Regeldatei in den Ordner "Rules"
-' legen und eine Zeile in Tools.xml ergaenzen. Kein Neubau des Add-Ins noetig.
+' Neues Werkzeug: Regeldatei in den Ordner "Rules" legen, Zeile in Tools.xml ergaenzen.
+' Kein Neubau des Add-Ins noetig.
 ' =====================================================================================
 
 Friend Class ToolEntry
@@ -16,8 +16,8 @@ Friend Class ToolEntry
     Public Property PanelName As String = "Aufbereitung"
     Public Property AppliesTo As String = "Assembly"   ' Assembly, Part, Any
 
-    ' Prueft, ob das Werkzeug zum aktiven Dokument passt. Verhindert, dass eine
-    ' Baugruppenregel auf einer Zeichnung gestartet wird.
+    ' Prueft, ob das Werkzeug zum aktiven Dokument passt. So startet keine
+    ' Baugruppenregel auf einer Zeichnung.
     Public Function Matches(ByVal doc As Inventor.Document) As Boolean
         If doc Is Nothing Then Return False
         Select Case AppliesTo.Trim().ToLowerInvariant()

@@ -1,9 +1,8 @@
 # =====================================================================================
 # Was NICHT ins Repository gehoert
 # -------------------------------------------------------------------------------------
-# Faustregel: Alles, was sich jederzeit aus der Quelle neu erzeugen laesst, bleibt
-# draussen.  Sonst gibt es zwei Quellen fuer dasselbe, und frueher oder spaeter
-# laufen sie auseinander.
+# Faustregel: Was sich jederzeit aus der Quelle neu erzeugen laesst, bleibt draussen.
+# Sonst gibt es zwei Quellen fuer dasselbe. Frueher oder spaeter laufen sie auseinander.
 # =====================================================================================
 
 # --- Build-Ausgabe ---
@@ -14,8 +13,8 @@ Deploy/
 Rules/
 
 # --- Inventor-Arbeitsdateien ---
-# Modelldateien gehoeren grundsaetzlich nicht hierher.  Die Ausnahme ist die
-# Referenzbaugruppe fuer den Test, die ausdruecklich mit "git add -f" hinzugefuegt wird.
+# Modelldateien gehoeren nicht hierher. Ausnahme: die Referenzbaugruppe fuer den Test,
+# ausdruecklich mit "git add -f" hinzugefuegt.
 *.iam
 *.ipt
 *.idw
@@ -26,5 +25,5 @@ Rules/
 OldVersions/
 
 # --- RuleCheck ---
-# Die eingepackte Kopie der Regel, die check-rule.ps1 fuer die Kompilierpruefung erzeugt.
+# Eingepackte Kopie der Regel, von check-rule.ps1 fuer die Kompilierpruefung erzeugt.
 RuleCheck/generated/

@@ -1,14 +1,13 @@
 Imports Inventor
 
 ' =====================================================================================
-' ToolCommand - verbindet eine Schaltflaeche mit ihrem Werkzeug
+' ToolCommand: verbindet eine Schaltflaeche mit ihrem Werkzeug
 ' -------------------------------------------------------------------------------------
-' Warum eine eigene Klasse: das Ereignis OnExecute liefert keine Auskunft darueber,
-' welche Schaltflaeche geklickt wurde. Jede Schaltflaeche bekommt deshalb ihr eigenes
-' Objekt, das den Bezug zum Werkzeug haelt.
+' Eigene Klasse, weil das Ereignis OnExecute nicht verraet, welche Schaltflaeche geklickt
+' wurde. Darum bekommt jede Schaltflaeche ein eigenes Objekt mit dem Bezug zum Werkzeug.
 '
-' Wichtig: diese Objekte muessen im Add-In gespeichert bleiben. Ohne eine gehaltene
-' Referenz raeumt der Speicherbereiniger sie ab und die Schaltflaeche reagiert nicht mehr.
+' Wichtig: das Add-In muss diese Objekte halten. Sonst raeumt der Speicherbereiniger sie
+' ab. Die Schaltflaeche reagiert dann nicht mehr.
 ' =====================================================================================
 Friend Class ToolCommand
 

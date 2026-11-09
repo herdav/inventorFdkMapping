@@ -2,29 +2,28 @@
 <!--
   Werkzeugkatalog des Inventor BIM Toolkit.
 
-  Ein neues Werkzeug hinzufügen:
+  Ein neues Werkzeug hinzufuegen (ohne Neubau des Add-Ins):
     1. Regeldatei <rule>.iLogicVb in den Ordner "Rules" legen
-    2. hier eine <Tool>-Zeile ergänzen
+    2. hier eine <Tool>-Zeile ergaenzen
     3. Inventor neu starten
-  Ein Neubau des Add-Ins ist dafür nicht nötig.
 
   Attribute:
     rule         Dateiname der externen iLogic-Regel, ohne Endung. Pflicht.
-    name         Beschriftung der Schaltfläche
-    tooltip      Kurztext beim Überfahren
+    name         Beschriftung der Schaltflaeche
+    tooltip      Kurztext beim Ueberfahren
     description  Langtext in der erweiterten Quickinfo
-    ribbon       In welchem Menüband die Registerkarte erscheint:
+    ribbon       Menueband der Registerkarte:
                  Assembly, Part, Drawing, Presentation, ZeroDoc
     panel        Name der Gruppe innerhalb der Registerkarte
-    appliesTo    Für welchen Dokumenttyp die Regel gilt: Assembly, Part, Drawing, Any
+    appliesTo    Dokumenttyp der Regel: Assembly, Part, Drawing, Any
                  Passt der Typ nicht, erscheint ein Hinweis statt eines Fehlers.
 -->
 <BimToolkit>
 
   <Settings>
-    <!-- Beschriftung der Registerkarte im Menüband -->
+    <!-- Beschriftung der Registerkarte im Menueband -->
     <TabName>BIM</TabName>
-    <!-- Leer = Ordner "Rules" neben der DLL. Relativ oder absolut möglich. -->
+    <!-- Leer = Ordner "Rules" neben der DLL. Relativ oder absolut moeglich. -->
     <RulesFolder></RulesFolder>
   </Settings>
 

@@ -3,12 +3,12 @@ Imports Inventor
 Imports WF = System.Windows.Forms
 
 ' =====================================================================================
-' RuleRunner - startet externe iLogic-Regeln
+' RuleRunner: startet externe iLogic-Regeln
 ' -------------------------------------------------------------------------------------
 ' Der Zugriff auf iLogic laeuft bewusst ueber spaete Bindung (Reflection) statt ueber
-' einen Verweis auf die iLogic-Assemblies. Grund: diese Assemblies liegen nicht in den
-' oeffentlichen Verzeichnissen und aendern sich zwischen Inventor-Fassungen. Mit spaeter
-' Bindung laeuft dasselbe Add-In ohne Neubau auch nach einem Versionswechsel.
+' einen Verweis auf die iLogic-Assemblies. Diese liegen nicht in den oeffentlichen
+' Verzeichnissen und aendern sich zwischen Inventor-Fassungen. So laeuft dasselbe
+' Add-In auch nach einem Versionswechsel ohne Neubau.
 ' =====================================================================================
 Friend Class RuleRunner
 
@@ -67,12 +67,11 @@ Friend Class RuleRunner
     End Sub
 
     ' ---------------------------------------------------------------------------------
-    ' Meldet den mitgelieferten Regelordner bei iLogic an, damit die Regeln ohne
-    ' manuelle Einrichtung gefunden werden. Raeumt dabei auch Eintraege auf, die nicht
-    ' mehr existieren (z.B. nach einem Projektumzug) - sonst meldet iLogic bei jedem
-    ' Start einen Fehler fuer den verwaisten alten Pfad. Schlaegt das fehl, bleibt der
-    ' Weg ueber Extras > Optionen > iLogic offen - deshalb nur Protokoll, keine
-    ' Fehlermeldung an den Anwender.
+    ' Meldet den mitgelieferten Regelordner bei iLogic an. So findet iLogic die Regeln
+    ' ohne manuelle Einrichtung. Entfernt auch Eintraege, die nicht mehr existieren (z.B.
+    ' nach einem Projektumzug). Sonst meldet iLogic bei jedem Start einen Fehler fuer den
+    ' verwaisten Pfad. Ein Fehlschlag kommt nur ins Protokoll: der Weg ueber
+    ' Extras > Optionen > iLogic bleibt offen.
     Public Sub EnsureRuleDirectory(ByVal folder As String)
         If String.IsNullOrWhiteSpace(folder) OrElse Not System.IO.Directory.Exists(folder) Then
             AddInLog.Write("HINWEIS: Regelordner nicht vorhanden: " & folder)

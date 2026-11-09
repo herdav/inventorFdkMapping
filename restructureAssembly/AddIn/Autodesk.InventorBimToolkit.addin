@@ -2,15 +2,14 @@
 <!--
   Manifestdatei des Add-Ins.
 
-  Diese Datei wird NICHT direkt benutzt. install.ps1 schreibt eine Kopie mit
-  absolutem Assembly-Pfad nach
+  Nur Vorlage: Inventor liest diese Datei NICHT. install.ps1 schreibt eine Kopie
+  mit absolutem Assembly-Pfad nach
     %APPDATA%\Autodesk\Inventor 2027\Addins\
-  Diese Fassung hier ist die Vorlage und dient der Nachvollziehbarkeit im Projekt.
 
   ClassId  muss der Guid-Angabe an StandardAddInServer entsprechen.
   ClientId muss der Konstante StandardAddInServer.ClientId entsprechen.
-  Beide GUIDs sind fest und dürfen sich nicht mehr ändern: Inventor merkt sich
-  darüber die Position der Registerkarte und den Aktivierungszustand.
+  Beide GUIDs duerfen sich nie mehr aendern: Inventor merkt sich darueber die
+  Position der Registerkarte und den Aktivierungszustand.
 -->
 <Addin Type="Standard">
   <ClassId>{2E07AD6A-73D6-436C-A580-4AEDAD27F450}</ClassId>

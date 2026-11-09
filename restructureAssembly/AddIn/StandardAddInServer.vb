@@ -2,7 +2,7 @@ Imports System.Runtime.InteropServices
 Imports Inventor
 
 ' =====================================================================================
-' StandardAddInServer - Einstiegspunkt des Add-Ins
+' StandardAddInServer: Einstiegspunkt des Add-Ins
 ' -------------------------------------------------------------------------------------
 ' Inventor laedt diese Klasse ueber die Manifestdatei (.addin) anhand der ClassId.
 ' Aufgaben:
@@ -10,9 +10,9 @@ Imports Inventor
 '   2. Regelordner bei iLogic anmelden
 '   3. Registerkarte, Gruppen und Schaltflaechen im Menueband aufbauen
 '
-' Bewusst NICHT Aufgabe dieser Klasse: die fachliche Arbeit. Jede Schaltflaeche
-' startet eine externe iLogic-Regel. Dadurch bleibt der Fachcode Text und laesst
-' sich ohne Entwicklungsumgebung aendern.
+' Die fachliche Arbeit macht bewusst NICHT diese Klasse. Jede Schaltflaeche startet
+' eine externe iLogic-Regel. So bleibt der Fachcode Text. Er laesst sich ohne
+' Entwicklungsumgebung aendern.
 ' =====================================================================================
 <ProgId("InventorBimToolkit.StandardAddInServer")>
 <Guid("2E07AD6A-73D6-436C-A580-4AEDAD27F450")>
@@ -98,8 +98,7 @@ Public Class StandardAddInServer
     ' Menueband
     ' ---------------------------------------------------------------------------------
     ' Aufbau: je Menueband (Assembly, Part, ...) eine Registerkarte, darin je Gruppe
-    ' eine Leiste, darin die Schaltflaechen. Welche Werkzeuge wo landen, steht in
-    ' Tools.xml und nicht hier.
+    ' eine Leiste, darin die Schaltflaechen. Welches Werkzeug wo landet, steht in Tools.xml.
     Private Sub BuildRibbon()
         Dim uim As UserInterfaceManager = inventorApp.UserInterfaceManager
 
@@ -126,7 +125,7 @@ Public Class StandardAddInServer
         Next
     End Sub
 
-    ' Die Registerkarte des Add-Ins im Menueband ribbonName; wird angelegt, wenn es sie noch nicht gibt.
+    ' Die Registerkarte des Add-Ins im Menueband ribbonName, bei Bedarf neu angelegt.
     Private Function GetOrAddTab(ByVal ribbon As Ribbon, ByVal ribbonName As String) As RibbonTab
         Dim internalName As String = "BimToolkit_Tab_" & Sanitize(ribbonName)
 
@@ -147,7 +146,7 @@ Public Class StandardAddInServer
         End Try
     End Function
 
-    ' Die Gruppe panelName in der Registerkarte; wird angelegt, wenn es sie noch nicht gibt.
+    ' Die Gruppe panelName in der Registerkarte, bei Bedarf neu angelegt.
     Private Function GetOrAddPanel(ByVal tab As RibbonTab,
                                    ByVal ribbonName As String,
                                    ByVal panelName As String) As RibbonPanel
@@ -167,7 +166,7 @@ Public Class StandardAddInServer
         End Try
     End Function
 
-    ' Legt die Schaltflaeche eines Werkzeugs an (oder nimmt die bestehende) und verbindet sie mit ihrer Regel.
+    ' Legt die Schaltflaeche eines Werkzeugs an (oder nimmt die bestehende). Verbindet sie mit ihrer Regel.
     Private Sub AddToolButton(ByVal panel As RibbonPanel, ByVal tool As ToolEntry)
         Dim internalName As String = "BimToolkit_Cmd_" & Sanitize(tool.RuleName)
 
@@ -183,8 +182,8 @@ Public Class StandardAddInServer
             End Try
 
             If def Is Nothing Then
-                ' Ohne Symbole: Inventor zeigt dann reinen Text. Symbole koennen
-                ' spaeter ueber die beiden Icon-Parameter ergaenzt werden.
+                ' Ohne Symbole zeigt Inventor reinen Text. Symbole kaemen ueber die
+                ' beiden Icon-Parameter dazu.
                 def = defs.AddButtonDefinition(
                     tool.DisplayName,
                     internalName,

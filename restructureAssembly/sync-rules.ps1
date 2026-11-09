@@ -3,8 +3,8 @@
 # -------------------------------------------------------------------------------------
 # Erzeugt aus den Entwicklungsdateien die externen iLogic-Regeln im Ordner "Rules".
 #
-# restructureAssembly.vb bleibt die Arbeitsdatei und wird nie veraendert. Diese Datei
-# hier haelt nur die Regelfassung damit im Gleichstand, damit es eine einzige Quelle gibt.
+# restructureAssembly.vb bleibt die einzige Quelle und wird nie veraendert. Dieses
+# Skript haelt nur die Regelfassung im Gleichstand.
 #
 # Aufruf:  .\sync-rules.ps1
 # =====================================================================================

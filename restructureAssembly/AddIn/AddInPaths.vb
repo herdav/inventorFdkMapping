@@ -1,7 +1,7 @@
 Imports System.IO
 
 ' =====================================================================================
-' AddInPaths - wo das Add-In seine Dateien sucht
+' AddInPaths: wo das Add-In seine Dateien sucht
 ' -------------------------------------------------------------------------------------
 ' Erwartetes Layout im Auslieferungsordner (lokal oder auf dem Netzlaufwerk):
 '
@@ -9,8 +9,8 @@ Imports System.IO
 '   <Ordner>\Tools.xml
 '   <Ordner>\Rules\BIM_Flatten.iLogicVb
 '
-' Alles wird relativ zur DLL aufgeloest. Damit funktioniert derselbe Ordner lokal wie
-' im Netz, ohne dass Pfade angepasst werden muessen.
+' Alles wird relativ zur DLL aufgeloest. So funktioniert derselbe Ordner lokal wie im
+' Netz, ohne Pfade anzupassen.
 ' =====================================================================================
 Friend Module AddInPaths
 

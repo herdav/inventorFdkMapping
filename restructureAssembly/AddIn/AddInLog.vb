@@ -1,11 +1,11 @@
 Imports System.IO
 
 ' =====================================================================================
-' AddInLog - Protokoll der Add-In-Ebene
+' AddInLog: Protokoll der Add-In-Ebene
 ' -------------------------------------------------------------------------------------
 ' Bewusst getrennt vom Protokoll der Regeln. Hier steht, was beim Laden, beim Aufbau
 ' des Menuebands und beim Starten einer Regel passiert. Was die Regel selbst tut,
-' protokolliert die Regel neben ihrer Zieldatei.
+' protokolliert sie neben ihrer Zieldatei.
 '
 ' Ablage im Temp-Verzeichnis des Benutzers: das Add-In kann im Netz liegen und dort
 ' keine Schreibrechte haben.

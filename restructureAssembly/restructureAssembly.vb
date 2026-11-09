@@ -1,24 +1,23 @@
 Imports Inventor
 Imports System.Collections.Generic
 Imports WF = System.Windows.Forms
-' Hinweis: System.Windows.Forms wird bewusst NICHT ohne Qualifizierung importiert. Es teilt
-' mehrere Typnamen mit dem Inventor-Namespace (View, Application, ...), was diese Namen
-' mehrdeutig macht. Alles aus WinForms laeuft ueber den Alias WF.
+' System.Windows.Forms laeuft bewusst nur ueber den Alias WF. Sonst waeren Typnamen wie
+' View oder Application mit dem Inventor-Namespace mehrdeutig.
 
 ' =====================================================================================
 ' RVT_Flatten_Macro
 ' -------------------------------------------------------------------------------------
-' Erzeugt eine Kopie der aktiven Baugruppe, in der Phantom-Unterbaugruppen aufgeloest
-' sind, wobei jedes Bauteil seine genaue Lage aus der Originalbaugruppe behaelt.
+' Erzeugt eine Kopie der aktiven Baugruppe mit aufgeloesten Phantom-Unterbaugruppen.
+' Jedes Bauteil behaelt seine genaue Lage aus der Originalbaugruppe.
 '
 ' Ablauf:
 '   1. Aktives Dokument pruefen und den Zielpfad ableiten.
-'   2. Optionsdialog: Ordnermodus, Benennung der Komponenten und - falls das Ziel schon
-'      existiert - ueberschreiben oder eine neue nummerierte Datei schreiben.
-'   3. Phase 1  Den Quellbaum durchlaufen, Komponenten an ihrer absoluten Lage
-'               einfuegen, sie nach der Unterbaugruppe benennen, aus der sie kommen
-'               (siehe "Namen aufgeloester Komponenten" in der Konfiguration), und die
-'               gewuenschte Struktur als Baum im Speicher sammeln (GNode).
+'   2. Optionsdialog: Ordnermodus, Benennung der Komponenten. Existiert das Ziel schon:
+'      ueberschreiben oder eine neue nummerierte Datei schreiben.
+'   3. Phase 1  Den Quellbaum durchlaufen und Komponenten an ihrer absoluten Lage
+'               einfuegen. Sie heissen nach ihrer Unterbaugruppe (siehe "Namen
+'               aufgeloester Komponenten" in der Konfiguration). Die gewuenschte
+'               Struktur wird als Baum im Speicher gesammelt (GNode).
 '   4. Update.
 '   5. Phase 2  Browser-Ordner nach dem gewaehlten Ordnermodus aufbauen.
 '   6. Speichern, schliessen, mit lebender Oberflaeche neu oeffnen, protokollieren,
@@ -26,11 +25,11 @@ Imports WF = System.Windows.Forms
 '
 ' Einstiegspunkte:
 '   Main            die iLogic-Regel: Dialog, Arbeit, Meldungsfenster.
-'   RunWithOptions  dieselbe Arbeit ohne jede Oberflaeche, fuer den Testrahmen (RuleCheck).
+'   RunWithOptions  dieselbe Arbeit ohne Oberflaeche, fuer den Testrahmen (RuleCheck).
 '
 ' Lagegenauigkeit: Ueber SubOccurrences erreichte Vorkommen sind Proxies im Kontext
-' der obersten Baugruppe, also ist occ.Transformation bereits die ABSOLUTE Matrix in
-' der Quellbaugruppe. Sie wird unveraendert verwendet - keine Matrixaufsummierung.
+' der obersten Baugruppe. occ.Transformation ist also bereits die ABSOLUTE Matrix in
+' der Quellbaugruppe. Sie wird unveraendert verwendet, ohne Matrixaufsummierung.
 '
 ' Verschachtelte Typen:
 '   FlattenOptions  die Entscheide aus dem Dialog (Ordnermodus, Zielpfad)
@@ -42,7 +41,7 @@ Imports WF = System.Windows.Forms
 Class RVT_Flatten_Macro
 
 	' =================================================================================
-	' FlattenOptions - Ergebnis des Startdialogs
+	' FlattenOptions: Ergebnis des Startdialogs
 	' =================================================================================
 	Friend Class FlattenOptions
 		Public Const ModeNone As Integer = 0        ' flache Liste, keine Ordner
@@ -64,10 +63,10 @@ Class RVT_Flatten_Macro
 	End Class
 
 	' =================================================================================
-	' RunLog - Protokoll plus die Zaehler, die in der Zusammenfassung landen
+	' RunLog: Protokoll und Zaehler fuer die Zusammenfassung
 	' -------------------------------------------------------------------------------
-	' Der iLogic-"Logger" ist ein Instanzmitglied, das nur die aeussere Regelklasse
-	' erreicht, darum wird er als Callback uebergeben, statt von hier aufgerufen.
+	' Der iLogic-"Logger" ist ein Instanzmitglied der aeusseren Regelklasse. Darum kommt
+	' er hier als Callback an.
 	' =================================================================================
 	Private Class RunLog
 		Private sb As New System.Text.StringBuilder()
@@ -113,21 +112,19 @@ Class RVT_Flatten_Macro
 	End Class
 
 	' =================================================================================
-	' OptionsDialog - ein einziges Startfenster, ohne Designer gebaut
+	' OptionsDialog: ein einziges Startfenster, ohne Designer gebaut
 	' -------------------------------------------------------------------------------
 	' Vereint drei Entscheide:
 	'   * den Ordnermodus (keine / Baugruppenstruktur / ein Ordner pro Bauteildatei),
 	'   * ob aufgeloeste Komponenten nach ihrer Unterbaugruppe benannt werden,
-	'   * und - nur wenn die Zieldatei schon existiert - ueberschreiben oder neue Nummer.
+	'   * nur bei bestehender Zieldatei: ueberschreiben oder neue Nummer.
 	'
-	' Hinweis zum Layout: Jede Lage und Groesse wird ueber die einfachen Integer-Mitglieder
-	' gesetzt (SetBounds / Width / Height). Der iLogic-Regelcompiler hat keine Referenz
-	' auf System.Drawing, darum lassen sich System.Drawing.Point und System.Drawing.Size
-	' hier nicht verwenden. Aus demselben Grund werden Form.ClientSize, Form.AcceptButton
-	' und Form.CancelButton vermieden - das Fenster wird ueber Width/Height plus einen
-	' festen Zuschlag fuer Rahmen und Titelleiste bemessen. AutoSize ist bei jedem
-	' Label/CheckBox/RadioButton ausgeschaltet, damit SetBounds gilt und lange
-	' Beschriftungen umbrechen.
+	' Layout: Lage und Groesse laufen nur ueber Integer-Mitglieder (SetBounds / Width /
+	' Height). Der iLogic-Regelcompiler hat keine Referenz auf System.Drawing, also
+	' kein Point und kein Size. Aus demselben Grund fehlen Form.ClientSize, Form.AcceptButton
+	' und Form.CancelButton. Das Fenster misst sich ueber Width/Height plus einen festen
+	' Zuschlag fuer Rahmen und Titelleiste. AutoSize ist bei jedem Label/CheckBox/
+	' RadioButton aus. So gilt SetBounds und lange Beschriftungen brechen um.
 	' =================================================================================
 	Private Class OptionsDialog
 		Private Const MaxIndex As Integer = 999   ' Obergrenze bei der Suche nach einem freien "_NNN"-Namen
@@ -160,14 +157,11 @@ Class RVT_Flatten_Macro
 			frm.TopMost = True
 			frm.AutoScaleMode = WF.AutoScaleMode.None
 
-			' Jede Lage und Groesse unten ist ein absoluter Pixelwert, abgestimmt auf ein
-			' Layout mit 96 DPI. Text wird immer mit den echten DPI des Geraets gezeichnet,
-			' auf einem skalierten Bildschirm (125%, 150%, ...) ist ein festes 96-DPI-Feld
-			' also physisch zu klein fuer seine Beschriftung und schneidet sie mitten im Wort
-			' ab. Control.DeviceDpi (ein einfacher Integer - System.Drawing ist im
-			' iLogic-Regelcompiler nicht referenziert, siehe Hinweis oben) liefert die echten
-			' DPI des Bildschirms, auf dem der Dialog oeffnet; jede Konstante unten wird ueber
-			' S(...) mit dpi / 96 skaliert.
+			' Lagen und Groessen unten sind Pixelwerte fuer 96 DPI. Text zeichnet Windows mit
+			' den echten DPI. Auf einem skalierten Bildschirm (125%, 150%, ...) schneidet ein
+			' festes 96-DPI-Feld seine Beschriftung darum ab. Control.DeviceDpi liefert die
+			' echten DPI als Integer (ohne System.Drawing, siehe oben). S(...) skaliert jede
+			' Konstante mit dpi / 96.
 			dpiScale = CDbl(frm.DeviceDpi) / 96.0
 
 			Dim W As Integer = S(720)                ' Breite des Inhaltsbereichs, auf der das Layout aufbaut
@@ -386,17 +380,17 @@ Class RVT_Flatten_Macro
 	Private Const DefaultNameFromParent As Boolean = True
 
 	' ---- Namen aufgeloester Komponenten ----
-	' Eine Komponente, die aus einer aufgeloesten Unterbaugruppe kommt, wird umbenannt in
+	' Eine Komponente aus einer aufgeloesten Unterbaugruppe heisst danach
 	'   <Praefix>_<Bezeichnung>
-	' <Bezeichnung> ist der hintere Teil des Namens der umgebenden Unterbaugruppe, nach
-	' ihrem letzten "_" oder ":" ("S_3" -> 3, "Mast_Fundament:2" -> 2, "Geruest:1" -> 1).
-	' Bei verschachtelten Unterbaugruppen zaehlt die naechste aufgeloeste, so wird
-	' Fundament:1 in Mast_Fundament:2 in Geruest:1 zu F_2. Eine Unterbaugruppe, deren
-	' Name kein solches Suffix hat, gibt die Bezeichnung ihres eigenen Elternteils weiter.
-	' <Praefix> wird in PrefixByFile ueber den DATEInamen der Komponente ohne Endung
-	' nachgeschlagen. Nicht aufgefuehrte Dateien verwenden den eigenen Namen der
-	' Komponente ohne Instanzsuffix ("Querstreben:1" -> "Querstreben_1").
-	' Komponenten auf der obersten Ebene der Quellbaugruppe behalten ihre Namen (SA_1, FD_A ...).
+	' <Bezeichnung> ist der Namensteil der umgebenden Unterbaugruppe nach dem letzten "_"
+	' oder ":" ("S_3" -> 3, "Mast_Fundament:2" -> 2, "Geruest:1" -> 1). Bei verschachtelten
+	' Unterbaugruppen zaehlt die naechste aufgeloeste: Fundament:1 in Mast_Fundament:2 in
+	' Geruest:1 wird F_2. Hat ein Name kein solches Suffix, gilt die Bezeichnung der Ebene
+	' darueber.
+	' <Praefix> steht in PrefixByFile unter dem DATEInamen der Komponente ohne Endung.
+	' Fehlt die Datei dort, gilt der Komponentenname ohne Instanzsuffix
+	' ("Querstreben:1" -> "Querstreben_1").
+	' Komponenten auf der obersten Ebene der Quelle behalten ihre Namen (SA_1, FD_A ...).
 	' Ein schon vergebener Name bekommt ein Instanzsuffix ("F_1", "F_1:2", ...) und eine
 	' Warnung im Protokoll. Die Vorauswahl laesst sich im Dialog fuer jeden Lauf aendern.
 	'
@@ -423,21 +417,19 @@ Class RVT_Flatten_Macro
 	Private Const PartFolderMinCount As Integer = 2
 	Private Const PartFolderShowCount As Boolean = False    ' True haengt " (12x)" an den Ordnernamen an
 
-	' Vorkommens-/Dateinamen (Teilzeichenfolge, ohne Ruecksicht auf Gross-/Kleinschreibung),
-	' die immer bis auf ihre Einzelteile aufgeloest werden muessen, unabhaengig von ihrer
-	' eigenen Stuecklistenstruktur. Gedacht fuer Rohr- und Leitungsverlaeufe (Tube & Pipe):
-	' Inventor markiert ihre innere Struktur meist als "Referenz" (die sonst uebersprungen
-	' wuerde, siehe IncludeReference) und/oder behaelt Zwischen-Unterbaugruppen der Segmente,
-	' die selbst nicht "Phantom" sind (die sonst OnlyDissolvePhantoms eine Ebene zu frueh
-	' anhalten wuerden). Ein leeres Array schaltet dieses Verhalten ab.
+	' Teile von Vorkommens- oder Dateinamen (Gross-/Kleinschreibung egal). Solche Vorkommen
+	' werden immer bis auf ihre Einzelteile aufgeloest, egal welche Stuecklistenstruktur
+	' sie haben. Gedacht fuer Rohr- und Leitungsverlaeufe (Tube & Pipe): Inventor markiert
+	' ihre innere Struktur meist als "Referenz" (sonst uebersprungen, siehe
+	' IncludeReference). Oft behaelt er auch Zwischen-Unterbaugruppen der Segmente, die
+	' nicht "Phantom" sind (dort hielte OnlyDissolvePhantoms eine Ebene zu frueh an).
+	' Ein leeres Array schaltet dieses Verhalten ab.
 	'
-	' Hinweis: Der Knoten "Rohr-und Leitungsverlaeufe" oben im Browser ist KEIN
-	' Vorkommen (er ist eine eingebaute Inventor-Kategorie wie "Ursprung" oder
-	' "Darstellungen") und kann hier nie getroffen werden. Die eigentlichen Vorkommen
-	' sind die einzelnen Verlaeufe, die Inventor darunter erzeugt, benannt "Verlauf 01",
-	' "Verlauf 02", ... - die muessen getroffen werden, und alles darunter Verschachtelte
-	' (etwa "Flexibler Schlauch 01" / "Schlauch 01") wird dann automatisch aufgeloest,
-	' weil das Aufloese-Flag die Rekursion hinunter weitergegeben wird.
+	' Der Knoten "Rohr-und Leitungsverlaeufe" oben im Browser ist KEIN Vorkommen. Er ist
+	' eine eingebaute Kategorie wie "Ursprung" oder "Darstellungen" und trifft hier nie.
+	' Treffen muessen die einzelnen Verlaeufe darunter ("Verlauf 01", "Verlauf 02", ...).
+	' Alles darin (etwa "Flexibler Schlauch 01" / "Schlauch 01") wird dann ebenfalls
+	' aufgeloest, weil die Rekursion das Aufloese-Flag weitergibt.
 	Private ForceDissolveKeywords As String() = {"Verlauf", "Rohrverlauf", "Leitungsverlauf"}
 
 	' =================================================================================
@@ -480,12 +472,12 @@ Class RVT_Flatten_Macro
 
 		Dim targetPath As String = BuildTargetPath(srcDoc.FullFileName)
 
-		' Ein frueher erzeugtes Ergebnisdokument zuerst schliessen: Es darf keine Sperre
-		' halten, und File.Exists muss fuer den Dialog den echten Stand auf der Platte zeigen.
+		' Ein frueher erzeugtes Ergebnis zuerst schliessen: Es darf keine Sperre halten.
+		' File.Exists muss fuer den Dialog den echten Stand auf der Platte zeigen.
 		CloseIfOpen(targetPath, srcDoc)
 
-		' Startdialog. Abbrechen beendet den ganzen Lauf. Existiert das Ziel schon, behaelt
-		' er entweder den Pfad (ueberschreiben) oder liefert den naechsten freien "_NNN"-Namen.
+		' Startdialog. Abbrechen beendet den Lauf. Bei bestehendem Ziel behaelt er den Pfad
+		' (ueberschreiben) oder liefert den naechsten freien "_NNN"-Namen.
 		Dim dlg As New OptionsDialog()
 		opt = dlg.Show(System.IO.Path.GetFileName(srcDoc.FullFileName), targetPath, _
 					   DefaultFolderMode, DefaultPreserveSourceFolders, DefaultNameFromParent)
@@ -494,10 +486,9 @@ Class RVT_Flatten_Macro
 		Notify(Execute(srcDoc))
 	End Sub
 
-	' Einstiegspunkt ohne jede Oberflaeche, genutzt vom Testrahmen (RuleCheck): kein
-	' Dialog, keine Meldungsfenster, alles geht an die Protokoll-Senke. Gibt den Text
-	' der Zusammenfassung zurueck. Ein leerer TargetPath heisst "neben der Quelle", wie
-	' die Regel es macht.
+	' Einstiegspunkt ohne Oberflaeche fuer den Testrahmen (RuleCheck): kein Dialog, keine
+	' Meldungsfenster, alles geht ins Protokoll. Gibt die Zusammenfassung zurueck. Ein
+	' leerer TargetPath heisst "neben der Quelle" wie in der Regel.
 	Friend Function RunWithOptions(ByVal inventorApp As Inventor.Application, _
 								   ByVal srcDoc As AssemblyDocument, _
 								   ByVal options As FlattenOptions, _
@@ -511,8 +502,8 @@ Class RVT_Flatten_Macro
 		Return Execute(srcDoc)
 	End Function
 
-	' Die eigentliche Arbeit: die Kopie bauen, speichern, zeigen. Gibt den Text fuer die
-	' Schlussmeldung zurueck - die Zusammenfassung oder den Fehler.
+	' Die eigentliche Arbeit: die Kopie bauen, speichern, zeigen. Gibt den Text der
+	' Schlussmeldung zurueck: die Zusammenfassung oder den Fehler.
 	Private Function Execute(ByVal srcDoc As AssemblyDocument) As String
 		Dim sw As System.Diagnostics.Stopwatch = System.Diagnostics.Stopwatch.StartNew()
 		Dim targetPath As String = opt.TargetPath
@@ -606,11 +597,10 @@ Class RVT_Flatten_Macro
 			newDoc.SaveAs(targetPath, False)
 			log.Write("Saved.")
 
-			' Die Oberflaeche wiederherstellen, bevor das Ergebnis gezeigt wird. Mit
-			' ausgeschaltetem ScreenUpdating und gesperrter Bedienung gebaut, bleibt das Fenster
-			' des neuen Dokuments halb gezeichnet (fehlende Browser-Symbole, veraltete
-			' Werkzeugleisten) - darum muss das Fenster mit lebender Oberflaeche zurueckgeholt
-			' und nicht bloss neu gezeichnet werden.
+			' Die Oberflaeche wiederherstellen, bevor das Ergebnis erscheint. Ohne
+			' ScreenUpdating und mit gesperrter Bedienung gebaut, bleibt das Fenster halb
+			' gezeichnet (fehlende Browser-Symbole, veraltete Werkzeugleisten). Neu zeichnen
+			' genuegt nicht. Das Fenster muss mit lebender Oberflaeche neu entstehen.
 			app.ScreenUpdating = prevScreen
 			app.SilentOperation = prevSilent
 			app.UserInterfaceManager.UserInteractionDisabled = prevInteraction
@@ -668,8 +658,8 @@ Class RVT_Flatten_Macro
 		Return msg
 	End Function
 
-	' Bruecke zum iLogic-Protokollfenster. Muss in dieser Klasse liegen: "Logger" ist ein
-	' Instanzmitglied des erzeugten Regeltyps und aus einer verschachtelten Klasse nicht sichtbar.
+	' Bruecke zum iLogic-Protokollfenster. "Logger" ist ein Instanzmitglied des Regeltyps.
+	' Aus einer verschachtelten Klasse ist er nicht sichtbar.
 	Private Sub WriteToILogicLog(ByVal msg As String)
 		Try
 			Logger.Info(msg)
@@ -703,9 +693,8 @@ Class RVT_Flatten_Macro
 		End Try
 	End Sub
 
-	' Zwingt Inventor, das Dokumentfenster neu zu zeichnen. DoEvents laesst die
-	' anstehenden Zeichenmeldungen vor Fit/Update laufen, sonst bleibt der Browser
-	' halb gezeichnet.
+	' Zeichnet das Dokumentfenster neu. DoEvents arbeitet die anstehenden Zeichenmeldungen
+	' vor Fit/Update ab. Sonst bleibt der Browser halb gezeichnet.
 	Private Sub RefreshWindow(ByVal doc As Document)
 		Try
 			doc.Activate()
@@ -731,23 +720,19 @@ Class RVT_Flatten_Macro
 	End Function
 
 	' =================================================================================
-	' Phase 1 - den Quellbaum durchlaufen
+	' Phase 1: den Quellbaum durchlaufen
 	' =================================================================================
-	' Durchlaeuft eine Ebene von Vorkommen, fuegt sie ein oder loest sie auf und gruppiert
-	' (falls eingeschaltet) die entstandenen Elemente nach den Browser-Ordnern, die es
-	' fuer diese Ebene im Quelldokument schon gibt.
+	' Durchlaeuft eine Ebene von Vorkommen und fuegt sie ein oder loest sie auf. Falls
+	' eingeschaltet, gruppiert sie die Elemente nach den Browser-Ordnern der Quelle.
 	'
-	' forceDissolve: True, sobald wir in einem Teilbaum sind, den ForceDissolveKeywords
-	' trifft (etwa ein Rohrverlauf aus Tube & Pipe). Solange True, wird jede
-	' verschachtelte Baugruppe ohne Bedingung aufgeloest - unabhaengig von ihrer eigenen
-	' Stuecklistenstruktur Phantom/Referenz -, damit die Rekursion die eigentlichen
-	' Einzelteile (Rohre, Schlaeuche, Formstuecke) erreicht, statt an einer
-	' Zwischen-Unterbaugruppe eines Segments anzuhalten oder als "Referenz"
-	' uebersprungen zu werden.
+	' forceDissolve: True in einem Teilbaum, den ForceDissolveKeywords trifft (etwa ein
+	' Rohrverlauf aus Tube & Pipe). Dann wird jede verschachtelte Baugruppe aufgeloest,
+	' egal ob Phantom oder Referenz. So erreicht die Rekursion die Einzelteile (Rohre,
+	' Schlaeuche, Formstuecke). Sie haelt nicht an einer Zwischen-Unterbaugruppe an und
+	' ueberspringt keine "Referenz".
 	'
-	' parentDesignation: Bezeichnung der aufgeloesten Unterbaugruppe, in der diese
-	' Ebene liegt ("3" fuer S_3), "" auf der obersten Ebene. Steuert die Benennung,
-	' siehe TargetName.
+	' parentDesignation: Bezeichnung der aufgeloesten Unterbaugruppe um diese Ebene
+	' ("3" fuer S_3), "" auf der obersten Ebene. Steuert die Benennung, siehe TargetName.
 	Private Function CollectTree(ByVal occurrences As ComponentOccurrences, _
 								 Optional ByVal forceDissolve As Boolean = False, _
 								 Optional ByVal parentDesignation As String = "") As List(Of GNode)
@@ -773,9 +758,8 @@ Class RVT_Flatten_Macro
 				log.Write("  Entering force-dissolve zone (name match): " & occ.Name)
 			End If
 
-			' Elemente mit Stuecklistenstruktur Referenz werden vorgegeben uebersprungen, aber
-			' nicht in einer Aufloesezone - Verlaufsinhalte sind oft als "Referenz" markiert
-			' und muessen trotzdem durchkommen.
+			' Elemente mit Stuecklistenstruktur Referenz fallen weg, ausser in einer
+			' Aufloesezone. Verlaufsinhalte sind oft als "Referenz" markiert.
 			If (Not IncludeReference) AndAlso (Not zoneForceDissolve) AndAlso _
 				occ.BOMStructure = BOMStructureEnum.kReferenceBOMStructure Then
 				If VerboseLog Then log.Write("  skip (reference): " & occ.Name)
@@ -785,9 +769,9 @@ Class RVT_Flatten_Macro
 			Dim node As GNode = Nothing
 
 			If isAssembly AndAlso (IsPhantom(occ) OrElse Not OnlyDissolvePhantoms OrElse zoneForceDissolve) Then
-				' Aufloesen: diese Baugruppe nicht einfuegen, sondern in ihren Inhalt absteigen.
-				' Ihr Inhalt wird nach der Bezeichnung dieser Baugruppe benannt ("S_3" -> 3);
-				' ohne Bezeichnung wird die der umgebenden Ebene weitergegeben.
+				' Aufloesen: nicht einfuegen, sondern in den Inhalt absteigen. Der Inhalt heisst
+				' nach der Bezeichnung dieser Baugruppe ("S_3" -> 3). Ohne Bezeichnung gilt die
+				' der umgebenden Ebene.
 				Dim designation As String = DesignationSuffix(occ.Name)
 				If String.IsNullOrEmpty(designation) Then designation = parentDesignation
 				Dim children As List(Of GNode) = CollectTree(occ.SubOccurrences, zoneForceDissolve, designation)
@@ -802,8 +786,8 @@ Class RVT_Flatten_Macro
 				' Behalten: Bauteil / Unterbaugruppe an seiner absoluten Lage einfuegen.
 				Dim newOcc As ComponentOccurrence = InsertFlat(occ, parentDesignation)
 				If newOcc IsNot Nothing Then
-					' Behaltene (nicht aufgeloeste), aber flexible Unterbaugruppe: Ihre innere
-					' Stellung gilt pro Instanz und wird nicht automatisch uebernommen -> neu setzen.
+					' Behaltene flexible Unterbaugruppe: Ihre innere Stellung gilt pro Instanz.
+					' Inventor uebernimmt sie nicht, darum neu setzen.
 					If ReposeFlexibles AndAlso isAssembly Then
 						Dim isFlex As Boolean = False
 						Try : isFlex = occ.Flexible : Catch : End Try
@@ -844,9 +828,9 @@ Class RVT_Flatten_Macro
 		Dim world As Matrix = occ.Transformation.Copy()
 		Dim newOcc As ComponentOccurrence = Nothing
 
-		' Schneller Weg: Die Definition ist in diesem Inventor-Prozess schon geladen
-		' (occ.Definition), also braucht es keinen Umweg ueber Datei und Pfad (wichtig
-		' fuer wiederholte Bauteile oder Dateien auf OneDrive/Netzlaufwerken).
+		' Schneller Weg: occ.Definition ist in diesem Inventor-Prozess schon geladen. Das
+		' spart den Umweg ueber den Dateipfad (wichtig fuer wiederholte Bauteile und fuer
+		' Dateien auf OneDrive/Netzlaufwerken).
 		Try
 			newOcc = newDef.Occurrences.AddByComponentDefinition(occ.Definition, world)
 		Catch
@@ -875,8 +859,7 @@ Class RVT_Flatten_Macro
 		Dim wanted As String = TargetName(occ, parentDesignation)
 		ApplyName(newOcc, wanted, occ.Name, Not String.Equals(wanted, occ.Name))
 
-		' Buchhaltung fuer ModeByPart: Die DATEI entscheidet ueber die Gruppe, nicht der
-		' im Browser gezeigte Name des Vorkommens.
+		' Buchhaltung fuer ModeByPart: Die DATEI bestimmt die Gruppe, nicht der Browsername.
 		If opt.FolderMode = FlattenOptions.ModeByPart Then RecordByFile(occ, newOcc)
 
 		log.Inserted += 1
@@ -900,21 +883,18 @@ Class RVT_Flatten_Macro
 		bucket.Add(newOcc)
 	End Sub
 
-	' Uebertraegt die individuelle (flexible) innere Stellung einer NICHT aufgeloesten
-	' Unterbaugruppe vom Original auf das neu eingefuegte Vorkommen.
+	' Uebertraegt die flexible innere Stellung einer NICHT aufgeloesten Unterbaugruppe
+	' vom Original auf das neu eingefuegte Vorkommen.
 	'
-	' Hintergrund: srcOcc/newOcc verweisen auf dieselbe Baugruppendatei, haben also
-	' eine identische innere Struktur (gleiche Zahl/Reihenfolge der Untervorkommen).
-	' Bei einer flexiblen Instanz kann die innere Anordnung trotzdem von der
-	' Master-Geometrie abweichen (etwa ein Scharnier in anderer Stellung). Diese
-	' Abweichung wird pro Vorkommen gespeichert und muss nach dem Einfuegen von Hand
-	' neu gesetzt werden - sonst zeigt das neue Vorkommen die Master-Stellung.
+	' srcOcc und newOcc verweisen auf dieselbe Datei. Ihre innere Struktur ist also gleich
+	' (Zahl und Reihenfolge der Untervorkommen). Eine flexible Instanz kann trotzdem von
+	' der Master-Geometrie abweichen (etwa ein Scharnier in anderer Stellung). Inventor
+	' speichert das pro Vorkommen. Ohne Neusetzen zeigt das neue Vorkommen die
+	' Master-Stellung.
 	'
-	' srcOcc.SubOccurrences (als Proxy-Kette ab der obersten Quellbaugruppe) liefert
-	' bereits die absolute Lage in der Quellbaugruppe; newOcc.SubOccurrences liefert
-	' die entsprechende absolute Lage in der neuen Baugruppe. Da newOcc genau an der
-	' Weltlage von srcOcc sitzt, lassen sich die Werte 1:1 uebertragen, Ebene fuer Ebene
-	' (die Reihenfolge spielt keine Rolle, da die Struktur identisch ist).
+	' srcOcc.SubOccurrences liefert als Proxy-Kette die absolute Lage in der Quelle.
+	' newOcc.SubOccurrences liefert die absolute Lage in der neuen Baugruppe. newOcc sitzt
+	' genau an der Weltlage von srcOcc. Darum gehen die Werte Ebene fuer Ebene 1:1 hinueber.
 	Private Sub ReposeFlexible(ByVal srcOcc As ComponentOccurrence, ByVal newOcc As ComponentOccurrence)
 		Try
 			newOcc.Flexible = True
@@ -970,10 +950,9 @@ Class RVT_Flatten_Macro
 	End Function
 
 	' ---------- Ordner der Quelle erkennen ----------
-	' Gibt die Kette der Browser-Ordnernamen (aussen -> innen) zurueck, die dieses
-	' Vorkommen im Browser des Quelldokuments direkt umschliessen; haelt an, sobald
-	' ein Elternteil kein Ordner ist (das echte umgebende Vorkommen oder der oberste
-	' Knoten).
+	' Die Browser-Ordner (aussen -> innen) direkt um dieses Vorkommen in der Quelle.
+	' Endet beim ersten Elternteil, das kein Ordner ist (umgebendes Vorkommen oder
+	' oberster Knoten).
 	Private Function GetFolderPath(ByVal occ As ComponentOccurrence) As List(Of String)
 		Dim path As New List(Of String)
 		If srcPane Is Nothing Then Return path
@@ -998,8 +977,8 @@ Class RVT_Flatten_Macro
 		Return path
 	End Function
 
-	' Gruppiert eine flache Liste von Elementen zu einem Ordnerbaum, nach dem
-	' SourceFolderPath jedes Elements. Elemente mit leerem Pfad bleiben auf dieser Ebene.
+	' Gruppiert eine flache Liste nach SourceFolderPath zu einem Ordnerbaum. Elemente mit
+	' leerem Pfad bleiben auf dieser Ebene.
 	Private Function GroupByFolderPath(ByVal items As List(Of GNode)) As List(Of GNode)
 		Dim entries As New List(Of PathedNode)
 		For Each n As GNode In items
@@ -1041,11 +1020,11 @@ Class RVT_Flatten_Macro
 	End Function
 
 	' =================================================================================
-	' Phase 2 - Browser-Ordner bauen
+	' Phase 2: Browser-Ordner bauen
 	' =================================================================================
-	' ModeStructure: baut Ordner von unten nach oben: zuerst die Kinder, damit ihre
-	' Knoten bereitstehen, wenn der umgebende Ordner entsteht. Gibt eine
-	' ObjectCollection mit den BrowserNodes dieser Ebene zurueck.
+	' ModeStructure: baut Ordner von unten nach oben. Die Knoten der Kinder muessen
+	' bereitstehen, wenn der umgebende Ordner entsteht. Gibt die BrowserNodes dieser
+	' Ebene als ObjectCollection zurueck.
 	Private Function BuildFolders(ByVal items As List(Of GNode)) As ObjectCollection
 		Dim coll As ObjectCollection = app.TransientObjects.CreateObjectCollection()
 
@@ -1086,9 +1065,8 @@ Class RVT_Flatten_Macro
 		Return coll
 	End Function
 
-	' ModeByPart: ein flacher Ordner pro Quell-DATEI mit jeder ihrer Instanzen.
-	' Die Baugruppenstruktur wird hier bewusst uebergangen - das Ergebnis liest sich im
-	' Browser wie eine Stueckliste.
+	' ModeByPart: ein flacher Ordner pro Quell-DATEI mit all ihren Instanzen. Die
+	' Baugruppenstruktur faellt bewusst weg. Der Browser liest sich wie eine Stueckliste.
 	Private Sub BuildPartFolders()
 		Dim keys As New List(Of String)(insertedFileOrder)
 		keys.Sort(StringComparer.OrdinalIgnoreCase)
@@ -1146,9 +1124,9 @@ Class RVT_Flatten_Macro
 		Return path
 	End Function
 
-	' Dateiname ohne Endung - der Gruppierschluessel fuer ModeByPart.
-	' Bewusst NICHT occ.Name: Der Browsername traegt ein Instanzsuffix ("Bracket:3")
-	' und laesst sich pro Vorkommen umbenennen.
+	' Dateiname ohne Endung: der Gruppierschluessel fuer ModeByPart. Bewusst NICHT
+	' occ.Name. Der Browsername traegt ein Instanzsuffix ("Bracket:3") und laesst sich
+	' pro Vorkommen umbenennen.
 	Private Function SourceFileName(ByVal occ As ComponentOccurrence) As String
 		Dim path As String = SourceFilePath(occ)
 		If String.IsNullOrEmpty(path) Then Return occ.Name
@@ -1157,8 +1135,7 @@ Class RVT_Flatten_Macro
 
 	' ---------- Namen ----------
 	' Name fuer die eingefuegte Kopie von occ, siehe "Namen aufgeloester Komponenten" oben.
-	' Gibt den Quellnamen unveraendert zurueck, wenn die Benennung aus ist oder occ auf
-	' der obersten Ebene liegt (keine umgebende aufgeloeste Unterbaugruppe).
+	' Der Quellname bleibt, wenn die Benennung aus ist oder occ auf der obersten Ebene liegt.
 	Private Function TargetName(ByVal occ As ComponentOccurrence, ByVal parentDesignation As String) As String
 		If Not opt.NameFromParent OrElse String.IsNullOrEmpty(parentDesignation) Then Return occ.Name
 		Dim prefix As String = Nothing
@@ -1171,9 +1148,8 @@ Class RVT_Flatten_Macro
 	' Setzt den Browsernamen eines neuen Vorkommens und haelt die Namen eindeutig.
 	' generated = True   der Name wurde hergeleitet (<Praefix>_<Bezeichnung>): ein Duplikat
 	'                    bekommt ein Instanzsuffix ("F_1:2") und eine Warnung.
-	' generated = False  der Quellname bleibt: Traegt ihn schon eine andere Komponente,
-	'                    bleibt Inventors eigener Instanzname - der ist von Haus aus
-	'                    eindeutig, keine Warnung noetig.
+	' generated = False  der Quellname bleibt. Ist er schon vergeben, bleibt Inventors
+	'                    eigener Instanzname. Der ist eindeutig, keine Warnung noetig.
 	' Ein Name, den Inventor ablehnt, ist nie fatal, der automatische Name bleibt.
 	Private Sub ApplyName(ByVal newOcc As ComponentOccurrence, ByVal wanted As String, _
 						  ByVal srcName As String, ByVal generated As Boolean)
@@ -1267,9 +1243,8 @@ Class RVT_Flatten_Macro
 	Private Function IsPhantom(ByVal occ As ComponentOccurrence) As Boolean
 		If occ.BOMStructure = BOMStructureEnum.kPhantomBOMStructure Then Return True
 		If occ.BOMStructure = BOMStructureEnum.kDefaultBOMStructure Then
-			' Ergebnis pro referenzierter Datei zwischenspeichern: Dieselbe (Phantom-)
-			' Unterbaugruppe kommt in grossen Baugruppen oft mehrfach vor -> vermeidet
-			' wiederholte COM-Zugriffe.
+			' Ergebnis pro Datei zwischenspeichern: Dieselbe Unterbaugruppe kommt in grossen
+			' Baugruppen oft mehrfach vor. Das spart wiederholte COM-Zugriffe.
 			Dim key As String = Nothing
 			Try
 				key = occ.Definition.Document.FullFileName

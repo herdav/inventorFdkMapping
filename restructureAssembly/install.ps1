@@ -4,13 +4,13 @@
 # Stellt den Auslieferungsordner zusammen und meldet das Add-In bei Inventor an.
 #
 # Ergebnis:
-#   Script\Deploy\InventorBimToolkit.dll
-#   Script\Deploy\Tools.xml
-#   Script\Deploy\Rules\*.iLogicVb
+#   restructureAssembly\Deploy\InventorBimToolkit.dll
+#   restructureAssembly\Deploy\Tools.xml
+#   restructureAssembly\Deploy\Rules\*.iLogicVb
 #   %APPDATA%\Autodesk\Inventor 2027\Addins\Autodesk.InventorBimToolkit.addin
 #
-# Genau dieses Layout bekommt spaeter auch das Netzlaufwerk. Dann zeigt die
-# Manifestdatei einfach auf den Netzpfad statt auf Deploy.
+# Das Netzlaufwerk bekommt spaeter dasselbe Layout. Die Manifestdatei zeigt dann auf
+# den Netzpfad statt auf Deploy.
 #
 # Inventor muss geschlossen sein: eine laufende Instanz sperrt die DLL.
 #

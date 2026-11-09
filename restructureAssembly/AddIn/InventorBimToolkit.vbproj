@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Inventor BIM Toolkit - schlankes Add-In (Integrationsvariante C).
+    Inventor BIM Toolkit: schlankes Add-In (Integrationsvariante C).
     Das Add-In liefert nur Registerkarte und Befehle. Die fachliche Arbeit bleibt
     in externen iLogic-Regeln, die als Textdateien im Ordner "Rules" liegen.
 
