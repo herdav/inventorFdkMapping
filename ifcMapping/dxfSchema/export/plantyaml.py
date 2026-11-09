@@ -39,7 +39,7 @@ def plant_yaml(schema: Schema, kept: dict | None = None,
     edits_name = edits_name or edits_path_for(Path(schema.source)).name
     L = []
     L.append("# " + "─" * 77)
-    L.append("# plant.yaml — abgeleitet aus %s durch dxfSchema, %s"
+    L.append("# plant.yaml: abgeleitet aus %s durch dxfSchema, %s"
              % (schema.source, stamp))
     L.append("#")
     L.append("# Jede Zeile nennt ihre Herkunft:  org  steht so in der Zeichnung,")

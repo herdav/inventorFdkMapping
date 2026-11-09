@@ -1,5 +1,5 @@
 # ─────────────────────────────────────────────────────────────────────────────
-# plant.yaml — abgeleitet aus Schaltplan_Testanlage-2.dxf durch dxfSchema, 2026-11-05 13:23
+# plant.yaml: abgeleitet aus Schaltplan_Testanlage-2.dxf durch dxfSchema, 2026-11-05 13:23
 #
 # Jede Zeile nennt ihre Herkunft:  org  steht so in der Zeichnung,
 #                                  edit wurde in der Oberflaeche von Hand gesetzt.

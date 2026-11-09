@@ -2,7 +2,7 @@
   "name": "Testanlage-2_P3",
   "variant": "schaltposten",
   "created": "2026-11-05T13:23:33",
-  "modified": "2026-11-05T13:23:49",
+  "modified": "2026-11-09T16:15:46",
   "current_step": "schema",
   "inputs": {
     "dxf": "input/Schaltplan_Testanlage-2.dxf",
@@ -22,10 +22,10 @@
     },
     "mapping": {
       "status": "done",
-      "at": "2026-11-05T13:23:48",
+      "at": "2026-11-09T16:15:45",
       "summary": "54 Produkte, 1 Warnung, keine Fehler",
       "fingerprint": {
-        "plant": "7fa6c04afc109487",
+        "plant": "b11e6fe847dd0152",
         "ifc": "347768ebc483ac89",
         "variant": "5a0895a1d08eb2e0",
         "table": "acd3e6510989967d"
@@ -33,10 +33,10 @@
     },
     "simulation": {
       "status": "done",
-      "at": "2026-11-05T13:23:49",
+      "at": "2026-11-09T16:15:46",
       "summary": "6 Sektoren, IDS 21 von 21 erfüllt",
       "fingerprint": {
-        "enriched": "46ae45f969f507c2",
+        "enriched": "e71c058bb82c56a1",
         "variant": "5a0895a1d08eb2e0",
         "ids": "801f39b757774c3d"
       }
