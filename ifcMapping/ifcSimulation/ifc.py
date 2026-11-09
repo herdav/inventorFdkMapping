@@ -8,37 +8,35 @@ Woher jedes Feld kommt:
     elements     IfcElement und IfcSpatialZone, ohne Baugruppen und
                  Feature-Elemente.  Die Baugruppe ist die Anlage, nicht ein
                  Teil davon; ihre Bezeichnung wird zum Modellnamen.
-    gid          GlobalId, und nichts anderes
+    gid          GlobalId
     name         Pset SBB-CFF-FFS_LO.Bezeichnung, sonst der IFC-Name
     type / fdk   Pset SBB-CFF-FFS.ObjectTypeName / .ObjectTypeID
-    insulating   PredefinedType INSULATOR, oder ein Schaltgerät, dessen
-                 Pset OBJ_FS_27_LO."Trennmesser eingebaut" FALSE ist: Der
+    insulating   PredefinedType INSULATOR oder
+                 OBJ_FS_27_LO."Trennmesser eingebaut" FALSE: Der
                  Streckentrenner ohne Messer leitet nie
     switchable   IfcSwitchingDevice, das nicht isoliert
     ports        IfcRelNests, Element -> IfcDistributionPort
     connections  IfcRelConnectsPorts
-    feeds        die ELECTRICAL-Ports, die kein IfcRelConnectsPorts berührt,
-                 in dieser Rangfolge: die einer Speiseleitung (ObjectTypeID
-                 in feed_types), sonst die mit SOURCE markierten, sonst alle.
-                 Die Einspeisung ist, wo die Anlage an der Aussenwelt hängt;
-                 ein Port, der im Modell an nichts hängt, wird von ausserhalb
-                 gespeist.
-    groups       IfcSystem: Ein Sektor wird an den Ports geschaltet, auf die
-                 seine IfcRelAssignsToProduct zeigen (originPorts, einer pro
-                 Einspeisung); ein Schalterantriebssystem enthält den Antrieb,
-                 dessen IfcRelFlowControlElements den bewegten Schalter nennt
-                 (`drives`); ein IfcDistributionSystem ist das Netz über den
-                 Sektoren (kind "network")
+    feeds        die ELECTRICAL-Ports ohne IfcRelConnectsPorts, in dieser
+                 Rangfolge: die einer Speiseleitung (ObjectTypeID in
+                 feed_types), sonst die mit SOURCE markierten, sonst alle.
+                 Ein Port, der an nichts hängt, wird von ausserhalb gespeist.
+    groups       IfcSystem. Sektor: geschaltet an den Ports, auf die seine
+                 IfcRelAssignsToProduct zeigen (originPorts, einer pro
+                 Einspeisung). Schalterantriebssystem: enthält den Antrieb.
+                 Dessen IfcRelFlowControlElements nennt den bewegten Schalter
+                 (`drives`). IfcDistributionSystem: das Netz über den Sektoren
+                 (kind "network")
     serves       IfcRelReferencedInSpatialStructure mit dem Sektor als
-                 Related Element -> IfcSpatialZone (eine ältere Datei:
+                 Related Element -> IfcSpatialZone (ältere Dateien:
                  IfcRelServicesBuildings)
     colour       Pset OBJ_FS_86_SPEZ."Darstellungsfarbe Sektor"
     structure    IfcRelAggregates, IfcRelContainedInSpatialStructure und
                  IfcRelNests vom IfcProject abwärts, dazu die Systeme
 
-Nicht im IFC und darum hier auch nicht erfunden: Schalterstellungen.  Jeder
-Schalter startet geschlossen; ifcSimulation.modeljson.adopt_default_state
-übernimmt sie aus einer model.json neben der Datei, wenn es eine gibt.
+Schalterstellungen stehen nicht im IFC. Jeder Schalter startet geschlossen.
+ifcSimulation.modeljson.adopt_default_state übernimmt sie aus einer
+model.json neben der Datei, falls es eine gibt.
 """
 
 from __future__ import annotations
@@ -142,7 +140,7 @@ def read_ifc(path: Path, conv: Conventions | None = None,
         warnings.append(f"{len(blind)} Port(s) ohne SystemType, als Leistungsnetz gelesen: "
                         + ", ".join(p["name"] for p in blind))
 
-    # ── Verbindungen, und aus ihrem Fehlen die Einspeisung ──
+    # ── Verbindungen; wo sie fehlen, die Einspeisung ──
     connections: list[dict] = []
     wired: set[str] = set()
     for rel in f.by_type("IfcRelConnectsPorts"):
@@ -157,10 +155,8 @@ def read_ifc(path: Path, conv: Conventions | None = None,
             warnings.append(f"{a['name']} und {b['name']} sind verbunden, führen aber "
                             f"verschiedene Netze ({sa} / {sb})")
         connections.append({"a": a["id"], "b": b["id"], "systemType": sa or sb or conv.power})
-    # Die Einspeisung ist ein Leistungsport, an den nichts angeschlossen ist: das
-    # freie Ende der Speiseleitung, wenn das Modell eine hat, sonst der mit SOURCE
-    # markierte Port (ein Abgang endet in einem unverbundenen SINK), sonst jeder
-    # unverbundene Leistungsport.
+    # Einspeisung ist ein unverbundener Leistungsport, Rangfolge wie unter feeds
+    # oben. SOURCE trennt sie vom Abgang: Der endet in einem unverbundenen SINK.
     by_gid = {el["gid"]: el for el in elements}
     loose = [p for p in ports
              if (p["systemType"] or conv.power) == conv.power and p["id"] not in wired]
@@ -339,9 +335,8 @@ def read_structure(f, element_of: dict[int, dict], port_of: dict[int, dict],
                    designation) -> list[Node]:
     """Der Baum, wie das IFC zerfällt: das Projekt, seine Sites, Gebäude und
     Geschosse, was jedes enthält oder aggregiert, die Ports unter ihrem Element.
-    Ein Element, das sowohl in einem Geschoss enthalten als auch in eine
-    Baugruppe aggregiert ist, erscheint einmal, unter der Baugruppe.  Die Systeme
-    folgen als zweite Wurzel, Verwaiste als dritte."""
+    Steckt ein Element in einem Geschoss und in einer Baugruppe, erscheint es nur
+    unter der Baugruppe. Verwaiste und Systeme folgen als eigene Wurzeln."""
     children: dict[int, list[int]] = defaultdict(list)
     for rel in f.by_type("IfcRelAggregates"):
         if rel.RelatingObject:

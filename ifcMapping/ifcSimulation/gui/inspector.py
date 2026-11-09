@@ -1,6 +1,6 @@
 """
-Inspector: ein Element als Tabelle, die trennt, was das IFC sagt, und was die
-Simulation berechnet und der Benutzer getan hat.
+Inspector: ein Element als Tabelle.  Oben steht, was das IFC sagt.  Unten steht,
+was die Simulation berechnet und der Benutzer getan hat.
 """
 
 from __future__ import annotations

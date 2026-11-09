@@ -2,9 +2,9 @@
 model.json im Contract ifcSimulation-model/1, wie fdkMapping sie schreibt.
 Geometrie kommt keine mit; ein Fenster zeigt dann den Graphen ohne 3D-Ansicht.
 
-Dieselbe Datei, neben dem angereicherten IFC abgelegt, liefert auch die
-Schalterstellungen: Das IFC hat keinen Platz dafür, model.json hat
-defaultState, und beide teilen die GlobalIds.
+Liegt dieselbe Datei neben dem angereicherten IFC, liefert sie auch die
+Schalterstellungen. Das IFC hat keinen Platz dafür, model.json hat
+defaultState. Beide teilen die GlobalIds.
 """
 
 from __future__ import annotations

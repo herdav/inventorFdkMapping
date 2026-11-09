@@ -1,9 +1,9 @@
 """
 Die Simulationstests gegen testanlage.json: das von Hand geschriebene Abbild
-des angereicherten IFC, dieselben 26 Bauteile.  Der Streckentrenner ST_AD ist
-ein IfcSwitchingDevice / SWITCHDISCONNECTOR, wie der Katalog OBJ_FS_27
-abbildet, aber ohne Messer («Trennmesser eingebaut» = FALSE), so wie das
-Mapping ihn schreibt: `insulating`, keine Stellung, leitet nie.
+des angereicherten IFC mit denselben 26 Bauteilen. Der Streckentrenner ST_AD
+ist ein IfcSwitchingDevice / SWITCHDISCONNECTOR wie im Katalog OBJ_FS_27. Er
+hat aber kein Messer («Trennmesser eingebaut» = FALSE), so wie das Mapping ihn
+schreibt: `insulating`, keine Stellung, leitet nie.
 
     python -m unittest ifcSimulation.tests.test_simulate      (aus ifcMapping/)
 """
@@ -54,9 +54,9 @@ class SimulateTests(unittest.TestCase):
 
     def test_separator_without_knife_never_conducts(self):
         """S_4 offen nimmt Sektor B ausser Spannung, obwohl FD_A daneben unter
-        Spannung steht: Der Trenner dazwischen ist der Klasse nach ein Schaltgerät,
-        hat aber kein Messer, also keine Stellung, und überbrückt nie, egal was ein
-        Zustand über ihn sagt."""
+        Spannung steht. Der Trenner dazwischen ist der Klasse nach ein Schaltgerät.
+        Er hat aber kein Messer, also keine Stellung. Er überbrückt nie, egal was
+        ein Zustand über ihn sagt."""
         separator = INDEX.by_name["ST_AD"]
         self.assertEqual(separator["class"], "IfcSwitchingDevice")
         self.assertTrue(separator["insulating"])

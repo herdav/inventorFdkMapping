@@ -1,12 +1,10 @@
 """
-Die Navigation der 3D-Ansicht: Kamera, ViewCube (orthogonal und
-perspektivisch), die Lage von Würfel und Achsenkreuz, seine Pfeile
-und die Namen daran mit ihrem Gleiten als reine Rechnung (gui/camera.py,
-gui/viewcube.py, gui/navigation.py) und, wo es OpenGL gibt, die
-Ansicht selbst mit Würfel, seinem Menü der Projektion, Bild der Ansicht und
-Vorschaubild.  Die Sammlung läuft auf der offscreen-Plattform von Qt, dort gibt
-es kein OpenGL, und die Tests der Ansicht werden übersprungen; für sich allein
-laufen sie mit einem unsichtbaren Fenster:
+Die Navigation der 3D-Ansicht. Als reine Rechnung (gui/camera.py, gui/viewcube.py,
+gui/navigation.py): Kamera, ViewCube orthogonal und perspektivisch, Lage von Würfel
+und Achsenkreuz, Pfeile und Namen mit ihrem Gleiten. Mit OpenGL auch die Ansicht
+selbst: Würfel, Menü der Projektion, Bild der Ansicht und Vorschaubild. Die Sammlung
+läuft auf der offscreen-Plattform von Qt. Dort gibt es kein OpenGL, die Tests der
+Ansicht werden übersprungen. Für sich allein laufen sie mit einem unsichtbaren Fenster:
 
     python -m unittest ifcSimulation.tests.test_viewcube      (aus ifcMapping/)
 """
@@ -140,10 +138,10 @@ class CameraMath(unittest.TestCase):
                 self.assertGreater(far, farthest)
 
     def test_fit_puts_every_point_in_the_middle_of_the_picture(self) -> None:
-        """Alle Punkte im Bild und in seiner Mitte: In der Richtung, die den Abstand
-        bestimmt, reichen sie auf beiden Seiten bis auf den Rand von 4 % (0.92 in
-        normierten Koordinaten), in der anderen bleibt auf beiden Seiten gleich viel
-        frei; auch perspektivisch, wo die nahe Seite grösser erscheint."""
+        """Alle Punkte liegen im Bild und mittig. In der Richtung, die den Abstand bestimmt,
+        reichen sie beidseits bis auf einen Rand von 4 % (0.92 in normierten Koordinaten).
+        In der anderen bleibt beidseits gleich viel frei. Das gilt auch perspektivisch,
+        wo die nahe Seite grösser erscheint."""
         points = np.random.default_rng(7).uniform((-5, -1, 0), (11, 9, 8), size=(500, 3))
         for ortho in (False, True):
             for yaw, pitch in ((DEG(-55), DEG(28)), (DEG(-90), math.pi / 2), (2.0, -0.4), (0.0, 0.0)):
@@ -209,7 +207,7 @@ class MainDirection(unittest.TestCase):
 
 class CubeRegions(unittest.TestCase):
     """Der Würfel orthogonal und perspektivisch: Ein Klick trifft das Feld, das dort
-    gezeichnet ist, die Schrift liest sich aufrecht, und er passt in jeder Lage in
+    gezeichnet ist. Die Schrift liest sich aufrecht. Der Würfel passt in jeder Lage in
     sein Quadrat."""
 
     def test_26_regions_turn_the_view_from_their_direction(self) -> None:
@@ -323,9 +321,9 @@ class CubeRegions(unittest.TestCase):
             self.assertGreater(worst, CUBE_BOX / 2 * 0.9, "and it is not much smaller")
 
     def test_the_navigation_lies_where_it_is_hit(self) -> None:
-        """Der Würfel oben rechts, das Achsenkreuz unten links, je MARGIN vom Rand;
-        daneben liegt die Szene, auch unter dem Würfel, wo früher der Umschalter der
-        Projektion stand.  Der Würfel folgt der Projektion der Ansicht."""
+        """Der Würfel liegt oben rechts, das Achsenkreuz unten links, je MARGIN vom Rand.
+        Daneben liegt die Szene, auch direkt unter dem Würfel. Der Würfel folgt der
+        Projektion der Ansicht."""
         from PySide6.QtCore import QPointF
         for ortho in (False, True):
             nav = Navigation(640, 480, DEG(-55), DEG(28), ortho)
@@ -366,9 +364,9 @@ def cube_turn(start: tuple[float, float], region, frames: int = 16) -> list[tupl
 
 
 def sweeps() -> dict[str, list[tuple[float, float]]]:
-    """Langsame Drehungen, 0.5° pro Bild, auch genau durch die Richtung einer Achse:
-    um die Hochachse in der Waagrechten und knapp daneben, auf und ab durch Vorne,
-    Rechts, Hinten und Links bis in die Drauf- und Untersicht, und schräg."""
+    """Langsame Drehungen mit 0.5° pro Bild, auch genau durch die Richtung einer Achse.
+    Sie laufen um die Hochachse in der Waagrechten und knapp daneben, auf und ab durch
+    Vorne, Rechts, Hinten und Links bis in Drauf- und Untersicht sowie schräg."""
     paths = {f"yaw at pitch {p}": [(-180 + i * 0.5, p) for i in range(721)]
              for p in (-90, -35.26, -0.3, 0, 0.3, 35.26, 89.7, 90)}
     paths.update({f"pitch at yaw {y}": [(y, -90 + i * 0.5) for i in range(361)]
@@ -393,12 +391,11 @@ def moved(a: dict, b: dict) -> float:
 
 
 class TriadLabels(unittest.TestCase):
-    """Das Achsenkreuz: Pfeile für x, y und z, und jeder Name steht knapp hinter der
-    Spitze seines Pfeils und geht mit ihm.  Zeigt eine Achse zum Auge oder von ihm
-    weg, bleibt ihr Name auf der Seite, von der die Ansicht kam; zwei Namen, die
-    sich zu nah kommen, rücken auseinander.  Wechselt ein Name die Seite, weil die
-    Ansicht durch die Richtung seiner Achse dreht, gleitet er hinüber, statt zu
-    springen."""
+    """Das Achsenkreuz: Pfeile für x, y und z. Jeder Name steht knapp hinter der Spitze
+    seines Pfeils und geht mit ihm. Zeigt eine Achse zum Auge oder von ihm weg, bleibt
+    ihr Name auf der Seite, von der die Ansicht kam. Kommen sich zwei Namen zu nah,
+    rücken sie auseinander. Dreht die Ansicht durch die Richtung einer Achse, wechselt
+    ihr Name die Seite. Er gleitet dann hinüber, statt zu springen."""
 
     MOVE = 6.5                    # so weit wandert ein Name von einem Bild zum nächsten höchstens
 
@@ -413,9 +410,9 @@ class TriadLabels(unittest.TestCase):
         self.assertIsNone(arrow(QPointF(0.0, 0.0)), "pointing at the eye: no arrow, only its name")
 
     def test_a_name_stands_just_beyond_the_tip_of_its_arrow(self) -> None:
-        """GAP hinter der Spitze, in der Richtung der Achse, wo kein anderer Name nah
-        ist und die Achse nicht fast zum Auge zeigt; das gilt in den meisten Ansichten.
-        Kein Name verlässt das Quadrat des Achsenkreuzes."""
+        """Ein Name steht GAP hinter der Spitze in Richtung der Achse. Das gilt, wo kein
+        anderer Name nah ist und die Achse nicht fast zum Auge zeigt, also in den meisten
+        Ansichten. Kein Name verlässt das Quadrat des Achsenkreuzes."""
         views = beyond = 0
         for yaw in range(-180, 181, 3):
             for pitch in range(-90, 91, 3):
@@ -436,11 +433,11 @@ class TriadLabels(unittest.TestCase):
         self.assertGreater(beyond / views, 0.85)
 
     def test_a_name_keeps_the_side_it_came_from_where_its_axis_points_at_the_eye(self) -> None:
-        """In der Ansicht Vorne zeigt y vom Auge weg.  Kommt die Ansicht von rechts oben,
-        steht y rechts oben, NEAR von der Mitte, kommt sie von links unten, links
-        unten; ohne Vorgeschichte gegenüber x und z, links unten.  In der Draufsicht
-        nach einem Klick auf Oben steht z über der Mitte, auch wenn die Anlage danach
-        waagrecht gedreht wird."""
+        """In der Ansicht Vorne zeigt y vom Auge weg. Der Name y steht dann NEAR von der
+        Mitte auf der Seite, von der die Ansicht kam (rechts oben oder links unten). Ohne
+        Vorgeschichte steht er gegenüber x und z, also links unten. In der Draufsicht nach
+        einem Klick auf Oben steht z über der Mitte, auch wenn die Anlage danach waagrecht
+        gedreht wird."""
         for start, side in (((-55, 28), (1, -1)), ((-125, -28), (-1, 1))):
             memory: dict = {}
             for yaw, pitch in cube_turn(start, (0, -1, 0)):
@@ -458,10 +455,9 @@ class TriadLabels(unittest.TestCase):
         self.assertAlmostEqual(place[1], -NEAR)
 
     def test_names_stand_apart_in_every_view_of_the_cube(self) -> None:
-        """In den 26 Ansichten des Würfels, nach der Drehung dorthin wie ohne
-        Vorgeschichte, stehen die Namen mindestens APART auseinander, auch wo zwei
-        Achsen genau übereinander liegen; dort stehen ihre Namen nebeneinander, gleich
-        weit von der Mitte."""
+        """In den 26 Ansichten des Würfels stehen die Namen mindestens APART auseinander,
+        nach der Drehung dorthin wie ohne Vorgeschichte. Liegen zwei Achsen genau
+        übereinander, stehen ihre Namen nebeneinander und gleich weit von der Mitte."""
         for region in regions():
             memory: dict = {}
             for yaw, pitch in cube_turn((-55, 28), region):
@@ -493,7 +489,7 @@ class TriadLabels(unittest.TestCase):
     def test_the_glide_follows_or_closes_in(self) -> None:
         """TriadGlide: Ein Name ohne Seitenwechsel steht sofort auf seinem Platz.  Einer
         aus flips rückt von dort, wo er war, Bild für Bild an, schon im Bild des
-        Wechsels; nach einer halben Sekunde steht er, und update meldet, dass kein
+        Wechsels. Nach einer halben Sekunde steht er. Dann meldet update, dass kein
         Bild mehr nötig ist."""
         glide = TriadGlide()
         self.assertFalse(glide.update({"x": (13.0, 0.0), "y": (0.0, 13.0)}, set(), 0.0))
@@ -593,9 +589,9 @@ class ViewerNavigation(unittest.TestCase):
 
     def tearDown(self) -> None:
         from PySide6 import QtCore
-        # Jetzt löschen: Nach dem letzten Test läuft keine Ereignisschleife mehr, die
-        # deleteLater ausführt, und eine Ansicht, die die Anwendung überlebt, bricht
-        # den Prozess beim Ende ab (siehe NativeExit)
+        # Sofort löschen: Nach dem letzten Test führt keine Ereignisschleife mehr
+        # deleteLater aus. Überlebt eine Ansicht die Anwendung, bricht der Prozess
+        # beim Ende ab (siehe NativeExit).
         self.viewer.close()
         self.viewer.deleteLater()
         QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
@@ -626,9 +622,9 @@ class ViewerNavigation(unittest.TestCase):
         QTest.qWait(TURN_MS * 2)
 
     def test_a_name_that_changes_sides_glides_over_in_the_view(self) -> None:
-        """Dreht die Ansicht zwischen zwei Bildern durch Hinten, wo y zum Auge zeigt,
-        steht der Name y im zweiten Bild noch nicht auf der anderen Seite; eine halbe
-        Sekunde später steht er dort.  Die anderen Namen folgen sofort."""
+        """Die Ansicht dreht zwischen zwei Bildern durch Hinten, wo y zum Auge zeigt. Im
+        zweiten Bild steht der Name y noch nicht auf der anderen Seite, eine halbe Sekunde
+        später schon. Die anderen Namen folgen sofort."""
         from PySide6.QtTest import QTest
         v = self.viewer
         v.yaw, v.pitch = DEG(89.5), 0.0
@@ -709,8 +705,8 @@ class ViewerNavigation(unittest.TestCase):
         self.assertEqual(self.picked, [])
 
     def test_a_double_click_in_the_scene_frames_all_and_picks_once(self) -> None:
-        """Ein Doppelklick auf den Block wie unter Windows: Der erste Klick wählt ihn, der
-        Doppelklick zeigt alles, und das Loslassen danach wählt im neuen Bild nichts."""
+        """Ein Doppelklick auf den Block wie unter Windows: Der erste Klick wählt ihn. Der
+        Doppelklick zeigt alles. Das Loslassen danach wählt im neuen Bild nichts."""
         from PySide6 import QtCore, QtGui, QtWidgets
         v = self.viewer
         v.distance *= 2.5                                 # weiter weg, als «alles zeigen» es stellt
@@ -735,10 +731,9 @@ class ViewerNavigation(unittest.TestCase):
 
     def test_a_right_click_on_the_cube_and_p_switch_the_projection(self) -> None:
         """Ein Rechtsklick auf den Würfel bietet «Perspektivisch» und «Orthogonal» an,
-        die geltende abgehakt; die Wahl stellt sie ein, der Würfel dreht dabei nicht.
-        Die Taste P wechselt ebenso.  In der Szene bleibt die rechte Taste beim
-        Verschieben und öffnet kein Menü.  Über dem Würfel sagt der Tooltip, was ein
-        Rechtsklick tut, statt eine Bezeichnung zu nennen."""
+        die geltende abgehakt. Die Wahl stellt sie ein, ohne den Würfel zu drehen. Die
+        Taste P wechselt ebenso. In der Szene verschiebt die rechte Taste und öffnet kein
+        Menü. Über dem Würfel nennt der Tooltip, was ein Rechtsklick tut."""
         from unittest import mock
 
         from PySide6 import QtCore
@@ -779,8 +774,8 @@ class ViewerNavigation(unittest.TestCase):
         self.assertEqual(self.picked, [])
 
     def face_pixel(self, frame, dpr: float):
-        """Ein Pixel der Fläche, die am meisten zum Auge zeigt, nah an einer Ecke und
-        weg von ihrem Namen, dazu die Farbe, in der der Würfel sie malt."""
+        """Ein Pixel der Fläche, die am meisten zum Auge zeigt: nah an einer Ecke, weg
+        von ihrem Namen. Dazu die Farbe, in der der Würfel sie malt."""
         from common.theme import COLOURS
         from common.widgets import blend
         face = max(self.viewer.navigation().cube.faces(), key=lambda f: f.facing)
@@ -849,15 +844,14 @@ class ViewerNavigation(unittest.TestCase):
 
 
 class NativeExit(unittest.TestCase):
-    """Ein nativer Lauf endet mit Exit-Code 0.  Viewer3D malt Würfel, Umschalter und
-    Achsenkreuz mit QPainter über OpenGL; die Paint-Engine dafür hält Qt pro Thread
-    und räumt sie erst nach der Anwendung ab.  Lebt dann noch eine gezeichnete
-    Ansicht und mit ihr ihr OpenGL-Kontext, legt das Abräumen ein unsichtbares
-    Fenster an, und ohne Anwendung bricht Qt den Prozess mit qFatal ab («QPixmap:
-    Must construct a QGuiApplication before a QPixmap», 0xC0000409), nachdem die
-    Tests schon OK gemeldet haben.  Eine Ansicht, die Python gehört, löscht PySide
-    vor der Anwendung; nach deleteLater() gehört sie Qt, und ohne Ereignisschleife
-    danach wird sie nie gelöscht.  Darum löscht tearDown sie sofort.  Hier läuft
+    """Ein nativer Lauf endet mit Exit-Code 0. Viewer3D malt Würfel und Achsenkreuz mit
+    QPainter über OpenGL. Die Paint-Engine dafür hält Qt pro Thread und räumt sie erst
+    nach der Anwendung ab. Lebt dann noch eine gezeichnete Ansicht mit ihrem
+    OpenGL-Kontext, legt das Abräumen ein unsichtbares Fenster an. Ohne Anwendung bricht
+    Qt dann mit qFatal ab («QPixmap: Must construct a QGuiApplication before a QPixmap»,
+    0xC0000409), obwohl die Tests schon OK gemeldet haben. Eine Ansicht, die Python
+    gehört, löscht PySide vor der Anwendung. Nach deleteLater() gehört sie Qt und wird
+    ohne Ereignisschleife nie gelöscht. Darum löscht tearDown sie sofort. Hier läuft
     ein Test der Ansicht in einem eigenen Prozess, nur nativ."""
 
     @classmethod

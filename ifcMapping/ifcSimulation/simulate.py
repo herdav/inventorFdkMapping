@@ -1,7 +1,7 @@
 """
 Zweiwertige Erreichbarkeit über das Leistungsnetz.  LIVE / DEAD ist eine
-Aussage über das Sektorkonzept, nicht über eine Arbeitsstelle; geerdet wird im
-Feld mit Erdungsstangen, das ist bewusst nicht modelliert.  AUSSERHALB
+Aussage über das Sektorkonzept, nicht über eine Arbeitsstelle. Geerdet wird im
+Feld mit Erdungsstangen; das ist bewusst nicht modelliert. AUSSERHALB
 markiert Elemente ohne Leistungsports (Masten, Fundamente, Ausleger).
 """
 
@@ -41,11 +41,11 @@ def simulate(index: Index, state: dict[str, str]) -> Simulation:
         element_state[el["gid"]] = LIVE if any(p["id"] in live for p in own) else DEAD
 
     # Ein Sektor steht genau dann unter Spannung, wenn einer seiner Ursprungsports
-    # unter Spannung steht.  Diese Ports sind die Ziele von IfcRelAssignsToProduct,
-    # einer pro Einspeisung, die eine Beziehung, auf der alles ruht.  Ein Mitglied
-    # ohne eigene Leistungsports (ein weiteres Stück Fahrdraht) und der Perimeter,
-    # den der Sektor versorgt, übernehmen den Zustand des Sektors; ein Mitglied mit
-    # Ports (ein Schalter an der Sammelschiene) behält, was seine Ports sagen.
+    # unter Spannung steht. Diese Ports sind die Ziele von IfcRelAssignsToProduct,
+    # einer pro Einspeisung. Auf dieser Beziehung ruht alles. Den Zustand des
+    # Sektors übernehmen Mitglieder ohne eigene Leistungsports (ein weiteres Stück
+    # Fahrdraht) sowie der versorgte Perimeter. Ein Mitglied mit Ports (ein Schalter
+    # an der Sammelschiene) behält, was seine Ports sagen.
     sector_state: dict[str, str] = {}
     for s in index.sectors:
         on = any(p in live for p in origin_ports(s))
@@ -73,12 +73,12 @@ def switches_feeding(index: Index, state: dict[str, str], sector_gid: str) -> li
 
 
 def combinations(index: Index) -> tuple[list[dict], list[dict[str, str]]]:
-    """Jede Kombination von Stellungen der Schaltgeräte, für eine Logiktabelle:
-    die Geräte in natürlicher Reihenfolge und ein Zustand pro Zeile in
-    Zählreihenfolge, das erste Gerät die höchste Stelle, 0 offen und 1
-    geschlossen.  Die erste Zeile hat alles offen, die letzte alles geschlossen.
-    Ein isolierendes Element hat keine Stellung und keine Spalte.  Wirft
-    ValueError über MAX_COMBINED Geräten."""
+    """Jede Kombination von Stellungen der Schaltgeräte, für eine Logiktabelle.
+    Liefert die Geräte in natürlicher Reihenfolge und einen Zustand pro Zeile in
+    Zählreihenfolge: das erste Gerät die höchste Stelle, 0 offen, 1 geschlossen.
+    Die erste Zeile hat alles offen, die letzte alles geschlossen. Ein isolierendes
+    Element hat keine Stellung und keine Spalte. Wirft ValueError über
+    MAX_COMBINED Geräten."""
     devices = sorted(index.switchable(), key=lambda d: natural_key(d["name"]))
     n = len(devices)
     if n > MAX_COMBINED:

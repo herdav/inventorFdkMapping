@@ -1,8 +1,8 @@
 """
-StructureTree: das IFC, wie es zerfällt, vom Projekt bis zu den Ports, mit
-einer Filterzeile darüber.  Eine gewählte Zeile wählt das Element im übrigen
-Panel (ein Port steht für sein Element), ein Doppelklick rückt es in der
-3D-Ansicht ins Bild.  Die Zeilen tragen die Farbe der Linse als kleines Quadrat.
+StructureTree: die Zerlegung des IFC vom Projekt bis zu den Ports, mit einer
+Filterzeile darüber.  Eine gewählte Zeile wählt das Element im Panel (ein Port
+steht für sein Element).  Ein Doppelklick rückt es in der 3D-Ansicht ins Bild.
+Die Zeilen tragen die Farbe der Linse als kleines Quadrat.
 """
 
 from __future__ import annotations
@@ -110,8 +110,8 @@ class StructureTree(QtWidgets.QWidget):
 
     def _icon(self, colour: str, opacity: float) -> QtGui.QIcon:
         """Das Quadrat für Farbe und Deckkraft, einmal gezeichnet und zwischengespeichert.
-        Sein Rand ist eine Stufe dunkler und doppelt so deckend wie das Innere, so hebt
-        sich auch eine blasse, durchscheinende Farbe noch vom hellen Grund ab."""
+        Der Rand ist dunkler und doppelt so deckend wie das Innere.  So hebt sich auch
+        eine blasse, durchscheinende Farbe vom hellen Grund ab."""
         key = f"{colour}/{opacity:.2f}"
         if key not in self._icons:
             alpha = max(0.35, min(1.0, opacity))
@@ -172,9 +172,9 @@ class StructureTree(QtWidgets.QWidget):
     # ── Filter ────────────────────────────────────────────────────────────────
 
     def _apply_filter(self, text: str) -> None:
-        """Zeigt jede passende Zeile mit ihren Vorfahren; jede andere Zeile wird
-        versteckt.  Jedes Kind wird besucht, ob ein früheres passte oder nicht, damit
-        kein alter Versteckt-Zustand überlebt."""
+        """Zeigt jede passende Zeile mit ihren Vorfahren und versteckt alle anderen.
+        Jedes Kind wird besucht, auch nach einem Treffer.  So überlebt kein alter
+        Versteckt-Zustand."""
         needle = text.strip().lower()
 
         def visit(item: QtWidgets.QTreeWidgetItem) -> bool:

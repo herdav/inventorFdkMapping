@@ -7,8 +7,8 @@ Kommandozeile von ifcSimulation.
     python -m ifcSimulation model_fdk.ifc --dump model.json     # der Graph, wie ifcSimulation ihn liest
     python -m ifcSimulation model.json                          # ohne IFC und Geometrie
 
-Exit-Code 1, wenn das Modell nicht lesbar ist oder ein genannter Schalter
-nicht existiert, 2, wenn die IDS-Prüfung Verletzungen findet.
+Exit-Code 1: Das Modell ist nicht lesbar oder ein genannter Schalter fehlt.
+Exit-Code 2: Die IDS-Prüfung findet Verletzungen.
 """
 
 from __future__ import annotations
@@ -40,8 +40,8 @@ def resolve_variant(variant_arg: str | None):
 
 
 def main(argv: list[str] | None = None) -> int:
-    # Umlaute auch in einer Windows-Konsole mit Codepage 1252 ausgeben
     """Liest das Modell, simuliert, druckt Schaltgeräte und Sektoren, prüft optional die IDS."""
+    # Umlaute auch in einer Windows-Konsole mit Codepage 1252 ausgeben
     for stream in (sys.stdout, sys.stderr):
         try:
             stream.reconfigure(encoding="utf-8", errors="replace")

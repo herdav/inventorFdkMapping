@@ -131,10 +131,10 @@ def fit(points, yaw: float, pitch: float, aspect: float, ortho: bool,
         margin: float = 0.04) -> tuple[np.ndarray, float]:
     """Ziel und Abstand, mit denen alle Punkte für diesen Blick ins Bild passen;
     margin ist der Anteil des Bildes, der auf jeder Seite frei bleibt.  Die Punkte
-    stehen in der Mitte des Bildes, wie sie auf dem Bildschirm erscheinen: In der
-    Richtung, die den Abstand bestimmt, reichen sie auf beiden Seiten bis an den
-    freien Rand, in der anderen bleibt links und rechts (oben und unten) gleich viel
-    frei.  Das Ziel liegt in der Tiefe ihrer Mitte."""
+    stehen mittig im Bild, wie sie auf dem Bildschirm erscheinen: In der Richtung,
+    die den Abstand bestimmt, reichen sie beidseitig bis an den freien Rand.  In der
+    anderen bleibt auf beiden Seiten gleich viel frei.  Das Ziel liegt in der Tiefe
+    ihrer Mitte."""
     right, up, back = basis(yaw, pitch)
     p = np.asarray(points, dtype=float).reshape(-1, 3)
     x, y, z = p @ right, p @ up, p @ back
@@ -222,7 +222,7 @@ def main_direction(points) -> np.ndarray:
     """Die Hauptrichtung eines Grundrisses als Einheitsvektor in der Ebene: die
     lange Seite des kleinsten Rechtecks um die konvexe Hülle.  Anders als die
     Hauptachse der Eckpunkte (PCA) hängt sie nicht davon ab, welches Bauteil fein
-    vernetzt ist, und liegt bei einer Anlage längs der Achsen genau auf x oder y.
+    vernetzt ist.  Bei einer Anlage längs der Achsen liegt sie genau auf x oder y.
     Ist der Grundriss fast quadratisch (Seitenverhältnis unter ISOTROPIC, das
     entspricht einem Verhältnis der Hauptachsen von etwa 1.2), gilt die
     Welt-X-Achse.  Das Vorzeichen zeigt nach +x, bei x = 0 nach +y, so ändert ein

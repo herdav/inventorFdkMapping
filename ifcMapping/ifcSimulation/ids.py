@@ -2,8 +2,7 @@
 IDS 1.0: liest eine buildingSMART Information Delivery Specification und
 prüft das geladene IFC dagegen.
 
-Der unterstützte Umfang, hier festgehalten, damit niemand ihn aus dem Code
-erraten muss:
+Unterstützter Umfang:
 
     facets        entity, attribute, property
     restrictions  simpleValue, xs:enumeration, xs:pattern, xs:length,
@@ -12,15 +11,14 @@ erraten muss:
     cardinality   required, prohibited, optional
     applicability minOccurs / maxOccurs auf die Anzahl passender Objekte
 
-classification, material und partOf sind nicht umgesetzt.  Eine
-Specification, die eine davon braucht, gilt als ungeprüft, nie als erfüllt:
-Ein grünes Häkchen für eine Regel, die niemand geprüft hat, ist schlimmer als
-gar keine Regel.
+classification, material und partOf sind nicht umgesetzt. Eine
+Specification, die eine davon braucht, gilt als ungeprüft, nie als erfüllt.
+Ein grünes Häkchen für eine ungeprüfte Regel wäre schlimmer als gar keine.
 
 Geprüft wird gegen `entities` aus ifcSimulation.ifc: IFC-Klasse,
 PredefinedType, einfache Attribute und Property Sets, alles wie geschrieben.
-Die IDS nennt Entities in Grossbuchstaben (IFCACTUATOR); gezeigt werden sie,
-wie IFC sie schreibt (IfcActuator, ifc_spelling), Datei und Prüfung bleiben.
+Die IDS nennt Entities in Grossbuchstaben (IFCACTUATOR). Datei und Prüfung
+behalten sie so. Die Anzeige schreibt sie wie IFC (IfcActuator, ifc_spelling).
 """
 
 from __future__ import annotations
@@ -45,7 +43,7 @@ class Matcher:
     """Ein idsValue als Prüffunktion plus Satz, der sagt, was verlangt ist."""
     type: str                       # simple | enum | pattern | range
     values: list[str]
-    wanted: str                     # der Satz, der sagt, was verlangt war
+    wanted: str
     test: Callable[[object], bool]
 
 
@@ -261,9 +259,9 @@ def cardinality_of(node: ET.Element) -> str:
 
 
 def matcher(node: ET.Element | None, label: str, upper: bool = False):
-    """Ein idsValue wird zur Prüffunktion plus einem Satz, der sagt, was verlangt
-    war, damit ein fehlerhaftes Objekt den Grund erfährt.  Gibt einen Matcher
-    zurück, None, wenn die Node fehlt, oder einen str, der nennt, was kaputt ist."""
+    """Macht aus einem idsValue einen Matcher. Sein Satz `wanted` nennt einem
+    fehlerhaften Objekt den Grund. None, wenn die Node fehlt. Ist sie kaputt,
+    kommt ein str mit dem Fehler."""
     if node is None:
         return None
 
@@ -372,13 +370,12 @@ IFC_WORD = re.compile(r"\bIFC[A-Z0-9_]+\b")       # ein Wort in Grossbuchstaben,
 
 def ifc_spelling(text: str, schema: str | None = None) -> str:
     """Der Text mit jedem Namen des IFC-Schemas, wie IFC ihn schreibt:
-    IFCACTUATOR wird IfcActuator, IFCBOOLEAN wird IfcBoolean.  Eine IDS schreibt
-    Entities in Grossbuchstaben, und so bleiben sie in der Datei und in der
-    Prüfung; nur was das Programm zeigt, geht hier durch.  Ein Wort, das das
-    Schema nicht kennt, bleibt, wie es steht: IFC4X3_ADD2, Werte wie
-    SWITCHDISCONNECTOR, ein schon richtig geschriebener Name.  schema ist das
-    Schema der IDS oder des Modells; ohne eines, oder wenn es den Namen nicht
-    kennt, gilt IFC4X3_ADD2."""
+    IFCACTUATOR wird IfcActuator, IFCBOOLEAN wird IfcBoolean. Nur die Anzeige
+    geht hier durch. Datei und Prüfung behalten die Grossbuchstaben der IDS.
+    Ein Wort, das das Schema nicht kennt, bleibt: IFC4X3_ADD2, Werte wie
+    SWITCHDISCONNECTOR, ein schon richtig geschriebener Name. schema ist das
+    Schema der IDS oder des Modells. Fehlt es oder kennt es den Namen nicht,
+    gilt IFC4X3_ADD2."""
     if not text or "IFC" not in text:
         return text
     schemas = list(dict.fromkeys(name for name in (schema, FALLBACK_SCHEMA) if name))
@@ -550,9 +547,9 @@ def result_from_json(data: dict) -> IdsResult:
 # ── Eine neue IDS ─────────────────────────────────────────────────────────
 
 def new_ids_text(title: str, pset: str, key: str) -> str:
-    """Der Text einer kleinen IDS als Ausgangspunkt, mit einer Regel: Jedes
-    Schaltgerät trägt `key` im Property Set `pset` (die Bezeichnung, wie die
-    Konventionen sie nennen).  parse_ids liest ihn."""
+    """Der Text einer kleinen IDS als Ausgangspunkt mit einer Regel: Jedes
+    Schaltgerät trägt `key` im Property Set `pset` (die Bezeichnung laut
+    Konventionen). parse_ids liest ihn."""
     rule = f"Jedes Schaltgerät trägt {pset}.{key}"
     return f"""<?xml version="1.0" encoding="UTF-8"?>
 <ids xmlns="http://standards.buildingsmart.org/IDS"

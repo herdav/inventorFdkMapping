@@ -1,7 +1,7 @@
 """
-Der Portgraph.  Im selben Modell leben zwei Netze, ELECTRICAL (Leistung) und
-CONTROL, und sie dürfen sich nie berühren: Eine Kante verbindet immer nur Ports
-desselben systemType, auch die interne Kante innerhalb eines Bauteils.
+Der Portgraph.  Im selben Modell leben zwei Netze: ELECTRICAL (Leistung) und
+CONTROL.  Sie berühren sich nie: Eine Kante verbindet nur Ports desselben
+systemType, auch die interne Kante innerhalb eines Bauteils.
 """
 
 from __future__ import annotations

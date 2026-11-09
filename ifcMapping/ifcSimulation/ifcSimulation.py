@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-ifcSimulation.py — Starter für die Kommandozeile, von überall aufrufbar.
+ifcSimulation.py: Starter für die Kommandozeile, von überall aufrufbar.
 
     python ifcSimulation/ifcSimulation.py model_fdk.ifc --ids rules.ids
 

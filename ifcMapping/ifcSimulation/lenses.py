@@ -3,14 +3,16 @@ Eine Linse beantwortet eine Frage: Welche Farbe hat dieses Element gerade?
 
     lens.paint(element, context) -> (colour, opacity)
 
-Die 3D-Ansicht weiss nichts von Sektoren oder Zuständen, sie fragt eine
-Linse.  Jeder neue Anwendungsfall ist eine neue Linse, keine neue Anwendung.
-Am Bildschirm heisst eine Linse «Ansicht».  Zwei Linsen: der Schaltzustand,
-der ein Element unter Spannung in der Farbe seines Sektors malt, und der
-Objekttyp, der seine Farben aus einer der Paletten unten nimmt und einen Typ
-allein zeigen kann, in seiner Farbe, alle anderen grau.  Die Zustandsfarbe
-zeigen auch die Listen und der Inspektor neben einem Namen, damit überall
-dieselbe Regel gilt: Sektorfarbe heisst unter Spannung, grau heisst spannungslos.
+Die 3D-Ansicht weiss nichts von Sektoren oder Zuständen. Sie fragt eine Linse.
+Jeder neue Anwendungsfall ist eine neue Linse, keine neue Anwendung. Am
+Bildschirm heisst eine Linse «Ansicht».
+
+Es gibt zwei Linsen. Der Schaltzustand malt ein Element unter Spannung in der
+Farbe seines Sektors. Der Objekttyp nimmt seine Farben aus einer der Paletten
+unten. Er kann einen Typ allein in seiner Farbe zeigen, alle anderen grau.
+Die Zustandsfarbe zeigen auch die Listen und der Inspektor neben einem Namen.
+So gilt überall dieselbe Regel: Sektorfarbe heisst unter Spannung, grau heisst
+spannungslos.
 """
 
 from __future__ import annotations
@@ -64,15 +66,14 @@ class Context:
     focus: str | None = None                       # der allein gezeigte Objekttyp, None für alle
 
     def sector_of(self, gid: str) -> dict | None:
-        """Der Sektor, zu dem ein Element gehört: als das Gerät, das ihn speist (der
-        Besitzer eines seiner Ursprungsports), als Mitglied, als versorgte Zone oder
-        als Gerät, dessen Port an ein Teil genau eines Sektors angeschlossen ist.  Ein
-        Einspeisefeld ist auch Mitglied des Sammelschienensektors; der Sektor, den es
-        speist, gewinnt, so trägt das Feld dessen Farbe, während der
-        Sammelschienensektor, der keine hat, seine Mitglieder in der einfachen
-        Spannungsfarbe zeigt.  Eine Sammelschiene, die an Felder mehrerer Sektoren
-        angeschlossen ist, und ein Isolator zwischen zwei Sektoren behalten ebenfalls
-        die einfache Spannungsfarbe."""
+        """Der Sektor, zu dem ein Element gehört. Gesucht wird in dieser Rangfolge:
+        als Gerät, das ihn speist (Besitzer eines seiner Ursprungsports), als Mitglied
+        oder versorgte Zone, als Gerät mit einem Port an einem Teil genau eines Sektors.
+        Ein Einspeisefeld ist auch Mitglied des Sammelschienensektors. Der Sektor, den
+        es speist, gewinnt. So trägt das Feld dessen Farbe. Der Sammelschienensektor
+        hat keine Farbe und zeigt seine Mitglieder in der einfachen Spannungsfarbe.
+        Diese Farbe behalten auch eine Sammelschiene an Feldern mehrerer Sektoren sowie
+        ein Isolator zwischen zwei Sektoren."""
         if self.sectors_of is None:
             found: dict[str, dict] = {}
             parts: dict[str, dict] = {}                 # nur Mitglieder und Zonen
@@ -87,12 +88,12 @@ class Context:
                     owner = origin.get("el") if origin else None
                     if not owner:
                         continue
-                    # ein Feld schaltet seinen eigenen Sektor und, von der anderen Seite, den
-                    # Sammelschienensektor eines zweiten Gerüsts: sein eigener Sektor gewinnt
+                    # Ein Feld schaltet seinen eigenen Sektor. Von der anderen Seite schaltet
+                    # es den Sammelschienensektor eines zweiten Gerüsts. Der eigene gewinnt.
                     if owner not in found or (found[owner].get("busbar") and not s.get("busbar")):
                         found[owner] = s
             found = {**parts, **found}
-            # übrige Geräte: der Sektor der Teile, an die ihre Ports angeschlossen sind, wenn es genau einer ist
+            # übrige Geräte: der Sektor der Teile an ihren Ports, falls es genau einer ist
             neighbours: dict[str, set[str]] = {}
             for c in self.index.model.get("connections", []):
                 if (c.get("systemType") or POWER) != POWER:
@@ -145,11 +146,10 @@ class Lens:
 
 
 def state_colour(el: dict, ctx: Context) -> tuple[str, float]:
-    """Unter Spannung in der Farbe seines Sektors; in der einfachen Spannungsfarbe,
-    wenn es zu keinem Sektor gehört (Sammelschiene, Einspeisefeld) oder sein
-    Sektor spannungslos ist (ein offenes Feld, das auf der Seite der Sammelschiene
-    noch unter Spannung steht); grau, wenn spannungslos; blass, wenn es gar keine
-    Leistungsports hat."""
+    """Unter Spannung in der Farbe seines Sektors. Die einfache Spannungsfarbe gilt
+    ohne Sektor (Sammelschiene, Einspeisefeld) oder bei spannungslosem Sektor (ein
+    offenes Feld, auf der Seite der Sammelschiene noch unter Spannung). Grau heisst
+    spannungslos, blass heisst ohne Leistungsports."""
     state = ctx.sim.element_state.get(el["gid"])
     if state == LIVE:
         sector = ctx.sector_of(el["gid"])

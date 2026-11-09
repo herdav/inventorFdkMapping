@@ -23,8 +23,8 @@ CARDINALITY = {"required": "required", "prohibited": "prohibited", "optional": "
 
 def documentation(entity: str, schema: str | None) -> str | None:
     """Die Seite der Entity in der Dokumentation von buildingSMART, im Schema der
-    IDS (ohne eines IFC4X3_ADD2, wie in ifc_spelling); None für einen Namen, den
-    das Programm nicht wie IFC schreiben konnte, oder ein anderes Schema."""
+    IDS (fehlt es, gilt IFC4X3_ADD2 wie in ifc_spelling).  None für ein anderes
+    Schema oder einen Namen, der nicht in IFC-Schreibweise vorliegt."""
     if not re.fullmatch(r"Ifc[A-Z][A-Za-z0-9]*", entity):
         return None
     version = (schema or FALLBACK_SCHEMA).upper()
@@ -140,8 +140,8 @@ class IdsRulesDialog(ScrollDialog):
 
     def _constraint_parts(self, facet, d: dict) -> list[QtWidgets.QWidget]:
         """Eine Zeile: ein Wort, das sagt, wie die Werte gelten, dann die Werte als
-        Chips.  Nichts wird doppelt gesagt.  Die Entities einer Entity-Facet stehen,
-        wie IFC sie schreibt; ein Pattern und jeder andere Wert bleiben, wie die IDS
+        Chips.  Nichts wird doppelt gesagt.  Entities einer Entity-Facet stehen in
+        IFC-Schreibweise.  Ein Pattern und jeder andere Wert bleiben, wie die IDS
         sie nennt."""
         if d["type"] == "broken":
             return [word(d["constraint"])]
@@ -213,13 +213,11 @@ class IdsRulesDialog(ScrollDialog):
 
 class IdsReportDialog(ScrollDialog):
     """Das Ergebnis, Regel für Regel.  Ein Klick auf einen Namen wählt das Objekt
-    im Fenster dahinter; der Bericht bleibt offen, das Panel zeigt ihn nicht-modal.
+    im Fenster dahinter.  Der Bericht bleibt offen, das Panel zeigt ihn nicht-modal.
     schema ist das Schema der geprüften IDS, für die Schreibweise der Entities in
-    den Gründen; das Ergebnis selbst behält, was die Prüfung schrieb.  report_file
-    ist der Bericht als Datei (pruefbericht.md), den ein Knopf neben «Schliessen»
-    öffnet; ohne Datei gibt es den Knopf nicht.  Mit on_rule(n) ist jede Regel ein
-    Link: Ein Klick auf sie zeigt die n-te Regel der IDS (ab 0) mit allem, was sie
-    verlangt."""
+    den Gründen; das Ergebnis selbst behält, was die Prüfung schrieb.  Ein Knopf
+    neben «Schliessen» öffnet report_file (pruefbericht.md); ohne Datei fehlt der
+    Knopf.  Mit on_rule(n) ist jede Regel ein Link auf die n-te Regel der IDS (ab 0)."""
 
     def __init__(self, parent, result: IdsResult, model_name: str, on_select,
                  schema: str | None = None, report_file: Path | None = None,

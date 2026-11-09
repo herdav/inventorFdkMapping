@@ -1,12 +1,12 @@
 """
-Die Logiktabelle: jede Kombination von Schalterstellungen, eine Zeile pro
-Kombination, mit dem, was die Simulation daraus für jeden Sektor macht.  Eine
-hier gewählte Zeile wird im Panel eingestellt; bewegt sich ein Schalter im
-Panel, folgt die Tabelle, so ist die markierte Zeile immer der Zustand am
-Bildschirm.  Eine 1 fällt auf: ein Sektor unter Spannung auf einem hellen Ton
-seiner Farbe, ein geschlossener Schalter fett auf einem abgehobenen Grund.
+Die Logiktabelle: eine Zeile pro Kombination von Schalterstellungen, mit dem
+simulierten Zustand jedes Sektors.  Eine hier gewählte Zeile wird im Panel
+eingestellt.  Bewegt sich ein Schalter im Panel, folgt die Tabelle.  So ist die
+markierte Zeile immer der Zustand am Bildschirm.  Eine 1 fällt auf: ein Sektor
+unter Spannung auf einem hellen Ton seiner Farbe, ein geschlossener Schalter
+fett auf einem abgehobenen Grund.
 
-LogicTable ist das Widget; das Panel setzt es unter die 3D-Ansicht oder in ein
+LogicTable ist das Widget.  Das Panel setzt es unter die 3D-Ansicht oder in ein
 eigenes LogicTableWindow und verschiebt es auf Wunsch zwischen beiden.
 """
 
@@ -142,9 +142,8 @@ class LogicTableModel(QtCore.QAbstractTableModel):
 
 class LogicTable(QtWidgets.QWidget):
     """Die Tabelle mit Beschriftung und zwei Knöpfen: zwischen Hauptfenster und
-    eigenem Fenster verschieben und wegräumen.  Angedockt steht sie bündig unter
-    der 3D-Ansicht; ihre Kopfzeile rückt dann INSET nach innen, so stossen Titel
-    und Knöpfe nicht an den Rand."""
+    eigenem Fenster verschieben, Schliessen.  Angedockt steht sie bündig unter der 3D-Ansicht.  Ihre
+    Kopfzeile rückt dann um INSET ein, damit Titel und Knöpfe nicht am Rand stehen."""
 
     INSET = 10
 
@@ -206,8 +205,7 @@ class LogicTable(QtWidgets.QWidget):
             problem = self.model.build(index)
         finally:
             QtWidgets.QApplication.restoreOverrideCursor()
-        # Eine Zeile über der Tabelle nur, wenn sie leer bleibt; sonst sagen die
-        # Spaltenköpfe, was sie zeigt
+        # Eine Zeile über der Tabelle nur, wenn sie leer bleibt; sonst genügen die Spaltenköpfe
         if problem:
             self.caption.setText(problem)
         elif index is None:

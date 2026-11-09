@@ -3,13 +3,13 @@ SimulationPanel: die Schaltsimulation und die IDS-Prüfung in einem Widget.
 Links die Ansichten (Linsen), die Schalter, die Sektoren und die Prüfung; in
 der Mitte die 3D-Ansicht, darunter die Logiktabelle, wenn sie angedockt ist;
 rechts die Struktur des IFC und der Inspektor.  Die Logiktabelle kann auch in
-einem eigenen Fenster stehen, der Prüfbericht tut das immer; beide bleiben
-neben dem Panel offen.
+einem eigenen Fenster stehen, der Prüfbericht steht immer in einem.  Beide
+bleiben neben dem Panel offen.
 
-Dateien kennt es nur über load_ifc(), load_json() und set_ids(); das
-eigenständige Fenster und die ifcMapping-App legen ihre eigenen Dateizeilen
-darum und entscheiden, wohin ein Szenario oder ein Bericht geschrieben und wie
-die IDS geöffnet wird.  Was es ihnen meldet:
+Dateien kennt es nur über load_ifc(), load_json() und set_ids().  Das
+eigenständige Fenster und die ifcMapping-App legen ihre Dateizeilen darum.  Sie
+entscheiden, wohin Szenario und Bericht gehen und wie die IDS geöffnet wird.
+Was das Panel ihnen meldet:
 
     status(text, level)        eine Zeile für eine Statusleiste
     model_loaded(Loaded)       ein Modell wurde gelesen
@@ -73,8 +73,8 @@ class SimulationPanel(QtWidgets.QWidget):
         self.logic_window: LogicTableWindow | None = None
         self.logic_docked = False
         self.report_dialog: IdsReportDialog | None = None
-        # Vom Gastgeber gesetzt: () -> Path | None, der Bericht als Datei, den der
-        # Prüfbericht öffnen kann; ohne (das eigenständige Fenster) gibt es den Knopf nicht
+        # Vom Gastgeber gesetzt: () -> Path | None, die Berichtsdatei für den Knopf im
+        # Prüfbericht.  Ohne (eigenständiges Fenster) fehlt der Knopf.
         self.report_file = None
         self._build()
         self.draw()
@@ -318,8 +318,8 @@ class SimulationPanel(QtWidgets.QWidget):
     # ── Bedienung ─────────────────────────────────────────────────────────────
 
     def set_lens(self, lens_id: str) -> None:
-        """Wechselt die Ansicht (Linse) und zeichnet neu; der Umschalter zeigt sie,
-        auch wenn der Wechsel nicht von ihm kam."""
+        """Wechselt die Ansicht (Linse).  Der Umschalter folgt, auch wenn der Wechsel
+        nicht von ihm kam."""
         self.lens_id = lens_id
         self.lens_bar.set_current(lens_id)
         self.draw()
@@ -335,8 +335,8 @@ class SimulationPanel(QtWidgets.QWidget):
         self.scenario_changed.emit()
 
     def set_focus_type(self, key: str) -> None:
-        """Zeigt einen Objekttyp in Farbe und alle anderen grau, in der Ansicht
-        Objekttyp; derselbe Schlüssel noch einmal oder "" zeigt wieder alle."""
+        """Zeigt in der Ansicht Objekttyp einen Typ in Farbe, alle anderen grau.
+        Derselbe Schlüssel noch einmal oder "" zeigt wieder alle."""
         self.focus_type = None if not key or key == self.focus_type else key
         self.draw()
 
@@ -368,8 +368,8 @@ class SimulationPanel(QtWidgets.QWidget):
         self.scenario_changed.emit()
 
     def apply_state(self, state: dict) -> None:
-        """Setzt die Stellungen, die ein Zustand nennt, eine Zeile der Logiktabelle;
-        die übrigen Elemente behalten ihre."""
+        """Setzt die Stellungen eines Zustands (einer Zeile der Logiktabelle).  Die
+        übrigen Elemente behalten ihre."""
         if self.index is None:
             return
         self.state = dict(self.state)
@@ -382,8 +382,8 @@ class SimulationPanel(QtWidgets.QWidget):
     # ── die Logiktabelle ──────────────────────────────────────────────────────
 
     def show_logic_table(self) -> None:
-        """Jede Kombination von Stellungen, angedockt unter der 3D-Ansicht oder in
-        einem eigenen Fenster, je nachdem, was zuletzt gewählt wurde."""
+        """Jede Kombination von Stellungen, angedockt unter der 3D-Ansicht oder im
+        eigenen Fenster, wie zuletzt gewählt."""
         if self.index is None:
             return
         if self.logic_table is None:
@@ -442,8 +442,8 @@ class SimulationPanel(QtWidgets.QWidget):
         self.logic_window.activateWindow()
 
     def _follow_logic_table(self) -> None:
-        """Ein anderes Modell oder keines: Eine sichtbare Tabelle wird dafür neu
-        gebaut, eine weggeräumte verworfen und erst wieder gebaut, wenn man sie verlangt."""
+        """Ein anderes Modell oder keines: Eine sichtbare Tabelle wird neu gebaut.
+        Eine weggeräumte wird verworfen, bis man sie wieder verlangt."""
         table = self.logic_table
         if table is None:
             return
@@ -486,7 +486,7 @@ class SimulationPanel(QtWidgets.QWidget):
 
     def show_rules(self) -> None:
         """Die Regeln der IDS; von dort öffnet sich die IDS selbst.  Ohne lesbare IDS
-        wird der Gastgeber gleich gebeten, sie zu öffnen."""
+        wird der Gastgeber gebeten, sie zu öffnen."""
         if self.ids is None:
             self.ids_requested.emit()
             return
@@ -498,9 +498,9 @@ class SimulationPanel(QtWidgets.QWidget):
                        self.ids_requested.emit, focus).exec()
 
     def show_report(self) -> None:
-        """Der Bericht in einem Fenster, das offen bleibt, während daraus Objekte
-        gewählt werden.  Seine Regeln führen zu denen der IDS, solange es dieselben
-        sind; ein Ergebnis aus einem früheren Lauf kann zu einer anderen IDS gehören."""
+        """Der Bericht in einem Fenster, das beim Wählen von Objekten offen bleibt.
+        Seine Regeln führen zu denen der IDS, wenn es dieselben sind.  Ein Ergebnis aus
+        einem früheren Lauf kann zu einer anderen IDS gehören."""
         if self.result is None or self.index is None:
             return
         self._close_report()
@@ -552,8 +552,8 @@ class SimulationPanel(QtWidgets.QWidget):
         self._render_selection()
 
     def _follow_theme(self, _theme: str) -> None:
-        """Ein anderes Theme: Was seine Farben beim Bauen bekommt (Legende, Prüfkarte,
-        Inspektor), wird neu gebaut; die 3D-Ansicht zeichnet sich neu."""
+        """Ein anderes Theme: Legende, Prüfkarte und Inspektor bekommen ihre Farben
+        beim Bauen.  Darum wird alles neu gezeichnet, auch die 3D-Ansicht."""
         self.draw()
 
     def _render_selection(self) -> None:
@@ -603,13 +603,13 @@ class SimulationPanel(QtWidgets.QWidget):
                 + (f", {r.untested} ungeprüft" if r.untested else ""))
 
     def snapshot(self) -> QtGui.QImage:
-        """Die 3D-Ansicht als Bild, so wie der Bildschirm sie zeigt, ohne Würfel,
-        Umschalter und Achsenkreuz; deckend, auch wo durchscheinende Teile und das
-        Raster liegen (siehe Viewer3D.snapshot)."""
+        """Die 3D-Ansicht als Bild wie am Bildschirm, ohne Würfel und Achsenkreuz.
+        Deckend, auch unter durchscheinenden Teilen und dem Raster (siehe
+        Viewer3D.snapshot)."""
         return self.viewer.snapshot()
 
     def preview(self, width: int, height: int) -> QtGui.QImage:
         """Ein Vorschaubild des ganzen Modells, width x height Pixel, auf
-        durchsichtigem Grund; leer, solange die 3D-Ansicht kein OpenGL hat oder
-        kein Modell zeigt (siehe Viewer3D.render_preview)."""
+        durchsichtigem Grund.  Leer, solange die 3D-Ansicht kein OpenGL hat oder kein
+        Modell zeigt (siehe Viewer3D.render_preview)."""
         return self.viewer.render_preview(width, height)

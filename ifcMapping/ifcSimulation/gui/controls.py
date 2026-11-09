@@ -2,8 +2,8 @@
 Die Bedienelemente der linken Spalte: der Umschalter der Linsen, die Schalter als
 Kippschalter, die Sektoren mit ihren Einspeisern und die Prüfkarte.  Jedes
 zeichnet sich aus (index, state, sim) und meldet über Signale, was der
-Benutzer getan hat; keines ändert das Modell selbst.  Unter Spannung erscheint
-als gefüllter Punkt in der Farbe der 3D-Ansicht, spannungslos als Umriss.
+Benutzer getan hat; keines ändert das Modell selbst.  Was unter Spannung steht,
+erscheint als gefüllter Punkt in der Farbe der 3D-Ansicht, sonst als Umriss.
 """
 
 from __future__ import annotations
@@ -235,8 +235,8 @@ class SwitchList(QtWidgets.QWidget):
 
 
 class SectorList(QtWidgets.QWidget):
-    """Die Sektoren: ein gefüllter Punkt in der Sektorfarbe, wenn er unter Spannung
-    steht, ein Umriss, wenn spannungslos, und die Schalter, die ihn speisen."""
+    """Die Sektoren mit den Schaltern, die sie speisen.  Unter Spannung ein gefüllter
+    Punkt in der Sektorfarbe, spannungslos ein Umriss."""
 
     def __init__(self) -> None:
         super().__init__()
@@ -274,7 +274,7 @@ class SectorList(QtWidgets.QWidget):
 
 
 class CheckCard(QtWidgets.QFrame):
-    """Die IDS: ihr Titel, der Ergebnisbalken, wenn es einen gibt, die Knöpfe."""
+    """Die IDS: Titel, Ergebnisbalken (falls vorhanden) und Knöpfe."""
 
     run = QtCore.Signal()
     rules = QtCore.Signal()
@@ -324,8 +324,7 @@ class CheckCard(QtWidgets.QFrame):
         buttons = QtWidgets.QHBoxLayout()
         buttons.setSpacing(6)
         if result is None:
-            # In der Zeile mit den kleinen Knöpfen «IDS» und «Erneut prüfen» ist auch
-            # der Hauptknopf klein, so stehen alle gleich hoch
+            # Neben den kleinen Knöpfen ist auch der Hauptknopf klein: alle gleich hoch
             run = QtWidgets.QPushButton("Prüfung starten")
             run.setObjectName("run")
             run.setProperty("small", True)

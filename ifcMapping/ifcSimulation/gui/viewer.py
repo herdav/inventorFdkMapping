@@ -2,7 +2,7 @@
 Viewer3D: die 3D-Ansicht der Simulation, ein QOpenGLWidget mit einem kleinen
 Shader.  Alles oberhalb dieser Datei spricht Elemente über die gid an und
 verlangt eine Farbe: set_geometry() nimmt die Netze, paint() die Farben,
-highlight() die Auswahl, und ein Klick meldet die gid unter dem Mauszeiger.
+highlight() die Auswahl.  Ein Klick meldet die gid unter dem Mauszeiger.
 
 Die Szene steht wie das IFC in Metern mit Z nach oben.  Drehen mit der linken
 Maustaste, verschieben mit der rechten oder mittleren, zoomen mit dem Rad,
@@ -10,19 +10,19 @@ Pos1, F oder ein Doppelklick zeigt alles.  Die Neigung reicht von senkrecht
 unten bis senkrecht oben; die Kamera rechnet camera.py.
 
 Oben rechts steht der ViewCube und dreht sich mit der Kamera.  Ein Klick auf
-eine Fläche, eine Kante oder eine Ecke dreht die Ansicht dorthin, Ziehen auf
+eine Fläche, eine Kante oder eine Ecke dreht die Ansicht dorthin.  Ziehen auf
 dem Würfel dreht wie die linke Maustaste.  Der erste Klick auf Oben (oder
-Unten) gibt die Draufsicht (Untersicht) mit dem bisherigen Drehwinkel, der
+Unten) gibt die Draufsicht (Untersicht) mit dem bisherigen Drehwinkel.  Der
 zweite dreht sie um die Hochachse, bis die Anlage waagrecht liegt: ihre
 Hauptrichtung von links nach rechts.  Ein Rechtsklick auf den Würfel bietet
 die Projektion an, perspektivisch oder orthogonal; die Taste P wechselt sie
 auch.  Unten links zeigt ein Achsenkreuz, wohin x, y und z gerade weisen.
-Würfel und Achsenkreuz wählen nie ein Element und zeigen keine Bezeichnung; wo sie liegen und wie sie aussehen, steht in navigation.py, die
-Rechnung des Würfels in viewcube.py.
+Würfel und Achsenkreuz wählen nie ein Element und zeigen keine Bezeichnung.
+Lage und Aussehen stehen in navigation.py, die Rechnung des Würfels in viewcube.py.
 
 Die Auswahl zeichnet die IDs in einen unsichtbaren Puffer und liest ein Pixel
-zurück; undurchsichtige Elemente gewinnen gegen durchscheinende, so geht ein
-Klick durch einen durchsichtigen Mast hindurch auf den Schalter dahinter.
+zurück.  Undurchsichtige Elemente gewinnen gegen durchscheinende.  So geht ein
+Klick durch einen durchsichtigen Mast auf den Schalter dahinter.
 render_preview() zeichnet das ganze Modell ohne Raster und Navigation auf
 durchsichtigem Grund, als Vorschaubild.  Die Farben kommen beim Zeichnen aus
 common.theme, so folgt die Ansicht einem Wechsel des Themes.
@@ -147,7 +147,7 @@ class Viewer3D(QOpenGLWidget):
         self.pitch = math.radians(28.0)
         self.radius = 10.0
         self.ortho = False                          # True: orthogonal statt perspektivisch
-        self._bare = False                          # True: ohne Würfel, Umschalter und Achsenkreuz
+        self._bare = False                          # True: ohne Würfel und Achsenkreuz
         self._press: QtCore.QPointF | None = None
         self._last: QtCore.QPointF | None = None
         self._button = QtCore.Qt.MouseButton.NoButton
@@ -158,8 +158,7 @@ class Viewer3D(QOpenGLWidget):
         self._triad: dict = {}                      # wo die Namen am Achsenkreuz zuletzt standen
         self._glide = TriadGlide()                  # und wie sie gezeigt werden, wenn sie gleiten
 
-        # Ein Klick auf den Würfel dreht die Ansicht in TURN_MS dorthin, sanft an
-        # und sanft aus
+        # Ein Klick auf den Würfel dreht die Ansicht in TURN_MS dorthin, sanft an und aus
         self._turn = QtCore.QVariantAnimation(self)
         self._turn.setDuration(TURN_MS)
         self._turn.setStartValue(0.0)
@@ -219,8 +218,7 @@ class Viewer3D(QOpenGLWidget):
         self.update()
 
     def set_names(self, names: dict[str, str]) -> None:
-        """gid -> was eine Pause des Mauszeigers über dem Element zeigt: seine
-        Bezeichnung, sonst nichts."""
+        """gid -> Bezeichnung, die eine Pause des Mauszeigers über dem Element zeigt."""
         self._names = dict(names)
 
     def tip_for(self, gid: str | None) -> str:
@@ -228,9 +226,9 @@ class Viewer3D(QOpenGLWidget):
         return self._names.get(gid or "", "")
 
     def tip_at(self, pos: QtCore.QPointF) -> str:
-        """Was eine Pause des Mauszeigers an dieser Stelle zeigt: über dem Würfel,
-        dass ein Rechtsklick die Projektion wählt, über dem Achsenkreuz nichts,
-        sonst die Bezeichnung des Elements darunter."""
+        """Was eine Pause des Mauszeigers an dieser Stelle zeigt.  Über dem Würfel
+        den Hinweis zur Projektion (CUBE_TIP), über dem Achsenkreuz nichts, sonst die
+        Bezeichnung des Elements."""
         item = self.navigation().item_at(pos)
         if item is None:
             return self.tip_for(self.pick(pos))
@@ -273,8 +271,8 @@ class Viewer3D(QOpenGLWidget):
         self.update()
 
     def set_projection(self, ortho: bool) -> None:
-        """Orthogonal (True) oder perspektivisch (False).  Ziel und Abstand bleiben,
-        so behält die Ebene des Ziels ihre Grösse."""
+        """Orthogonal (True) oder perspektivisch (False).  Ziel und Abstand bleiben.
+        So behält die Ebene des Ziels ihre Grösse."""
         self.ortho = bool(ortho)
         self.update()
 
@@ -284,7 +282,7 @@ class Viewer3D(QOpenGLWidget):
 
     def projection_menu(self) -> QtWidgets.QMenu:
         """Das Menü eines Rechtsklicks auf den Würfel: die beiden Projektionen, die
-        geltende abgehakt; eine Wahl stellt sie ein."""
+        geltende abgehakt."""
         menu = QtWidgets.QMenu(self)
         group = QtGui.QActionGroup(menu)
         for text, ortho in (("Perspektivisch", False), ("Orthogonal", True)):
@@ -296,16 +294,17 @@ class Viewer3D(QOpenGLWidget):
         return menu
 
     def show_projection_menu(self, at: QtCore.QPoint) -> None:
-        """Zeigt das Menü der Projektion an dieser Stelle des Bildschirms und wartet
-        auf die Wahl."""
+        """Zeigt das Menü der Projektion an dieser Bildschirmstelle und wartet auf die
+        Wahl.  Tests patchen diese Methode: QMenu.exec lässt sich in PySide 6.11 nicht
+        über die Klasse patchen."""
         menu = self.projection_menu()
         menu.exec(at)
         menu.deleteLater()
 
     def look_from(self, region: Region, animate: bool = True) -> None:
-        """Dreht die Ansicht wie ein Klick auf dieses Feld des Würfels, siehe
-        viewcube.view_of; Ziel, Abstand und Projektion bleiben.  Dreht die Ansicht
-        gerade, zählt, wohin sie dreht."""
+        """Dreht die Ansicht wie ein Klick auf dieses Feld des Würfels (siehe
+        viewcube.view_of).  Ziel, Abstand und Projektion bleiben.  Läuft schon eine
+        Drehung, zählt ihr Ziel als Ausgangslage."""
         running = self._turn.state() == QtCore.QAbstractAnimation.State.Running
         yaw, pitch = self._turn_to if running else (self.yaw, self.pitch)
         yaw, pitch = view_of(region, yaw, pitch, self._aligned_yaw())
@@ -318,13 +317,13 @@ class Viewer3D(QOpenGLWidget):
             self._turn_step(1.0)
 
     def navigation(self) -> Navigation:
-        """Würfel, Umschalter und Achsenkreuz, wie sie gerade liegen: wo, und was
-        ein Klick an einer Stelle trifft."""
+        """Würfel und Achsenkreuz, wie sie gerade liegen: wo sie stehen und was ein
+        Klick an einer Stelle trifft."""
         return Navigation(self.width(), self.height(), self.yaw, self.pitch, self.ortho, self._triad)
 
     def snapshot(self) -> QtGui.QImage:
-        """Die Ansicht, wie sie gerade gezeichnet ist, als Bild, ohne Würfel,
-        Umschalter und Achsenkreuz; deckend in jedem Pixel (siehe paintGL)."""
+        """Die Ansicht, wie sie gerade gezeichnet ist, als Bild ohne Würfel und
+        Achsenkreuz.  Deckend in jedem Pixel (siehe paintGL)."""
         self._bare = True
         try:
             image = self.grabFramebuffer()
@@ -334,14 +333,13 @@ class Viewer3D(QOpenGLWidget):
         return image
 
     def render_preview(self, width: int, height: int) -> QtGui.QImage:
-        """Das ganze Modell als Bild von width x height Pixeln, für den Drehwinkel,
-        die Neigung und die Projektion, die gerade gelten, eng eingepasst; in den
-        Farben, mit denen es gemalt ist, ohne Hervorhebung, ohne Raster, Würfel,
-        Umschalter und Achsenkreuz, auf durchsichtigem Grund (vormultipliziertes
-        Alpha).  Gezeichnet wird doppelt so gross mit Multisampling, dann
-        verkleinert; Kamera und OpenGL bleiben, wie sie waren.  Ein leeres QImage,
-        solange das Widget keinen OpenGL-Kontext hat (es war noch nie zu sehen)
-        oder keine Geometrie."""
+        """Das ganze Modell als Bild von width x height Pixeln, eng eingepasst für
+        Drehwinkel, Neigung und Projektion, wie sie gerade gelten.  In den gemalten
+        Farben, ohne Hervorhebung, Raster, Würfel und Achsenkreuz, auf durchsichtigem
+        Grund (vormultipliziertes Alpha).  Gezeichnet wird doppelt so gross mit
+        Multisampling, dann verkleinert.  Kamera und OpenGL bleiben, wie sie waren.
+        Ein leeres QImage ohne OpenGL-Kontext (das Widget war noch nie zu sehen)
+        oder ohne Geometrie."""
         if self.gl is None or self.program is None or not self._meshes or width < 1 or height < 1:
             return QtGui.QImage()
         aspect = width / height
@@ -395,8 +393,8 @@ class Viewer3D(QOpenGLWidget):
         if not self.program.link():
             raise RuntimeError("Shader liess sich nicht binden: " + self.program.log())
         # Der Skalar geht per Location über glUniform1f: PySide6 hat keine eindeutige
-        # Skalar-Überladung von setUniformValue; eine falsche Wahl lässt das Uniform
-        # auf 0 und den ID-Puffer beleuchtet, das macht die Auswahl kaputt.
+        # Skalar-Überladung von setUniformValue.  Eine falsche Wahl lässt das Uniform
+        # auf 0 und den ID-Puffer beleuchtet.  Das macht die Auswahl kaputt.
         self._flat = self.program.uniformLocation("flat_")
         self.gl.glEnable(GL_DEPTH_TEST)
         self.gl.glEnable(GL_MULTISAMPLE)
@@ -476,8 +474,8 @@ class Viewer3D(QOpenGLWidget):
         return np.min([b[0] for b in boxes], axis=0), np.max([b[1] for b in boxes], axis=0)
 
     def _matrix(self, aspect: float, target, distance: float, box) -> QMatrix4x4:
-        """Projektion mal Ansicht für den Drehwinkel, die Neigung und die Projektion,
-        die gelten, mit Nah- und Fernebene um den Quader box (lo, hi)."""
+        """Projektion mal Ansicht für Drehwinkel, Neigung und Projektion, wie sie
+        gelten, mit Nah- und Fernebene um den Quader box (lo, hi)."""
         nearest, farthest = camera.depth_range(box[0], box[1], target, distance, self.yaw, self.pitch)
         near, far = camera.clip_planes(nearest, farthest, distance, self.ortho)
         matrix = (camera.projection_matrix(aspect, distance, self.ortho, near, far)
@@ -490,7 +488,7 @@ class Viewer3D(QOpenGLWidget):
                             self._scene_box())
 
     def _aligned_yaw(self) -> float:
-        """Der Drehwinkel der Draufsicht, in der die Anlage waagrecht liegt; einmal
+        """Der Drehwinkel der Draufsicht, in der die Anlage waagrecht liegt.  Einmal
         pro Modell gerechnet."""
         if self._aligned is None:
             main = (camera.main_direction(np.vstack([p[:, :2] for p in self._positions.values()]))
@@ -517,8 +515,8 @@ class Viewer3D(QOpenGLWidget):
 
     def paintGL(self) -> None:                            # noqa: N802
         """Zeichnet Raster, undurchsichtige Elemente und zuletzt die durchscheinenden
-        ohne Tiefenschreiben, damit sie nichts dahinter verdecken; darüber Würfel,
-        Umschalter und Achsenkreuz.
+        ohne Tiefenschreiben, damit sie nichts dahinter verdecken.  Darüber Würfel
+        und Achsenkreuz.
         """
         gl = self.gl
         canvas = QtGui.QColor(COLOURS["canvas"])
@@ -535,8 +533,8 @@ class Viewer3D(QOpenGLWidget):
         self.program.setUniformValue("emissive", QVector3D(0.0, 0.0, 0.0))
 
         gl.glEnable(GL_BLEND)
-        # Farbe wie üblich, die Deckkraft aber bleibt 1: So ist das Bild auch unter dem
-        # Raster und durchscheinenden Teilen deckend, für snapshot() und grab()
+        # Farbe wie üblich, die Deckkraft aber bleibt 1: So ist das Bild für snapshot()
+        # und grab() auch unter Raster und durchscheinenden Teilen deckend
         gl.glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA)
         if self._grid is not None:
             self.gl.glUniform1f(self._flat, 1.0)
@@ -551,8 +549,8 @@ class Viewer3D(QOpenGLWidget):
             self._paint_navigation()
 
     def _draw_elements(self, highlight: str | None) -> None:
-        """Die Elemente in ihren Farben, die undurchsichtigen zuerst, dann die
-        durchscheinenden ohne Tiefenschreiben; highlight leuchtet in der Akzentfarbe."""
+        """Die Elemente in ihren Farben: die undurchsichtigen zuerst, dann die
+        durchscheinenden ohne Tiefenschreiben.  highlight leuchtet in der Akzentfarbe."""
         self.gl.glUniform1f(self._flat, 0.0)
         accent = QtGui.QColor(COLOURS["accent"])
         transparent = []
@@ -590,19 +588,19 @@ class Viewer3D(QOpenGLWidget):
         self.gl.glDrawArrays(mesh.primitive, 0, mesh.count)
         mesh.vao.release()
 
-    # ── Würfel, Umschalter, Achsenkreuz ───────────────────────────────────────
+    # ── Würfel, Achsenkreuz ───────────────────────────────────────────────────
 
     def _set_lit(self, item: tuple | None) -> None:
-        """Merkt sich, was unter dem Mauszeiger hervorgehoben wird, und zeichnet neu,
+        """Merkt sich, was unter dem Mauszeiger hervorgehoben wird.  Zeichnet neu,
         wenn es wechselt."""
         if item != self._lit:
             self._lit = item
             self.update()
 
     def _paint_navigation(self) -> None:
-        """Würfel, Umschalter und Achsenkreuz mit QPainter über das Bild der Szene.
-        QPainter malt über ein QOpenGLPaintDevice in den Framebuffer des Widgets, so
-        zeigt grab() dasselbe wie der Bildschirm."""
+        """Würfel und Achsenkreuz mit QPainter über das Bild der Szene.  QPainter malt
+        über ein QOpenGLPaintDevice in den Framebuffer des Widgets.  So zeigt grab()
+        dasselbe wie der Bildschirm."""
         dpr = self.devicePixelRatioF()
         device = QOpenGLPaintDevice(QtCore.QSize(round(self.width() * dpr), round(self.height() * dpr)))
         device.setDevicePixelRatio(dpr)
@@ -621,9 +619,10 @@ class Viewer3D(QOpenGLWidget):
     # ── Auswahl per Klick ─────────────────────────────────────────────────────
 
     def _render_ids(self, w: int, h: int) -> None:
-        """Jedes Element in einer Farbe, die seinen Index kodiert, durchscheinende
-        zuerst und undurchsichtige darüber mit frischem Tiefenpuffer: Ein
-        undurchsichtiges Element verdeckt ein durchscheinendes, egal welches näher ist."""
+        """Jedes Element in einer Farbe, die seinen Index kodiert.  Erst die
+        durchscheinenden, dann die undurchsichtigen mit frischem Tiefenpuffer darüber.
+        So verdeckt ein undurchsichtiges Element ein durchscheinendes, egal welches
+        näher ist."""
         gl = self.gl
         gl.glViewport(0, 0, w, h)
         gl.glDisable(GL_BLEND)
@@ -650,7 +649,7 @@ class Viewer3D(QOpenGLWidget):
 
     def _read_ids(self, x: int, y: int, w: int, h: int) -> np.ndarray:
         """Zeichnet den ID-Puffer und liest w x h Pixel ab (x, y), Ursprung unten links.
-        Gibt Indizes zurück, 0 für nichts, Form (h, w), oberste Zeile zuerst."""
+        Gibt Indizes zurück: 0 für nichts, Form (h, w), oberste Zeile zuerst."""
         dpr = self.devicePixelRatioF()
         full_w, full_h = max(int(self.width() * dpr), 1), max(int(self.height() * dpr), 1)
         self.makeCurrent()
@@ -685,8 +684,7 @@ class Viewer3D(QOpenGLWidget):
 
     def id_map(self) -> dict[str, np.ndarray]:
         """Der ganze ID-Puffer als boolesche Maske pro gid, in Gerätepixeln, oberste
-        Zeile zuerst.  Für Tests und für alle, die wissen wollen, was ein Klick
-        irgendwo treffen würde."""
+        Zeile zuerst.  Zeigt, was ein Klick irgendwo treffen würde (für Tests)."""
         if self.gl is None or not self._meshes:
             return {}
         dpr = self.devicePixelRatioF()
@@ -697,8 +695,7 @@ class Viewer3D(QOpenGLWidget):
     # ── Maus ──────────────────────────────────────────────────────────────────
 
     def _show_tip(self) -> None:
-        """Die Bezeichnung des Elements unter dem ruhenden Mauszeiger, über dem
-        Umschalter, was er tut."""
+        """Zeigt den Tooltip am ruhenden Mauszeiger (siehe tip_at)."""
         if self._hover_at is None:
             return
         text = self.tip_at(self._hover_at)
@@ -731,8 +728,8 @@ class Viewer3D(QOpenGLWidget):
             self._hover.start()
             return
         if self._owner is not None:
-            # Auf der Navigation dreht nur die linke Taste auf dem Würfel, und erst,
-            # wenn es kein Klick mehr sein kann
+            # Auf der Navigation dreht nur die linke Taste auf dem Würfel.  Sie dreht
+            # erst, wenn es kein Klick mehr sein kann
             if self._owner[0] != "cube" or self._button != QtCore.Qt.MouseButton.LeftButton:
                 return
             if not self._dragged and (pos - self._press).manhattanLength() <= SLOP:
@@ -754,8 +751,8 @@ class Viewer3D(QOpenGLWidget):
         self.update()
 
     def mouseReleaseEvent(self, event: QtGui.QMouseEvent) -> None:    # noqa: N802
-        # Ein Klick ohne nennenswerte Bewegung wählt das Element unter dem Zeiger, auf
-        # dem Würfel dreht er die Ansicht; ein Rechtsklick dort bietet die Projektion an
+        # Ein Klick ohne nennenswerte Bewegung wählt das Element unter dem Zeiger.  Auf
+        # dem Würfel dreht er die Ansicht, ein Rechtsklick dort bietet die Projektion an
         pos = event.position()
         moved = self._press is not None and (pos - self._press).manhattanLength() > SLOP
         owner = self._owner
@@ -783,11 +780,11 @@ class Viewer3D(QOpenGLWidget):
         clicked = self._clicked
         self.mousePressEvent(event)
         if clicked is not None:
-            # Auf der Navigation ist der zweite Klick ein Klick, und er gilt demselben
+            # Auf der Navigation ist der zweite Klick ein eigener Klick.  Er gilt demselben
             # Feld wie der erste, auch wenn sich der Würfel darunter schon dreht
             self._owner = clicked
         elif self._owner is None:
-            # In der Szene zeigt ein Doppelklick alles; gewählt hat der erste Klick, das
+            # In der Szene zeigt ein Doppelklick alles.  Gewählt hat der erste Klick, das
             # Loslassen danach wählt im neuen Bild nichts mehr
             self._owner = FRAMED
             self.frame_all()

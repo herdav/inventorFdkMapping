@@ -1,10 +1,9 @@
 """
-Der ViewCube der 3D-Ansicht als reine Rechnung, ohne Fenster: ein Würfel um
-den Ursprung mit halber Kantenlänge 1, der sich mit der Kamera dreht und auf
-den Bildschirm fällt (x nach rechts, y nach unten, in Pixeln), orthogonal oder,
-wenn die Ansicht perspektivisch ist, aus EYE halben Kanten Abstand
-perspektivisch.  Seine Flächen tragen die Ansichten Oben (+Z), Unten (-Z),
-Vorne (-Y), Hinten (+Y), Rechts (+X) und Links (-X).
+Der ViewCube der 3D-Ansicht als reine Rechnung, ohne Fenster.  Ein Würfel um
+den Ursprung mit halber Kantenlänge 1 dreht sich mit der Kamera.  Er fällt auf
+den Bildschirm (x nach rechts, y nach unten, in Pixeln): orthogonal oder in der
+Perspektive aus EYE halben Kanten Abstand.  Seine Flächen tragen die Ansichten
+Oben (+Z), Unten (-Z), Vorne (-Y), Hinten (+Y), Rechts (+X) und Links (-X).
 
 Jede Fläche zerfällt wie beim ViewCube von Autodesk in neun Felder: Die Mitte
 steht für die Fläche, die vier Randstreifen für die Kanten, die vier Ecken für
@@ -59,8 +58,8 @@ def view_of(region: Region, yaw: float, pitch: float, aligned: float) -> tuple[f
     """Drehwinkel und Neigung, auf die ein Klick auf dieses Feld die Kamera dreht.
     Eine Seitenfläche, Kante oder Ecke blickt aus ihrer Richtung, der Summe der
     Flächennormalen.  Oben und Unten geben die Drauf- oder Untersicht mit dem
-    bisherigen Drehwinkel yaw; steht die Ansicht schon dort, dreht der Klick auf
-    aligned, den Drehwinkel, unter dem die Anlage waagrecht liegt."""
+    bisherigen Drehwinkel yaw.  Steht die Ansicht schon dort, dreht der Klick auf
+    aligned: Unter diesem Drehwinkel liegt die Anlage waagrecht."""
     if region[0] == 0 and region[1] == 0:
         level = math.copysign(math.pi / 2, region[2])
         return (aligned if abs(pitch - level) <= LEVEL else yaw), level
@@ -74,8 +73,8 @@ def _span(i: int) -> tuple[float, float]:
 
 def fitting_scale(box: float, perspective: bool) -> float:
     """Die halbe Kantenlänge in Pixeln, mit der der Würfel in jeder Lage in ein
-    Quadrat der Seite box passt: Seine Ecken liegen auf einer Kugel vom Radius
-    √3, und deren Umriss wird in der Perspektive um EYE / √(EYE² − 3) grösser."""
+    Quadrat der Seite box passt.  Seine Ecken liegen auf einer Kugel vom Radius
+    √3.  Deren Umriss wird in der Perspektive um EYE / √(EYE² − 3) grösser."""
     reach = math.sqrt(3) * (EYE / math.sqrt(EYE * EYE - 3) if perspective else 1.0)
     return box / (2 * reach)
 
@@ -90,10 +89,10 @@ class Face:
 
 
 class CubeView:
-    """Der Würfel für eine Kamerastellung: centre ist seine Mitte auf dem
-    Bildschirm, scale die halbe Kantenlänge in Pixeln, in der Perspektive in der
-    Ebene durch die Mitte.  perspective zeigt ihn aus EYE halben Kanten Abstand;
-    ein Punkt in der Tiefe z (zum Auge hin positiv) erscheint dann 1 / (1 − z/EYE)
+    """Der Würfel für eine Kamerastellung.  centre ist seine Mitte auf dem
+    Bildschirm, scale die halbe Kantenlänge in Pixeln (in der Perspektive in der
+    Ebene durch die Mitte).  perspective zeigt ihn aus EYE halben Kanten Abstand.
+    Ein Punkt in der Tiefe z (zum Auge hin positiv) erscheint dann 1 / (1 − z/EYE)
     mal so gross."""
 
     def __init__(self, yaw: float, pitch: float, centre: tuple[float, float], scale: float,
@@ -116,8 +115,8 @@ class CubeView:
         return self.to_screen(normal + a * across + b * upward)
 
     def faces(self) -> list[Face]:
-        """Die Flächen, die zum Auge zeigen, in der Perspektive die, vor deren Ebene
-        das Auge steht; sie überdecken sich nie, der Würfel ist konvex."""
+        """Die Flächen, die zum Auge zeigen.  In der Perspektive sind es die, vor
+        deren Ebene das Auge steht.  Der Würfel ist konvex, sie überdecken sich nie."""
         shown = []
         w = self.near
         for name, (normal, _, _) in FACES.items():
@@ -169,7 +168,7 @@ class CubeView:
 
     def centre_of(self, region: Region) -> tuple[float, float] | None:
         """Wohin ein Klick dieses Feld trifft: die Mitte seines Vierecks auf der
-        Fläche, die am meisten zum Auge zeigt; None, wenn es nicht zu sehen ist."""
+        Fläche, die am meisten zum Auge zeigt.  None, wenn es nicht zu sehen ist."""
         best = None
         for face in self.faces():
             normal, across, upward = FACES[face.name]

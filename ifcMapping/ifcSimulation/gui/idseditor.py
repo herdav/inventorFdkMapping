@@ -1,11 +1,11 @@
 """
-IdsEditor: eine IDS als Text, in einem eigenen Fenster, das neben der
-Simulation offen bleibt.  Der Text muss sich als IDS lesen lassen, bevor er
-gespeichert wird, und seine Regeln sind einen Klick entfernt.  Eine Datei,
-die hier nicht geschrieben werden darf, die Vorgabe einer Variante, öffnet
-schreibgeschützt; copy_requested() lässt den Gastgeber eine beschreibbare
-Kopie an ihre Stelle setzen (die App kopiert sie ins Projekt, das
-eigenständige Fenster fragt, wo speichern) und diese laden.
+IdsEditor: eine IDS als Text in einem eigenen Fenster, das neben der
+Simulation offen bleibt.  Gespeichert wird nur Text, der sich als IDS lesen
+lässt.  Die Regeln sind einen Klick entfernt.  Eine Datei, die hier nicht
+geschrieben werden darf (etwa die Vorgabe einer Variante), öffnet
+schreibgeschützt.  copy_requested() lässt den Gastgeber eine beschreibbare
+Kopie an ihre Stelle setzen und laden: Die App kopiert sie ins Projekt, das
+eigenständige Fenster fragt nach dem Speicherort.
 """
 
 from __future__ import annotations

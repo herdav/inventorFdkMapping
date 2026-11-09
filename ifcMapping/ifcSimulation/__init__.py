@@ -1,5 +1,5 @@
 """
-ifcSimulation — die Schaltsimulation als Python-Paket.  Liest das angereicherte
+ifcSimulation: die Schaltsimulation als Python-Paket.  Liest das angereicherte
 IFC (oder eine model.json), baut den Portgraph, berechnet die zweiwertige
 Erreichbarkeit, färbt über Linsen ein und prüft das Modell gegen eine IDS.
 
@@ -16,9 +16,9 @@ Erreichbarkeit, färbt über Linsen ein und prüft das Modell gegen eine IDS.
     gui/          SimulationPanel und das eigenständige Fenster (ifcSimulationGui.py)
     tests/        die Simulationstests gegen testanlage.json
 
-Die Graphregeln: gid ist der einzige Schlüssel, Leistungs- und Steuernetz
-berühren sich nie, die Simulation ist zweiwertig, ein Sektor steht genau dann
-unter Spannung, wenn sein Ursprungsport erreichbar ist, ein Isolator leitet nie.
+Die Graphregeln: gid ist der einzige Schlüssel. Leistungs- und Steuernetz
+berühren sich nie. Die Simulation ist zweiwertig. Ein Sektor steht genau dann
+unter Spannung, wenn sein Ursprungsport erreichbar ist. Ein Isolator leitet nie.
 """
 
 from ifcSimulation.conventions import Conventions

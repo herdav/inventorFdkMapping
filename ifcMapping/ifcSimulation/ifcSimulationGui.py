@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-ifcSimulationGui.py — das eigenständige Fenster von ifcSimulation.
+ifcSimulationGui.py: das eigenständige Fenster von ifcSimulation.
 
     python ifcSimulation/ifcSimulationGui.py                    # neuestes angereichertes IFC unter projects/
     python ifcSimulation/ifcSimulationGui.py model_fdk.ifc

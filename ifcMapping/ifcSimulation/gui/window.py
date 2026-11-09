@@ -1,8 +1,8 @@
 """
 Das eigenständige Fenster von ifcSimulation: eine Modellzeile und eine
 IDS-Zeile über dem SimulationPanel, Knöpfe für Bericht und Bild darunter.  Die
-IDS öffnet in einem eigenen Editor; die IDS einer Variante bleibt dort, wie
-sie ist, eine geänderte Kopie wird anderswo gespeichert.
+IDS öffnet in einem eigenen Editor.  Die IDS einer Variante ist dort
+schreibgeschützt, Änderungen gehen in eine Kopie.
 """
 
 from __future__ import annotations
@@ -249,7 +249,7 @@ class MainWindow(QtWidgets.QMainWindow):
                             else "ifcSimulation: Schaltsimulation")
 
     def _update_buttons(self) -> None:
-        """Bericht und Bild gehen nur, wenn es ein Ergebnis bzw. ein Modell gibt."""
+        """Bericht nur mit Ergebnis, Bild nur mit Modell."""
         self.report_button.setEnabled(self.panel.result is not None)
         self.image_button.setEnabled(self.panel.current is not None)
 
@@ -277,8 +277,8 @@ class MainWindow(QtWidgets.QMainWindow):
 
 
 def main() -> int:
-    # OpenGL 3.3 Core für die 3D-Ansicht, gesetzt bevor die Anwendung entsteht
     """Startet das Fenster; ein erstes Argument ist das Modell, das geladen wird."""
+    # OpenGL 3.3 Core für die 3D-Ansicht, gesetzt bevor die Anwendung entsteht
     fmt = QtGui.QSurfaceFormat()
     fmt.setVersion(3, 3)
     fmt.setProfile(QtGui.QSurfaceFormat.OpenGLContextProfile.CoreProfile)

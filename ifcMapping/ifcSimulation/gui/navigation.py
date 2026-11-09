@@ -1,12 +1,12 @@
 """
 Die Navigation über der 3D-Ansicht: der ViewCube oben rechts, unten links das
-Achsenkreuz; die Projektion wählt ein Rechtsklick auf den Würfel (Viewer3D).
-Sie sind keine Widgets, sondern Teil des Bildes: Viewer3D malt sie mit QPainter über die Szene
-und fragt hier, was unter dem Mauszeiger liegt.  Wie der Würfel liegt und wo
-ein Klick ihn trifft, rechnet viewcube.py; ist die Ansicht perspektivisch, ist
-es auch der Würfel.  Wo die Namen am Achsenkreuz stehen, rechnet triad_labels.
-Die Farben kommen bei jedem Zeichnen aus common.theme, so folgen sie einem
-Wechsel des Themes; runde Ecken hat hier nichts.
+Achsenkreuz.  Die Projektion wählt ein Rechtsklick auf den Würfel (Viewer3D).
+Beide sind keine Widgets, sondern Teil des Bildes: Viewer3D malt sie mit QPainter
+über die Szene und fragt hier, was unter dem Mauszeiger liegt.  Lage und Treffer
+des Würfels rechnet viewcube.py; in der Perspektive ist auch der Würfel
+perspektivisch.  Die Plätze der Namen am Achsenkreuz rechnet triad_labels.
+Die Farben kommen bei jedem Zeichnen aus common.theme und folgen so einem
+Wechsel des Themes.  Runde Ecken hat hier nichts.
 """
 
 from __future__ import annotations
@@ -37,8 +37,8 @@ GAP = 9.0                            # von der Spitze einer Achse bis zur Mitte 
 NEAR = 13.0                          # so nah an der Mitte steht ein Name höchstens
 APART = 12.0                         # so weit stehen zwei Namen mindestens auseinander
 HOLD = 1e-6                          # kürzer gilt eine Achse oder ein Abstand als ohne Richtung
-TURN = (25.0, 90.0, 10.0)            # ein Name gleitet, dreht seine Richtung von einem Bild zum
-                                     # nächsten weiter als 25° (Achse kürzer als 10 px) oder 90°
+TURN = (25.0, 90.0, 10.0)            # ein Name gleitet, wenn seine Richtung von Bild zu Bild
+                                     # mehr als 25° (Achse kürzer als 10 px) oder 90° dreht
 TAU = 0.06                           # s: so schnell gleitet er (siehe TriadGlide) ...
 SETTLE = 0.25                        # ... bis er so nah an seinem Platz ist
 
@@ -76,12 +76,12 @@ def triad_labels(right, up, back, memory: dict | None = None,
     """Wo die Namen x, y und z am Achsenkreuz stehen, als Versatz (x nach rechts, y
     nach unten) von seiner Mitte, für die Basis right, up, back der Kamera.
 
-    Ein Name steht GAP hinter der Spitze seiner Achse, in ihrer Richtung, und geht
+    Ein Name steht GAP hinter der Spitze seiner Achse in ihrer Richtung und geht
     mit ihr.  Zeigt die Achse fast zum Auge oder von ihm weg, bleibt er NEAR von
     der Mitte.  Zeigt sie genau dorthin, hat sie keine Richtung: Dann bleibt der
     Name, wo er zuletzt stand, auf der Seite, von der die Ansicht kam.  memory hält
     das fest; Viewer3D gibt bei jedem Bild dasselbe dict mit.  Ohne Vorgeschichte
-    steht er gegenüber den beiden anderen Achsen, frei.
+    steht er frei, gegenüber den beiden anderen Achsen.
 
     Kommen sich zwei Namen näher als APART, etwa wenn zwei Achsen auf dem
     Bildschirm übereinander liegen (Rechts-Vorne: x und y), rücken sie längs ihrer
@@ -90,8 +90,8 @@ def triad_labels(right, up, back, memory: dict | None = None,
 
     Dreht die Ansicht durch die Richtung einer Achse hindurch, wechselt ihr Name
     die Seite der Mitte; ebenso zwei Namen, die nah aneinander vorbeigehen.  Das
-    geht nicht stetig; flips nimmt die Namen auf, deren Richtung seit dem letzten
-    Bild weiter drehte als TURN, und TriadGlide lässt sie hinübergleiten."""
+    geht nicht stetig.  flips nimmt die Namen auf, deren Richtung seit dem letzten
+    Bild weiter drehte als TURN.  TriadGlide lässt sie hinübergleiten."""
     memory = {} if memory is None else memory
     flips = set() if flips is None else flips
     ends = [(float(right[i]), -float(up[i])) for i in range(3)]
@@ -148,11 +148,11 @@ def arrow(end: QtCore.QPointF) -> tuple[QtCore.QPointF, QtGui.QPolygonF] | None:
 
 
 class TriadGlide:
-    """Die Namen am Achsenkreuz, wie Viewer3D sie zeigt (shown, Versatz von der Mitte
-    als (x, y)).  Sie stehen, wo triad_labels sie hinsetzt; nur ein Name aus flips
-    gleitet von dort, wo er gerade steht, an seinen Platz: In jeder Zeitspanne
-    TAU schrumpft der Rest auf gut einen Drittel, auch wenn der Platz dabei
-    weiterwandert oder der Name noch einmal die Seite wechselt; näher als SETTLE
+    """Die Namen am Achsenkreuz, wie Viewer3D sie zeigt (shown: Versatz (x, y) von
+    der Mitte).  Sie stehen, wo triad_labels sie hinsetzt.  Nur ein Name aus flips
+    gleitet von seiner aktuellen Stelle an seinen Platz: In jeder Zeitspanne TAU
+    schrumpft der Rest auf gut einen Drittel, auch wenn der Platz dabei
+    weiterwandert oder der Name noch einmal die Seite wechselt.  Näher als SETTLE
     steht er.  Die Zeit kommt von aussen, so lässt sich die Rechnung ohne Uhr
     prüfen."""
 
@@ -162,8 +162,8 @@ class TriadGlide:
         self._last: float | None = None
 
     def update(self, places: dict[str, tuple[float, float]], flips: set, now: float) -> bool:
-        """Rückt shown für die Zeit now (Sekunden) nach; True heisst, ein Name gleitet
-        noch, und es braucht ein weiteres Bild."""
+        """Rückt shown für die Zeit now (Sekunden) nach.  True heisst: Ein Name gleitet
+        noch und braucht ein weiteres Bild."""
         step = 0.0 if self._last is None else max(0.0, now - self._last)
         self._last = now
         share = 1.0 - math.exp(-step / TAU)
@@ -207,8 +207,8 @@ class Navigation:
 
     def paint(self, painter: QtGui.QPainter, font: QtGui.QFont, lit: tuple | None,
               labels: dict | None = None) -> None:
-        """Malt alles mit der Schrift font; lit ist, was unter dem Mauszeiger liegt
-        (wie von item_at) und in der Akzentfarbe erscheint.  labels sind die Plätze
+        """Malt alles mit der Schrift font.  lit (wie von item_at) liegt unter dem
+        Mauszeiger und erscheint in der Akzentfarbe.  labels sind die Plätze
         der Namen am Achsenkreuz von seiner Mitte aus, wie TriadGlide sie zeigt;
         ohne sie stehen die Namen, wo triad_labels sie hinsetzt."""
         self._paint_cube(painter, font, lit[1] if lit is not None and lit[0] == "cube" else None)
