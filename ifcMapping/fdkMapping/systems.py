@@ -1,25 +1,24 @@
 """
-Schritte 5 bis 7: Sektoren und Schalterantriebssysteme, beide IfcSystem, und
-das Wurzelsystem über den Sektoren.
+Schritte 5 bis 7: Sektoren und Schalterantriebssysteme als IfcSystem, dazu das
+Wurzelsystem über den Sektoren.
 
 Ein Sektor (FDK OBJ_FS_86) trägt keine Geometrie.  Er enthält seine Leiter
-(IfcRelAssignsToGroup), er versorgt seinen Perimeterkörper, eine USERDEFINED
-IfcSpatialZone ausserhalb des Katalogs (IfcRelReferencedInSpatialStructure
-mit dem Sektor als Related Element, R6), und er wird an einem oder mehreren
-Ports geschaltet: IfcRelAssignsToProduct vom Sektor auf den abgehenden Port
-des Felds, einer pro Einspeisung (R4).  Das ist die Beziehung, die sagt,
-welcher Schalter welchen Sektor speist; ein Sektor, der von zwei Gerüsten
-gespeist wird, hat zwei davon.
+(IfcRelAssignsToGroup).  Er versorgt seinen Perimeterkörper, eine USERDEFINED
+IfcSpatialZone ausserhalb des Katalogs (IfcRelReferencedInSpatialStructure mit
+dem Sektor als Related Element, R6).  Geschaltet wird er an einem oder mehreren
+Ports: IfcRelAssignsToProduct vom Sektor auf den abgehenden Port des Felds, eine
+pro Einspeisung (R4).  Diese Beziehung sagt, welcher Schalter welchen Sektor
+speist.  Ein Sektor mit Speisung von zwei Gerüsten hat zwei davon.
 
-Der Sammelschienensektor ist ein Sektor wie die anderen, in plant.yaml mit
-`busbar: true` markiert: Seine Mitglieder sind die Sammelschiene und die
-Schalter darauf, er trägt «Sammelschienenfunktion = Ja» in OBJ_FS_86_SPEZ und
-wird am abgehenden Port des Speisefelds geschaltet.  Ein Antriebssystem
-(OBJ_FS_175) gruppiert Antrieb und Gestänge; der Antrieb wirkt über
+Der Sammelschienensektor ist ein gewöhnlicher Sektor, in plant.yaml mit
+`busbar: true` markiert.  Seine Mitglieder sind die Sammelschiene und die
+Schalter darauf.  Er trägt «Sammelschienenfunktion = Ja» in OBJ_FS_86_SPEZ.
+Geschaltet wird er am abgehenden Port des Speisefelds.  Ein Antriebssystem
+(OBJ_FS_175) gruppiert Antrieb und Gestänge.  Der Antrieb wirkt über
 IfcRelFlowControlElements (R5) auf den Schalter, bewusst ohne Port.  Das
-Wurzelsystem (R1) ist ein IfcDistributionSystem ELECTRICAL, das die Sektoren
-aggregiert und enthält, was oberhalb von ihnen liegt: die Speiseleitung und
-das Speisefeld.
+Wurzelsystem (R1) ist ein IfcDistributionSystem ELECTRICAL.  Es aggregiert die
+Sektoren und enthält, was oberhalb von ihnen liegt: die Speiseleitung und das
+Speisefeld.
 """
 
 from __future__ import annotations
@@ -136,11 +135,10 @@ def build_drive_systems(f, by_designation, plant: dict, conv: Conventions, r: Re
     """
     Ein IfcSystem pro Schalter mit dem, was ihn bewegt.  Laut Katalog kann ein
     Schalterantriebssystem aus Handantrieb, Flexball, Motorantrieb und Gestänge
-    bestehen; der Schalter selbst gehört nicht dazu.  Die Mitglieder werden aus
-    dem Zahlsuffix hergeleitet, wenn sie nicht genannt sind: S_3 -> MA_3, G_3.
-    Der Antrieb darunter wirkt auf den Schalter: IfcRelFlowControlElements, die
-    Beziehung des Schemas von einem Steuerelement zum Flusselement, das es
-    steuert (R5).
+    bestehen; der Schalter selbst gehört nicht dazu.  Fehlen die Mitglieder, kommen
+    sie aus dem Zahlsuffix: S_3 -> MA_3, G_3.  Der Antrieb darunter wirkt über
+    IfcRelFlowControlElements auf den Schalter (R5).  Das ist die Beziehung des
+    Schemas von einem Steuerelement zum gesteuerten Flusselement.
     """
     systems: dict[str, object] = {}
     fdk_id, fdk_name = conv.fdk_drive
@@ -211,13 +209,12 @@ def build_root_system(f, by_designation, rows, plant: dict, ports, ports_per_com
                       port_system, systems: dict, perimeters: dict,
                       conv: Conventions, r: Report):
     """
-    Die Wurzel der elektrischen Systeme (R1): ein IfcDistributionSystem
-    ELECTRICAL, das die Sektoren aggregiert und als direkte Mitglieder enthält,
-    was oberhalb jedes Sektors liegt: die Speiseleitung und das Speisefeld,
-    erreicht von der Einspeisung aus vor dem Ursprungsport eines Sektors.
-    Oberhalb der Sammelschiene gibt es keinen Sektor.  Zusammen mit den
-    Perimeterzonen im Projekt deklariert; eine Katalogreferenz trägt es nicht,
-    es ist kein FDK-Objekt.
+    Die Wurzel der elektrischen Systeme (R1): ein IfcDistributionSystem ELECTRICAL.
+    Es aggregiert die Sektoren.  Direkte Mitglieder sind, was oberhalb jedes Sektors
+    liegt: die Speiseleitung und das Speisefeld.  Sie liegen von der Einspeisung aus
+    vor dem Ursprungsport eines Sektors.  Oberhalb der Sammelschiene gibt es keinen
+    Sektor.  Es wird mit den Perimeterzonen im Projekt deklariert.  Es ist kein
+    FDK-Objekt und trägt keine Katalogreferenz.
     """
     root = new_entity(f, "IfcDistributionSystem", Name=conv.root_system,
                       PredefinedType="ELECTRICAL")
@@ -225,7 +222,7 @@ def build_root_system(f, by_designation, rows, plant: dict, ports, ports_per_com
         new_entity(f, "IfcRelAggregates", RelatingObject=root,
                    RelatedObjects=list(systems.values()))
 
-    # Was von der Einspeisung aus erreichbar ist, ohne einen Ursprungsport zu durchlaufen, liegt oberhalb
+    # Oberhalb liegt, was die Einspeisung erreicht, ohne einen Ursprungsport zu durchlaufen
     origins = {source for cfg in (plant.get("sectors") or {}).values()
                for source in sources_of(cfg)}
     insulating = {name for name, row in rows.items() if row["fdk_id"] == conv.fdk_separator}

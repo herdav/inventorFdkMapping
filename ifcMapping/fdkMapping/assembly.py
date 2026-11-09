@@ -2,10 +2,10 @@
 Schritt 8: eine IfcElementAssembly mit PredefinedType
 TRACTION_SWITCHING_ASSEMBLY über allem, was zum Posten gehört (FDK OBJ_FS_90).
 Die Concept Template «Spatial Containment» von IFC4.3 verortet die Teile über
-die Baugruppe, darum werden sie aus IfcRelContainedInSpatialStructure
-genommen, und die Baugruppe tritt dort an ihre Stelle.  Die Fahrleitung
-(plant.yaml `exclude_types`) und die Speiseleitung vom Unterwerk bleiben
-aussen vor und behalten ihren eigenen Platz in der räumlichen Struktur.
+die Baugruppe.  Darum verlassen sie IfcRelContainedInSpatialStructure, die
+Baugruppe tritt dort an ihre Stelle.  Die Fahrleitung (plant.yaml
+`exclude_types`) und die Speiseleitung vom Unterwerk bleiben aussen vor und
+behalten ihren Platz in der räumlichen Struktur.
 """
 
 from __future__ import annotations

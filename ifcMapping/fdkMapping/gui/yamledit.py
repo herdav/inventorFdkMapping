@@ -1,7 +1,6 @@
 """
 PlantYamlEditor: plant.yaml als Text, mit Syntaxprüfung vor dem Speichern.
-Die Abschnitte control, drives und assembly werden von Hand geschrieben,
-hier werden sie geschrieben.
+Hier schreibt man die Abschnitte control, drives und assembly von Hand.
 """
 
 from __future__ import annotations

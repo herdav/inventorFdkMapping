@@ -28,7 +28,7 @@ def resolve_variant(variant_arg: str | None):
 
 def main(argv: list[str] | None = None) -> int:
     """Prüft die Eingaben und führt das Mapping aus; 1 bei Fehlern im Bericht."""
-    # Der Bericht enthält Umlaute, und eine umgeleitete Standardausgabe würde
+    # Der Bericht enthält Umlaute.  Eine umgeleitete Standardausgabe würde
     # sonst an der Windows-Standard-Codepage scheitern.
     for stream in (sys.stdout, sys.stderr):
         try:

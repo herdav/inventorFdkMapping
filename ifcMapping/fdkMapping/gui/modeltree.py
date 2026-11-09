@@ -1,11 +1,11 @@
 """
 ModelTree: das Eingangs-IFC als Baum, vor jedem Mapping, für die Fehlersuche.
-Typen mit ihren Vorkommen, jedes mit einem Status; die Namen, die plant.yaml
-verwendet, das Modell aber nicht hat; ein Filter, ein Schalter, der nur zeigt,
-was Aufmerksamkeit braucht, und ein Detailbereich für die gewählte Zeile.  Das
-IFC wird pro Dateistand einmal gelesen und behalten; plant.yaml und
-mapping.csv sind billig und werden bei jedem Auffrischen neu gelesen.  Die
-Farben der Stufen kommen aus dem geltenden Theme, auch nach einem Wechsel.
+Er zeigt Typen mit ihren Vorkommen samt Status sowie die Namen aus plant.yaml,
+die im Modell fehlen.  Dazu kommen ein Filter, der Schalter «nur
+Auffälligkeiten» und ein Detailbereich für die gewählte Zeile.  Das IFC wird pro
+Dateistand einmal gelesen und behalten.  plant.yaml und mapping.csv sind billig
+und werden bei jedem Auffrischen neu gelesen.  Die Farben der Stufen folgen dem
+geltenden Theme, auch nach einem Wechsel.
 """
 
 from __future__ import annotations
@@ -97,8 +97,8 @@ class ModelTree(QtWidgets.QWidget):
         self.tree.setHeaderLabels(["Bezeichnung", "Zuordnung", "Status", "GUID"])
         self.tree.setAlternatingRowColors(True)
         self.tree.setUniformRowHeights(True)
-        # Jede Spalte wird von Hand breiter oder schmaler gezogen; die letzte nimmt,
-        # was übrig bleibt, und ein Baum, der breiter ist als der Bereich, scrollt seitwärts.
+        # Jede Spalte lässt sich von Hand ziehen.  Die letzte nimmt den Rest.  Ist
+        # der Baum breiter als der Bereich, scrollt er seitwärts.
         header = self.tree.header()
         header.setStretchLastSection(True)
         header.setSectionsMovable(True)
@@ -121,8 +121,8 @@ class ModelTree(QtWidgets.QWidget):
 
     def set_sources(self, ifc_path: Path | None, mapping_path: Path | None,
                     plant_path: Path | None, conv: Conventions | None = None) -> None:
-        """Merkt sich, woraus gelesen wird; der Baum folgt, wenn er gezeigt oder
-        aufgefrischt wird, so bleibt ein Seitenwechsel schnell."""
+        """Merkt sich die Quellen.  Der Baum folgt erst beim Zeigen oder
+        Auffrischen.  So bleibt ein Seitenwechsel schnell."""
         self.ifc_path = Path(ifc_path) if ifc_path else None
         self.mapping_path = Path(mapping_path) if mapping_path else None
         self.plant_path = Path(plant_path) if plant_path else None
@@ -151,8 +151,8 @@ class ModelTree(QtWidgets.QWidget):
         return self._ifc[1]
 
     def refresh(self) -> bool:
-        """Liest alles, was sich geändert hat, und baut den Baum neu.  Gibt False
-        zurück, wenn es kein lesbares Modell gibt."""
+        """Liest alles Geänderte und baut den Baum neu.  Gibt False zurück, wenn
+        es kein lesbares Modell gibt."""
         self._shown = self._stamps()
         try:
             f = self._file()
@@ -338,14 +338,14 @@ class ModelTree(QtWidgets.QWidget):
 
     def _on_selection(self) -> None:
         """Zeigt den Detailtext der gewählten Zeile.  Typen und Vorkommnisse tragen
-        dafür eine Funktion, die ihn baut, so hat er die Farben des geltenden Themes."""
+        eine Funktion, die ihn baut.  So hat er die Farben des geltenden Themes."""
         items = self.tree.selectedItems()
         detail = items[0].data(0, DETAIL) if items else None
         self.detail.setText(detail() if callable(detail) else detail or "")
 
     def _follow_theme(self, _theme: str) -> None:
-        """Ein anderes Theme: Zusammenfassung und Detailtext neu, ihre Farben stehen
-        im HTML; die Einträge des Baums färbt das Theme selbst um."""
+        """Ein anderes Theme: Zusammenfassung und Detailtext neu bauen, denn ihre
+        Farben stehen im HTML.  Die Einträge des Baums färbt das Theme selbst um."""
         if self.inventory is not None:
             self._summarise(self._problems)
         self._on_selection()

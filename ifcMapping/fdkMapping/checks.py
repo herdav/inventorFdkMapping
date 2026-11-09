@@ -9,13 +9,13 @@ Schritt 9: die vier Graphregeln.
     B4  jeder Leiter (Fahrdraht, Sammelschiene) ist Mitglied genau eines
         Sektors; die Speiseleitung liegt oberhalb der Sektoren und zählt nicht
 
-Die Ports zählen am Teil, an dem sie hängen: plant.yaml spricht von FD_Blau,
-das Modell hat oft nur FD_Blau:1 (common.names), und build_ports hängt die
-Ports an dieses Stück.  So hat auch ein gezählter Leiter oder Schalter seine
-eigenen Ports, statt nur als Stück seines Sektors zu gelten.
+Die Ports zählen am Teil, an dem sie hängen.  plant.yaml nennt FD_Blau, das
+Modell hat oft nur FD_Blau:1 (common.names).  build_ports hängt die Ports an
+dieses Stück.  So hat auch ein gezählter Leiter oder Schalter eigene Ports und
+gilt nicht nur als Stück seines Sektors.
 
 Die Suche geht nur über das Leistungsnetz.  Ports verschiedener SystemTypes
-werden nie verbunden, auch nicht innerhalb eines Bauteils, sonst zählte die
+werden nie verbunden, auch nicht innerhalb eines Bauteils.  Sonst zählte die
 Steuerverkabelung als Spannungsweg.  Ein Streckentrenner ohne Messer
 («Trennmesser eingebaut» = FALSE, die einzige Art, die diese Variante kennt)
 ist ebenfalls keine Kante: Er leitet nie, egal was seine Klasse sagt.
@@ -55,9 +55,9 @@ def reachable_ports(plant: dict, ports_per_component, ports, port_system,
                     power: str, insulating: frozenset | set = frozenset(),
                     stop_at: frozenset | set = frozenset()) -> set[str]:
     """Breitensuche ab den Einspeiseports mit jedem Schalter geschlossen.
-    Bauteile in `insulating` bekommen keine interne Kante; ein Port in `stop_at`
-    (der Ursprungsport eines Sektors) wird erreicht, aber nicht durchlaufen, so
-    kann die Suche oberhalb der Sektoren bleiben."""
+    Bauteile in `insulating` bekommen keine interne Kante.  Ein Port in `stop_at`
+    (Ursprungsport eines Sektors) wird erreicht, aber nicht durchlaufen.  So
+    bleibt die Suche oberhalb der Sektoren."""
     neighbours: dict[str, set[str]] = defaultdict(set)
     # Externe Kanten aus der Verdrahtung, interne Kanten durch jedes leitende Bauteil
     for source_key, sink_key in (plant.get("connections") or []):
@@ -123,9 +123,9 @@ def run_checks(f, rows, plant: dict, ports, ports_per_component, port_system,
                    f"({row.get('ifc_class')}/{row.get('predefined_type') or 'NOTDEFINED'}); "
                    f"die Stellung wird nicht ins Modell übernommen")
 
-    # B3  Ein spannungsführendes Element ohne eigene Ports ist in Ordnung, wenn
-    #     es ein Stück eines Sektors ist, von dem ein Einspeiseport erreicht wird
-    #     (FD_A:2 neben FD_A); es übernimmt den Zustand seines Sektors.
+    # B3  Ein spannungsführendes Element ohne eigene Ports ist in Ordnung als
+    #     Stück eines Sektors, dessen Einspeiseport erreicht wird (FD_A:2 neben
+    #     FD_A).  Es übernimmt den Zustand seines Sektors.
     # Die Suche kennt die Namen von plant.yaml; ein gezählter Trenner (ST_A-B:1) isoliert ebenso
     separators = {name for name, row in rows.items() if row["fdk_id"] == conv.fdk_separator}
     insulating = {component for component in ports_per_component

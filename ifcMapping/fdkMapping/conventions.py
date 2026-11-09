@@ -1,5 +1,5 @@
 """
-Conventions — was fdkMapping ins IFC schreibt und wie es herleitet, was
+Conventions: was fdkMapping ins IFC schreibt und wie es herleitet, was
 plant.yaml offen lässt.  Die Vorgaben beschreiben die Variante Schaltposten;
 eine Variante (variants/<name>/variant.yaml) überschreibt sie.
 """

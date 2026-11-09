@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-fdkMappingGui.py — das eigenständige Fenster von fdkMapping.
+fdkMappingGui.py: das eigenständige Fenster von fdkMapping.
 
     python fdkMapping/fdkMappingGui.py                # Datei wählen
     python fdkMapping/fdkMappingGui.py model.ifc      # vorgewählt

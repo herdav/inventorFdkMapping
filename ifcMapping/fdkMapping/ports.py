@@ -2,16 +2,16 @@
 Schritt 4: Ports und Verbindungen.  Es entstehen genau die Ports, die
 plant.yaml nennt, verschachtelt in ihre Bauteile und paarweise verbunden.
 Zwei Netze werden gelesen: connections führen Leistung, control trägt die
-Verdrahtung von der Schalttafel zu den Antrieben.  Jeder Port merkt sich, zu
-welchem er gehört, damit die Erreichbarkeitssuche im Leistungsnetz bleiben kann.
+Verdrahtung von der Schalttafel zu den Antrieben.  Jeder Port merkt sich sein
+Netz, damit die Erreichbarkeitssuche im Leistungsnetz bleibt.
 
-FlowDirection (R8): Ein verbundener Port ist SOURCEANDSINK, weil bei 15 kV
-16,7 Hz die Leistung in beide Richtungen fliesst und die Speiserichtung durch
-IfcRelAssignsToProduct angegeben wird, nicht durch den Port.  Nur die freien
-Enden der Anlage tragen eine Richtung: Ein Port in `feeds` ist die SOURCE, von
-der die Anlage gespeist wird, ein Port in `ports` (der Abgang eines
-Speisefelds, der die Zeichnung verlässt) ist ein SINK, so behält der Schalter
-zwei Anschlüsse, und ifcSimulation hält das lose Ende nicht für eine Einspeisung.
+FlowDirection (R8): Ein verbundener Port ist SOURCEANDSINK.  Bei 15 kV 16,7 Hz
+fliesst die Leistung in beide Richtungen.  Die Speiserichtung gibt
+IfcRelAssignsToProduct an, nicht der Port.  Nur die freien Enden der Anlage
+tragen eine Richtung.  Ein Port in `feeds` ist die SOURCE der Anlage.  Ein Port
+in `ports` (Abgang eines Speisefelds aus der Zeichnung) ist ein SINK.  So behält
+der Schalter zwei Anschlüsse und ifcSimulation hält das lose Ende nicht für eine
+Einspeisung.
 """
 
 from __future__ import annotations

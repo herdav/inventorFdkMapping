@@ -1,9 +1,8 @@
 """
-ModelJsonView: die model.json, die das Mapping geschrieben hat, roh wie auf
-der Festplatte, und ihre Verdrahtung als Graph (common.graphview.GraphView):
-Adjazenzliste und Adjazenzmatrix, der Bauteile oder der Ports, pro Netz.  Neu
-gelesen, wenn sich die Datei geändert hat und der Reiter gezeigt wird, oder
-mit «Neu lesen».
+ModelJsonView: die geschriebene model.json roh wie auf der Festplatte.  Dazu
+ihre Verdrahtung als Graph (common.graphview.GraphView): Adjazenzliste und
+Adjazenzmatrix pro Netz, auf Ebene der Bauteile oder der Ports.  Neu gelesen
+mit «Neu lesen» oder beim Zeigen des Reiters, wenn sich die Datei geändert hat.
 """
 
 from __future__ import annotations

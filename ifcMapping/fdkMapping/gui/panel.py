@@ -1,14 +1,14 @@
 """
-MappingPanel: die Bedienung des Laufs, der Bericht, der plant.yaml-Editor,
-der Modellbaum (das Eingangs-IFC, wie es ankommt, um einen Befund zu einem
-Teil zurückzuverfolgen) und die model.json, die der Lauf schrieb, roh und als
-Adjazenz.  Dateien kennt es nur über configure(); das eigenständige Fenster
-und die ifcMapping-App legen ihre eigenen Dateizeilen darum.
+MappingPanel: Bedienung des Laufs, Bericht, plant.yaml-Editor, Modellbaum und
+die geschriebene model.json (roh und als Adjazenz).  Der Modellbaum zeigt das
+Eingangs-IFC, um einen Befund zu einem Teil zurückzuverfolgen.  Dateien kennt
+das Panel nur über configure().  Das eigenständige Fenster und die
+ifcMapping-App legen ihre eigenen Dateizeilen darum.
 
-Ein Lauf ist ein Probelauf oder schreibt, je nach dem Umschalter «Probelauf |
-Schreiben» links über dem Bericht.  Ein neues Panel steht auf Probelauf; dann
-liegt über dem Bericht ein gelber Balken, und der Knopf heisst «Probelauf
-starten», auf Schreiben «Ausführen und schreiben».
+Der Umschalter «Probelauf | Schreiben» links über dem Bericht wählt, ob ein
+Lauf schreibt.  Ein neues Panel steht auf Probelauf.  Im Probelauf liegt ein
+gelber Balken über dem Bericht und der Knopf heisst «Probelauf starten».  Auf
+Schreiben heisst er «Ausführen und schreiben».
 """
 
 from __future__ import annotations
@@ -158,7 +158,7 @@ class MappingPanel(QtWidgets.QWidget):
 
     def start(self, dry_run: bool | None = None) -> None:
         """Startet einen Lauf im Hintergrund; fragt vorher nach ungespeicherter plant.yaml.
-        Ohne dry_run gilt der Umschalter; ein ausdrücklicher Wert stellt ihn um, damit
+        Ohne dry_run gilt der Umschalter.  Ein ausdrücklicher Wert stellt ihn um, damit
         Balken und Knopf zeigen, was läuft."""
         problems = self.missing()
         if problems:

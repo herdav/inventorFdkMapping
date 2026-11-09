@@ -1,5 +1,5 @@
 """
-fdkMapping — reichert ein IFC aus der Kette Inventor → Revit mit der
+fdkMapping: reichert ein IFC aus der Kette Inventor → Revit mit der
 Schaltsemantik eines SBB-Fahrstrom-Schaltpostens an.
 
 Revit exportiert jedes Bauteil als IfcBuildingElementProxy: Geometrie und
@@ -7,7 +7,7 @@ Identität überstehen die Kette, die Semantik nicht.  Dieses Paket stellt sie
 aus zwei Konfigurationsdateien wieder her, nach dem SBB-Fachdatenkatalog (FDK
 R17.0.0, Fachbereich 03 Fahrstrom).
 
-Module, in der Reihenfolge, in der ein Lauf sie durchgeht:
+Module in der Reihenfolge eines Laufs:
 
     conventions   FDK-Kennungen, Property-Set-Namen, Netze, Namenspräfixe
     config        mapping.csv und plant.yaml

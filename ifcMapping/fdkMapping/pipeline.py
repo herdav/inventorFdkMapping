@@ -53,9 +53,9 @@ def run_mapping(input_path: Path, mapping_path: Path, plant_path: Path,
                 report: Report | None = None,
                 conv: Conventions | None = None) -> MappingResult:
     """
-    Führt das Mapping aus und schreibt, ausser im Probelauf, die drei Dateien.
-    Der Aufrufer liefert den Report, damit ein Fenster die Meldungen eintreffen
-    sehen kann, statt sie danach von stdout abzulesen.
+    Führt das Mapping aus und schreibt ausser im Probelauf die drei Dateien.
+    Der Aufrufer liefert den Report.  So sieht ein Fenster die Meldungen laufend
+    eintreffen, statt sie danach von stdout abzulesen.
     """
     r = report or Report()
     conv = conv or Conventions()
@@ -77,7 +77,7 @@ def run_mapping(input_path: Path, mapping_path: Path, plant_path: Path,
                f"In Revit als IFC4X3_ADD2 exportieren, sonst bleibt das "
                f"Mapping unvollständig")
 
-    # Die Schritte 1 bis 9, in der Reihenfolge, in der sie aufeinander aufbauen
+    # Die Schritte 1 bis 9 bauen in dieser Reihenfolge aufeinander auf
     by_designation, rows = reclassify_occurrences(f, mapping, conv, r)
     reclassify_types(f, mapping, r)
     detach_zones(f, by_designation, rows, r)

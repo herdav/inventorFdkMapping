@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-fdkMapping.py — Starter für die Kommandozeile, von überall aufrufbar.
+fdkMapping.py: Starter für die Kommandozeile, von überall aufrufbar.
 
     python fdkMapping/fdkMapping.py model.ifc --plant plant.yaml --dry-run
 

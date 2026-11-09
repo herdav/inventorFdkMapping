@@ -45,8 +45,8 @@ def apply_predefined(entity, value: str | None) -> str | None:
     Wert nicht kennt.
 
     Mehrere FDK-Werte sind Bahn-Ergänzungen von IFC4.3, etwa CONTACTWIRESEGMENT
-    oder TRACTION_SWITCHING_ASSEMBLY.  In einer IFC4-Datei gibt es sie nicht, und
-    der vorgesehene Ausweg des Schemas ist USERDEFINED plus das Literal in
+    oder TRACTION_SWITCHING_ASSEMBLY.  In einer IFC4-Datei gibt es sie nicht.  Der
+    vorgesehene Ausweg des Schemas ist USERDEFINED plus das Literal in
     ObjectType.  Gibt einen deutschen Hinweis zurück, wenn das geschah.
     """
     if not value:
@@ -65,11 +65,11 @@ def reclassify(f, old, ifc_class: str, predefined: str | None = None,
     """
     Ersetzt eine Entity durch dasselbe Ding in einer anderen IFC-Klasse.
 
-    Jedes Attribut, das auch die Zielklasse kennt, wird übernommen, so überleben
+    Jedes Attribut, das auch die Zielklasse kennt, wird übernommen.  So überleben
     GlobalId, Name, Platzierung und Geometrie.  Alle Referenzen in der Datei
     werden auf die neue Entity umgebogen, bevor die alte entfernt wird.  Gibt die
-    neue Entity zurück und, wo der PredefinedType herabgestuft werden musste,
-    einen Hinweis dazu.
+    neue Entity zurück, dazu einen Hinweis, falls der PredefinedType herabgestuft
+    werden musste.
     """
     values = old.get_info(include_identifier=False, recursive=False)
     values.pop("type", None)
@@ -135,8 +135,8 @@ def attach_fdk_psets(f, entity, conv: Conventions, fdk_id: str, fdk_name: str,
     Schreibt die beiden fachbereichsübergreifenden FDK-Property-Sets: die
     Katalogreferenz und die Anlagenbezeichnung.  FDK R17.0.0 definiert beide für
     jeden hier verwendeten Objekttyp.  Ein Objekt ausserhalb des Katalogs (leere
-    fdk_id, die Perimeterzone) bekommt nur die Bezeichnung: Eine Katalogreferenz,
-    die es nicht hat, wäre eine Lüge, die ein Prüfprogramm glaubt.
+    fdk_id, die Perimeterzone) bekommt nur die Bezeichnung.  Eine erfundene
+    Katalogreferenz wäre eine Lüge, die ein Prüfprogramm glaubt.
     """
     attach = attach_type_pset if is_type else attach_pset
     if fdk_id:
@@ -159,8 +159,8 @@ def designation_of(full_name: str | None) -> str:
     """
     '<Baugruppe>:<Bezeichnung>:<RevitId>'  ->  '<Bezeichnung>'
 
-    Ein Vorkommen, das in Inventor nie umbenannt wurde, ergibt etwa
-    'Gestaenge:4', das noch einen Doppelpunkt enthält und als solches gemeldet wird.
+    Ein in Inventor nie umbenanntes Vorkommen ergibt etwa 'Gestaenge:4'.  Der
+    verbliebene Doppelpunkt wird als solcher gemeldet.
     """
     if not full_name:
         return ""
@@ -181,7 +181,7 @@ def drop_proxy_psets(f) -> int:
 
     Das Property Set ist an IfcBuildingElementProxy gebunden.  Sobald das
     Vorkommen ein IfcSwitchingDevice oder eine IfcColumn geworden ist, gilt das Set
-    nicht mehr, und jedes Prüfprogramm meldet es.
+    nicht mehr.  Jedes Prüfprogramm meldet es dann.
     """
     removed = 0
     for relation in list(f.by_type("IfcRelDefinesByProperties")):
@@ -202,8 +202,8 @@ def drop_proxy_psets(f) -> int:
 def drop_from_spatial_containment(f, elements) -> int:
     """
     Nimmt Elemente aus IfcRelContainedInSpatialStructure.  IfcSpatialZone darf
-    gar nicht enthalten sein, und die Teile einer IfcElementAssembly werden über
-    die Baugruppe verortet.
+    gar nicht enthalten sein.  Die Teile einer IfcElementAssembly werden über die
+    Baugruppe verortet.
     """
     dropped = 0
     unwanted = set(elements)

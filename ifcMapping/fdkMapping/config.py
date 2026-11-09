@@ -53,8 +53,8 @@ def split_counter(designation: str) -> tuple[str, int | None]:
 
 def resolve_designation(by_designation: dict, name: str) -> tuple[object | None, str]:
     """Das Modellelement, für das ein Anlagenname steht: das mit dieser
-    Bezeichnung, sonst sein erstes gezähltes Stück (FD_Blau -> FD_Blau:1), damit
-    eine Anlage von der Familie sprechen darf, während das Modell nur Stücke hat.
+    Bezeichnung, sonst sein erstes gezähltes Stück (FD_Blau -> FD_Blau:1).  So
+    darf die Anlage die Familie nennen, auch wenn das Modell nur Stücke hat.
     Gibt (Element oder None, die tatsächlich verwendete Bezeichnung) zurück."""
     actual = known_as(name, by_designation)
     if actual is None:
@@ -63,18 +63,18 @@ def resolve_designation(by_designation: dict, name: str) -> tuple[object | None,
 
 
 def of_sector(name: str, key: str) -> bool:
-    """True, wenn eine Bezeichnung zu Sektor <key> gehört: FD_A, und auch ein
-    weiteres Stück FD_A_2 oder Inventors gezähltes Vorkommen FD_A:2."""
+    """True, wenn eine Bezeichnung zu Sektor <key> gehört: FD_A, ein weiteres
+    Stück FD_A_2 oder Inventors gezähltes Vorkommen FD_A:2."""
     if name.endswith(f"_{key}"):
         return True
     return re.fullmatch(rf"(.+_{re.escape(key)})[_:]\d+", name) is not None
 
 
 def sources_of(config: dict | None) -> list[str]:
-    """Die Einspeiseports eines Sektors aus seinem Eintrag in plant.yaml: `source`
-    darf eine Port-ID oder eine Liste davon sein (ein Sektor, der von beiden
-    Gerüsten gespeist wird), und eine ältere Datei sagt vielleicht `sources`.
-    Leer, wenn nichts ihn speist."""
+    """Die Einspeiseports eines Sektors aus seinem Eintrag in plant.yaml.
+    `source` ist eine Port-ID oder eine Liste davon (Speisung von beiden
+    Gerüsten).  Eine ältere Datei sagt vielleicht `sources`.  Leer, wenn nichts
+    ihn speist."""
     config = config or {}
     raw = config.get("source")
     if raw in (None, ""):

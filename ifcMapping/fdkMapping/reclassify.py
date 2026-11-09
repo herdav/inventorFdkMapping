@@ -33,8 +33,8 @@ def reclassify_occurrences(f, mapping: dict[str, dict], conv: Conventions, r: Re
                       or type_name_of(proxy.Name))
         designation = designation_of(proxy.Name)
 
-        # 'FD_A:2' ist Inventor, der ein weiteres Vorkommen von FD_A zählt; es ist
-        # ein Stück desselben Dings und gehört dorthin, wo FD_A hingehört.
+        # 'FD_A:2' ist ein weiteres Vorkommen von FD_A, von Inventor gezählt.  Es
+        # gehört dorthin, wo FD_A hingehört.
         base, counter = split_counter(designation)
         if counter and base != revit_type and "_" in base:
             r.note(f"'{designation}' ist ein weiteres Vorkommnis von {base} "
@@ -45,8 +45,8 @@ def reclassify_occurrences(f, mapping: dict[str, dict], conv: Conventions, r: Re
                    f"In Inventor umbenennen, sonst hängt die Anlagenlogik an "
                    f"einer Zählnummer")
 
-        # Zwei Bauteile dürfen nie eine Bezeichnung teilen, die ganze Schaltlogik
-        # hängt daran.  Beide behalten, die Kollision sichtbar machen.
+        # Zwei Bauteile dürfen nie eine Bezeichnung teilen: Die ganze Schaltlogik
+        # hängt daran.  Beide bleiben, die Kollision wird sichtbar.
         key = designation
         if key in by_designation:
             suffix = 2
@@ -80,17 +80,16 @@ def reclassify_occurrences(f, mapping: dict[str, dict], conv: Conventions, r: Re
             degraded.append(f"{key}: {issue}")
 
         # Ausserhalb des Katalogs (R2): keine ObjectTypeID, die Spalte fdk_name ist
-        # der ObjectType der USERDEFINED-Entity.  Die Perimeterzone ist der Fall: Die
+        # der ObjectType der USERDEFINED-Entity.  Das betrifft die Perimeterzone.  Die
         # Fahrleitungszone OBJ_FS_116 des Katalogs ist ein Unterhaltsperimeter über
-        # mehrere Sektoren, das Gegenteil eines Körpers pro Sektor, darum darf diese
-        # Referenz nicht geschrieben werden.
+        # mehrere Sektoren, kein Körper pro Sektor.  Darum darf diese Referenz nicht stehen.
         if not row["fdk_id"]:
             set_optional(element, "ObjectType", row["fdk_name"])
             outside.add(revit_type)
         attach_fdk_psets(f, element, conv, row["fdk_id"], row["fdk_name"], designation)
 
         # Ein Streckentrenner ist laut Katalog ein Schaltgerät (R7).  Diese Variante
-        # kennt nur die Art ohne Messer: Die Property sagt es, und damit hat das Teil
+        # kennt nur die Art ohne Messer.  Die Property sagt es.  Damit hat das Teil
         # keine Stellung und leitet nie.
         if row["fdk_id"] == conv.fdk_separator:
             attach_pset(f, element, conv.knife_pset, {conv.knife_key: False})
@@ -164,9 +163,9 @@ def reclassify_types(f, mapping: dict[str, dict], r: Report) -> int:
 def detach_zones(f, by_designation, rows, r: Report):
     """
     IfcSpatialZone ist ein räumliches Element und darf nicht in
-    IfcRelContainedInSpatialStructure.RelatedElements erscheinen.  Es ist eine
-    nicht hierarchische Überlagerung und wird stattdessen im Projektkontext
-    deklariert, was zusammen mit den Sektoren geschieht.
+    IfcRelContainedInSpatialStructure.RelatedElements erscheinen.  Als nicht
+    hierarchische Überlagerung wird sie im Projektkontext deklariert, zusammen
+    mit dem Wurzelsystem (systems.build_root_system).
     """
     zones = [by_designation[name] for name, row in rows.items()
              if row["ifc_class"] == "IfcSpatialZone" and name in by_designation]

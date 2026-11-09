@@ -1,8 +1,7 @@
 """
 model.json: der Portgraph im Contract von ifcSimulation
-(«ifcSimulation-model/1»), dieselbe Struktur, die der IFC-Leser von
-ifcSimulation aus dem angereicherten IFC herleitet.  Der Simulationsschritt
-von ifcMapping liest sie, wie er das IFC liest.
+(«ifcSimulation-model/1»).  Der IFC-Leser von ifcSimulation leitet dieselbe
+Struktur aus dem angereicherten IFC her.  Der Simulationsschritt liest beide gleich.
 
     model         name, units, geometry ("ifc": die Netze kommen aus dem IFC)
     elements[]    gid, name, type, fdk, class, predefined, switchable,
@@ -12,8 +11,8 @@ von ifcMapping liest sie, wie er das IFC liest.
     connections[] a, b (Port-IDs), systemType
     feeds[]       Port-IDs, Wurzeln der Erreichbarkeit
     defaultState  gid eines Schaltgeräts -> "open"; was fehlt, ist geschlossen
-    groups[]      Sektoren (kind "sector": originPorts, die Ports, an denen
-                  der Sektor geschaltet wird, originPort der erste davon für
+    groups[]      Sektoren (kind "sector": originPorts = Ports, an denen der
+                  Sektor geschaltet wird; originPort = der erste davon, für
                   ältere Leser; members, serves, colour), Antriebssysteme
                   (kind "drive": drives, members) und die Wurzel (kind
                   "network": Mitglieder oberhalb der Sektoren, sectors)
@@ -44,8 +43,8 @@ def placement_offset(placement) -> list[float]:
 def location_of(element) -> list[float] | None:
     """
     Ungefähre Position eines Bauteils in Projektkoordinaten.  Revit lässt die
-    Objektplatzierung hier im Ursprung und trägt die echten Koordinaten im
-    Extrusionskörper, darum wird die Darstellung obendrauf addiert.
+    Objektplatzierung im Ursprung und trägt die echten Koordinaten im
+    Extrusionskörper.  Darum wird die Darstellung obendrauf addiert.
     """
     try:
         offset = placement_offset(element.ObjectPlacement)
@@ -62,9 +61,9 @@ def location_of(element) -> list[float] | None:
 
 
 def default_positions(plant: dict, rows: dict, gid_of: dict, conv: Conventions) -> dict[str, str]:
-    """defaultState aus plant.yaml: ein Schaltgerät, das offen startet, sonst
-    nichts.  plant.yaml darf anderes nennen (eine ältere Datei nennt den
-    Streckentrenner); das hat im Modell keine Stellung, run_checks sagt es."""
+    """defaultState aus plant.yaml: nur Schaltgeräte, die offen starten.  Nennt
+    plant.yaml anderes (eine ältere Datei den Streckentrenner), hat es im Modell
+    keine Stellung.  run_checks meldet das."""
     out: dict[str, str] = {}
     for name, state in (plant.get("default_states") or {}).items():
         gid = gid_of.get(name)

@@ -1,9 +1,8 @@
 """
 Adjazenz einer model.json: ihre connections[] als Kanten eines Portgraphen
-(common.graph), einmal mit den Ports, wie sie heissen, einmal mit den
-Bauteilen, zu denen sie gehören.  Der Weg durch ein Bauteil, von in nach out
-eines geschlossenen Schalters, ist keine Verbindung und erscheint nicht;
-ebenso wenig ein Bauteil, das keine Verbindung berührt.
+(common.graph), einmal auf Ebene der Ports, einmal auf Ebene der Bauteile.
+Der Weg durch ein Bauteil (in nach out eines geschlossenen Schalters) ist
+keine Verbindung und erscheint nicht.  Ein Bauteil ohne Verbindung fehlt.
 """
 
 from __future__ import annotations

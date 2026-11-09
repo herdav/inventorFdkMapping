@@ -1,10 +1,10 @@
 """
 Inventar: was das Eingangs-IFC vor jedem Mapping enthält, aufbereitet für die
-Fehlersuche.  Jedes Element nach seinem Revit-Typ gruppiert, die
-Mapping-Zeile, auf die dieser Typ führt, die Bezeichnung jedes Vorkommens mit
-dem, was daran nicht stimmt, und die Namen, die plant.yaml verwendet, das
-Modell aber nicht hat.  Nichts hier ändert das Modell; es ist, was das Fenster
-neben dem Bericht zeigt, damit sich ein Befund zu einem Teil zurückverfolgen lässt.
+Fehlersuche.  Die Elemente sind nach Revit-Typ gruppiert, mit der Mapping-Zeile
+des Typs.  Jedes Vorkommen zeigt seine Bezeichnung und was daran nicht stimmt.
+Dazu kommen die Namen aus plant.yaml, die im Modell fehlen.  Nichts hier ändert
+das Modell.  Das Fenster zeigt das Inventar neben dem Bericht, damit sich ein
+Befund zu einem Teil zurückverfolgen lässt.
 """
 
 from __future__ import annotations
