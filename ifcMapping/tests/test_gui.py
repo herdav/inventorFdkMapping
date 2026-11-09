@@ -1,11 +1,14 @@
 """
-Smoke-Tests der Oberfläche auf der offscreen-Plattform von Qt: Die drei Panels
-lassen sich bauen, ein Modell lädt in Schritt 3 und reagiert auf einen
-Schalter, die Seite Konfiguration bearbeitet eine Kopie, die Startseite listet
-ein Projekt und zeichnet ihr Ablaufdiagramm, und kein Teil einer Seite geht als
-eigenes Fenster auf.  Auf dem Bildschirm erscheint nichts;
-QT_QPA_PLATFORM=offscreen wird hier gesetzt, bevor die Anwendung entsteht, so
-laufen diese Tests überall, wo die anderen laufen.
+Smoke-Tests der Oberfläche auf der offscreen-Plattform von Qt:
+
+- Die drei Panels lassen sich bauen.
+- Ein Modell lädt in Schritt 3 und reagiert auf einen Schalter.
+- Die Seite Konfiguration bearbeitet eine Kopie.
+- Die Startseite listet ein Projekt und zeichnet ihr Ablaufdiagramm.
+- Kein Teil einer Seite geht als eigenes Fenster auf.
+
+Auf dem Bildschirm erscheint nichts.  QT_QPA_PLATFORM=offscreen wird hier gesetzt,
+bevor die Anwendung entsteht.  So laufen diese Tests überall, wo die anderen laufen.
 """
 
 from __future__ import annotations
@@ -42,8 +45,8 @@ class Panels(unittest.TestCase):
         cls.tmp.cleanup()
 
     def test_mapping_panel_shows_the_model(self) -> None:
-        """Der Reiter Modell von Schritt 2: das IFC als Typen und Vorkommen, was
-        plant.yaml nennt, das Modell aber nicht hat, Filter und Auswahl."""
+        """Der Reiter Modell von Schritt 2: das IFC als Typen und Vorkommen, Namen aus
+        plant.yaml ohne Gegenstück im Modell, Filter und Auswahl."""
         from fdkMapping.gui.panel import MappingPanel
         found = [v for v in find_variants() if v.id == "schaltposten"]
         if not found:
@@ -76,7 +79,7 @@ class Panels(unittest.TestCase):
         self.assertEqual(len(visible), 1, "only the missing names need attention")
 
     def test_schema_and_mapping_panels_build(self) -> None:
-        """Beide Panels entstehen leer; der Rahmen der Zeichnung in Schritt 1 heisst
+        """Beide Panels entstehen leer.  Der Rahmen der Zeichnung in Schritt 1 heisst
         nur «Schema», ohne Bedienhinweis."""
         from PySide6 import QtWidgets
         from dxfSchema.gui.panel import SchemaPanel
@@ -91,7 +94,7 @@ class Panels(unittest.TestCase):
 
     def test_pages_with_text_keep_off_the_frame_of_their_tab(self) -> None:
         """Die Seiten «Modell (IFC-Eingang)» und «model.json (Ergebnis)» in Schritt 2
-        und die Graphen haben links und rechts den Rand eines Reitertexts, so steht
+        und die Graphen haben links und rechts den Rand eines Reitertexts.  So steht
         ihr Hinweis unter dem Namen des Reiters und nicht am Rahmen."""
         from common.graphview import GraphView
         from common.widgets import PAGE_MARGINS
@@ -106,9 +109,9 @@ class Panels(unittest.TestCase):
     def test_step_two_starts_on_the_dry_run(self) -> None:
         """Ein neues MappingPanel steht auf «Probelauf»: Über dem Bericht liegt der
         Balken, der Knopf heisst «Probelauf starten».  Auf «Schreiben» ist der Balken
-        weg und der Knopf heisst «Ausführen und schreiben».  start() ohne Wert läuft,
-        wie der Umschalter steht, und sperrt ihn, bis der Lauf endet; ein
-        ausdrücklicher Wert stellt ihn um.  Der Lauf selbst ist hier ein Stummel."""
+        weg und der Knopf heisst «Ausführen und schreiben».  start() ohne Wert folgt
+        dem Umschalter und sperrt ihn bis zum Ende des Laufs.  Ein ausdrücklicher Wert
+        stellt ihn um.  Der Lauf selbst ist hier ein Stummel."""
         from unittest import mock
         from common.report import Report, silent_sink
         from common.widgets import SegmentedSwitch
@@ -161,8 +164,8 @@ class Panels(unittest.TestCase):
 
     def test_the_lens_switch_is_the_same_switch(self) -> None:
         """Die Linsen von Schritt 3 sind derselbe Umschalter wie «Probelauf |
-        Schreiben»: ein Klick wählt eine andere Linse und meldet das einmal, derselbe
-        Knopf noch einmal tut nichts, ein Szenario und set_lens stellen ihn still um."""
+        Schreiben».  Ein Klick wählt eine andere Linse und meldet das einmal.  Derselbe
+        Knopf noch einmal tut nichts.  Ein Szenario und set_lens stellen ihn still um."""
         from common.widgets import SegmentedSwitch
         from ifcSimulation.gui.panel import SimulationPanel
         panel = SimulationPanel()
@@ -234,10 +237,10 @@ class Panels(unittest.TestCase):
             self.assertEqual(result.total, len(panel.ids.specs))
 
     def test_logic_table_sets_the_panel_docks_and_stays_open(self) -> None:
-        """Eine Zeile der Logiktabelle wird im Panel eingestellt, die Tabelle bleibt
-        offen und folgt einem im Panel bewegten Schalter; sie dockt unter der
+        """Eine Zeile der Logiktabelle wird im Panel eingestellt.  Die Tabelle bleibt
+        offen und folgt einem im Panel bewegten Schalter.  Sie dockt unter der
         3D-Ansicht an und geht zurück in ihr Fenster.  Eine Pause über einem Element
-        in der 3D-Ansicht zeigt seine Bezeichnung und sonst nichts."""
+        in der 3D-Ansicht zeigt nur seine Bezeichnung."""
         from PySide6 import QtCore
         from ifcSimulation.gui.panel import SimulationPanel
         from ifcSimulation.simulate import row_of
@@ -290,7 +293,7 @@ class Panels(unittest.TestCase):
 
     def test_a_double_click_in_the_3d_view_keeps_the_choice(self) -> None:
         """Ein Doppelklick in die 3D-Ansicht, wie Windows ihn liefert (drücken,
-        loslassen, Doppelklick, loslassen), zeigt alles; gewählt hat nur der erste
+        loslassen, Doppelklick, loslassen), zeigt alles.  Gewählt hat nur der erste
         Klick.  Landet der zweite Druck auf dem Würfel, dreht er dort und wählt
         nichts.  Ohne OpenGL steht pick() für das Element unter dem Zeiger."""
         from unittest import mock
@@ -327,7 +330,7 @@ class Panels(unittest.TestCase):
 
     def test_an_object_type_can_be_shown_alone(self) -> None:
         """Ein Klick auf einen Typ in der Legende malt diesen Typ in seiner Farbe und
-        jedes andere Teil grau; ein zweiter Klick zeigt wieder alle.  Unter der
+        jedes andere Teil grau.  Ein zweiter Klick zeigt wieder alle.  Unter der
         Legende steht kein Hinweis, das sagt der Tooltip einer Zeile."""
         from PySide6 import QtWidgets
         from ifcSimulation.gui.controls import LegendRow
@@ -361,7 +364,7 @@ class Panels(unittest.TestCase):
 
     def test_schema_panel_shows_its_graph(self) -> None:
         """Der Reiter Graph von Schritt 1: die aus der Zeichnung hergeleitete
-        Verdrahtung als Adjazenzliste und -matrix; ein Netz, also nichts zu wählen."""
+        Verdrahtung als Adjazenzliste und -matrix.  Nur ein Netz, also nichts zu wählen."""
         from common.graph import adjacency_of
         from dxfSchema.gui.panel import SchemaPanel
         from dxfSchema.wiring import edges_of
@@ -377,8 +380,8 @@ class Panels(unittest.TestCase):
 
     def test_mapping_panel_shows_model_json_and_its_adjacency(self) -> None:
         """Der Reiter model.json von Schritt 2: die Datei roh, die Verdrahtung als
-        Adjazenzliste und -matrix der Bauteile oder der Ports; die Spalten des
-        Modellbaums lassen sich alle von Hand ziehen."""
+        Adjazenzliste und -matrix der Bauteile oder der Ports.  Alle Spalten des
+        Modellbaums lassen sich von Hand ziehen."""
         import shutil
         from common.widgets import ToggleSwitch
         from fdkMapping.adjacency import adjacency
@@ -438,10 +441,10 @@ class Panels(unittest.TestCase):
         dialog.close()
 
     def test_the_rules_keep_their_explanations_behind_an_i(self) -> None:
-        """Die Beschreibung der IDS und die Lesart der Karten stehen nicht als Absätze
-        über den Regeln, sondern hinter je einem «i»: das erste hinter dem Titel, das
-        zweite am Ende der Zeile mit Version, Datum und Zahl der Regeln.  Ein Klick
-        auf ein «i» zeigt seinen Text sofort."""
+        """Die Beschreibung der IDS und die Lesart der Karten stehen hinter je einem «i»,
+        nicht als Absätze über den Regeln.  Das erste «i» folgt dem Titel.  Das zweite
+        beendet die Zeile mit Version, Datum und Zahl der Regeln.  Ein Klick auf ein
+        «i» zeigt seinen Text sofort."""
         import html
         from unittest import mock
 
@@ -475,7 +478,7 @@ class Panels(unittest.TestCase):
 
     def test_an_entity_in_the_rules_links_to_buildingsmart(self) -> None:
         """Jede Entity in den Regeln ist ein Link auf ihre Seite in der Dokumentation
-        von buildingSMART, im Schema der IDS; Pattern, PredefinedType und cardinality
+        von buildingSMART, im Schema der IDS.  Pattern, PredefinedType und cardinality
         bleiben einfache Chips."""
         from unittest import mock
 
@@ -511,7 +514,7 @@ class Panels(unittest.TestCase):
 
     def test_a_rule_of_the_report_shows_its_card_in_the_ids(self) -> None:
         """Jede Regel im Prüfbericht ist ein Link auf ihre Karte in den Regeln der
-        IDS: Ein Klick öffnet die Regeln, die Karte ist hervorgehoben und steht oben.
+        IDS.  Ein Klick öffnet die Regeln.  Die Karte ist hervorgehoben und steht oben.
         Gehört ein Ergebnis zu einer anderen IDS, führen die Regeln nirgends hin."""
         from unittest import mock
 
@@ -594,8 +597,8 @@ class Pages(unittest.TestCase):
         self.assertIn("config", str(view.pages["mapping"].mapping_row.field.text()))
 
     def test_the_status_of_step_two_follows_the_switch(self) -> None:
-        """Wartet Schritt 2 auf einen Lauf, sagt die Statuszeile, was er tun wird, und
-        folgt dem Umschalter «Probelauf | Schreiben»; nach einem Probelauf fällt der
+        """Wartet Schritt 2 auf einen Lauf, sagt die Statuszeile, was er tun wird.  Sie
+        folgt dem Umschalter «Probelauf | Schreiben».  Nach einem Probelauf fällt der
         Hinweis «Auf „Schreiben“ umstellen» weg, sobald er auf Schreiben steht.  Was
         das Panel selbst meldet, bleibt stehen."""
         import shutil
@@ -642,8 +645,8 @@ class Pages(unittest.TestCase):
         self.assertGreater(image.width(), 100)
 
     def test_the_flow_diagram_explains_its_boxes(self) -> None:
-        """Jedes Feld hat eine Beschreibung und jede Beschreibung ein Feld; das Feld
-        unter dem Mauszeiger leuchtet auf, ein Klick öffnet ein Fenster, dessen Text
+        """Jedes Feld hat eine Beschreibung und jede Beschreibung ein Feld.  Das Feld
+        unter dem Mauszeiger leuchtet auf.  Ein Klick öffnet ein Fenster, dessen Text
         dem nächsten Klick folgt.  Der Kopf hat keinen Untertitel."""
         from PySide6 import QtCore
         from app.flowtexts import DETAILS
@@ -691,8 +694,8 @@ class Pages(unittest.TestCase):
 
     def test_a_project_can_be_deleted_from_the_start_page(self) -> None:
         """Vergessen gilt nur für Projekte von anderswo (projects/ wird jedes Mal
-        durchsucht); Löschen entfernt den Ordner nach einer Rückfrage und nimmt ihn
-        von der Liste, ein Projekt daneben bleibt."""
+        durchsucht).  Löschen entfernt den Ordner nach einer Rückfrage und nimmt ihn
+        von der Liste.  Ein Projekt daneben bleibt."""
         from unittest import mock
         from app.project import PROJECTS_DIR
         from app.window import MainWindow
@@ -718,9 +721,9 @@ class Pages(unittest.TestCase):
 
     def test_step_three_takes_an_ids_of_its_own(self) -> None:
         """Schritt 3 prüft gegen die IDS der Variante, bis das Projekt eine eigene
-        nimmt: Die Vorgabe öffnet schreibgeschützt, Kopieren setzt eine beschreibbare
-        Kopie unter config/ids/ in Kraft, und zurück stellt die Vorgabe im Panel und
-        im offenen Editor wieder her."""
+        nimmt.  Die Vorgabe öffnet schreibgeschützt.  Kopieren setzt eine beschreibbare
+        Kopie unter config/ids/ in Kraft.  Zurück stellt die Vorgabe im Panel und im
+        offenen Editor wieder her."""
         from app.projectview import ProjectView
         view = ProjectView(self.project, variants.resolve_variant(self.project))
         page = view.pages["simulation"]
@@ -748,9 +751,9 @@ class Pages(unittest.TestCase):
         editor.close()
 
     def test_the_report_file_opens_from_the_report(self) -> None:
-        """pruefbericht.md öffnet sich im Prüfbericht, links von «Schliessen», nicht
-        mehr aus der Leiste von Schritt 3; den Knopf gibt es nur, wenn die Datei da
-        ist, und nur zum eigenen Modell, denn zu einem fremden wird keine geschrieben."""
+        """pruefbericht.md öffnet sich im Prüfbericht, links von «Schliessen», nicht aus
+        der Leiste von Schritt 3.  Den Knopf gibt es nur, wenn die Datei da ist.  Er
+        fehlt zu einem fremden Modell, denn dazu wird keine Datei geschrieben."""
         from unittest import mock
 
         from app.projectview import ProjectView
@@ -781,7 +784,7 @@ class Pages(unittest.TestCase):
         alone.close()
 
     def test_step_three_has_a_title_without_subtitle(self) -> None:
-        """Über Schritt 3 steht nur der Titel; was ein Klick tut, zeigt die Seite selbst."""
+        """Über Schritt 3 steht nur der Titel.  Was ein Klick tut, zeigt die Seite selbst."""
         from app.projectview import ProjectView
         from app.widgets import Header
         view = ProjectView(self.project, variants.resolve_variant(self.project))
@@ -792,7 +795,7 @@ class Pages(unittest.TestCase):
 
     def test_the_work_states_end_with_their_buttons(self) -> None:
         """Unter der Liste der Arbeitsstände stehen nur die beiden Knöpfe, keine
-        Hinweiszeile; dass Zurückgehen vorher den jetzigen Stand sichert, sagt der
+        Hinweiszeile.  Dass Zurückgehen vorher den jetzigen Stand sichert, sagt der
         Tooltip seines Knopfs."""
         from app.widgets import HistoryPanel
         panel = HistoryPanel()
@@ -805,12 +808,12 @@ class Pages(unittest.TestCase):
 
     def test_the_configuration_page_repeats_nothing_on_the_default(self) -> None:
         """Läuft das Projekt auf der Vorgabe, sagen variant.yaml, mapping.csv und die
-        IDS unter sich nichts, auch kein «schreibgeschützt» (die Karte oben sagt es und
-        bietet «Im Projekt anpassen»), und die Seite endet mit den Reitern, ohne
-        Statuszeile.  Die Karte oben sagt, woher die Konfiguration kommt, ohne die
-        Beschreibung der Variante; die steht in ihrer variant.yaml.  Auf der eigenen
-        Kopie meldet die Zeile wie bisher Datei und Änderung; die Projektdateien und
-        die IDS von Schritt 3 sagen weiter, warum sie nur zum Lesen sind."""
+        IDS unter sich nichts, auch kein «schreibgeschützt».  Das sagt die Karte oben,
+        die «Im Projekt anpassen» bietet.  Die Seite endet mit den Reitern, ohne
+        Statuszeile.  Die Karte sagt, woher die Konfiguration kommt, ohne die
+        Beschreibung der Variante (die steht in ihrer variant.yaml).  Auf der eigenen
+        Kopie meldet die Zeile Datei und Änderung.  Die Projektdateien und die IDS von
+        Schritt 3 sagen weiter, warum sie nur zum Lesen sind."""
         from app.projectview import ProjectView
         from app.steps.simulation import LOCKED_IDS
         from app.widgets import StatusLabel
@@ -847,13 +850,13 @@ class Pages(unittest.TestCase):
         self.assertEqual(page.variant_editor.state.text(), "variant.yaml")
 
     def test_the_first_row_of_the_flow_is_the_configuration(self) -> None:
-        """Die erste Zeile des Ablaufdiagramms heisst «Konfiguration»: Ihr Feld nennt
+        """Die erste Zeile des Ablaufdiagramms heisst «Konfiguration».  Ihr Feld nennt
         zuerst die drei Dateien, dann, woher sie kommen.  Sein Fenster zeigt die Art
-        «Konfiguration» und darunter die drei Dateien als Titel; kein Titel wiederholt
+        «Konfiguration» und darunter die drei Dateien als Titel.  Kein Titel wiederholt
         die Art seines Felds.  «Vorgabe» bleibt der Name der unveränderten Variante.
-        Die Spalte der Zeilennamen richtet sich nach dem längsten: Auch hinter
-        «Konfiguration» bleibt LABEL_GAP bis zu den Feldern, in jeder Schrift; die
-        der offscreen-Plattform ist breiter als Segoe UI."""
+        Die Spalte der Zeilennamen richtet sich nach dem längsten.  Auch hinter
+        «Konfiguration» bleibt LABEL_GAP bis zu den Feldern, in jeder Schrift.  Die
+        Schrift der offscreen-Plattform ist breiter als Segoe UI."""
         from app import flow
         from app.flowtexts import KIND_WORDS
         from app.startpage import StartPage
@@ -877,8 +880,8 @@ class Pages(unittest.TestCase):
 
 
 class WindowsShown(QtCore.QObject):
-    """Merkt sich jedes Fenster, das die App zeigt, mit seiner Klasse und seinem Text;
-    das zweite, spontane Show des Fenstersystems zählt nicht."""
+    """Merkt sich jedes Fenster, das die App zeigt, mit Klasse und Text.  Das zweite,
+    spontane Show des Fenstersystems zählt nicht."""
 
     def __init__(self) -> None:
         super().__init__()
@@ -894,8 +897,8 @@ class WindowsShown(QtCore.QObject):
 
 class NoStrayWindows(unittest.TestCase):
     """Kein Teil einer Seite geht als eigenes Fenster auf.  setVisible(True) an einem
-    Widget, das noch in keinem Layout steckt, zeigte es kurz als Fenster auf dem
-    Bildschirm (so ging es den Untertiteln der Seiten und den Knöpfen Zurück/Weiter)."""
+    Widget ausserhalb jedes Layouts zeigt es kurz als Fenster auf dem Bildschirm (so
+    geschehen bei den Untertiteln der Seiten und den Knöpfen Zurück/Weiter)."""
 
     def test_opening_a_project_shows_no_other_window(self) -> None:
         from app.window import MainWindow

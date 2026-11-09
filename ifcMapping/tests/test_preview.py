@@ -2,17 +2,19 @@
 Das Vorschaubild eines Projekts.  Schritt 3 schreibt es nach
 out/simulation/vorschau.png, sobald seine Seite verschwindet: zu einem anderen
 Schritt oder zur Konfiguration, auf den Reiter Start (bevor die Startseite
-auffrischt), wenn der Reiter oder das Fenster schliesst.  Nie ohne gezeichnete
-Ansicht, nie für ein fremdes Modell, nie beim Minimieren, nie in einen
-gelöschten Projektordner, und ohne Spur in project.json oder im Schrittstatus;
-misslingt das Schreiben, bleibt das alte Bild ganz.  Die Startseite zeigt es links in jeder Projektzeile in einem Rahmen
-in der Randfarbe, seitenrichtig und mittig, ohne Bild den leeren Rahmen; sie
-liest eine geänderte Datei neu und eine unveränderte nicht, zeichnet in Pixeln
-des Bildschirms und folgt einem Wechsel des Themes.  Ein Projekt mit Bild lässt
-sich weiterhin löschen.
+auffrischt), beim Schliessen von Reiter oder Fenster.  Nie ohne gezeichnete
+Ansicht, nie für ein fremdes Modell, nie beim Minimieren, nie in einen gelöschten
+Projektordner.  Es hinterlässt keine Spur in project.json oder im Schrittstatus.
+Misslingt das Schreiben, bleibt das alte Bild ganz.
+
+Die Startseite zeigt es links in jeder Projektzeile, seitenrichtig und mittig in
+einem Rahmen in der Randfarbe.  Ohne Bild bleibt der Rahmen leer.  Sie liest eine
+geänderte Datei neu, eine unveränderte nicht.  Sie zeichnet in Pixeln des
+Bildschirms und folgt einem Wechsel des Themes.  Ein Projekt mit Bild lässt sich
+weiterhin löschen.
 
 Wie test_gui auf der offscreen-Plattform von Qt.  Dort gibt es kein OpenGL, darum
-steht ein einfarbiges Bild für SimulationPanel.preview; das echte Bild der
+steht ein einfarbiges Bild für SimulationPanel.preview.  Das echte Bild der
 3D-Ansicht prüft test_preview_gl, nativ.  Die Wahl des Themes landet in einer
 INI-Datei der Tests.
 """
@@ -122,10 +124,10 @@ class SavingThePreview(unittest.TestCase):
         return page
 
     def test_every_way_of_leaving_step_three_writes_the_view(self) -> None:
-        """Zu einem anderen Schritt, zur Konfiguration, auf den Reiter Start (bevor die
-        Startseite auffrischt, so zeigt ihre Zeile das Bild sofort), der Reiter oder das
-        Fenster schliesst: Jedes Mal liegt das Bild der Ansicht da, in der Grösse, die
-        die Startseite halb so gross zeigt.  Danach lässt sich das Projekt löschen."""
+        """Zu einem anderen Schritt, zur Konfiguration, auf den Reiter Start, beim
+        Schliessen von Reiter oder Fenster: Jedes Mal liegt das Bild der Ansicht da,
+        doppelt so gross wie auf der Startseite.  Beim Reiter Start entsteht es vor dem
+        Auffrischen, so zeigt die Zeile es sofort.  Danach lässt sich das Projekt löschen."""
         window = MainWindow(StubWorkspace([self.folder]))
         self.addCleanup(discard, window)
         window.show()
@@ -192,9 +194,9 @@ class SavingThePreview(unittest.TestCase):
         self.assertFalse(self.folder.exists(), "a project that is gone is not made again")
 
     def test_a_save_leaves_project_json_and_the_steps_alone(self) -> None:
-        """Das Bild zählt für keinen Schritt: project.json bleibt Byte für Byte und mit
-        seiner Zeit, Status, Fingerabdruck und Änderungszeit des Projekts bleiben, ein
-        erledigter Schritt 3 bleibt erledigt."""
+        """Das Bild zählt für keinen Schritt.  project.json bleibt Byte für Byte gleich,
+        samt Zeitstempel der Datei.  Status, Fingerabdruck und Änderungszeit des Projekts
+        bleiben.  Ein erledigter Schritt 3 bleibt erledigt."""
         page = self.step_page()
         project = page.project
         project.check_report_path.parent.mkdir(parents=True, exist_ok=True)
@@ -218,7 +220,7 @@ class SavingThePreview(unittest.TestCase):
 
     def test_a_failed_write_keeps_the_old_preview_and_only_logs(self) -> None:
         """Lässt sich das Bild nicht ersetzen (eine gesperrte Datei), bleibt das alte
-        ganz, und keine halbe Datei liegt daneben; lässt sich der Ordner nicht anlegen,
+        ganz.  Keine halbe Datei liegt daneben.  Lässt sich der Ordner nicht anlegen,
         geht es ebenso still weiter."""
         page = self.step_page()
         self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -293,8 +295,8 @@ class StartPagePreviews(unittest.TestCase):
         return self.page.list.viewport().grab().toImage()
 
     def test_a_preview_in_its_frame_and_an_empty_frame_without(self) -> None:
-        """Ein Bild füllt den Rahmen, ein quadratisches steht seitenrichtig in der Mitte,
-        ohne Bild bleibt der Rahmen leer; die zwei Textzeilen stehen daneben."""
+        """Ein Bild füllt den Rahmen, ein quadratisches steht seitenrichtig in der Mitte.
+        Ohne Bild bleibt der Rahmen leer.  Die zwei Textzeilen stehen daneben."""
         self.assertEqual(THUMBNAIL * 2, QtCore.QSize(*PREVIEW_SIZE), "the file is twice the size shown")
         listing, image = self.page.list, self.shot()
         self.assertEqual([listing.item(r).data(PREVIEW) is not None for r in range(3)], [True, True, False])
@@ -335,8 +337,8 @@ class StartPagePreviews(unittest.TestCase):
         self.assertIsNone(listing.item(0).data(PREVIEW), "gone: the frame is empty again")
 
     def test_frame_ground_and_rows_follow_the_theme(self) -> None:
-        """Rahmen und Grund des Bilds holen ihre Farben beim Zeichnen, die Zeilen
-        (eine gewöhnliche, eine abwechselnde) und ihr Text folgen dem Stylesheet."""
+        """Rahmen und Grund des Bilds holen ihre Farben beim Zeichnen.  Die Zeilen (eine
+        gewöhnliche, eine abwechselnde) und ihr Text folgen dem Stylesheet."""
         listing = self.page.list
         empty = self.frame(2)
         plain, alternate = (listing.visualItemRect(listing.item(row)) for row in (2, 1))

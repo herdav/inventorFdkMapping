@@ -1,14 +1,13 @@
 """
-Das Aussehen jenseits der Farben: Alles ist eckig, rund bleiben nur die
-Schrittnummern, die Chips, die Kippschalter, die Punkte und die Radioknöpfe;
-die Knöpfe eines Umschalters stossen eckig aneinander.  Kein Text steht nur in
-Grossbuchstaben: Überschriften behalten ihre Schreibweise, und eine Entity aus
-der IDS erscheint, wie IFC sie schreibt (IfcActuator), während die IDS selbst
-und die Prüfung bei IFCACTUATOR bleiben.  Das gilt auch für den ViewCube und das
-Achsenkreuz über der 3D-Ansicht.  Auch Qt
-selbst schreibt deutsch, in Schweizer Schreibweise (Ja, Abbrechen,
-Schliessen, Kopieren).  Die Tests selbst gehören nicht in die App.  Die Ecken
-der Fenster unter Windows prüft test_theme (WindowFrames).
+Das Aussehen jenseits der Farben.  Alles ist eckig, rund bleiben nur
+Schrittnummern, Chips, Kippschalter, Punkte und Radioknöpfe.  Die Knöpfe eines
+Umschalters stossen eckig aneinander.  Kein Text steht nur in Grossbuchstaben.
+Überschriften behalten ihre Schreibweise.  Eine Entity aus der IDS erscheint, wie
+IFC sie schreibt (IfcActuator).  Die IDS selbst und die Prüfung bleiben bei
+IFCACTUATOR.  Das gilt auch für ViewCube und Achsenkreuz über der 3D-Ansicht.
+Qt schreibt deutsch in Schweizer Schreibweise (Ja, Abbrechen, Schliessen,
+Kopieren).  Die Tests gehören nicht in die App.  Die Ecken der Fenster unter
+Windows prüft test_theme (WindowFrames).
 
 Wie test_gui auf der offscreen-Plattform von Qt.
 """
@@ -61,9 +60,9 @@ def rounded_selectors(sheet: str) -> set[str]:
 
 
 def paint_navigation(ortho: bool = False, lit: tuple | None = None):
-    """Würfel und Achsenkreuz in der Anfangsstellung der 3D-Ansicht,
-    gemalt wie von Viewer3D, auf durchsichtigem Grund von 400 x 300 Pixeln; dazu
-    die Navigation, die sie gemalt hat (ohne OpenGL)."""
+    """Würfel und Achsenkreuz in der Anfangsstellung der 3D-Ansicht, gemalt wie von
+    Viewer3D (ohne OpenGL) auf durchsichtigem Grund von 400 x 300 Pixeln.  Gibt auch
+    die Navigation zurück, die sie gemalt hat."""
     from ifcSimulation.gui.navigation import Navigation
     nav = Navigation(400, 300, math.radians(-55.0), math.radians(28.0), ortho)
     image = QtGui.QImage(400, 300, QtGui.QImage.Format.Format_ARGB32_Premultiplied)
@@ -106,8 +105,8 @@ class SquareCorners(unittest.TestCase):
 
     def test_a_segmented_switch_is_joined_and_square(self) -> None:
         """Die Knöpfe eines Umschalters stossen aneinander, getrennt von einer Fuge
-        von einem Pixel; der gewählte ist ringsum umrandet, bis in die Ecken, und
-        unter der Maus ebenso.  Gesperrt bleibt nur der gewählte umrandet, gedämpft."""
+        von einem Pixel.  Der gewählte ist ringsum bis in die Ecken umrandet, der unter
+        der Maus ebenso.  Gesperrt bleibt nur der gewählte umrandet, gedämpft."""
         from common.widgets import SegmentedSwitch
         switch = SegmentedSwitch([("a", "Probelauf"), ("b", "Schreiben"), ("c", "Drittens")], "b")
         switch.show()
@@ -140,7 +139,7 @@ class SquareCorners(unittest.TestCase):
 
     def test_the_view_cube_is_square(self) -> None:
         """Über der 3D-Ansicht rundet nichts eine Ecke: Der Würfel ist ein Vieleck, auch
-        mit dem Feld unter dem Mauszeiger, und einen Knopf gibt es dort nicht mehr."""
+        mit dem Feld unter dem Mauszeiger.  Einen Knopf gibt es dort nicht."""
         with mock.patch.object(QtGui.QPainter, "drawRoundedRect") as rounded, \
                 mock.patch.object(QtGui.QPainter, "drawEllipse") as ellipse, \
                 mock.patch.object(QtGui.QPainter, "drawRect") as rect:
@@ -215,8 +214,8 @@ class NormalCase(unittest.TestCase):
         detail.close()
 
     def test_the_view_cube_names_its_faces_in_normal_case(self) -> None:
-        """Die Flächen heissen Oben, Vorne, Rechts und so fort, das Achsenkreuz x, y
-        und z; «Persp» und «Ortho» stehen nicht mehr da.  Die Namen der Flächen sind
+        """Die Flächen heissen Oben, Vorne, Rechts und so fort, die Achsen x, y und z.
+        «Persp» und «Ortho» stehen nicht da.  Die Namen der Flächen sind
         Umrisse: Unter der schrägen Abbildung auf eine Fläche setzte drawText die
         Buchstaben ungleichmässig."""
         from ifcSimulation.gui.viewcube import FACES
@@ -240,11 +239,11 @@ class NormalCase(unittest.TestCase):
         self.assertEqual([text for text, plain in written if not plain], [], "no drawText on a face")
 
     def test_the_triad_names_stand_over_the_axes(self) -> None:
-        """Das Achsenkreuz zeichnet zuerst die drei Achsen als Pfeile, die hinterste
-        zuerst, je ein Strich und eine Spitze in der Farbe der Achse, dann ihre Namen
-        in derselben Folge; so verdeckt keine Achse einen Namen.  Die Mitte der Tinte
-        jedes Namens liegt, wo Navigation.triad_labels ihn hinsetzt, nicht die Mitte
-        seiner Zeile: Sonst stünde er zwei bis drei Pixel zu tief."""
+        """Das Achsenkreuz zeichnet zuerst die drei Pfeile, die hinterste Achse zuerst.
+        Jeder Pfeil ist ein Strich und eine Spitze in der Farbe der Achse.  Danach
+        kommen die Namen in derselben Folge, so verdeckt keine Achse einen Namen.  Die
+        Mitte der Tinte jedes Namens liegt, wo Navigation.triad_labels ihn hinsetzt.
+        Mit der Mitte seiner Zeile dort stünde er zwei bis drei Pixel zu tief."""
         from ifcSimulation.gui.navigation import AXES
         drawn: list[tuple[str, QtCore.QPointF | None]] = []
         colours = {colour: name for name, _, colour in AXES}
@@ -298,13 +297,12 @@ def button_texts(widget: QtWidgets.QWidget) -> list[str]:
 
 
 class NoEllipsisOnButtons(unittest.TestCase):
-    """Kein Knopf endet auf «…» oder «...»: nicht auf der Startseite, nicht in der
-    Projektansicht mit allen drei Schritten und der Seite Konfiguration, nicht in den
-    drei eigenständigen Fenstern, in der Suchleiste der Hilfe und in den Dialogen,
-    auch nicht, wo ein Knopf seinen Text erst später bekommt (Kopie der IDS, Andocken
-    der Logiktabelle, Schritt 2 auf «Schreiben»).  Das Fenster der Hilfe braucht
-    QtWebEngine, es prüft test_help.  Ein Eintrag im Menü, der einen Dialog öffnet,
-    behält «…», wie unter Windows üblich."""
+    """Kein Knopf endet auf «…» oder «...».  Geprüft werden Startseite, Projektansicht
+    mit drei Schritten und Konfiguration, die drei eigenständigen Fenster, die
+    Suchleiste der Hilfe und die Dialoge.  Dazu Knöpfe, die ihren Text erst später
+    bekommen (Kopie der IDS, Andocken der Logiktabelle, Schritt 2 auf «Schreiben»).
+    Das Fenster der Hilfe braucht QtWebEngine, es prüft test_help.  Ein Menüeintrag,
+    der einen Dialog öffnet, behält «…», wie unter Windows üblich."""
 
     ELLIPSIS = ("…", "...")
 
@@ -509,9 +507,9 @@ class EvenButtons(unittest.TestCase):
         cls.app = application()
 
     def test_the_buttons_of_the_check_card_are_equally_high(self) -> None:
-        """Auf der Karte Prüfung: «Prüfung starten» neben «IDS», danach «Bericht» neben
-        «IDS» und «Erneut prüfen»; der blaue Knopf ist so hoch wie die anderen.  Ein
-        Hauptknopf neben normalen Knöpfen ist es ebenso."""
+        """Auf der Karte Prüfung steht «Prüfung starten» neben «IDS», danach «Bericht»
+        neben «IDS» und «Erneut prüfen».  Der blaue Knopf ist so hoch wie die anderen.
+        Ein Hauptknopf neben normalen Knöpfen ebenso."""
         from ifcSimulation import ids
         from ifcSimulation.gui.controls import CheckCard
         path = variant_ids()
@@ -534,12 +532,11 @@ class EvenButtons(unittest.TestCase):
 
 
 class QtSpeaksGerman(unittest.TestCase):
-    """common.translation: Qt schreibt seine eigenen Texte deutsch, die
-    Standardknöpfe und die Kontextmenüs der Textfelder, mit ss statt ß, und
-    ebenso QtWebEngine, die Ansicht der Hilfe.  Was die Übersetzung nicht kennt,
-    bleibt englisch; fehlen die Dateien, bleibt alles englisch, ohne Fehler.
-    Jeder Test nimmt die Übersetzungen wieder heraus, damit die anderen Qt sehen,
-    wie es ohne sie ist."""
+    """common.translation: Qt schreibt seine eigenen Texte deutsch, mit ss statt ß.
+    Das gilt für Standardknöpfe, Kontextmenüs der Textfelder und QtWebEngine (die
+    Ansicht der Hilfe).  Was die Übersetzung nicht kennt, bleibt englisch.  Fehlen
+    die Dateien, bleibt alles englisch, ohne Fehler.  Jeder Test nimmt die
+    Übersetzungen wieder heraus, damit die anderen Tests Qt ohne sie sehen."""
 
     @classmethod
     def setUpClass(cls) -> None:
@@ -606,7 +603,7 @@ class QtSpeaksGerman(unittest.TestCase):
 
 class NoTestsInTheApp(unittest.TestCase):
     """Die Tests gehören in die Entwicklung: Die App hat kein Menü «Tests» und kein
-    Testfenster mehr, die Sammlung läuft mit python -m unittest discover."""
+    Testfenster.  Die Sammlung läuft mit python -m unittest discover."""
 
     @classmethod
     def setUpClass(cls) -> None:

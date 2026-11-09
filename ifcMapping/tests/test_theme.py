@@ -1,21 +1,20 @@
 """
-Die beiden Themes und der Wechsel zur Laufzeit: Beide Paletten nennen dieselben
-Farben, ein Wechsel schreibt in dieselben dicts, set_theme merkt sich die Wahl
-und meldet sie, und was schon gezeichnet ist, folgt: Berichtszeilen, Labels mit
-einer Stufe, getönte Einträge, die Zeichenfläche und die Texte von Schritt 1,
-Balken und Umschalter des Probelaufs in Schritt 2, der Inspektor von Schritt 3,
-die 3D-Ansicht mit ViewCube, Umschalter und Achsenkreuz, der Schalter des Themes.
-Ein Wechsel färbt nur um: Die Logiktabelle bleibt, wohin sie gerollt ist.  Auf
-dem weissen Grund bleibt sichtbar, was auf dem dunklen ohnehin auffällt: der
-Menüeintrag unter der Maus, die Trennlinien, der Rand eines blassen
-Farbquadrats; wo sich zwei Bildlaufleisten treffen, steht kein Kästchen.  Die
-Wahl landet in einer INI-Datei der Tests, nie in den Einstellungen des
-Benutzers, und ihr Ordner verschwindet mit dem Test.  Die Rahmen unter Windows
-(Titelleiste nach Theme, eckige Ecken) werfen nie einen Fehler, auch ohne DWM,
-unter Windows 10 oder ausserhalb von Windows.
+Die beiden Themes und der Wechsel zur Laufzeit.  Beide Paletten nennen dieselben
+Farben, ein Wechsel schreibt in dieselben dicts.  set_theme merkt sich die Wahl
+und meldet sie.  Was schon gezeichnet ist, folgt: Berichtszeilen, Labels mit
+einer Stufe, getönte Einträge, Zeichenfläche und Texte von Schritt 1, Balken und
+Umschalter des Probelaufs in Schritt 2, der Inspektor von Schritt 3, die
+3D-Ansicht mit ViewCube und Achsenkreuz, der Schalter des Themes.  Ein Wechsel
+färbt nur um: Die Logiktabelle bleibt, wohin sie gerollt ist.  Auf dem weissen
+Grund bleibt sichtbar, was auf dem dunklen auffällt: der Menüeintrag unter der
+Maus, die Trennlinien, der Rand eines blassen Farbquadrats.  Wo sich zwei
+Bildlaufleisten treffen, steht kein Kästchen.  Die Wahl landet in einer
+INI-Datei der Tests, nie in den Einstellungen des Benutzers.  Die Rahmen unter
+Windows (Titelleiste nach Theme, eckige Ecken) werfen nie einen Fehler, auch ohne
+DWM, unter Windows 10 oder ausserhalb von Windows.
 
-Wie test_gui auf der offscreen-Plattform von Qt; jeder Test endet im dunklen Theme
-und ohne offene Fenster, denn ein Wechsel poliert jedes Widget neu, auch die
+Wie test_gui auf der offscreen-Plattform von Qt.  Jeder Test endet im dunklen
+Theme und ohne offene Fenster: Ein Wechsel poliert jedes Widget neu, auch die
 liegengebliebenen früherer Tests.
 """
 
@@ -223,8 +222,8 @@ class Themes(unittest.TestCase):
 
     def test_violated_rules_stand_red_on_the_step_card(self) -> None:
         """Auf der Karte von Schritt 3 steht «2 verletzt» in der Fehlerfarbe und auf
-        einer Zeile, der Rest in der Farbe des Status; ein Wechsel des Themes färbt beides um.
-        Ohne verletzte Regel ist nichts rot."""
+        einer Zeile, der Rest in der Farbe des Status.  Ein Wechsel des Themes färbt beides
+        um.  Ohne verletzte Regel ist nichts rot."""
         from app.widgets import StepCard
         card = StepCard("simulation", 3)
         card.set_status("done", "6 Sektoren, IDS 19 von 21 erfüllt, 2 verletzt")
@@ -325,8 +324,8 @@ class Themes(unittest.TestCase):
 
     def test_a_pale_tree_swatch_keeps_its_edge_on_white(self) -> None:
         """Ein blasses, durchscheinendes Farbquadrat im Strukturbaum (ein Teil ausserhalb
-        der Sektoren) hat einen Rand, der sich vom weissen Grund so deutlich abhebt wie
-        die Randfarbe des hellen Themes; die Farbe der Linse selbst bleibt."""
+        der Sektoren) behält auf Weiss seinen Rand.  Er hebt sich so deutlich ab wie die
+        Randfarbe des hellen Themes.  Innen bleibt die Farbe der Linse."""
         from ifcSimulation.gui.tree import StructureTree
         image = QtGui.QImage(10, 10, QtGui.QImage.Format.Format_ARGB32_Premultiplied)
         image.fill(QtGui.QColor(LIGHT["surface"]))
@@ -382,9 +381,9 @@ class Themes(unittest.TestCase):
         self.assertEqual(text_colour(panel.hint), LIGHT["warn"])
 
     def test_a_switch_leaves_the_logic_table_where_it_is(self) -> None:
-        """Ein Wechsel färbt nur um: Die Logiktabelle rollt nicht zur markierten Zeile
-        zurück, wohin der Benutzer sie auch gerollt hat, eine andere Linse ebenso
-        wenig; erst ein bewegter Schalter holt seine Zeile wieder ins Bild."""
+        """Ein Wechsel des Themes färbt nur um: Die Logiktabelle rollt nicht zur markierten
+        Zeile zurück.  Ein Wechsel der Linse ebenso wenig.  Erst ein bewegter Schalter
+        holt seine Zeile wieder ins Bild."""
         from ifcSimulation.gui.panel import SimulationPanel
         with tempfile.TemporaryDirectory() as folder:
             ifc = Path(folder) / "mini_fdk.ifc"
@@ -404,8 +403,8 @@ class Themes(unittest.TestCase):
         self.assertNotEqual(table.current_row(), row)
 
     def test_the_3d_view_and_its_navigation_follow(self) -> None:
-        """Würfel und Achsenkreuz holen ihre Farben bei jedem Zeichnen aus COLOURS, so
-        wie die Szene; ein Wechsel lässt die 3D-Ansicht neu zeichnen."""
+        """Würfel und Achsenkreuz holen ihre Farben bei jedem Zeichnen aus COLOURS wie
+        die Szene.  Ein Wechsel lässt die 3D-Ansicht neu zeichnen."""
         import numpy as np
 
         from common.widgets import blend
@@ -435,13 +434,13 @@ class Themes(unittest.TestCase):
         self.assertEqual(seen(paint_navigation(lit=("cube", corner))[1]), painted(LIGHT))
 
     def test_the_switch_at_the_right_end_shows_and_switches_the_theme(self) -> None:
-        """Die Menüleiste hat nur noch Projekt und Hilfe; rechts aussen in der Zeile,
-        mittig in der Höhe, steht der Schalter, ein Kippschalter ohne Wörter.  Er steht
-        so weit vom rechten Rand wie der Text von «Projekt» vom linken, auch nach
-        einer Änderung der Breite.  Eingeschaltet heisst Dunkel.  Ein Klick wechselt,
-        sobald der Knopf geglitten ist, und merkt sich die Wahl; ein Wechsel von
-        anderswo stellt den Schalter nur nach.  Grund und Linie unter der Zeile
-        reichen in beiden Themes über die ganze Breite."""
+        """Die Menüleiste hat nur Projekt und Hilfe.  Rechts aussen in der Zeile, mittig
+        in der Höhe, steht der Schalter: ein Kippschalter ohne Wörter.  Er steht so weit
+        vom rechten Rand wie der Text von «Projekt» vom linken, auch nach einer
+        Änderung der Breite.  Eingeschaltet heisst Dunkel.  Ein Klick wechselt, sobald
+        der Knopf geglitten ist.  Die Wahl bleibt gespeichert.  Ein Wechsel von anderswo
+        stellt den Schalter nur nach.  Grund und Linie unter der Zeile reichen in
+        beiden Themes über die ganze Breite."""
         from PySide6.QtTest import QTest
         from app.widgets import MenuRow, ThemeSwitch
         from app.window import MainWindow
@@ -498,8 +497,8 @@ class Themes(unittest.TestCase):
 
     def test_the_switch_answers_tab_and_space_and_the_menus_keep_alt(self) -> None:
         """Der Kippschalter liegt in der Tab-Folge des Fensters, die Leertaste schaltet
-        um.  Die Menüs öffnen weiterhin mit Alt und ihrem Buchstaben, und die
-        Pfeiltaste führt von einem offenen Menü zum nächsten."""
+        um.  Die Menüs öffnen weiterhin mit Alt und ihrem Buchstaben.  Die Pfeiltaste
+        führt von einem offenen Menü zum nächsten."""
         from PySide6.QtTest import QTest
         from app.window import MainWindow
         window = MainWindow(StubWorkspace([]))
@@ -535,7 +534,7 @@ class Themes(unittest.TestCase):
     def test_the_knob_slides_before_the_theme_changes(self) -> None:
         """Ein Wechsel poliert jedes Widget neu und hält die Ereignisschleife so lange
         an, mit offenen Projekten bis zu einer Sekunde.  Darum gleitet nach einem Klick
-        zuerst der Knopf und das Theme folgt; zwei rasche Klicks wechseln gar nicht."""
+        zuerst der Knopf, dann folgt das Theme.  Zwei rasche Klicks wechseln gar nicht."""
         from PySide6.QtTest import QTest
         from app.widgets import ThemeSwitch
         switch = ThemeSwitch()
@@ -617,8 +616,8 @@ class WindowFrames(unittest.TestCase):
             self.assertEqual(winframe.window_attributes(dark)[corners], 1, "in both themes")
 
     def test_windows_10_refuses_only_the_corners(self) -> None:
-        """Windows 10 kennt das Attribut der Ecken nicht: Es lehnt nur dieses ab, die
-        Titelleiste folgt trotzdem dem Theme, und nichts wirft."""
+        """Windows 10 kennt das Attribut der Ecken nicht.  Es lehnt nur dieses ab, die
+        Titelleiste folgt trotzdem dem Theme.  Nichts wirft."""
         calls: list[int] = []
 
         def windows_10(_hwnd, attribute, _data, _size) -> int:

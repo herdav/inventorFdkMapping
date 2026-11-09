@@ -1,11 +1,11 @@
 """
-Das Vorschaubild aus der echten 3D-Ansicht: Eine Kopie von Testanlage-1 zeigt
-Schritt 3 in einem unsichtbaren Fenster, die Seite verschwindet (zurück zu
-Schritt 2), und out/simulation/vorschau.png ist das ganze Modell auf
+Das Vorschaubild aus der echten 3D-Ansicht.  Eine Kopie von Testanlage-1 zeigt
+Schritt 3 in einem unsichtbaren Fenster.  Dann verschwindet die Seite (zurück zu
+Schritt 2).  out/simulation/vorschau.png zeigt danach das ganze Modell auf
 durchsichtigem Grund, eng eingepasst, so wie die Ansicht stand.  Die Sammlung
-läuft auf der offscreen-Plattform von Qt, dort gibt es kein OpenGL, und die
-Tests werden übersprungen, ebenso ohne das Projekt auf der Platte; für sich
-allein laufen sie mit einem unsichtbaren Fenster:
+läuft auf der offscreen-Plattform von Qt, dort gibt es kein OpenGL.  Dort und
+ohne das Projekt auf der Platte werden die Tests übersprungen.  Für sich allein
+laufen sie mit einem unsichtbaren Fenster:
 
     python -m unittest tests.test_preview_gl      (aus ifcMapping/)
 """
@@ -73,7 +73,7 @@ class RealPreview(unittest.TestCase):
         QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
 
     def leave(self) -> QtGui.QImage:
-        """Zurück zu Schritt 2, und das Bild, das Schritt 3 dabei schrieb."""
+        """Geht zurück zu Schritt 2 und gibt das Bild, das Schritt 3 dabei schrieb."""
         path = self.view.project.preview_path
         path.unlink(missing_ok=True)
         self.view.show_step("mapping")

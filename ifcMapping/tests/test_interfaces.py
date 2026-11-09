@@ -1,8 +1,8 @@
 """
-Die Python-Schnittstellen, auf die sich die App verlässt, als Tests: die drei
-Panels mit ihren Signalen und Methoden, die Konventionen jedes Pakets, die
-gemeinsamen Module in common/.  ARCHITECTURE.md nennt dieselben Namen; ändert
-sich einer, schlägt dieser Test fehl, bevor die App es tut.
+Die Python-Schnittstellen, auf die sich die App verlässt: die drei Panels mit
+Signalen und Methoden, die Konventionen jedes Pakets, die gemeinsamen Module in
+common/.  ARCHITECTURE.md nennt dieselben Namen.  Ändert sich einer, schlägt
+dieser Test fehl, bevor die App es tut.
 
 Nichts hier erzeugt ein Widget, darum laufen die Tests ohne Bildschirm.
 """

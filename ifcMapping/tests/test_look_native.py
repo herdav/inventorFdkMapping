@@ -1,15 +1,14 @@
 """
-Das Aussehen, wie es nur die native Plattform zeigt: In der Zeile der Menüs
-steht der Kippschalter des Themes mittig in der Höhe, und ein Menütitel unter
-der Maus bleibt, wo er steht, bei 100 %, 175 % und 200 % und in beiden Themes.
-Gemessen wird die Tinte im Bild der Zeile, in Pixeln des Geräts: beim Schalter
-seine Spalten, bei einem Titel ein Buchstabe (k in Projekt, l in Hilfe).  Auf
-welche Pixelzeile etwas rundet, zeigen erst die Schrift von Windows und die
-jeweilige Skalierung; der offscreen-Plattform fehlt beides.  Eine Skalierung,
-auf der der Bildschirm nicht steht, misst ein eigener Prozess, dem
-QT_SCALE_FACTOR den Bildschirm dorthin stellt; das Fenster erscheint nie auf dem
-Bildschirm.  In der Sammlung auf der offscreen-Plattform werden die Tests
-übersprungen; für sich allein laufen sie unter Windows:
+Das Aussehen, wie es nur die native Plattform zeigt.  In der Zeile der Menüs
+steht der Kippschalter des Themes mittig in der Höhe.  Ein Menütitel unter der
+Maus bleibt, wo er steht.  Beides gilt bei 100 %, 175 % und 200 % und in beiden
+Themes.  Gemessen wird die Tinte im Bild der Zeile, in Pixeln des Geräts: beim
+Schalter seine Spalten, bei einem Titel ein Buchstabe (k in Projekt, l in Hilfe).
+Auf welche Pixelzeile etwas rundet, zeigen erst die Schrift von Windows und die
+Skalierung.  Der offscreen-Plattform fehlt beides.  Eine andere Skalierung als
+die des Bildschirms misst ein eigener Prozess mit QT_SCALE_FACTOR.  Das Fenster
+erscheint nie auf dem Bildschirm.  Offscreen in der Sammlung werden die Tests
+übersprungen.  Für sich allein laufen sie unter Windows:
 
     python -m unittest tests.test_look_native      (aus ifcMapping/, ohne QT_QPA_PLATFORM)
 
@@ -130,7 +129,7 @@ class MenuLine(unittest.TestCase):
 
     def assert_the_row(self, where: str) -> None:
         """In beiden Themes liegt die Mitte der Tinte des Kippschalters höchstens ein
-        Pixel neben der Mitte der Zeile, und die Titel unter der Maus bleiben, wo sie
+        Pixel neben der Mitte der Zeile.  Die Titel unter der Maus bleiben, wo sie
         standen."""
         row = self.window.menu_row
         bottom = round((row.height() - 1) * self.window.devicePixelRatioF())

@@ -3,16 +3,16 @@ Schritt 1 an den Beispielzeichnungen: Herauslösen und Herleiten müssen
 weiterhin die plant.yaml ergeben, gegen die fdkMapping gebaut wurde.
 
 tests/fixtures/testanlage.dxf ist die Zeichnung des Beispiel-Schaltpostens,
-reduziert auf das, was der Leser braucht, die Layertabelle und die Entities,
-dazu ein Text SPL_1 an der Speiseleitung; testanlage.edits.json daneben
-enthält die manuellen Setzungen dieses Projekts (die Sektorschlüssel A, B, C).
-tests/fixtures/plant.yaml ist, was dxfSchema daraus hergeleitet hat.  Wenn
-eine Änderung in dxfSchema das Ergebnis verschiebt, zeigt es sich hier.
+reduziert auf Layertabelle und Entities.  Dazu kommt ein Text SPL_1 an der
+Speiseleitung.  testanlage.edits.json enthält die manuellen Setzungen (die
+Sektorschlüssel A, B, C).  tests/fixtures/plant.yaml ist, was dxfSchema daraus
+hergeleitet hat.  Verschiebt eine Änderung in dxfSchema das Ergebnis, zeigt es
+sich hier.
 
 tests/fixtures/zweigeruest.dxf ist ein Posten mit zwei Gerüsten: zwei
 Sammelschienen, ein von beiden gespeister Sektor, ein schräger Streckentrenner
-zwischen zwei Stichen, eine doppelt verwendete Schalterbeschriftung und ein
-Speisefeld am zweiten Gerüst, das die Setzungen zum Abgang erklären.
+zwischen zwei Stichen, eine doppelt verwendete Schalterbeschriftung.  Die
+Setzungen erklären ein Speisefeld am zweiten Gerüst zum Abgang.
 """
 
 from __future__ import annotations
@@ -68,7 +68,7 @@ class DrawingRegression(unittest.TestCase):
 
     def test_the_feeder_line_is_a_part_of_its_own(self) -> None:
         """Ein Text SPL_1 am Leiter oberhalb des Speisefelds benennt die
-        Speiseleitung: Die Einspeisung wandert auf ihren freien Port, und sie
+        Speiseleitung.  Die Einspeisung wandert auf ihren freien Port.  Die Leitung
         liefert auf das Feld.  Der Anlagenname kommt weiterhin aus dem anderen Text."""
         s = self.schema
         s1 = s.switch("S_1")
@@ -92,9 +92,9 @@ class DrawingRegression(unittest.TestCase):
         self.assertEqual(bus["long_name"], "Sektor SS_1")
 
     def test_a_separator_has_no_position(self) -> None:
-        """Ein Streckentrenner leitet nie: Für ihn wird keine Grundstellung
-        geschrieben, und die Simulation hält Sektor A und B mit offenem S_4
-        getrennt, obwohl der Trenner zwischen ihnen sitzt."""
+        """Ein Streckentrenner leitet nie.  Für ihn wird keine Grundstellung
+        geschrieben.  Mit offenem S_4 hält die Simulation Sektor A und B getrennt,
+        obwohl der Trenner zwischen ihnen sitzt."""
         self.assertEqual(self.derived["default_states"], {})
         s = self.schema
         s.switch("S_4").state = OPEN
@@ -106,7 +106,7 @@ class DrawingRegression(unittest.TestCase):
             reset_states(s)
 
     def test_edits_decide_the_sector_keys(self) -> None:
-        """Die Layernamen sagen Cyan, Magenta, Grün; die Schlüssel A, B, C sind eine
+        """Die Layernamen sagen Cyan, Magenta, Grün.  Die Schlüssel A, B, C sind eine
         manuelle Setzung und müssen jedes Lesen überstehen."""
         keys = {self.schema.sector_key(sec) for sec in self.schema.sectors}
         self.assertEqual(keys, {"A", "B", "C"})
@@ -138,10 +138,10 @@ class DrawingRegression(unittest.TestCase):
 
 
 class TwoFrames(unittest.TestCase):
-    """Ein Posten mit zwei Gerüsten.  Jede Tatsache unten ist eine, die die
-    Zeichnung mit einem Gerüst nicht zeigen kann; die Fixture wurde aus einer
-    echten Zeichnung reduziert, darum ist auch die Schlampigkeit darin (lose
-    Stiche, eine doppelte Beschriftung) echt."""
+    """Ein Posten mit zwei Gerüsten.  Jede Tatsache unten kann die Zeichnung mit
+    einem Gerüst nicht zeigen.  Die Fixture ist aus einer echten Zeichnung
+    reduziert.  Darum ist auch die Schlampigkeit darin echt (lose Stiche, eine
+    doppelte Beschriftung)."""
 
     @classmethod
     def setUpClass(cls) -> None:
@@ -176,7 +176,7 @@ class TwoFrames(unittest.TestCase):
 
     def test_a_sector_fed_from_both_frames_names_both_feeds(self) -> None:
         """Zweiseitige Speisung: Jedes speisende Feld wird ein Speiseport des
-        Sektors, so bekommt das Modell ein IfcRelAssignsToProduct pro Seite."""
+        Sektors.  So bekommt das Modell ein IfcRelAssignsToProduct pro Seite."""
         s = self.schema
         sector_c = next(sec for sec in s.sectors if s.sector_key(sec) == "C")
         self.assertEqual([s.switch_name(sw) for sw in s.fed_by(sector_c)], ["S_3", "S_7"])
@@ -187,9 +187,9 @@ class TwoFrames(unittest.TestCase):
         self.assertIn(("S_7.out", "FD_C.feed"), self.pairs)
 
     def test_the_second_frame_is_a_busbar_sector_fed_through_its_bays(self) -> None:
-        """SS_2 hat kein eigenes Speisefeld: Die Spannung erreicht sie über die
-        Felder, deren Sektoren auch vom ersten Gerüst gespeist werden, darum wird
-        der Sammelschienensektor an ihren eingehenden Ports geschaltet."""
+        """SS_2 hat kein eigenes Speisefeld.  Die Spannung kommt über Felder, deren
+        Sektoren auch das erste Gerüst speist.  Darum wird der Sammelschienensektor
+        an ihren eingehenden Ports geschaltet."""
         sectors = self.plant["sectors"]
         self.assertEqual(sectors["SS_1"]["source"], "S_1.out")
         self.assertEqual(sectors["SS_1"]["members"], ["SS_1", "S_2", "S_3", "S_4"])
@@ -226,8 +226,8 @@ class TwoFrames(unittest.TestCase):
             reset_states(s)
 
     def test_a_template_drive_of_a_vanished_switch_is_dropped(self) -> None:
-        """Die vorherige plant.yaml nannte noch den Antrieb von S_2_2; nach der
-        Umbenennung in S_6 hat dieser Eintrag keinen Schalter und darf nicht
+        """Die vorherige plant.yaml nennt noch den Antrieb von S_2_2.  Nach der
+        Umbenennung in S_6 hat dieser Eintrag keinen Schalter mehr und darf nicht
         zurückkommen."""
         with tempfile.TemporaryDirectory() as tmp:
             template = Path(tmp) / "plant-0.yaml"

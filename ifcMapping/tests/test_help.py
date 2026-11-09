@@ -1,18 +1,15 @@
 """
-Die Hilfe (app/help): welche Dokumente sie zeigt und in welcher Reihenfolge,
-ihre Kapitel, die Anker der Überschriften wie bei GitHub, dass jeder Link in
-den Dokumenten ein Ziel hat (eine Datei, ein Anker eine Überschrift darin) und
-dass sie nur verwenden, was die Hilfe wie GitHub zeigt, die Ziele von F1 (auch
-in den Fenstern einer Seite) und das Menü «Hilfe», HTML und Stylesheet der
-Seiten, die Suchleiste, und dass die App ohne QtWebEngine und markdown-it
-startet.  Diese Tests brauchen kein Fenster und laufen in der Sammlung mit; die
-Tests der Dokumente schützen jede spätere Änderung an ihnen.
+Die Hilfe (app/help), ohne Fenster und in der Sammlung: die Dokumente und ihre
+Reihenfolge, Kapitel, Anker wie bei GitHub.  Jeder Link in den Dokumenten hat ein
+Ziel (eine Datei, eine Überschrift).  Die Dokumente nutzen nur, was die Hilfe wie
+GitHub zeigt.  Dazu die Ziele von F1 (auch in den Fenstern einer Seite), das Menü
+«Hilfe», HTML und Stylesheet der Seiten und die Suchleiste.  Die App startet ohne
+QtWebEngine und markdown-it.
 
-Das Fenster selbst (Baum, Links, Verlauf, Suche, Theme, F1, daneben die
-3D-Ansicht, Knöpfe ohne «…», das Mausrad) braucht QtWebEngine und damit die
-native Plattform; auf der offscreen-Plattform der Sammlung wird es
-übersprungen, ohne QtWebEngine zu laden.  Für sich allein läuft es mit
-unsichtbaren Fenstern:
+Das Fenster selbst (Baum, Links, Verlauf, Suche, Theme, F1, die 3D-Ansicht
+daneben, Knöpfe ohne «…», das Mausrad) braucht QtWebEngine und die native
+Plattform.  Offscreen wird es übersprungen, ohne QtWebEngine zu laden.  Für sich
+allein läuft es mit unsichtbaren Fenstern:
 
     python -m unittest tests.test_help      (aus ifcMapping/)
 """
@@ -102,9 +99,9 @@ class Documents(unittest.TestCase):
                 self.assertNotRegex(title, r"[`*\[\]]", "no Markdown in a label")
 
     def test_the_documents_use_only_what_the_help_shows(self) -> None:
-        """Die Hilfe zeigt CommonMark mit Tabellen und Durchstreichen wie GitHub; was
-        GitHub darüber hinaus darstellt, stünde dort roh, darum kommt es in den
-        Dokumenten nicht vor.  Code und Links dürfen Adressen nennen."""
+        """Die Hilfe zeigt CommonMark mit Tabellen und Durchstreichen wie GitHub.  Was
+        GitHub darüber hinaus darstellt, stünde in der Hilfe roh und fehlt darum in den
+        Dokumenten.  Code und Links dürfen Adressen nennen."""
         for document in DOCUMENTS:
             self.assertEqual(unshown(read(document.path)), [], document.path)
         self.assertEqual(unshown("`https://example.org` [x](https://example.org) <https://example.org>"), [])
@@ -138,8 +135,8 @@ class Anchors(unittest.TestCase):
 class Links(unittest.TestCase):
 
     def test_every_link_in_the_documents_has_a_target(self) -> None:
-        """Ein Link zu einer Datei findet sie, einer zu einem Dokument mit Anker findet
-        die Überschrift; eine Adresse im Netz wird nicht geprüft."""
+        """Ein Link findet seine Datei, ein Anker seine Überschrift.  Adressen im Netz
+        werden nicht geprüft."""
         anchors = {d.path: {h.anchor for h in headings(read(d.path))} for d in DOCUMENTS}
         checked = 0
         for document in DOCUMENTS:
@@ -153,7 +150,7 @@ class Links(unittest.TestCase):
                     self.assertTrue(Path(goal.path).exists(), where)
                     checked += 1
         self.assertGreaterEqual(checked, 11)
-        # die Prüfung fällt auf, was fehlt
+        # Gegenprobe: was fehlt, fällt auf
         self.assertFalse(Path(target("FEHLT.md", "README.md").path).exists())
         self.assertNotIn(target("ARCHITECTURE.md#gibt-es-nicht").anchor, anchors["ARCHITECTURE.md"])
 
@@ -211,9 +208,9 @@ class Pages(unittest.TestCase):
         self.assertNotIn("<script", page("<script>alert(1)</script>", "README.md", ""))
 
     def test_a_word_with_a_hyphen_in_code_stays_whole(self) -> None:
-        """Code im Text bricht an den Leerzeichen um, nie nach einem Bindestrich:
+        """Code im Text bricht an Leerzeichen um, nie nach einem Bindestrich.
         «--plant» und «SBB-CFF-FFS_LO.Bezeichnung» stehen je in einem Element, das
-        das Stylesheet nicht umbrechen lässt; der Text selbst bleibt, wie er ist."""
+        das Stylesheet nicht umbrechen lässt.  Der Text selbst bleibt unverändert."""
         html = body("Mit `--plant plant.yaml`, `SBB-CFF-FFS_LO.Bezeichnung`, `common/` und `a <b>`.",
                     "README.md")
         self.assertIn(f'<code><span class="{WHOLE}">--plant</span> plant.yaml</code>', html)
@@ -242,8 +239,8 @@ class Pages(unittest.TestCase):
 class Startup(unittest.TestCase):
 
     def test_the_app_starts_without_qtwebengine_and_markdown_it(self) -> None:
-        """Was main.py lädt, lädt weder QtWebEngine noch markdown-it noch die Teile der
-        Hilfe ausser docs.py; das geschieht erst, wenn die Hilfe aufgeht."""
+        """main.py lädt weder QtWebEngine noch markdown-it noch die Hilfe ausser
+        docs.py.  Das geschieht erst, wenn die Hilfe aufgeht."""
         script = ("import sys; import app.main; "
                   "print(sorted(m for m in sys.modules if m.startswith(('markdown_it', 'PySide6.QtWebEngine', "
                   "'app.help.window', 'app.help.view', 'app.help.render'))))")
@@ -273,8 +270,8 @@ class HelpMenu(unittest.TestCase):
         cls.tmp.cleanup()
 
     def test_the_menu_has_the_help_and_about(self) -> None:
-        """Das Menü Hilfe hat nur die Hilfe (F1) und «Über ifcMapping»; ARCHITECTURE.md
-        steht im Baum der Hilfe wie die anderen Dokumente."""
+        """Das Menü Hilfe hat nur die Hilfe (F1) und «Über ifcMapping».  ARCHITECTURE.md
+        steht im Baum der Hilfe."""
         menu = next(a.menu() for a in self.window.menuBar().actions() if a.text() == "&Hilfe")
         actions = menu.actions()
         self.assertEqual([a.text() for a in actions], ["&Hilfe", "", "&Über ifcMapping"])
@@ -286,8 +283,7 @@ class HelpMenu(unittest.TestCase):
         self.assertEqual(opened.show_help.call_args_list, [mock.call("README.md", self.window)])
 
     def test_about_names_version_date_author_and_repository(self) -> None:
-        """«Über ifcMapping» zeigt die Version, den Stand mit Autor und das Repository
-        als Link, sonst nichts."""
+        """«Über ifcMapping» zeigt nur Version, Stand mit Autor und das Repository als Link."""
         with mock.patch.object(QtWidgets.QMessageBox, "about") as about:
             self.window.about()
         parent, title, text = about.call_args.args
@@ -309,10 +305,10 @@ class HelpMenu(unittest.TestCase):
         self.assertEqual(self.window.help_target(), "README.md")
 
     def test_the_key_f1_works_wherever_the_focus_is(self) -> None:
-        """Die Taste selbst, nicht nur die Aktion: F1 auf jedem Widget, das den Fokus
-        nehmen kann, auf der Startseite, in jedem Schritt und auf der Seite Konfiguration.
-        Die Taste gilt nur im aktiven Fenster; ohne Bildschirm wird eines nur auf der
-        offscreen-Plattform aktiv, darum läuft der Test nur dort (in der Sammlung)."""
+        """Die Taste selbst, nicht nur die Aktion: F1 auf jedem fokussierbaren Widget der
+        Startseite, jedes Schritts und der Seite Konfiguration.  Die Taste gilt nur im
+        aktiven Fenster.  Ohne Bildschirm wird ein Fenster nur offscreen aktiv, darum
+        läuft der Test nur dort (in der Sammlung)."""
         from PySide6.QtTest import QTest
         if not self.app.platformName().startswith("offscreen"):
             self.skipTest("an active window without a screen needs the offscreen platform")
@@ -340,11 +336,10 @@ class HelpMenu(unittest.TestCase):
                     opened.show_help.assert_called_once_with(document, self.window)
 
     def test_f1_in_a_window_of_a_page_opens_the_document_of_that_page(self) -> None:
-        """Die Fenster, die eine Seite öffnet (die IDS von Schritt 3, ein Dialog der
-        Konfiguration), nehmen F1 wie das Hauptfenster, mit dem Dokument ihrer Seite,
-        auch wenn das Hauptfenster inzwischen eine andere zeigt.  In einem Fenster,
-        das zu keiner Seite gehört, wie der Hilfe selbst, gilt die Seite des
-        Hauptfensters.  Wie oben nur offscreen, wo ein Fenster ohne Bildschirm aktiv wird."""
+        """Fenster einer Seite (die IDS von Schritt 3, ein Dialog der Konfiguration)
+        öffnen mit F1 das Dokument ihrer Seite.  Das gilt auch, wenn das Hauptfenster
+        inzwischen eine andere Seite zeigt.  Ein Fenster ohne Seite, etwa die Hilfe
+        selbst, nimmt die Seite des Hauptfensters.  Wie oben nur offscreen."""
         from PySide6.QtTest import QTest
         if not self.app.platformName().startswith("offscreen"):
             self.skipTest("an active window without a screen needs the offscreen platform")
@@ -381,10 +376,10 @@ class HelpMenu(unittest.TestCase):
 
 
 class FindBarAlone(unittest.TestCase):
-    """Die Suchleiste für sich; sie braucht kein QtWebEngine und läuft in der Sammlung
-    mit.  Die Zahl der Treffer neben dem Suchfeld ist gedämpft, «Nicht gefunden» in
-    der Farbe der Warnung (eine Stufe, die das Stylesheet setzt, so folgt sie dem
-    Theme); F3 öffnet die geschlossene Leiste, bevor es sucht."""
+    """Die Suchleiste für sich, ohne QtWebEngine, in der Sammlung.  Die Zahl der
+    Treffer ist gedämpft, «Nicht gefunden» in der Farbe der Warnung.  Beides ist
+    eine Stufe (tone), die das Stylesheet färbt, so folgt es dem Theme.  F3 öffnet
+    die geschlossene Leiste, bevor es sucht."""
 
     @classmethod
     def setUpClass(cls) -> None:
@@ -407,9 +402,9 @@ class FindBarAlone(unittest.TestCase):
         self.assertEqual(shown(), ("", theme.COLOURS["muted"]))
 
     def test_f3_opens_the_closed_bar_before_it_searches(self) -> None:
-        """F3 und Umschalt+F3 (find_next, find_previous) suchen nie hinter der
-        geschlossenen Leiste, denn deren Markierungen nähme kein Esc mehr weg: Sie
-        geht zuerst auf.  Offen suchen sie nur weiter."""
+        """F3 und Umschalt+F3 (find_next, find_previous) öffnen die geschlossene Leiste
+        zuerst.  Sonst nähme kein Esc die Markierungen der Suche weg.  Offen suchen sie
+        nur weiter."""
         from app.help.findbar import FindBar
         bar = FindBar()
         self.addCleanup(bar.deleteLater)
@@ -649,8 +644,8 @@ class HelpWindowTests(unittest.TestCase):
         finding.assert_called_once_with("")
 
     def test_f3_after_esc_opens_the_search_again(self) -> None:
-        """F3 und Umschalt+F3 bei geschlossener Suche öffnen sie und springen weiter;
-        die Treffer, die die Seite dann markiert, nimmt Esc wieder weg."""
+        """F3 und Umschalt+F3 öffnen die geschlossene Suche und springen weiter.  Esc
+        nimmt die Markierungen danach wieder weg."""
         self.show("README.md")
         bar = self.window.find_bar
         action = {a.text(): a for a in self.window.actions()}
@@ -679,7 +674,7 @@ class HelpWindowTests(unittest.TestCase):
         self.assertFalse(bar.isVisible())
 
     def test_a_link_clicked_with_ctrl_shift_or_the_middle_button_is_followed(self) -> None:
-        """Für diese Klicks verlangt Chromium ein neues Fenster; die Hilfe folgt dem Link
+        """Für diese Klicks verlangt Chromium ein neues Fenster.  Die Hilfe folgt dem Link
         wie einem einfachen Klick: ein Dokument hier, eine Adresse im Netz im Browser."""
         from PySide6.QtTest import QTest
         button, modifier = QtCore.Qt.MouseButton, QtCore.Qt.KeyboardModifier
@@ -706,10 +701,10 @@ class HelpWindowTests(unittest.TestCase):
         self.assertEqual(self.window.current().document, "OVERVIEW.md")
 
     def test_a_link_reached_by_keyboard_gets_a_square_ring(self) -> None:
-        """Der Fokus der Tastatur (:focus-visible): ein eckiger Rahmen in der Akzentfarbe
-        statt des runden, orangen von Chromium, so wie die Seite die Regel liest, in
-        beiden Themes.  Ohne Fokus des Fensters, den ein unsichtbares nicht bekommt,
-        lässt sich nur die Regel prüfen, nicht der gezeichnete Rahmen."""
+        """Der Fokus der Tastatur (:focus-visible) ist in beiden Themes ein eckiger Rahmen
+        in der Akzentfarbe statt des runden, orangen von Chromium.  Geprüft wird die
+        Regel, wie die Seite sie liest.  Den gezeichneten Rahmen prüft der Test nicht:
+        Ein unsichtbares Fenster bekommt keinen Fokus."""
         self.show("OVERVIEW.md")
         rule = (f"Array.from(document.getElementById('{STYLE_ID}').sheet.cssRules)"
                 ".filter(r => r.selectorText === ':focus-visible')"
@@ -742,8 +737,8 @@ class HelpWindowTests(unittest.TestCase):
         self.assertEqual(self.window.size(), QtCore.QSize(1100, 800))
 
     def test_no_word_of_code_breaks_after_a_hyphen(self) -> None:
-        """In keinem Dokument fällt ein Wort mit Bindestrich im Code des Texts auf zwei
-        Zeilen («--» und «plant»), und keine Seite rollt dafür zur Seite."""
+        """In keinem Dokument bricht ein Wort mit Bindestrich im Code auf zwei Zeilen
+        («--» und «plant»).  Keine Seite rollt dafür waagrecht."""
         words = 0
         for document in DOCUMENTS:
             self.show(document.path)
@@ -808,7 +803,7 @@ class HelpWindowTests(unittest.TestCase):
         self.assertGreater(self.scrolled(), 500)
 
     def test_the_help_and_the_3d_view_share_the_process(self) -> None:
-        """Die 3D-Ansicht (OpenGL) zeichnet, auch wenn die Hilfe offen ist, und die Hilfe neben ihr."""
+        """Die 3D-Ansicht (OpenGL) zeichnet bei offener Hilfe, die Hilfe neben ihr ebenso."""
         from ifcSimulation.gui.viewer import Viewer3D
         from ifcSimulation.tests.test_viewcube import block
         viewer = Viewer3D()
@@ -843,12 +838,12 @@ class HelpWindowTests(unittest.TestCase):
         self.assertEqual([text for text in texts if text.rstrip().endswith(("…", "..."))], [])
 
     def test_the_wheel_changes_no_choice(self) -> None:
-        """Wie in test_wheel für die übrigen Fenster: Ein Auswahlfeld oder eine
-        Reiterleiste der Hilfe gibt das Mausrad weiter (common.wheel).  Die Hilfe hat
-        selbst keins; je eines zur Probe in der offenen Suchleiste zeigt, dass der
-        Stil der Anwendung das Fenster mit QtWebEngine und die Leiste erreicht, und
-        die Schleife prüft auch jedes, das die Hilfe später bekommt.  Über dem Baum
-        rollt das Rad, das gewählte Kapitel bleibt."""
+        """Wie test_wheel für die übrigen Fenster: Auswahlfeld und Reiterleiste der Hilfe
+        geben das Mausrad weiter (common.wheel).  Die Hilfe hat selbst keine.  Je eine
+        Probe in der offenen Suchleiste zeigt, dass der Stil der Anwendung das Fenster
+        mit QtWebEngine und die Leiste erreicht.  Die Schleife prüft auch jedes Widget,
+        das die Hilfe später bekommt.  Über dem Baum rollt das Rad, das gewählte Kapitel
+        bleibt."""
         from common import wheel
         from tests.test_wheel import Guarded, a_combo_box, turn
         self.show("README.md")

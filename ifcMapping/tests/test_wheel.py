@@ -1,25 +1,25 @@
 """
-Das Mausrad verstellt weder ein Auswahlfeld noch einen Reiter (common.wheel):
-Über einem QComboBox, auch einem in einer Tabellenzelle, und über einer
-Reiterleiste bleibt die Wahl, wie sie ist, und Qt bekommt das Ereignis als
-nicht angenommen zurück, auch nach einem Wechsel des Themes.  Den Fokus gibt
-das Rad keinem von ihnen (ihre Fokusregel ist nie WheelFocus), sonst stellte
-die nächste Pfeiltaste das Auswahlfeld um.  Eine offene Auswahlliste rollt (nur
-offscreen geprüft: unter Windows stünde sie auf dem Bildschirm), Tasten wählen
-wie bisher.  Das gilt für jedes Auswahlfeld und jede Reiterleiste der App mit
-Testanlage-1, des Dialogs für ein neues Projekt und der drei eigenständigen
-Fenster, auch für je eines zur Probe in der Suchleiste der Hilfe, die selbst
-keins hat (das Fenster der Hilfe prüft test_help), und auch die Umschalter
-aus Knöpfen bleiben, wie sie stehen.
+Das Mausrad verstellt weder ein Auswahlfeld noch einen Reiter (common.wheel).
+Über einem QComboBox (auch in einer Tabellenzelle) und über einer Reiterleiste
+bleibt die Wahl, wie sie ist.  Qt bekommt das Ereignis als nicht angenommen
+zurück, auch nach einem Wechsel des Themes.  Den Fokus gibt das Rad keinem von
+ihnen (ihre Fokusregel ist nie WheelFocus), sonst stellte die nächste Pfeiltaste
+das Auswahlfeld um.  Eine offene Auswahlliste rollt (nur offscreen geprüft:
+unter Windows stünde sie auf dem Bildschirm).  Tasten wählen weiterhin.  Das gilt
+für jedes Auswahlfeld und jede Reiterleiste der App mit Testanlage-1, des
+Dialogs für ein neues Projekt und der drei eigenständigen Fenster.  Die
+Suchleiste der Hilfe hat selbst keins und bekommt je eines zur Probe (das
+Fenster der Hilfe prüft test_help).  Auch die Umschalter aus Knöpfen bleiben,
+wie sie stehen.
 
-Ein Ereignis, das ein Test schickt, reicht Qt nie an das Elternwidget weiter
-und verteilt dabei keinen Fokus; dass die Tabelle, die Seitenleiste oder die
-Seite darum dann wirklich rollt und der Fokus bleibt, wo er war, zeigt nur ein
-Ereignis von Windows selbst.  Die Tests in Native schicken WM_MOUSEWHEEL mit
-PostMessageW an ein Fenster, das nie auf dem Bildschirm erscheint; der
-Mauszeiger bleibt, wo er ist, und kein Dialog zeigt sich, auch wenn etwas
-schiefgeht.  In der Sammlung auf der offscreen-Plattform werden sie
-übersprungen; für sich allein laufen sie unter Windows:
+Ein Ereignis, das ein Test schickt, reicht Qt nie an das Elternwidget weiter.
+Es verteilt dabei auch keinen Fokus.  Ob die Tabelle, die Seitenleiste oder die
+Seite darum wirklich rollt und der Fokus bleibt, zeigt nur ein Ereignis von
+Windows selbst.  Die Tests in Native schicken WM_MOUSEWHEEL mit PostMessageW an
+ein Fenster, das nie auf dem Bildschirm erscheint.  Der Mauszeiger bleibt, wo er
+ist.  Kein Dialog zeigt sich, auch wenn etwas schiefgeht.  In der Sammlung auf
+der offscreen-Plattform werden sie übersprungen; für sich allein laufen sie
+unter Windows:
 
     python -m unittest tests.test_wheel      (aus ifcMapping/, ohne QT_QPA_PLATFORM)
 
@@ -46,9 +46,9 @@ TESTANLAGE = PROJECTS_DIR / "Testanlage-1"
 
 
 def turn(widget: QtWidgets.QWidget, notches: int = -1) -> bool:
-    """Ein Dreh am Rad über der Mitte eines Widgets, wie ein Test ihn schicken kann
-    (negativ: zum Benutzer hin); True, wenn das Widget ihn angenommen hat.  Was der
-    Benutzer unter dem Zeiger hat, hat sich gezeigt und ist darum poliert."""
+    """Schickt einen Dreh am Rad über die Mitte eines Widgets (negativ: zum Benutzer
+    hin).  True, wenn das Widget ihn angenommen hat.  Das Widget wird vorher poliert
+    wie eines, das sich unter dem Zeiger gezeigt hat."""
     widget.ensurePolished()
     centre = QtCore.QPointF(widget.rect().center())
     event = QtGui.QWheelEvent(centre, widget.mapToGlobal(centre), QtCore.QPoint(), QtCore.QPoint(0, 120 * notches),
@@ -66,10 +66,10 @@ def a_combo_box(count: int = 3) -> QtWidgets.QComboBox:
 
 
 def quiet_dialogs() -> list:
-    """Patcher, unter denen kein Dialog erscheint: Meldungen und Dialoge kehren
-    sofort zurück (Nein, abgelehnt).  Unter Windows stünde einer sonst auf dem
-    Bildschirm und wartete auf eine Antwort, etwa die Frage nach ungespeicherten
-    Setzungen, wenn das Rad doch eine Rolle verstellt hätte."""
+    """Patcher, unter denen Meldungen und Dialoge sofort zurückkehren (Nein, abgelehnt).
+    Sonst stünde unter Windows einer auf dem Bildschirm und wartete auf eine Antwort.
+    Ein Beispiel ist die Frage nach ungespeicherten Setzungen, falls das Rad doch
+    eine Rolle verstellt hätte."""
     no = QtWidgets.QMessageBox.StandardButton.No
     rejected = int(QtWidgets.QDialog.DialogCode.Rejected)
     return ([mock.patch.object(QtWidgets.QMessageBox, name, return_value=no)
@@ -111,9 +111,9 @@ class Guarded(unittest.TestCase):
         return widget
 
     def assert_passes_the_wheel_on(self, widget, where: str = "") -> None:
-        """Ein Dreh weg, einer her, drei weg: nie angenommen, die Wahl bleibt.  Und
-        das polierte Widget hat nicht die Fokusregel WheelFocus: Mit ihr gäbe Qt ihm
-        bei einem Dreh von Windows den Fokus."""
+        """Ein Dreh weg, einer her, drei weg: nie angenommen, die Wahl bleibt.  Das
+        polierte Widget hat nicht die Fokusregel WheelFocus.  Mit ihr gäbe Qt ihm bei
+        einem Dreh von Windows den Fokus."""
         before = widget.currentIndex()
         for notches in (-1, 1, -3):
             self.assertFalse(turn(widget, notches), f"{where or widget}: the wheel goes on to the parent")
@@ -177,9 +177,8 @@ class Guarded(unittest.TestCase):
         self.assertEqual(combo.currentIndex(), 0)
 
     def test_only_the_wheel_gives_no_focus(self) -> None:
-        """Ein Auswahlfeld bekommt den Fokus mit einem Klick oder der Tabulatortaste
-        wie bisher, nur nicht mit dem Rad; eine Fokusregel, die ein Widget selbst
-        setzt, bleibt."""
+        """Ein Auswahlfeld bekommt den Fokus weiterhin mit Klick oder Tabulatortaste,
+        nur nicht mit dem Rad.  Setzt ein Widget selbst eine Fokusregel, bleibt sie."""
         combo, own = self.keep(a_combo_box()), self.keep(a_combo_box())
         own.setFocusPolicy(QtCore.Qt.FocusPolicy.ClickFocus)
         for widget in (combo, own):
@@ -199,7 +198,7 @@ class Guarded(unittest.TestCase):
         """Die App mit Testanlage-1 (einer Kopie) in allen drei Schritten und der
         Konfiguration, der Dialog für ein neues Projekt, die drei eigenständigen
         Fenster, der Dialog für den Export der plant.yaml und die Suchleiste der
-        Hilfe; die hat selbst keins, darum bekommt sie je eines zur Probe.  Das
+        Hilfe.  Die Suchleiste hat selbst keins und bekommt je eines zur Probe.  Das
         Fenster der Hilfe braucht QtWebEngine, es prüft test_help."""
         from app.dialogs import NewProjectDialog
         from app.help.findbar import FindBar
@@ -265,7 +264,7 @@ class Guarded(unittest.TestCase):
     def test_switches_of_buttons_keep_their_choice(self) -> None:
         """Ein Umschalter aus Knöpfen bleibt ebenso, wie er steht: «Probelauf |
         Schreiben» in Schritt 2, «Schaltzustand | Objekttyp» in Schritt 3 und der
-        Schalter «Hell | Dunkel» neben den Menüs.  Ihre Knöpfe nehmen das Rad nicht
+        Kippschalter des Themes neben den Menüs.  Ihre Knöpfe nehmen das Rad nicht
         an, es geht an das, was darum liegt."""
         from app.project import Project
         from app.window import MainWindow
@@ -290,12 +289,12 @@ class Guarded(unittest.TestCase):
 
 
 class Native(unittest.TestCase):
-    """Ein Dreh am Rad, wie Windows ihn schickt, über Testanlage-1 (einer Kopie) im
-    Hauptfenster, das nie auf dem Bildschirm erscheint: Die Tabelle «Verknüpfungen»
-    und die Seitenleiste von Schritt 3 rollen, die Auswahlfelder darin und die
-    Reiter der Projekte bleiben, wie sie sind, und der Fokus bleibt, wo er war.
-    Das Fenster ist nie aktiv, aber Qt merkt sich auch darin, welches Widget den
-    Fokus bekäme (focusWidget); die gewählte Zeile der Tabelle folgte ihm erst im
+    """Ein Dreh am Rad, wie Windows ihn schickt, über einer Kopie von Testanlage-1.
+    Das Hauptfenster erscheint nie auf dem Bildschirm.  Die Tabelle «Verknüpfungen»
+    und die Seitenleiste von Schritt 3 rollen.  Die Auswahlfelder darin und die
+    Reiter der Projekte bleiben, wie sie sind.  Der Fokus bleibt, wo er war.  Das
+    Fenster ist nie aktiv, aber Qt merkt sich auch darin, welches Widget den Fokus
+    bekäme (focusWidget).  Die gewählte Zeile der Tabelle folgte ihm erst im
     aktiven Fenster."""
 
     WM_MOUSEWHEEL = 0x020A
@@ -412,8 +411,8 @@ class Native(unittest.TestCase):
         self.assertIs(self.window.focusWidget(), area, "the focus stays in the side panel")
 
     def test_the_project_tabs_stay(self) -> None:
-        """Über den Reitern der Projekte geht das Rad weiter an das Fenster darum,
-        und der Reiter bleibt."""
+        """Über den Reitern der Projekte geht das Rad weiter an das Fenster darum.
+        Der Reiter bleibt."""
         tabs = self.window.tabs
         tabs.setCurrentIndex(0)
         self.settle()

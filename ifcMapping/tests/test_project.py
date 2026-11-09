@@ -1,8 +1,8 @@
 """
-Der Schrittstatus eines Projekts: erledigt, veraltet, offen, und wie eine
-Änderung weiter oben die Schritte darunter erreicht.  Dazu die Konfiguration,
-mit der ein Projekt läuft: die Vorgabe unter variants/ oder die eigene Kopie
-unter config/variant/.
+Der Schrittstatus eines Projekts (erledigt, veraltet, offen) und wie eine
+Änderung weiter oben die Schritte darunter erreicht.  Dazu die Konfiguration
+des Projekts: die Vorgabe unter variants/ oder die eigene Kopie unter
+config/variant/.
 """
 
 from __future__ import annotations
@@ -126,8 +126,8 @@ class StepStatus(unittest.TestCase):
 
 
 class ProjectIds(unittest.TestCase):
-    """Die IDS von Schritt 3: die der Konfiguration, bis das Projekt eine eigene
-    nimmt, die unter config/ids/ liegt und in project.json genannt ist."""
+    """Die IDS von Schritt 3: die der Konfiguration oder eine eigene des Projekts.
+    Die eigene liegt unter config/ids/ und steht in project.json."""
 
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()

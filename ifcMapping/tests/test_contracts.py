@@ -1,17 +1,16 @@
 """
-Die Verträge zwischen den drei Paketen, als Tests.  ARCHITECTURE.md nennt sie;
-diese Datei sorgt dafür, dass niemand einen bricht, ohne es zu merken.
+Die Verträge zwischen den drei Paketen, als Tests.  ARCHITECTURE.md nennt sie.
+Diese Datei sorgt dafür, dass niemand einen unbemerkt bricht.
 
     plant.yaml        geschrieben von dxfSchema, gelesen von fdkMapping
     model.json        geschrieben von fdkMapping, gelesen von ifcSimulation (ifcSimulation-model/1)
     angereichertes IFC  geschrieben von fdkMapping, gelesen von ifcSimulation
     variant.yaml      gelesen von allen dreien über ihre Conventions
 
-Die Fixtures in tests/fixtures sind echte Ausgaben des Beispiels Schaltposten,
-klein genug, um im Repository zu liegen.  Der IFC-Vertrag wird an einem hier
-mit ifcopenshell gebauten IFC getestet und an der echten Kette von Anfang bis
-Ende, von der Zeichnung bis zur IDS-Prüfung, an der Testanlage
-projects/Testanlage-1 aus dem Repository.
+Die Fixtures in tests/fixtures sind echte, kleine Ausgaben des Beispiels
+Schaltposten.  Den IFC-Vertrag prüft ein hier mit ifcopenshell gebautes IFC.
+Dazu kommt die echte Kette von der Zeichnung bis zur IDS-Prüfung an der
+Testanlage projects/Testanlage-1.
 
 Ausführen aus dem Ordner ifcMapping:  python -m unittest discover
 """
@@ -49,8 +48,8 @@ EXAMPLE = ROOT / "projects" / "Testanlage-1"
 
 # Die Abschnitte der obersten Ebene von plant.yaml.  dxfSchema schreibt die
 # ersten sechs aus der Zeichnung (ports nur, wenn ein Speisefeld das Blatt als
-# Abgang verlässt) und übernimmt die letzten drei (oder leitet sie her);
-# fdkMapping liest daraus, was es braucht, und sonst nichts.
+# Abgang verlässt).  Die letzten drei übernimmt es oder leitet sie her.
+# fdkMapping liest nur, was es braucht.
 PLANT_SECTIONS = {"plant", "feeds", "connections", "ports", "default_states", "sectors",
                   "control", "drives", "assembly"}
 PLANT_REQUIRED = PLANT_SECTIONS - {"ports"}
@@ -129,7 +128,7 @@ class LoosePortsContract(unittest.TestCase):
     """Vertrag A `ports` und Vertrag C `feeds` (R8): Jeder verbundene Port ist
     SOURCEANDSINK, nur die freien Enden tragen eine Richtung.  Ein Anschluss ohne
     Gegenstück (der Abgang eines Speisefelds) wird ein SINK-Port, die Einspeisung
-    ein SOURCE, und ifcSimulation verwechselt die beiden nicht."""
+    ein SOURCE.  ifcSimulation verwechselt die beiden nicht."""
 
     def test_a_loose_port_is_a_sink_and_no_feed(self) -> None:
         import ifcopenshell
@@ -175,8 +174,8 @@ class LoosePortsContract(unittest.TestCase):
 
 
 class NamingTolerance(unittest.TestCase):
-    """Was fdkMapping an den Namen verzeiht, die Inventor übergibt, und was aus
-    einer Stellung in plant.yaml in der model.json wird."""
+    """Was fdkMapping an den Namen aus Inventor verzeiht.  Was aus einer Stellung
+    in plant.yaml in der model.json wird."""
 
     def test_a_counted_type_name_reads_as_its_base_type(self) -> None:
         mapping = {"Fahrdraht": {"fdk_id": "OBJ_FS_23"}, "Mast-2": {"fdk_id": "X"}}
@@ -195,8 +194,8 @@ class NamingTolerance(unittest.TestCase):
         self.assertEqual(split_counter("FD_A"), ("FD_A", None))
 
     def test_a_plant_name_stands_for_its_first_piece(self) -> None:
-        """Das Modell trägt vielleicht nur gezählte Stücke (FD_Blau:1, FD_Blau:2);
-        plant.yaml spricht von FD_Blau, und das ist das erste Stück."""
+        """Das Modell trägt vielleicht nur gezählte Stücke (FD_Blau:1, FD_Blau:2).
+        FD_Blau in plant.yaml meint dann das erste Stück."""
         from common.names import known_as, piece_names
         from fdkMapping.config import resolve_designation
         names = ["FD_Blau:2", "FD_Blau:1", "FD_Cyan:1", "FS_Blau", "S_1"]
@@ -293,8 +292,8 @@ class InventoryContract(unittest.TestCase):
 
 
 class SecondFeederColour(unittest.TestCase):
-    """Ein Sektor, der von zwei Sammelschienen gespeist wird, nennt nur das erste
-    Feld als originPort; die Zustandslinse malt das zweite Feld trotzdem in der
+    """Ein Sektor mit zwei speisenden Sammelschienen nennt nur das erste Feld als
+    originPort.  Die Zustandslinse malt das zweite Feld trotzdem in der
     Sektorfarbe, weil sein Port am Fahrdraht des Sektors hängt.  Die
     Sammelschiene zwischen Feldern mehrerer Sektoren bleibt einfarbig."""
 
@@ -363,11 +362,11 @@ class SecondFeederColour(unittest.TestCase):
 
 
 class FeedAssignments(unittest.TestCase):
-    """Vertrag C, R4 und der Sammelschienensektor: Ein Sektor, der von zwei
-    Gerüsten gespeist wird, bekommt ein IfcRelAssignsToProduct pro Einspeisung
-    und steht von jeder Seite her unter Spannung; der Sammelschienensektor trägt
-    Sammelschienenfunktion und wird am Speisefeld geschaltet; das Wurzelsystem
-    enthält, was oberhalb der Sektoren liegt."""
+    """Vertrag C, R4 und der Sammelschienensektor.  Ein Sektor mit zwei speisenden
+    Gerüsten bekommt ein IfcRelAssignsToProduct pro Einspeisung.  Er steht von jeder
+    Seite her unter Spannung.  Der Sammelschienensektor trägt Sammelschienenfunktion
+    und wird am Speisefeld geschaltet.  Das Wurzelsystem enthält, was oberhalb der
+    Sektoren liegt."""
 
     def test_two_feeds_two_assignments(self) -> None:
         import ifcopenshell
@@ -456,11 +455,11 @@ class FeedAssignments(unittest.TestCase):
 
 class GraphRules(unittest.TestCase):
     """B1 bis B3 zählen die Ports am Teil, an dem sie hängen.  Das Modell hat oft
-    nur gezählte Stücke (FD_B:1), plant.yaml spricht von der Familie (FD_B), und
-    die Ports hängen am Stück.  Ein abgeschnittener Leiter fällt darum in B3 auf,
-    auch wenn der Schalter seines Sektors erreicht wird, und ein gezählter
-    Streckentrenner leitet so wenig wie ein ungezählter.  So prüfen es die
-    Fehlerkopien der Testanlagen (projects/Testanlage-1_P3)."""
+    nur gezählte Stücke (FD_B:1), plant.yaml nennt die Familie (FD_B).  Die Ports
+    hängen am Stück.  Ein abgeschnittener Leiter fällt darum in B3 auf, auch wenn
+    der Schalter seines Sektors erreicht wird.  Ein gezählter Streckentrenner
+    leitet so wenig wie ein ungezählter.  So prüfen es die Fehlerkopien der
+    Testanlagen (projects/Testanlage-1_P3)."""
 
     def checks(self, plant: dict) -> dict:
         import ifcopenshell
@@ -487,7 +486,7 @@ class GraphRules(unittest.TestCase):
         return run_checks(f, rows, plant, ports, per_component, port_system, systems, conv, r, made)
 
     def plant(self, cut: bool) -> dict:
-        """S_1 speist die Sammelschiene, S_2 den Fahrdraht A, S_3 den Fahrdraht B; A und
+        """S_1 speist die Sammelschiene, S_2 den Fahrdraht A, S_3 den Fahrdraht B.  A und
         B stossen an einen Trenner.  cut: Die Verbindung von S_3 nach FD_B fehlt, beide
         Enden stehen offen."""
         connections = [["S_1.out", "SS_1.in"], ["SS_1.out2", "S_2.in"], ["SS_1.out3", "S_3.in"],
@@ -515,8 +514,8 @@ class GraphRules(unittest.TestCase):
                          "S_2 with one port only, everything still reached")
 
     def test_a_conductor_in_two_sectors_or_none(self) -> None:
-        """B4: Ein Fahrdraht, den zwei Sektoren als Mitglied nennen, oder einer, den
-        keiner nennt, fällt auf; die Schalter der Sammelschiene zählen nicht."""
+        """B4: Ein Fahrdraht fällt auf, wenn ihn zwei Sektoren oder keiner als Mitglied
+        nennen.  Die Schalter der Sammelschiene zählen nicht."""
         plant = self.plant(cut=False)
         plant["sectors"]["B"]["members"] = ["FD_B:1", "FD_A:1"]
         self.assertEqual(self.checks(plant), {"b1": 0, "b2": 0, "b3": [], "b4": ["FD_A:1 (A, B)"]})
@@ -585,9 +584,9 @@ class ModelJsonContract(unittest.TestCase):
         self.assertTrue(loaded.structure, "a model.json gets a structure tree too")
 
     def test_adjacency_follows_the_connections(self) -> None:
-        """Adjazenzliste und -matrix von Schritt 2 lesen nur connections[]: Eine
-        Verbindung zwischen zwei Bauteilen verbindet sie in beide Richtungen, die
-        Matrix ist symmetrisch mit leerer Diagonale; gerichtet bleibt die Speiserichtung."""
+        """Adjazenzliste und -matrix von Schritt 2 lesen nur connections[].  Eine
+        Verbindung verbindet zwei Bauteile in beide Richtungen.  Die Matrix ist
+        symmetrisch mit leerer Diagonale.  Gerichtet bleibt die Speiserichtung."""
         from fdkMapping.adjacency import adjacency, systems_of
         data = json.loads((FIXTURES / "model.json").read_text(encoding="utf-8"))
         self.assertEqual(systems_of(data), ["ELECTRICAL", "CONTROL"])
@@ -618,14 +617,15 @@ class ModelJsonContract(unittest.TestCase):
 
 def build_ifc(path: Path) -> None:
     """Das kleinste IFC, das die Anlagenlogik so trägt, wie fdkMapping sie schreibt:
-    eine Speiseleitung (OBJ_FS_68), deren freier Port die Einspeisung ist, ein
-    Schalter, der einen Fahrdraht speist, ein Sektorsystem, das am Ausgang des
-    Schalters geschaltet wird, eine USERDEFINED-Zone, die der Sektor über
-    IfcRelReferencedInSpatialStructure versorgt, ein Streckentrenner, der ein
-    IfcSwitchingDevice ohne Messer ist, zwischen diesem Fahrdraht und einem
-    zweiten, den sonst nichts speist, ein Antrieb, der über
-    IfcRelFlowControlElements auf den Schalter wirkt, und das Wurzel-
-    IfcDistributionSystem über dem Sektor."""
+
+    - eine Speiseleitung (OBJ_FS_68), ihr freier Port ist die Einspeisung
+    - ein Schalter, der einen Fahrdraht speist
+    - ein Sektorsystem, geschaltet am Ausgang des Schalters
+    - eine USERDEFINED-Zone, die der Sektor über IfcRelReferencedInSpatialStructure versorgt
+    - ein Streckentrenner (IfcSwitchingDevice ohne Messer) zwischen diesem Fahrdraht
+      und einem zweiten, den sonst nichts speist
+    - ein Antrieb, der über IfcRelFlowControlElements auf den Schalter wirkt
+    - das Wurzel-IfcDistributionSystem über dem Sektor."""
     import ifcopenshell
     import ifcopenshell.guid
 
@@ -731,13 +731,13 @@ class EnrichedIfcContract(unittest.TestCase):
 
     def test_the_feeder_line_is_the_feed_in(self) -> None:
         """Vertrag C `feeds`: Der freie Port einer Speiseleitung (feed_types) ist die
-        Einspeisung; sonst tragen die Ports keine Richtung."""
+        Einspeisung.  Sonst tragen die Ports keine Richtung."""
         self.assertEqual(self.loaded.model["feeds"], ["SPL_1.in"])
         self.assertEqual(self.index.ports["S_1.in"]["flow"], "SOURCEANDSINK")
         self.assertEqual(self.index.ports["SPL_1.in"]["flow"], "SOURCE")
 
     def test_separator_without_knife_never_conducts(self) -> None:
-        """Vertrag C: Ein Streckentrenner ist laut Katalog ein IfcSwitchingDevice; ohne
+        """Vertrag C: Ein Streckentrenner ist laut Katalog ein IfcSwitchingDevice.  Ohne
         Messer («Trennmesser eingebaut» = FALSE) ist er isolierend, nicht schaltbar
         und leitet nie."""
         separator = self.index.by_name["ST_AB"]
@@ -770,7 +770,7 @@ class EnrichedIfcContract(unittest.TestCase):
                          ("IfcSpatialZone", "USERDEFINED", None, "Sektorperimeter"))
 
     def test_drive_and_network(self) -> None:
-        """Das Antriebssystem findet seinen Schalter über IfcRelFlowControlElements; das
+        """Das Antriebssystem findet seinen Schalter über IfcRelFlowControlElements.  Das
         IfcDistributionSystem ist das Netz über den Sektoren."""
         self.assertEqual(len(self.index.drives), 1)
         self.assertEqual(self.index.drives[0]["drives"], self.index.by_name["S_1"]["gid"])
@@ -823,9 +823,9 @@ class VariantContract(unittest.TestCase):
             self.skipTest("no schaltposten variant on disk")
 
     def test_built_in_defaults_equal_the_variant(self) -> None:
-        """Die Pakete versprechen, sich wie die Variante schaltposten zu verhalten,
-        wenn sie ohne Variante laufen.  Eine Änderung in variant.yaml gehört darum
-        auch in die drei conventions.py, und umgekehrt."""
+        """Ohne Variante verhalten sich die Pakete wie die Variante schaltposten.
+        Eine Änderung in variant.yaml gehört darum auch in die drei conventions.py.
+        Das gilt auch umgekehrt."""
         self.assertEqual(DrawingConventions.from_variant(self.variant), DrawingConventions())
         self.assertEqual(MappingConventions.from_variant(self.variant), MappingConventions())
         sim = SimConventions.from_variant(self.variant)
@@ -844,9 +844,9 @@ class VariantContract(unittest.TestCase):
         self.assertGreater(len(parsed.specs), 0)
 
     def test_mapping_and_ids_agree_on_the_classes(self) -> None:
-        """Jede IDS-Regel, die für einen FDK-Objekttyp gilt und eine IFC-Klasse
-        verlangt, muss diese Klasse in mapping.csv finden, PredefinedType
-        eingeschlossen.  Sonst schreibt Schritt 2, was Schritt 3 dann ablehnt."""
+        """Verlangt eine IDS-Regel für einen FDK-Objekttyp eine IFC-Klasse, muss diese
+        Klasse in mapping.csv stehen, PredefinedType eingeschlossen.  Sonst schreibt
+        Schritt 2, was Schritt 3 dann ablehnt."""
         rows = load_mapping(self.variant.file("mapping", "table"))
         by_fdk = {row["fdk_id"]: row for row in rows.values()}
         ids = self.variant.file("simulation", "ids")
@@ -867,10 +867,10 @@ class VariantContract(unittest.TestCase):
         self.assertGreater(compared, 5)
 
     def test_a_rule_per_object_type_names_its_entities(self) -> None:
-        """Eine Regel, die für einen FDK-Objekttyp gilt, nennt in ihrer Applicability
-        die Entities, die sie ansieht, die verlangte darunter und den Proxy, den ein
+        """Eine Regel für einen FDK-Objekttyp nennt in ihrer Applicability die Entities,
+        die sie ansieht.  Darunter sind die verlangte Entity und der Proxy, den ein
         fehlendes Mapping hinterlässt.  Ohne die verlangte fällt ein korrektes Teil
-        aus der Regel; ohne den Proxy geht ein nicht gemapptes Teil unbemerkt durch."""
+        aus der Regel.  Ohne den Proxy geht ein nicht gemapptes Teil unbemerkt durch."""
         ids = self.variant.file("simulation", "ids")
         parsed = parse_ids(ids.read_text(encoding="utf-8"), ids.stem)
         checked = 0
@@ -889,8 +889,8 @@ class VariantContract(unittest.TestCase):
         self.assertGreater(checked, 5)
 
     def test_a_copy_falls_back_to_its_default(self) -> None:
-        """Vertrag D: Eine variant.yaml mit based_on nimmt jeden Schlüssel und jede
-        Datei, die sie nicht selbst trägt, aus der Vorgabe unter variants/."""
+        """Vertrag D: Eine variant.yaml mit based_on nimmt fehlende Schlüssel und
+        Dateien aus der Vorgabe unter variants/."""
         from common.variant import load_variant
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp) / "copy"
@@ -916,7 +916,7 @@ class VariantContract(unittest.TestCase):
 class EndToEnd(unittest.TestCase):
     """dxfSchema -> plant.yaml -> fdkMapping -> angereichertes IFC + model.json ->
     ifcSimulation (Simulation und IDS-Prüfung), an der Testanlage
-    projects/Testanlage-1, die zum Repository gehört.  Übersprungen nur, wenn ihre
+    projects/Testanlage-1 aus dem Repository.  Übersprungen nur, wenn ihre
     Zeichnung, ihr IFC oder die Variante fehlen."""
 
     def setUp(self) -> None:
