@@ -1,21 +1,19 @@
 """
-stylesheet — das Stylesheet aller Fenster, aus den Farben eines Themes gebaut.
+stylesheet: das Stylesheet aller Fenster, aus den Farben eines Themes gebaut.
 
-Es kennt keine Farbwerte, nur Schlüssel: common.theme gibt ihm die Palette des
-geltenden Themes und die Farbe jeder Stufe.  Was im Programm nach einer Stufe
-gefärbt wird (theme.set_tone), steht hier als Regel auf die Eigenschaft
-«tone»; ein neues Stylesheet färbt so alles um, ohne dass ein Widget seine
-Farbe selbst kennt.
+Es kennt keine Farbwerte, nur Schlüssel.  common.theme gibt ihm die Palette des
+geltenden Themes und die Farbe jeder Stufe.  Für die Stufen (theme.set_tone) steht
+hier je eine Regel auf die Eigenschaft «tone».  So färbt ein neues Stylesheet alles
+um; kein Widget kennt seine Farbe selbst.
 
 Alles ist eckig: Knöpfe, Felder, Karten, Listen, Reiter, Menüs, Bildlaufleisten.
 Rund sind nur die Schrittnummern und die Chips; Kippschalter, Punkte und
 Radioknöpfe zeichnen ihre Form selbst.  Die Bildlaufleisten stehen hier, weil
-Fusion ihren Griff sonst rund zeichnet; die Ecke, in der sich zwei treffen,
-bleibt ohne Rahmen, sonst stünde dort einer wie ein leeres Ankreuzfeld.  Ein
-Menütitel hat einen durchsichtigen Grund, so setzt das Stylesheet seinen Text
-mittig in den Eintrag, wie unter der Maus und wie ein Label den seinen.  Fusion
-setzte ihn einen Pixel höher: Der Titel sprang beim Überfahren, und die Wörter
-des Schalters neben den Menüs stünden tiefer als die Titel.
+Fusion ihren Griff sonst rund zeichnet.  Wo sich zwei treffen, bleibt die Ecke ohne
+Rahmen; sonst sähe sie aus wie ein leeres Ankreuzfeld.  Ein Menütitel hat einen
+durchsichtigen Grund.  So steht sein Text mittig, wie unter der Maus und wie in
+einem Label.  Fusion setzte ihn einen Pixel höher: Der Titel sprang beim
+Überfahren.  Auch stünden die Wörter des Schalters neben den Menüs tiefer als die Titel.
 """
 
 from __future__ import annotations
@@ -206,8 +204,7 @@ def _widgets(c: dict[str, str]) -> str:
 
 def _tones(tones: dict[str, str]) -> str:
     """Eine Regel pro Stufe für Labels, Eingabefelder (Text und Rahmen), Chips und den
-    Grund der Schrittnummer.  Sie stehen zuletzt, damit sie wie eine eigene Färbung
-    über :focus und :read-only stehen."""
+    Grund der Schrittnummer.  Sie stehen zuletzt und gelten so vor :focus und :read-only."""
     rules = []
     for tone, colour in tones.items():
         rules += [f'QLabel[tone="{tone}"] {{ color: {colour}; }}',

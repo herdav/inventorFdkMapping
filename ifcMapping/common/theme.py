@@ -1,19 +1,19 @@
 """
-theme — die Farben aller Fenster von ifcMapping, in zwei Themes: «dark»
-(Dunkel, die Vorgabe) und «light» (Hell).
+theme: die Farben aller Fenster von ifcMapping in zwei Themes, «dark» (Dunkel, die
+Vorgabe) und «light» (Hell).
 
-PALETTES nennt jede Farbe einmal pro Theme.  COLOURS ist das eine dict, das
-jedes Modul importiert: Es hält die Farben des geltenden Themes, und ein
-Wechsel schreibt die neuen Werte hinein, statt es zu ersetzen, so bleibt jeder
-Import gültig (ebenso STATUS_COLOURS).  Die Meldungsstufen eines Report (step,
-note, warn, error) und die Statusstufen eines Schemas (ok, assumed, edit,
-missing, error, model) zeigen darauf, so wirkt eine Änderung hier in jedem
-Berichtsbereich, jeder Tabelle und jeder Zeichenfläche.
+PALETTES nennt jede Farbe einmal pro Theme.  COLOURS ist das eine dict, das jedes
+Modul importiert.  Es hält die Farben des geltenden Themes.  Ein Wechsel schreibt die
+neuen Werte hinein, statt es zu ersetzen.  So bleibt jeder Import gültig (ebenso
+STATUS_COLOURS).  Die Meldungsstufen eines Report (step, note, warn, error) und die
+Statusstufen eines Schemas (ok, assumed, edit, missing, error, model) zeigen darauf.
+So wirkt eine Änderung hier in jedem Berichtsbereich, jeder Tabelle und jeder
+Zeichenfläche.
 
-apply_theme(app) stellt die Anwendung beim Start auf die gespeicherte Wahl,
-set_theme(name) wechselt zur Laufzeit, merkt sich die Wahl und meldet den
-Wechsel über notifier.changed.  Damit ein Wechsel alles erreicht, behält kein
-Widget eine Farbe, die es nicht neu holen kann:
+apply_theme(app) stellt die Anwendung beim Start auf die gespeicherte Wahl.
+set_theme(name) wechselt zur Laufzeit, merkt sich die Wahl und meldet den Wechsel
+über notifier.changed.  Damit ein Wechsel alles erreicht, behält kein Widget eine
+Farbe, die es nicht neu holen kann:
 
     set_tone(widget, stufe)     Text eines Labels oder Eingabefelds, als Regel im Stylesheet
     tint(eintrag, …)            Einträge in Listen, Tabellen und Bäumen
@@ -53,7 +53,7 @@ PALETTES: dict[str, dict[str, str]] = {
         "step":      "#7fc7a4",
         "note":      "#8b94a3",
         "warn":      "#e0b060",
-        "warn_ground": "#3a3424",    # der zarte gelbe Grund eines Hinweisbalkens (Probelauf), Text darauf normal
+        "warn_ground": "#3a3424",    # gelber Grund eines Hinweisbalkens (Probelauf), Text darauf normal
         "error":     "#e07070",
         "canvas":    "#191d23",
         "dead":      "#5c636e",
@@ -119,10 +119,10 @@ _current = DEFAULT_THEME
 
 
 class ThemeNotifier(QtCore.QObject):
-    """Meldet einen Wechsel des Themes.  changed(name) kommt, wenn Farben,
-    Palette und Stylesheet schon umgestellt sind; wer HTML oder eine Szene mit
-    Farben baut, verbindet eine eigene Methode damit (keine lambda, damit die
-    Verbindung mit dem Widget endet) und baut neu."""
+    """Meldet einen Wechsel des Themes.  changed(name) kommt erst, wenn Farben,
+    Palette und Stylesheet umgestellt sind.  Wer HTML oder eine Szene mit Farben
+    baut, verbindet eine eigene Methode damit.  Keine lambda, damit die Verbindung
+    mit dem Widget endet."""
 
     changed = QtCore.Signal(str)
 
@@ -174,9 +174,9 @@ def set_tone(widget: QtWidgets.QWidget, tone: str | None) -> None:
 
 def tint(item, foreground: str | None = None, background: str | None = None,
          column: int | None = None, alpha: int = 255) -> None:
-    """Färbt einen Eintrag einer Liste, einer Tabelle oder, in column, eines Baums
-    nach Stufen wie set_tone; alpha ist die Deckkraft des Hintergrunds.  Die
-    Stufen bleiben am Eintrag, ein Wechsel des Themes färbt ihn neu."""
+    """Färbt einen Eintrag einer Liste, einer Tabelle oder eines Baums (Spalte column)
+    nach Stufen wie set_tone.  alpha ist die Deckkraft des Hintergrunds.  Die Stufen
+    bleiben am Eintrag; ein Wechsel des Themes färbt ihn neu."""
     spec = (foreground, background, alpha)
     if column is None:
         item.setData(TINT, spec)
@@ -292,9 +292,9 @@ def apply_theme(app: QtWidgets.QApplication, name: str | None = None) -> str:
     if hasattr(hints, "setColorScheme"):         # ab Qt 6.8; die Plattform folgt (Dialoge, Rahmen)
         hints.setColorScheme(QtCore.Qt.ColorScheme.Dark if dark else QtCore.Qt.ColorScheme.Light)
     if not app.styleSheet():
-        # Beim ersten Mal Fusion: der einzige Stil, der sich mit Palette und Stylesheet
-        # zuverlässig einfärben lässt; als wheel.app_style(), damit das Mausrad über
-        # einem Auswahlfeld oder einem Reiter an das geht, was darum liegt
+        # Beim ersten Mal Fusion: nur dieser Stil lässt sich mit Palette und Stylesheet
+        # zuverlässig einfärben.  Als wheel.app_style(), damit das Mausrad über
+        # Auswahlfeld und Reiter rollt, was darum liegt
         app.setStyle(wheel.app_style())
     # Beides poliert jedes Widget neu, darum nur, wenn sich etwas ändert
     palette, sheet = _palette(), stylesheet(COLOURS, tones())

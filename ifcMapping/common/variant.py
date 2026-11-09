@@ -1,5 +1,5 @@
 """
-Variant — die Konventionen eines Anlagentyps, in einer Datei.
+Variant: die Konventionen eines Anlagentyps in einer Datei.
 
 Eine Variante ist ein Ordner mit einer variant.yaml und den Dateien, die sie
 nennt (mapping.csv, eine IDS).  Jeder Schritt liest seine Konventionen von
@@ -11,15 +11,14 @@ Nichts über einen Anlagentyp ist anderswo fest verdrahtet.
     variant.get("drawing", "layers", "switch")      # "Schalter"
     variant.file("mapping", "table")                # Pfad zu mapping.csv
 
-Die Ordner unter variants/ sind die Vorgaben der Anlagentypen.  Eine Kopie
-davon kann oben `based_on: <id>` sagen; dann wird jeder Schlüssel und jede
-Datei, die sie nicht selbst trägt, aus dieser Vorgabe genommen.  Die
-Anwendung legt eine solche Kopie in einem Projekt ab, wenn das Projekt seine
-Konfiguration anpasst, und schreibt selbst nie in variants/.
+Die Ordner unter variants/ sind die Vorgaben der Anlagentypen.  Eine Kopie davon
+kann oben `based_on: <id>` sagen.  Was sie nicht selbst trägt (Schlüssel, Dateien),
+kommt dann aus dieser Vorgabe.  Passt ein Projekt seine Konfiguration an, legt die
+Anwendung eine solche Kopie im Projekt ab.  In variants/ schreibt sie nie.
 
-Die Pakete dxfSchema, fdkMapping und ifcSimulation bauen sich je ein eigenes
-kleines Konventionen-Objekt aus einer Variant (siehe ihre conventions.py)
-und fallen auf eingebaute Vorgaben zurück, wenn sie ohne laufen.
+Die Pakete dxfSchema, fdkMapping und ifcSimulation bauen aus einer Variant je ein
+eigenes kleines Konventionen-Objekt (siehe ihre conventions.py).  Ohne Variant
+fallen sie auf eingebaute Vorgaben zurück.
 """
 
 from __future__ import annotations
@@ -87,7 +86,7 @@ class Variant:
         return node
 
     def section(self, key: str) -> dict:
-        """Ein Abschnitt der obersten Ebene, der der Vorgabe darunter."""
+        """Ein Abschnitt der obersten Ebene, mit dem der Vorgabe darunter."""
         own = self.data.get(key)
         own = own if isinstance(own, dict) else {}
         below = self.base.section(key) if self.base else {}
@@ -95,7 +94,7 @@ class Variant:
 
     def file(self, *keys: str) -> Path | None:
         """Eine in der YAML genannte Datei, relativ zum Variantenordner aufgelöst;
-        fehlt sie dort, die Kopie der Vorgabe."""
+        fehlt sie dort, die der Vorgabe."""
         value = self.get(*keys)
         if not value:
             return None
@@ -109,9 +108,9 @@ class Variant:
         return below if below is not None and below.exists() else own
 
     def effective(self) -> dict:
-        """Was die Pakete sehen: jeder Abschnitt, der der Vorgabe darunter.  Name,
-        Beschreibung und based_on bleiben weg; sie sagen, woher die Konfiguration
-        kommt, nicht, was sie tut."""
+        """Was die Pakete sehen: jeder Abschnitt mit dem der Vorgabe darunter.  Name,
+        Beschreibung und based_on fehlen; sie sagen, woher die Konfiguration kommt,
+        nicht was sie tut."""
         below = self.base.effective() if self.base else {}
         own = {k: v for k, v in self.data.items()
                if k not in ("name", "description", BASED_ON)}

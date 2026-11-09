@@ -1,33 +1,32 @@
 """
-wheel — das Mausrad verstellt weder ein Auswahlfeld noch einen Reiter.
+wheel: das Mausrad verstellt weder ein Auswahlfeld noch einen Reiter.
 
-Qt lässt ein QComboBox unter dem Mauszeiger mit jedem Dreh am Rad seine
-Auswahl wechseln und ein QTabBar seinen Reiter, auch wenn der Benutzer nur die
-Tabelle, die Spalte oder die Seite darum rollen wollte; in der Tabelle
-«Verknüpfungen» von Schritt 1 stellte so ein Dreh die Rolle eines Schalters
-um.  Hier geht das Rad über einem Auswahlfeld oder einer Reiterleiste an das,
-was darum liegt, als wären sie nicht da; auch den Fokus bekommen sie davon
-nicht.  Eine offene Auswahlliste rollt wie bisher, Klicks und Tasten wählen wie
-bisher.
+Qt lässt ein QComboBox unter dem Mauszeiger mit jedem Dreh am Rad seine Auswahl
+wechseln, ein QTabBar seinen Reiter.  Das geschieht auch, wenn der Benutzer nur
+die Tabelle, Spalte oder Seite darum rollen wollte.  In der Tabelle «Verknüpfungen»
+von Schritt 1 stellte so ein Dreh die Rolle eines Schalters um.  Hier geht das Rad
+über einem Auswahlfeld oder einer Reiterleiste an das, was darum liegt.  Den Fokus
+bekommen sie davon auch nicht.  Eine offene Auswahlliste rollt wie gewohnt; Klicks
+und Tasten wählen wie gewohnt.
 
-apply_theme setzt einmal app_style() als Stil der Anwendung: Fusion mit einem
-Haken beim Polieren.  Qt poliert jedes Widget über den Stil, bevor es sich
-zeigt (das Stylesheet reicht das an ihn weiter), und dabei bekommt jedes
-Auswahlfeld und jede Reiterleiste den Filter PassWheel.  Der gibt ein
-Radereignis als nicht angenommen zurück, und Qt reicht es dem Elternwidget
-weiter.  Die Stilhinweise SH_ComboBox_AllowWheelScrolling und
-SH_TabBar_AllowWheelScrolling genügten nicht: Eine Reiterleiste behielte das
-Rad, statt es weiterzugeben, und ein Stil, der Hinweise in Python beantwortet,
-liefe bei jeder der vielen Stilabfragen durch Python, ein Filter auf der
-ganzen Anwendung bei jedem Ereignis.  So kostet es einen Aufruf pro Polieren
-und die Ereignisse der Auswahlfelder und Reiterleisten selbst.
+apply_theme setzt einmal app_style() als Stil der Anwendung: Fusion mit einem Haken
+beim Polieren.  Qt poliert jedes Widget über den Stil, bevor es sich zeigt (das
+Stylesheet reicht das an ihn weiter).  Dabei bekommt jedes Auswahlfeld und jede
+Reiterleiste den Filter PassWheel.  Der gibt ein Radereignis als nicht angenommen
+zurück.  Qt reicht es dann dem Elternwidget weiter.
 
-Den Fokus gibt Qt schon vor dem Ereignis dem Widget unter dem Zeiger, wenn
-seine Fokusregel WheelFocus ist, wie bei jedem QComboBox von Haus aus; die
-nächste Pfeiltaste stellte es dann um, und in einer Tabelle sprang die gewählte
-Zeile mit.  Darum setzt der Haken beim Polieren WheelFocus auf StrongFocus
-herab.  Klick und Tabulatortaste geben den Fokus wie bisher, und eine
-Fokusregel, die ein Widget selbst setzt, bleibt.
+Verworfen: Mit den Stilhinweisen SH_ComboBox_AllowWheelScrolling und
+SH_TabBar_AllowWheelScrolling behielte eine Reiterleiste das Rad.  Ein Stil, der
+Hinweise in Python beantwortet, liefe bei jeder Stilabfrage durch Python.  Ein Filter
+auf der ganzen Anwendung liefe bei jedem Ereignis.  Der Haken kostet nur einen Aufruf
+pro Polieren plus die Ereignisse der Auswahlfelder und Reiterleisten.
+
+Liegt ein Widget mit Fokusregel WheelFocus unter dem Zeiger, gibt Qt ihm den Fokus
+schon vor dem Radereignis.  Jedes QComboBox hat diese Regel von Haus aus.  Die
+nächste Pfeiltaste stellte es dann um.  In einer Tabelle sprang die gewählte Zeile
+mit.  Darum setzt der Haken beim Polieren WheelFocus auf StrongFocus herab.  Klick
+und Tabulatortaste geben den Fokus wie gewohnt.  Eine Fokusregel, die ein Widget
+selbst setzt, bleibt.
 """
 
 from __future__ import annotations
@@ -70,9 +69,9 @@ _style: WheelStyle | None = None
 
 
 def app_style() -> WheelStyle:
-    """Der Stil für QApplication.setStyle, nur einmal angelegt: Jeder Aufruf gibt
-    denselben zurück, so stapelt sich nichts, und das Modul hält ihn, damit Python
-    ihn nicht wegräumt, solange Qt ihn braucht."""
+    """Der Stil für QApplication.setStyle, nur einmal angelegt.  Jeder Aufruf gibt
+    denselben zurück, so stapelt sich nichts.  Das Modul hält ihn, damit Python ihn
+    nicht wegräumt, solange Qt ihn braucht."""
     global _style
     if _style is None or not shiboken6.isValid(_style):
         _style = WheelStyle()

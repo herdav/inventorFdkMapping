@@ -1,9 +1,9 @@
 """
-widgets — die kleinen Bausteine, die alle Fenster von ifcMapping teilen:
-Beschriftungen mit einer Rolle, ein Kippschalter, ein Umschalter aus
-aneinanderstossenden Knöpfen, Chips, ein «i» für einen erklärenden Text, ein
-umbrechendes Layout, ein scrollender Dialog und ein Weg, eine Datei mit dem System zu öffnen.  Nichts hier weiss
-von Projekten, Schritten oder Modellen; das lebt in app/ und in den Paketen.
+widgets: kleine Bausteine für alle Fenster von ifcMapping.  Beschriftungen mit einer
+Rolle, ein Kippschalter, ein Umschalter aus aneinanderstossenden Knöpfen, Chips, ein
+«i» für einen erklärenden Text, ein umbrechendes Layout, ein scrollender Dialog und
+ein Weg, eine Datei mit dem System zu öffnen.  Nichts hier weiss von Projekten,
+Schritten oder Modellen; das lebt in app/ und in den Paketen.
 """
 
 from __future__ import annotations
@@ -15,17 +15,15 @@ from PySide6 import QtCore, QtGui, QtWidgets
 
 from common.theme import COLOURS, set_tone
 
-# Der Rand einer Seite in einem Reiter, die mehr trägt als einen Editor: links und
-# rechts so viel, wie der Text eines Reiters von dessen Kante absteht (12 px
-# Polster im Reiter), so beginnen Hinweis, Felder und Baum unter seinem Namen und
-# nicht am Rahmen
+# Rand einer Seite in einem Reiter, die mehr als einen Editor trägt.  Links und
+# rechts 12 px wie das Polster des Reitertexts.  So beginnen Hinweis, Felder und
+# Baum unter dem Namen des Reiters, nicht am Rahmen
 PAGE_MARGINS = (12, 8, 12, 12)
 
 
 def heading(text: str) -> QtWidgets.QLabel:
-    """Eine Zwischenüberschrift, geschrieben, wie sie übergeben wird, nie in
-    Grossbuchstaben; als Überschrift erkennbar macht sie QLabel#heading im
-    Stylesheet (halbfett, gedämpft)."""
+    """Eine Zwischenüberschrift, nie in Grossbuchstaben.  Erkennbar macht sie
+    QLabel#heading im Stylesheet (halbfett, gedämpft)."""
     label = QtWidgets.QLabel(text)
     label.setObjectName("heading")
     return label
@@ -139,17 +137,15 @@ class ToggleSwitch(QtWidgets.QAbstractButton):
 
 
 class SegmentedSwitch(QtWidgets.QWidget):
-    """Ein Umschalter aus aneinanderstossenden, eckigen Knöpfen, von denen genau
-    einer gewählt ist: [ Probelauf | Schreiben ] in Schritt 2, die Linsen in
-    Schritt 3.
+    """Ein Umschalter aus aneinanderstossenden, eckigen Knöpfen; genau einer ist
+    gewählt.  Beispiele: [ Probelauf | Schreiben ] in Schritt 2, die Linsen in Schritt 3.
 
-    Jede Option ist ein ankreuzbarer QPushButton in einer QButtonGroup, so gehen
+    Jede Option ist ein ankreuzbarer QPushButton in einer QButtonGroup.  So gehen
     Tabulator, Pfeiltasten, Leertaste, Tooltips und der gesperrte Zustand wie bei
-    jedem Knopf; Grund und Schrift gibt QPushButton#segment im Stylesheet.  Um
-    jeden Knopf bleibt ein Pixel frei: Dort zeichnet der Umschalter Rahmen und
-    Fugen in der Randfarbe und um den gewählten Knopf und den unter der Maus einen
-    Rand in der Akzentfarbe, aus COLOURS beim Zeichnen.  chosen(key) kommt nur,
-    wenn der Benutzer eine andere Option wählt; set_current wählt still."""
+    jedem Knopf.  Grund und Schrift gibt QPushButton#segment im Stylesheet.  Um jeden
+    Knopf bleibt ein Pixel frei für Rahmen und Ränder (siehe paintEvent).
+    chosen(key) kommt nur, wenn der Benutzer eine andere Option wählt; set_current
+    wählt still."""
 
     chosen = QtCore.Signal(str)
 
@@ -214,9 +210,9 @@ class SegmentedSwitch(QtWidgets.QWidget):
         return False
 
     def paintEvent(self, event: QtGui.QPaintEvent) -> None:   # noqa: N802
-        """Rahmen und Fugen in der Randfarbe; um den gewählten Knopf und den unter der
-        Maus ein Rand in der Akzentfarbe, gesperrt nur um den gewählten, gedämpft.
-        Die Knöpfe decken alles übrige."""
+        """Rahmen und Fugen in der Randfarbe.  Um den gewählten Knopf und den unter der
+        Maus ein Rand in der Akzentfarbe; gesperrt nur um den gewählten, gedämpft.
+        Farben aus COLOURS beim Zeichnen.  Die Knöpfe decken alles übrige."""
         painter = QtGui.QPainter(self)
         painter.fillRect(self.rect(), QtGui.QColor(COLOURS["border"]))
         enabled = self.isEnabled()
@@ -249,9 +245,8 @@ class LinkChip(QtWidgets.QLabel):
 
 def chip(text: str, tone: str = "accent", mono: bool = False, link: str | None = None) -> QtWidgets.QLabel:
     """Ein Chip: ein umrandetes Etikett in der Farbe einer Stufe (siehe
-    theme.set_tone), auf Wunsch in Festbreitenschrift.  Mit link ist er ein Link:
-    Ein Klick öffnet die Adresse im Browser.  Form und Farbe stehen im
-    Stylesheet unter QLabel#chip."""
+    theme.set_tone), auf Wunsch in Festbreitenschrift.  Mit link öffnet ein Klick
+    die Adresse im Browser.  Form und Farbe stehen im Stylesheet unter QLabel#chip."""
     label = LinkChip(text, link) if link else QtWidgets.QLabel(text)
     label.setObjectName("chip")
     if mono:
@@ -261,9 +256,9 @@ def chip(text: str, tone: str = "accent", mono: bool = False, link: str | None =
 
 
 class InfoMark(QtWidgets.QLabel):
-    """Ein «i» in einem Kästchen für einen erklärenden Text, der sonst als Absatz
-    dastünde: Er erscheint als Tooltip über dem «i», auf einen Klick sofort.  Der
-    Text ist HTML (Farben dürfen darin stehen) und bricht um wie ein Absatz."""
+    """Ein «i» in einem Kästchen statt eines erklärenden Absatzes.  Der Text erscheint
+    als Tooltip über dem «i», auf einen Klick sofort.  Er ist HTML (Farben erlaubt)
+    und bricht um wie ein Absatz."""
 
     def __init__(self, html: str = "") -> None:
         super().__init__("i")
@@ -408,10 +403,10 @@ class ScrollDialog(QtWidgets.QDialog):
 
 
 def clear_layout(layout: QtWidgets.QLayout) -> None:
-    """Entfernt und löscht alles in einem Layout, verschachtelte Layouts
-    eingeschlossen.  Ein Widget wird sofort versteckt: deleteLater wartet auf die
-    Ereignisschleife, aus der es aufgerufen wurde, und ein gleich danach
-    geöffneter modaler Dialog zeigte sonst die alten Widgets unter den neuen."""
+    """Entfernt und löscht alles in einem Layout, auch verschachtelte Layouts.  Jedes
+    Widget wird sofort versteckt.  deleteLater wartet nämlich auf die Ereignisschleife
+    des Aufrufers.  Ein gleich danach geöffneter modaler Dialog zeigte sonst die alten
+    Widgets unter den neuen."""
     while layout.count():
         item = layout.takeAt(0)
         if item.widget() is not None:

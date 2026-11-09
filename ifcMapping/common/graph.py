@@ -1,8 +1,8 @@
 """
-graph — Adjazenzliste und Adjazenzmatrix einer Kantenmenge, für die Fenster,
-die einen Portgraphen zeigen: das Schema von Schritt 1, die model.json von
-Schritt 2.  Nichts hier kennt Ports oder Bauteile; die Pakete machen aus
-ihren eigenen Daten Kanten (a, b, Netz), eine Liste pro Ebene.
+graph: Adjazenzliste und Adjazenzmatrix einer Kantenmenge.  Für die Fenster mit
+einem Portgraphen: das Schema von Schritt 1, die model.json von Schritt 2.  Nichts
+hier kennt Ports oder Bauteile.  Die Pakete liefern Kanten (a, b, Netz), eine Liste
+pro Ebene.
 """
 
 from __future__ import annotations
@@ -37,12 +37,11 @@ def natural(text: str) -> tuple:
 class Adjacency:
     """Knoten und Nachbarn eines Graphen, gerichtet oder nicht."""
     nodes: list[str]                       # natürliche Reihenfolge
-    neighbours: dict[str, list[str]]       # Knoten -> die Knoten, mit denen er verbunden ist (die er speist, wenn gerichtet)
+    neighbours: dict[str, list[str]]       # Knoten -> seine Nachbarn (gerichtet: die er speist)
     directed: bool
 
     def matrix(self) -> list[list[int]]:
-        """1, wo Zeilenknoten und Spaltenknoten verbunden sind, Zeilen und Spalten in
-        der Reihenfolge der Knoten."""
+        """1, wo Zeilen- und Spaltenknoten verbunden sind; Reihenfolge wie nodes."""
         position = {node: i for i, node in enumerate(self.nodes)}
         out = [[0] * len(self.nodes) for _ in self.nodes]
         for node, near in self.neighbours.items():

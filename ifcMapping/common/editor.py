@@ -1,9 +1,8 @@
 """
-TextFileEditor — eine Textdatei in einem schlichten Editor mit Neu laden und
-Speichern, einer Prüfung vor dem Speichern (YAML muss sich lesen lassen, eine
-IDS auch) und einer Zeile, die sagt, ob der Text von der Datei abweicht.  Die
-Pakete und die App setzen ihn um ihre Konfigurationsdateien; die Datei selbst
-bleibt die Schnittstelle.
+TextFileEditor: ein schlichter Editor für eine Textdatei mit Neu laden und Speichern.
+Vor dem Speichern prüft er den Text (YAML oder IDS muss sich lesen lassen).  Eine
+Zeile sagt, ob der Text von der Datei abweicht.  Pakete und App nutzen ihn für ihre
+Konfigurationsdateien; die Datei selbst bleibt die Schnittstelle.
 """
 
 from __future__ import annotations
@@ -75,9 +74,8 @@ class TextFileEditor(QtWidgets.QWidget):
         return self.editor.toPlainText()
 
     def set_read_only(self, read_only: bool, why: str = "") -> None:
-        """Eine Datei, die hier nicht geschrieben werden darf: Der Text lässt sich
-        lesen und kopieren, der Speicherknopf ist weg, die Zustandszeile sagt warum.
-        Ohne why bleibt sie leer, wo die Umgebung es schon sagt."""
+        """Schreibschutz: Der Text lässt sich lesen und kopieren, der Speicherknopf ist weg.
+        Die Zustandszeile zeigt why; ohne why bleibt sie leer (die Umgebung sagt es schon)."""
         self._read_only = read_only
         self._why = why
         self.editor.setReadOnly(read_only)

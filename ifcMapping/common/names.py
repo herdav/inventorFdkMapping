@@ -1,11 +1,10 @@
 """
-Bezeichnungen, wie Inventor sie übergibt.  Ein weiteres Vorkommen desselben
-Teils wird mit einem Doppelpunkt gezählt (FD_Blau:2), eine Anlage kann Stücke
-von Hand nummerieren (FD_Blau_2), und oft trägt jedes Stück eine Nummer, so
-dass der blosse Familienname (FD_Blau) in keinem Modell vorkommt.  plant.yaml
-spricht von der Familie; diese Hilfsfunktionen sagen, welches Teil des Modells
-das ist.  Genutzt von dxfSchema für den Modellabgleich und von fdkMapping für
-Ports und model.json.
+Bezeichnungen, wie Inventor sie übergibt.  Inventor zählt weitere Vorkommen
+desselben Teils mit Doppelpunkt (FD_Blau:2).  Eine Anlage kann Stücke auch von
+Hand nummerieren (FD_Blau_2).  Oft trägt jedes Stück eine Nummer.  Dann fehlt
+der blosse Familienname (FD_Blau) im Modell.  plant.yaml spricht von der
+Familie; diese Hilfsfunktionen finden das Teil im Modell dazu.  Genutzt von
+dxfSchema für den Modellabgleich und von fdkMapping für Ports und model.json.
 """
 
 from __future__ import annotations

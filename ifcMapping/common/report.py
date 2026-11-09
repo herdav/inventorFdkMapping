@@ -1,11 +1,10 @@
 """
-Report — was ein Lauf getan hat und, wichtiger, was er nicht tun konnte.
+Report: was ein Lauf getan hat und vor allem, was er nicht tun konnte.
 
-Jeder Schritt der Kette schreibt in einen solchen Report.  Meldungen gehen,
-sobald sie entstehen, an eine Senke (die Konsole druckt sie, ein Fenster
-leitet sie in seinen Berichtsbereich) und werden in Listen behalten, damit am
-Ende ein Markdown-Bericht geschrieben werden kann.  Der Wortlaut ist bewusst
-deutsch: Der Bericht geht ans Ingenieurbüro.  Stufen:
+Jeder Schritt der Kette schreibt in einen Report.  Jede Meldung geht sofort an eine
+Senke (die Konsole oder den Berichtsbereich eines Fensters).  Listen behalten sie
+für den Markdown-Bericht am Ende.  Der Wortlaut ist bewusst deutsch: Der Bericht
+geht ans Ingenieurbüro.  Stufen:
 
     info    einfacher Text, nicht behalten
     step    etwas wurde getan

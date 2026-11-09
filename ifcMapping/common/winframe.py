@@ -1,18 +1,18 @@
 """
-winframe — die Fensterrahmen unter Windows passend zum Theme: eine dunkle
-oder eine helle Titelleiste und eckige Ecken, auch wo Windows 11 sie rundet.
+winframe: die Fensterrahmen unter Windows passend zum Theme.  Eine dunkle oder helle
+Titelleiste und eckige Ecken, auch wo Windows 11 sie rundet.
 
-Titelleiste, Rahmen und Ecken eines Fensters zeichnet der Desktop Window
-Manager (DWM).  window_attributes() nennt, was jedes Fenster bei ihm gesetzt
-bekommt; ein weiteres Attribut kommt dort dazu und gilt dann für jedes Fenster.
-follow() setzt die Attribute an allen offenen Fenstern und legt einmal einen
-Ereignisfilter auf die Anwendung, der sie an jedem Fenster setzt, das sich
-zeigt, bevor es auf dem Bildschirm erscheint: Hauptfenster, Dialoge,
-Meldungen, Menüs, die Liste eines Auswahlfelds, Tooltips.  Ausserhalb von
-Windows, auf einer anderen Qt-Plattform (offscreen) oder ohne dwmapi tut nichts
-hier etwas, und ein Fehler des DWM wird übergangen: Der Rahmen ist dann der,
-den Windows gibt (Windows 10 kennt die Ecken nicht und lehnt nur dieses
-Attribut ab).  Die Dateidialoge des Systems zeichnet Windows selbst.
+Titelleiste, Rahmen und Ecken eines Fensters zeichnet der Desktop Window Manager
+(DWM).  window_attributes() nennt, was jedes Fenster bei ihm gesetzt bekommt.  Ein
+dort ergänztes Attribut gilt für jedes Fenster.  follow() setzt die Attribute an allen
+offenen Fenstern.  Dazu legt es einmal einen Ereignisfilter auf die Anwendung.  Er
+setzt sie an jedem Fenster, bevor es auf dem Bildschirm erscheint: Hauptfenster,
+Dialoge, Meldungen, Menüs, die Liste eines Auswahlfelds, Tooltips.
+
+Ausserhalb von Windows, auf einer anderen Qt-Plattform (offscreen) oder ohne dwmapi
+tut das Modul nichts.  Einen Fehler des DWM übergeht es; der Rahmen bleibt dann, wie
+Windows ihn gibt.  Windows 10 kennt die Ecken nicht und lehnt nur dieses Attribut ab.
+Die Dateidialoge des Systems zeichnet Windows selbst.
 """
 
 from __future__ import annotations
@@ -90,8 +90,8 @@ _filter: _ShowFilter | None = None
 
 
 def follow(app: QtWidgets.QApplication, dark: bool) -> None:
-    """Rahmt jedes offene Fenster für das Theme und, über den Filter, jedes, das
-    sich später zeigt."""
+    """Rahmt jedes offene Fenster für das Theme.  Der Filter rahmt jedes, das sich
+    später zeigt."""
     global _filter
     if not supported(app):
         return

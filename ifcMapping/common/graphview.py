@@ -1,9 +1,8 @@
 """
-GraphView: ein Portgraph als Adjazenzliste und Adjazenzmatrix, der Bauteile
-oder der Ports, pro Netz, mit oder ohne Speiserichtung.  Die Pakete geben ihm
-ihre Kanten (set_edges) und einen Satz dazu, woher sie kommen; sonst weiss er
-nichts über sie.  Schritt 1 zeigt den Graphen, den er aus der Zeichnung
-herleitet, Schritt 2 den in der model.json.
+GraphView: ein Portgraph als Adjazenzliste und Adjazenzmatrix.  Ebene Bauteile oder
+Ports, pro Netz, mit oder ohne Speiserichtung.  Die Pakete geben ihm ihre Kanten
+(set_edges) und einen Satz zur Herkunft; mehr weiss er nicht.  Schritt 1 zeigt den
+Graphen aus der Zeichnung, Schritt 2 den aus der model.json.
 """
 
 from __future__ import annotations
@@ -30,8 +29,8 @@ DIRECTED_TIP = ("Aus: jede Verbindung gilt in beide Richtungen, es zählt nur, w
 
 
 class RotatedHeader(QtWidgets.QHeaderView):
-    """Ein Spaltenkopf, dessen Beschriftungen von unten nach oben laufen, damit eine
-    Spalte der Matrix so schmal bleibt wie eine 0 oder 1 und trotzdem ihren Namen trägt."""
+    """Spaltenkopf mit Beschriftung von unten nach oben.  So bleibt eine Spalte der
+    Matrix so schmal wie eine 0 oder 1 und trägt trotzdem ihren Namen."""
 
     PAD = 8
 
@@ -205,7 +204,7 @@ class GraphView(QtWidgets.QWidget):
         self.note.setText(f"{READING[directed]}  {self.basis}".strip())
 
     def _fill_list(self, adj: Adjacency) -> None:
-        """Füllt die Adjazenzliste: je Knoten Nachbarn oder, gerichtet, was er speist und wovon er gespeist wird."""
+        """Füllt die Adjazenzliste: je Knoten die Nachbarn; gerichtet, was er speist und was ihn speist."""
         incoming = adj.incoming()
         self.list.setRowCount(len(adj.nodes))
         for r, node in enumerate(adj.nodes):
