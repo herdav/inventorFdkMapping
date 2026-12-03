@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="de" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ifcMapping</title>
+<link rel="stylesheet" href="css/app.css">
+<script>
+  // Das gewählte Theme vor dem ersten Bild setzen, damit nichts aufblitzt
+  try { document.documentElement.dataset.theme = localStorage.getItem("ifcMapping.theme") || "dark"; } catch (e) {}
+</script>
+</head>
+<body>
+<div id="app"></div>
+<script src="vendor/three.min.js"></script>
+<script src="js/core.js"></script>
+<script src="js/graph.js"></script>
+<script src="js/start.js"></script>
+<script src="js/project.js"></script>
+<script src="js/schema.js"></script>
+<script src="js/mapping.js"></script>
+<script src="js/viewer.js"></script>
+<script src="js/simulation.js"></script>
+<script src="js/dialogs.js"></script>
+<script src="js/help.js"></script>
+<script src="data/index.js"></script>
+</body>
+</html>
