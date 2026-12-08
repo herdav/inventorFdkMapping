@@ -44,8 +44,20 @@ projects/<name>/
 
 The start page lists each project with the state of its steps and a preview
 of the 3D view (`out/simulation/vorschau.png`, written when step 3 is left,
-ignored by git). The test plants `Testanlage-1` and `Testanlage-2` are part of
-the repository.
+ignored by git).
+
+The repository holds two test plants and five fault copies of each. All
+three steps have run on them.
+
+| Project | Contents |
+|---|---|
+| `Testanlage-1` | one frame, switches `S_1` to `S_4`, three sectors |
+| `Testanlage-2` | second frame, sectors fed from both sides, outgoing bay `S_8` |
+| `_P1` to `_P4` | one error in `config/plant.yaml` at `S_2` and sector Magenta, each breaks exactly one graph rule B1 to B4 |
+| `_P5` | faulty IFC export (names, Revit types), found by the IDS check |
+
+Each error is marked `Fehler Pn (Testprojekt)`. Running step 1 again on
+`_P1` to `_P4` overwrites `plant.yaml` and removes the error.
 
 ## Snapshots
 

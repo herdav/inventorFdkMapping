@@ -31,8 +31,13 @@ python main.py projects/<name>        # ein Projekt direkt öffnen
 ```
 
 Die Anwendung öffnet auf ihrer Startseite.  `Neues Projekt` fragt nach Name,
-Variante, Zeichnung und IFC-Export.  Projekte liegen unter `projects/`; die
-beiden Testanlagen dort gehören zum Repository.  Der Kippschalter rechts
+Variante, Zeichnung und IFC-Export.  Projekte liegen unter `projects/`.  Zum
+Repository gehören die beiden Testanlagen und je fünf Fehlerkopien davon
+(`_P1` bis `_P5`).  P1 bis P4 haben einen Fehler in `config/plant.yaml`, der
+genau eine der Graphregeln B1 bis B4 verletzt.  P5 hat einen fehlerhaften
+IFC-Export, den die IDS-Prüfung findet.  Jeder Fehler ist mit «Fehler Pn
+(Testprojekt)» markiert.  Ein neuer Lauf von Schritt 1 überschreibt die
+Fehler P1 bis P4.  Der Kippschalter rechts
 aussen in der Zeile der Menüs wechselt zwischen dunklem und hellem Theme.
 Das Mausrad über einem Auswahlfeld oder über Reitern ändert nie die Wahl, es
 rollt, was darum liegt.
